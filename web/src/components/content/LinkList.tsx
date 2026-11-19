@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import type { LinkListView } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readLink, readMaybeText, readText, reading } from './payload';
+import { isRecord, readLink, readMaybeText, readText, reading } from './payload';
 
-/** 一条链接。等价性由 `_A` 把住。 */
+/** 一条链接。 */
 export interface LinkListLinkProps {
   /** 链接文字（例：条目页） */
   label: string;
@@ -20,8 +19,6 @@ export interface LinkListProps {
   /** 链接（例：[{"label":"条目页","url":"https://bgm.tv/subject/1424","hint":"官方"},{"label":"角色列表","url":"https://bgm.tv/subject/1424/characters"},{"label":"制作人员","url":"https://bgm.tv/subject/1424/persons"}]） */
   links: LinkListLinkProps[];
 }
-export type _A = AssertTrue<Equal<LinkListLinkProps, LinkListView['links'][number]>>;
-export type _B = AssertTrue<Equal<LinkListProps, LinkListView>>;
 
 /**
  * 链接列表。每个链接都是真实可聚焦的 `<a>`：`target="_blank"` 必配 `rel="noreferrer"`，

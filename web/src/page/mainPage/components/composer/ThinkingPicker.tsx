@@ -38,6 +38,8 @@ export function ThinkingPicker(): ReactNode {
   }, [open]);
 
   // 切换模型或会话后可用级别会变：菜单开着也要收起，免得停在一个已经不存在的级别上。
+  // 依赖就是触发条件本身（effect 体内不读它们是有意的），所以这条 exhaustive-deps 是误报。
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 见上一行
   useEffect(() => { setOpen(false); }, [thinking.current, thinking.supported]);
 
   const pick = async (level: ThinkingLevelName, label: string): Promise<void> => {

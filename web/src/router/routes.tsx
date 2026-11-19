@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import {
   Outlet, useLocation, useNavigate, useOutletContext, useParams, type RouteObject,
 } from 'react-router';
@@ -27,6 +27,26 @@ import { PATH } from '../constants/paths';
 function LibraryOverviewRoute(): ReactNode {
   const { sections } = useOutletContext<LibraryOutletContext>();
   return <Overview sections={sections} />;
+}
+
+/**
+ * 测试台**懒加载**（A1 定稿）。
+ *
+ * 它是唯一一页「开发者用、用户不碰」的界面，却要引 `react-dom/server`（预览靠
+ * `renderToStaticMarkup`）与整套 gate 用例数据——静态 import 时主包从 ~703 KB 涨到 899 KB。
+ * 拆成独立 chunk 之后，首页与会话完全不付这份代价，`/gate` 打开时才拉它。
+ *
+ * `verify-dist.mjs` 会核对两件事：主包体积上限、主包里不含测试页的中文标记。改回静态 import
+ * 一样能构建成功，但体积与标记两处断言会红——这条退化是**能自动发现**的。
+ */
+const GatePage = lazy(async () => {
+  const module = await import('../page/gate');
+  return { default: module.GatePage };
+});
+
+/** 懒加载的占位。**这一句要留在主包里**，所以措辞不能含测试页的标记（见上面的体积断言）。 */
+function GateLoading(): ReactNode {
+  return <div className="gateLoading" role="status">正在加载…</div>;
 }
 
 /**
@@ -90,6 +110,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: PATH.home, element: <MainPage /> },
       { path: PATH.lab, element: <LabPage /> },
+      { path: PATH.gate, element: <Suspense fallback={<GateLoading />}><GatePage /></Suspense> },
       {
         path: PATH.library,
         element: <LibraryPage />,

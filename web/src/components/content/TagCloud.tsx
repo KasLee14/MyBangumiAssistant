@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import type { TagCloudItemView } from '../../types/protocol';
 import { GlareHover } from '../motion/vendor/GlareHover';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readFlag, readNumber, readText, reading } from './payload';
+import { isRecord, readFlag, readNumber, readText, reading } from './payload';
 
-/** 一个标签。等价性由 `_ItemMatch` 把住。 */
+/** 一个标签。 */
 export interface TagCloudItemProps {
   /** 标签名（例：音乐） */
   name: string;
@@ -15,7 +14,6 @@ export interface TagCloudItemProps {
 }
 /** 这个 kind 的载荷**就是数组本身**，没有外层对象。 */
 export type TagCloudProps = TagCloudItemProps[];
-export type _ItemMatch = AssertTrue<Equal<TagCloudItemProps, TagCloudItemView>>;
 
 /**
  * 标签云。

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ContentKind } from '../../../types/content';
-import type { LabCard } from '../types';
+import type { LabCard } from '../../../types/lab';
 
 /**
  * 左侧列表：12 个 kind。

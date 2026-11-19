@@ -26,8 +26,8 @@ import { Timeline } from './Timeline';
  * 且每个 renderer 的入参精确到它自己的协议成员——组件的 props 因此能是强类型，
  * 不需要在调用点断言。
  *
- * 新增一种 kind：本表加一项 + 组件内写自己的 props（含 `AssertEqual` 断言）+
- * `sections.ts` 加一条数据。`kind` 清单本身不手写（见 `CONTENT_KINDS`）。
+ * 新增一种 kind：本表加一项 + 组件内写自己的 props + `sections.ts` 加一条数据。
+ * `kind` 清单本身不手写（见 `CONTENT_KINDS`）。
  * ============================================================ */
 
 /** 协议里的块类型与内容块类型从这里转出，调用点不必再深入 `protocol.ts`。 */

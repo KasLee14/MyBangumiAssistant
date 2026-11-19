@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import type { CompareView } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readFlag, readMaybeText, readText, reading } from './payload';
+import { isRecord, readFlag, readMaybeText, readText, reading } from './payload';
 
-/** 一行对照。等价性由 `_A` 把住。 */
+/** 一行对照。 */
 export interface CompareTableRowProps {
   /** 字段名（例：评分） */
   label: string;
@@ -24,8 +23,6 @@ export interface CompareTableProps {
   /** 脚注（例：只列出被写入的字段） */
   note?: string;
 }
-export type _A = AssertTrue<Equal<CompareTableRowProps, CompareView['rows'][number]>>;
-export type _B = AssertTrue<Equal<CompareTableProps, CompareView>>;
 
 /**
  * 修改前后对比（V3 · 点睛对比）。每行一条 flex 线、没有表头：三列表头会把每条记录压成

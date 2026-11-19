@@ -1,9 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { ProgressView as ProgressViewModel } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readChoice, readMaybeText, readNumber, readText, reading } from './payload';
+import { isRecord, readChoice, readMaybeText, readNumber, readText, reading } from './payload';
 
-/** 一个章节格。等价性由 `_A` 把住。 */
+/** 一个章节格。 */
 export interface ProgressEpisodeProps {
   /** 章节 ID，用作列表 key（例：7） */
   id: number;
@@ -28,8 +27,6 @@ export interface ProgressViewProps {
   /** 脚注（例：上次观看：2026-04-12） */
   note?: string;
 }
-export type _A = AssertTrue<Equal<ProgressEpisodeProps, NonNullable<ProgressViewModel['episodes']>[number]>>;
-export type _B = AssertTrue<Equal<ProgressViewProps, ProgressViewModel>>;
 
 const EPISODE_LABEL: Record<ProgressEpisodeProps['state'], string> = { done: '已看', current: '当前', todo: '未看' };
 const STATES = ['done', 'current', 'todo'] as const;

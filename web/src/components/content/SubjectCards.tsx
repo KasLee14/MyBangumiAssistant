@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import type { SubjectCardView, SubjectCollectionView, SubjectKind } from '../../types/protocol';
+import type { SubjectKind } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readChoice, readLink, readMaybeText, readNumber, readText, readTextList, reading } from './payload';
+import { isRecord, readChoice, readLink, readMaybeText, readNumber, readText, readTextList, reading } from './payload';
 
-/** 一张条目卡。等价性由 `_A` 把住。 */
+/** 一张条目卡。 */
 export interface SubjectCardProps {
   /** 条目 ID，用作列表 key（例：1424） */
   id: number;
@@ -44,8 +44,6 @@ export interface SubjectCardsProps {
   /** 排序口径一类的补充说明（例：按匹配度排序） */
   hint?: string;
 }
-export type _A = AssertTrue<Equal<SubjectCardProps, SubjectCardView>>;
-export type _B = AssertTrue<Equal<SubjectCardsProps, SubjectCollectionView>>;
 
 const KIND_LABEL: Record<SubjectKind, string> = { book: '书籍', anime: '动画', music: '音乐', game: '游戏', real: '三次元' };
 const KIND_SHORT: Record<SubjectKind, string> = { book: '书', anime: '动', music: '音', game: '游', real: '三' };

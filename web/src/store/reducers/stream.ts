@@ -207,8 +207,33 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
       return state.displayedContent.length === 0 && state.pacedTarget.length === 0
         ? state
         : { ...state, displayedContent: [], pacedTarget: [] };
-    case 'stream/fatal':
-      return { ...state, status: action.message, connected: false, answering: null };
+    case 'stream/fatal': {
+      /*
+       * 断线收口。
+       *
+       * 宿主已经不在，不会再有后续帧把「进行中」改成完成——留着 `running` 的条目，界面上
+       * 就会永远转圈（一张工具卡转圈、过程组标题停在「正在搜索」）。所以这里就地收口：
+       * 工具条目改 `unknown` 而不是 `error`（连接断了不等于这一步失败，结果未知是唯一诚实的
+       * 结论，与 `ToolState` 的语义一致），思考条目改 `done`，`busy` 撤下——否则输入区会一直
+       * 禁用，用户连下一句都发不出去。
+       */
+      const items = state.items.map(item => {
+        if (item.kind === 'tool' && (item.state === 'running' || item.state === 'waiting')) {
+          return { ...item, state: 'unknown' as const };
+        }
+        if (item.kind === 'reasoning' && item.state === 'running') return { ...item, state: 'done' as const };
+        return item;
+      });
+      return {
+        ...state,
+        items,
+        status: action.message,
+        connected: false,
+        busy: false,
+        cancelling: false,
+        answering: null,
+      };
+    }
     case 'stream/connected':
       return state.connected === action.connected ? state : { ...state, connected: action.connected };
     case 'stream/pendingEchoSet':

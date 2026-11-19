@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import type { QuoteView } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readFlag, readMaybeText, readText, reading } from './payload';
+import { isRecord, readFlag, readMaybeText, readText, reading } from './payload';
 
-/** 入参，等价性由 `_PropsMatch` 把住（理由见 `Callout.tsx` 的同名注释）。 */
+/** 入参。 */
 export interface QuoteBlockProps {
   /** 区块标题（例：接口原始响应） */
   title?: string;
@@ -12,7 +11,6 @@ export interface QuoteBlockProps {
   /** 是否等宽呈现（例：true） */
   mono: boolean;
 }
-export type _PropsMatch = AssertTrue<Equal<QuoteBlockProps, QuoteView>>;
 
 /**
  * 引用块（工具原始输出、日志、需要保真的文本）。

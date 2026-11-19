@@ -395,6 +395,8 @@
   min-width: 2px;
   border-radius: 1px;
   background: var(--bgm-primary);
+  /* 宽度来自组件内联写入的 `--context-width`（占比是数据，不是样式），过渡仍在这里。 */
+  width: var(--context-width, 0%);
   transition: width var(--app-dur-slow) var(--app-ease-out);
 }
 

@@ -1,0 +1,281 @@
+﻿/* ============================================================
+ * 测试台皮肤（web/src/page/gate）
+ * ------------------------------------------------------------
+ * 版式与卡片实验室同源：左 224px 导航 / 中一列 / 右 424px 用例清单。
+ * 中列被切成上下两半：上面是「被测的东西」，下面是「它正在被怎么验」。
+ *
+ * 只新增 `gate*` 前缀的类，不覆写任何既有类；颜色 / 间距 / 圆角一律取
+ * `--bgm-*` / `--app-*` 令牌。
+ * ============================================================ */
+
+.gateFrame {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 424px;
+  height: 100vh;
+  background: var(--bgm-surface-alt);
+}
+
+/* ---------------------------------------------------------------- 左列 */
+
+.gateSide {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--app-space-12) var(--app-space-8);
+  background: var(--bgm-surface);
+  border-right: 1px solid var(--bgm-border-soft);
+}
+
+.gateSideHead {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-8);
+  padding: var(--app-space-8) 10px var(--app-space-6);
+}
+
+.gateSideTitle { font: var(--app-font-note); color: var(--bgm-text-muted); }
+.gateSideCount { margin-left: auto; font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+
+.gateList {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.gateList + .gateSideHead { margin-top: var(--app-space-10); }
+
+.gateRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 10px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-cell);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.gateRow:hover { background: var(--bgm-surface-alt); }
+
+.gateRow[data-current='true'] {
+  background: color-mix(in srgb, var(--bgm-primary) 8%, #fff);
+  border-color: var(--bgm-border);
+}
+
+.gateRowName { font: var(--app-font-body); font-weight: 600; color: var(--bgm-text-strong); }
+.gateRowKind { font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+
+.gateSideFoot {
+  margin-top: auto;
+  padding: var(--app-space-10) 10px 0;
+  border-top: 1px solid var(--bgm-border-soft);
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
+
+/* ---------------------------------------------------------------- 中列 */
+
+.gateStage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+.gateTop {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-8);
+  height: 44px;
+  padding: 0 var(--app-space-16);
+  background: var(--bgm-surface);
+  border-bottom: 1px solid var(--bgm-border-soft);
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+.gateTopCrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gateTopSpacer { flex: 1; }
+.gateTopStat { font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+
+.gateGhost {
+  padding: 5px 10px;
+  cursor: pointer;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-surface);
+  color: var(--bgm-text);
+  font: var(--app-font-note);
+}
+
+.gateGhost:hover:not(:disabled) { border-color: var(--bgm-border); }
+.gateGhost:disabled { opacity: 0.5; cursor: default; }
+
+/* 开关型按钮（快速模式 / 只看失败）：按下态与普通按钮区分开，靠状态而不是颜色本身。 */
+.gateGhost[data-on='true'] {
+  border-color: var(--bgm-interactive);
+  background: var(--app-accent-veil);
+  color: var(--bgm-text-strong);
+}
+
+.gateBody {
+  display: grid;
+  grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+/* 被测的一栏用白底：真实会话面板就是 #fff，预览与线上同色 */
+.gatePreview { overflow: auto; background: var(--bgm-surface); border-bottom: 1px solid var(--bgm-border-soft); }
+
+.gatePreviewInner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--app-space-24);
+  border-left: 1.5px solid var(--bgm-border-soft);
+  margin-left: max(var(--app-space-24), calc((100% - 900px) / 2));
+}
+
+/* ---------------------------------------------------------------- 执行流 */
+
+.gateFlow {
+  overflow: auto;
+  padding: var(--app-space-12) var(--app-space-16) var(--app-space-24);
+  background: var(--bgm-surface-alt);
+}
+
+.gateFlowHead {
+  padding: 0 0 var(--app-space-8) 2px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+.gateEvent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-8);
+  padding: 7px 10px;
+  border-left: 2px solid var(--bgm-border-soft);
+  border-radius: 0 var(--app-radius-cell) var(--app-radius-cell) 0;
+  background: transparent;
+}
+
+.gateEvent[data-status='run'] { border-left-color: var(--bgm-interactive); }
+.gateEvent[data-status='pass'] { border-left-color: var(--bgm-success); }
+.gateEvent[data-status='fail'] { border-left-color: var(--bgm-danger); background: var(--bgm-danger-soft); }
+
+.gateEventDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--bgm-text-weak);
+}
+
+.gateEvent[data-status='run'] .gateEventDot { background: var(--bgm-interactive); animation: gatePulse 1s ease-in-out infinite; }
+.gateEvent[data-status='pass'] .gateEventDot { background: var(--bgm-success); }
+.gateEvent[data-status='fail'] .gateEventDot { background: var(--bgm-danger); }
+
+@keyframes gatePulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.gateEventBody { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.gateEventLabel { font: var(--app-font-note); color: var(--bgm-text-strong); }
+.gateEventDetail { font: var(--app-font-tiny); color: var(--bgm-text-muted); word-break: break-word; }
+.gateEvent[data-status='fail'] .gateEventDetail { color: var(--bgm-danger); }
+.gateEventMs { margin-left: auto; font: var(--app-font-tiny); color: var(--bgm-text-weak); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- 右列 */
+
+.gateConfig {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bgm-surface);
+  border-left: 1px solid var(--bgm-border-soft);
+}
+
+.gateConfigHead {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-8);
+  padding: var(--app-space-12) var(--app-space-16) var(--app-space-8);
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+
+.gateCaseList {
+  display: grid;
+  gap: var(--app-space-8);
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--app-space-12) var(--app-space-16) var(--app-space-24);
+}
+
+.gateCaseRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: var(--app-space-10) var(--app-space-12);
+  cursor: pointer;
+  text-align: left;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.gateCaseRow:hover:not(:disabled) { border-color: var(--bgm-border); background: var(--bgm-surface-alt); }
+.gateCaseRow:disabled { opacity: 0.7; cursor: default; }
+
+.gateCaseRow[data-status='pass'] { border-color: var(--bgm-success-border); }
+.gateCaseRow[data-status='fail'] { border-color: var(--bgm-danger-border); background: var(--bgm-danger-soft); }
+
+.gateCaseHead { display: flex; align-items: center; gap: var(--app-space-8); }
+.gateCaseTitle { font: var(--app-font-strong); color: var(--bgm-text-strong); }
+.gateCaseIntent { font: var(--app-font-note); color: var(--bgm-text-muted); line-height: 1.6; }
+.gateCaseMeta { font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+
+.gateBadge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: 999px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  white-space: nowrap;
+}
+
+.gateBadge[data-status='run'] { color: var(--bgm-interactive); border-color: var(--bgm-interactive); }
+.gateBadge[data-status='pass'] { color: var(--bgm-success); border-color: var(--bgm-success-border); }
+.gateBadge[data-status='fail'] { color: var(--bgm-danger); border-color: var(--bgm-danger-border); }
+
+.gateEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+  padding: var(--app-space-16);
+  border: 1px dashed var(--bgm-border);
+  border-radius: var(--app-radius-cell);
+  font: var(--app-font-note);
+  line-height: 1.7;
+  color: var(--bgm-text-muted);
+}
+
+/* 懒加载占位：从别的页面点进 /gate 时，chunk 还在路上。 */
+.gateLoading {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+}
+
+
+

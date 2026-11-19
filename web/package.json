@@ -1,0 +1,59 @@
+{
+  "name": "bgm-assistant-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bangumi 助手的浏览器侧前端：React 19 + 裸 redux + 手写 CSS。",
+  "engines": {
+    "node": ">=24.14.0 <25"
+  },
+  "scripts": {
+    "prepare": "node tools/install-hooks.mjs",
+    "dev": "vite",
+    "predev": "npm run check:quick",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "check:imports": "node tools/check-imports.mjs",
+    "check:cards": "node tools/gen-content-cards.mjs --check",
+    "test": "vitest run --exclude '**/host.test.ts'",
+    "test:watch": "vitest --exclude '**/host.test.ts'",    "check:quick": "npm run lint && npm run typecheck && npm run check:imports && npm run check:cards",
+    "check": "npm run check:quick && npm run test",
+    "verify:dist": "node tools/verify-dist.mjs",
+    "test:host": "vitest run src/gate/host.test.ts",
+    "check:full": "npm run check && npm run build && npm run verify:dist && npm run test:host",
+    "gen:cards": "node tools/gen-content-cards.mjs"
+  },
+  "dependencies": {
+    "gsap": "3.15.0",
+    "motion": "14.0.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-redux": "9.3.0",
+    "react-router": "^7.18.4",
+    "redux": "5.0.1"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-agent-core": "file:../pi/packages/agent",
+    "@earendil-works/pi-ai": "file:../pi/packages/ai",
+    "@earendil-works/pi-coding-agent": "file:../pi/packages/coding-agent",
+    "@earendil-works/pi-tui": "file:../pi/packages/tui",
+    "@eslint/js": "^9.0.0",
+    "@testing-library/dom": "^10.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@types/node": "24.19.0",
+    "@types/react": "19.2.0",
+    "@types/react-dom": "19.2.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "eslint": "^9.0.0",
+    "eslint-plugin-jsx-a11y": "^6.0.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "husky": "^9.0.0",
+    "jsdom": "^25.0.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.0.0",
+    "vite": "8.3.2",
+    "vitest": "^3.0.0"
+  }
+}

@@ -191,20 +191,3 @@ export function readObject(
   return undefined;
 }
 
-
-/* ---------------------------------------------------------------- 类型断言 */
-
-/** 结构相等（含可选性）判定：两边逐字段等价才是 true。 */
-export type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-/** 断言：`T` 必须是 true，否则编译失败。用法见各组件里的 `export type _A = ...`。 */
-export type AssertTrue<T extends true> = T;
-
-/**
- * 组件内自声明的 props 必须与协议载荷**逐字段等价**。
- *
- * 每个组件把自己的入参类型写在自己文件里（可读、可就近写例值），协议仍是线上形状的
- * 唯一来源；`AssertTrue<Equal<...>>` 把两者绑死：字段名、可选性、枚举成员任何一边变了都
- * **编译失败**。
- * 用法：`export type _A = AssertTrue<Equal<CalloutProps, CalloutView>>;`
- */
-

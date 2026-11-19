@@ -637,6 +637,9 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
   width: 62%;
   height: 100%;
   min-height: 2px;
+  /* 柱高与横条（`.contentStatBar`）共用 `--content-bar`：值由组件内联写入，几何留在这里。
+     `transform-origin` 已在上面那一组里设成 `bottom center`。 */
+  transform: scaleY(var(--content-bar, 1));
   /* 竖向柱用**垂直**渐变：基类给的是水平渐变，套在柱子上方向就错了 */
   background: linear-gradient(0deg,
     var(--bgm-primary) 0%, color-mix(in srgb, var(--bgm-primary) 52%, var(--bgm-primary-mist)) 100%);

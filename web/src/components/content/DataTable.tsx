@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import type { TableView } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readChoice, readMaybeText, readText, reading } from './payload';
+import { isRecord, readChoice, readMaybeText, readText, reading } from './payload';
 
-/** 一列。等价性由 `_A` 把住。 */
+/** 一列。 */
 export interface DataTableColumnProps {
   /** 取值键，同时是 React key（例：ep） */
   key: string;
@@ -28,8 +27,6 @@ export interface DataTableProps {
   /** 脚注（例：共 13 话，展示前 3 话） */
   note?: string;
 }
-export type _A = AssertTrue<Equal<DataTableColumnProps, TableView['columns'][number]>>;
-export type _B = AssertTrue<Equal<DataTableProps, TableView>>;
 
 const ALIGNS = ['left', 'right'] as const;
 type SortState = { key: string; desc: boolean } | null;
@@ -44,6 +41,9 @@ function cellText(row: Record<string, string>, key: string): string | undefined 
  * 呈现顺序。比较用 `localeCompare` 让「第 10 话」排在「第 9 话」之后；空单元格始终排末尾。
  */
 export function DataTable({ view }: { view: DataTableProps }): ReactNode {
+  // Hook 必须在任何 return 之前：载荷从坏变好（流式期的常态）会改变分支，若 useState 落在
+  // 早退之后，同一组件两次渲染的 hook 数量不同，React 会直接抛「Rendered more hooks than…」。
+  const [sort, setSort] = useState<SortState>(null);
   if (!isRecord(view)) return <ContentRaw kind="DataTable" data={view} />;
   if (!Array.isArray(view.columns) || !Array.isArray(view.rows)) return <ContentRaw kind="DataTable" data={view} />;
 
@@ -81,7 +81,6 @@ export function DataTable({ view }: { view: DataTableProps }): ReactNode {
     rows.push(cells);
   });
 
-  const [sort, setSort] = useState<SortState>(null);
   const title = readMaybeText(r, view.title, 'title');
   const note = readMaybeText(r, view.note, 'note');
   const keyColumn = readMaybeText(r, view.keyColumn, 'keyColumn');

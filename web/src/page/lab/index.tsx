@@ -8,8 +8,8 @@ import { LabFieldForm } from './components/LabFieldForm';
 import { LabPreview } from './components/LabPreview';
 import {
   draftFromPayload, draftOf, parseRawJson, payloadOf, prettyJson, withOmitted, withValue,
-} from './reducer';
-import type { LabCard, LabDraft } from './types';
+} from '../../utils/labDraft';
+import type { LabCard, LabDraft } from '../../types/lab';
 
 /**
  * 生成物（`node web/tools/gen-content-cards.mjs` 产出）：左侧列表、字段表单、默认值全来自它。
@@ -197,8 +197,9 @@ export function LabPage(): ReactNode {
           {/* 和真实会话同一列宽：`.appStageColumn` 实测 max-width 900px、居中、外层 24px 内距。
               不加头像/气泡——bgm 的助手消息本来就是裸内容块，套一层气泡会让宽度与真实会话不一致。 */}
           <div className="labColumn">
-            {/* 与 `.assistantBody` 一致：正文左侧一条 1.5px 竖线 + 10px 内距，这是真实会话里的形态 */}
-            <div className="labAssistant">
+            {/* 与 `.assistantBody` 一致：正文左侧一条 1.5px 竖线 + 10px 内距，这是真实会话里的形态。
+                `role="group"` + 名字：这一栏就是「预览」，读屏器与测试都该能找到它。 */}
+            <div className="labAssistant" role="group" aria-label="预览">
               <LabPreview
               key={`${card.kind}-${remount}`}
               kind={card.kind}

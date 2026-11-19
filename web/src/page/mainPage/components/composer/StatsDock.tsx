@@ -308,7 +308,13 @@ function ContextRing({ usage, countUp }: { usage: ContextUsageView; countUp: boo
             </span>
           </div>
           <div className="contextBar">
-            <div className="contextSegment" data-warn={warn} style={{ width: `${shown}%` }} />
+            {/* 占比只以 `--context-width` 的形式交给样式层：宽度与过渡留在 CSS 里，
+                这样 `data-warn` 与宽度是同一个地方消费的。 */}
+            <div
+              className="contextSegment"
+              data-warn={warn}
+              style={{ '--context-width': `${shown}%` } as CSSProperties}
+            />
           </div>
         </PopupSurface>
       ) : null}

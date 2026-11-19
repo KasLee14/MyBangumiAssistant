@@ -13,10 +13,10 @@
  * `createProgram` 会把整条 import 链（含 React 类型）拉进来，内存占用高到在低配机器上
  * 会 OOM。`ts.createSourceFile` 一个文件一次，够用且快。
  *
- * 用法（仓库根）：
+ * 用法（web/ 下）：
  *
- *   node web/tools/gen-content-cards.mjs           写盘
- *   node web/tools/gen-content-cards.mjs --check   重算并比对，与源码不一致就退出码 1
+ *   node tools/gen-content-cards.mjs           写盘
+ *   node tools/gen-content-cards.mjs --check   只比对，不一致退出码 1（check:cards 用它）
  *
  * 幂等：无时间戳、键序固定、内容不变不写盘（避免 dev 期改文件触发 HMR 重载实验室）。
  */
@@ -45,7 +45,8 @@ function readAliases() {
 }
 const SECTIONS_FILE = join(ROOT, 'web', 'src', 'page', 'library', 'constants', 'sections.ts');
 const OUT_FILE = join(CONTENT_DIR, 'content-cards.generated.json');
-const TS_PATH = join(ROOT, 'bangumi', 'node_modules', 'typescript', 'lib', 'typescript.js');
+/** 解析组件 interface 要用的 TypeScript 编译器：用前端自己 node_modules 里那份。 */
+const TS_PATH = join(ROOT, 'web', 'node_modules', 'typescript', 'lib', 'typescript.js');
 
 /** 不是「一种内容块」的模块：分发器、注册表、原语、兜底块。 */
 const SKIP = new Set([
@@ -263,7 +264,7 @@ function main() {
 
   if (checking) {
     if (current !== next) {
-      fail('content-cards.generated.json 与组件源码不一致；运行 node web/tools/gen-content-cards.mjs 重新生成');
+      fail('content-cards.generated.json 与组件源码不一致；运行 node tools/gen-content-cards.mjs 重新生成');
     }
     console.log('content-cards.generated.json 与源码一致');
     return;

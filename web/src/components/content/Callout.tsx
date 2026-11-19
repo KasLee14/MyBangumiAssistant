@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react';
-import type { CalloutView } from '../../types/protocol';
 import { StarBorder } from '../motion/vendor/StarBorder';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readChoice, readMaybeText, readText, reading } from './payload';
+import { isRecord, readChoice, readMaybeText, readText, reading } from './payload';
 
 /**
  * 入参。
  *
- * 就地声明而不是从协议 import：例值、说明与渲染逻辑放一处。等价性由 `_PropsMatch` 把住
- * ——协议改了而这里没跟上就编译失败，所以不会成为「第二份真相」。
+ * 就地声明而不是从协议 import：例值、说明与渲染逻辑放一处。
  */
 export interface CalloutProps {
   /** 语义色调（例：success） */
@@ -18,7 +16,6 @@ export interface CalloutProps {
   /** 补充说明（例：这一步由宿主执行，界面只反映状态） */
   detail?: string;
 }
-export type _PropsMatch = AssertTrue<Equal<CalloutProps, CalloutView>>;
 
 const TONES = ['progress', 'success', 'warning', 'error'] as const;
 

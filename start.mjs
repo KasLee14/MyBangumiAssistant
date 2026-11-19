@@ -9,7 +9,7 @@
  *   2. Pi 模型数据 `pi/packages/ai/src/providers/data`   ← 由 vendor-data 的目录 hydrate，
  *                                                          再被原样拷进该包的 `dist/providers/data`
  *   3. 宿主产物   `bangumi/dist/src`                    ← `tsc`
- *   4. 前端产物   `bangumi/dist/web`                    ← `vite build`
+ *   4. 前端产物   `bangumi/dist/web`                    ← `web/` 下 `npm run build`（vite build）
  *
  * 判定方式是**时间戳增量**：只重建「源码比产物新」的层，源码没动时启动只要几秒。
  * 想无条件全量重建用 `--force`；想走官方完整初始化（含 `npm ci` 重装依赖、模型目录哈希校验）
@@ -157,25 +157,31 @@ function piBuildStale() {
   return reasons;
 }
 
-/** 宿主与前端产物。两者都由 `npm run build` 覆盖，因此合并成一步重建。 */
+/**
+ * 宿主与前端产物。
+ *
+ * 前端已经独立成 `web/` 自己的 npm 项目（自己的 package.json / vite 配置 / node_modules），
+ * 所以两者是两条独立的构建命令：宿主管 `bangumi/dist/src`，前端管 `bangumi/dist/web`。
+ * 产物目录仍是同一个 `dist/web`——宿主的静态托管指着它，这是跨项目契约。
+ */
 function appBuildStale() {
-  const reasons = [];
-
-  const host = newestArtifact(join(appDir, 'dist', 'src'));
-  if (!host.exists) reasons.push('宿主产物缺失');
+  const host = [];
+  const hostArtifact = newestArtifact(join(appDir, 'dist', 'src'));
+  if (!hostArtifact.exists) host.push('宿主产物缺失');
   else {
-    const stale = newerThan(walk(join(appDir, 'src')), host.newest);
-    if (stale.length > 0) reasons.push(`宿主（${stale.length} 个源文件较新）`);
+    const stale = newerThan(walk(join(appDir, 'src')), hostArtifact.newest);
+    if (stale.length > 0) host.push(`宿主（${stale.length} 个源文件较新）`);
   }
 
-  const web = newestArtifact(join(appDir, 'dist', 'web'));
-  if (!web.exists) reasons.push('前端产物缺失');
+  const web = [];
+  const webArtifact = newestArtifact(join(appDir, 'dist', 'web'));
+  if (!webArtifact.exists) web.push('前端产物缺失');
   else {
-    const stale = newerThan(walk(webDir), web.newest);
-    if (stale.length > 0) reasons.push(`前端（${stale.length} 个源文件较新）`);
+    const stale = newerThan(walk(webDir), webArtifact.newest);
+    if (stale.length > 0) web.push(`前端（${stale.length} 个源文件较新）`);
   }
 
-  return reasons;
+  return { host, web };
 }
 
 /**
@@ -231,7 +237,8 @@ function buildPlan(options) {
     // 全量就要覆盖四层：Pi 与模型数据也重建，否则 --force 会有盲区。
     return [
       npmRun('build:offline', piDir, '--force：重建 Pi 上游产物', '构建 Pi 产物', PI_BUILD_ENV),
-      npmRun('build', appDir, '--force：重建宿主与前端', '构建宿主与前端'),
+      npmRun('build', appDir, '--force：重建宿主产物', '构建宿主产物'),
+      npmRun('build', webDir, '--force：重建前端产物', '构建前端产物'),
     ];
   }
 
@@ -266,9 +273,12 @@ function buildPlan(options) {
       : '模型数据已更新，需重新拷贝进 dist', '构建 Pi 产物', PI_BUILD_ENV));
   }
 
-  const appReasons = appBuildStale();
-  if (appReasons.length > 0) {
-    steps.push(npmRun('build', appDir, appReasons.join('；'), '构建宿主与前端'));
+  const appStale = appBuildStale();
+  if (appStale.host.length > 0) {
+    steps.push(npmRun('build', appDir, appStale.host.join('；'), '构建宿主产物'));
+  }
+  if (appStale.web.length > 0) {
+    steps.push(npmRun('build', webDir, appStale.web.join('；'), '构建前端产物'));
   }
   return steps;
 }

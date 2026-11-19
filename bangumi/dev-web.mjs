@@ -4,7 +4,7 @@
  *
  * 宿主仍是唯一持有 Pi 运行时、工具与会话的进程，它照旧从构建产物启动、只监听
  * 回环地址并校验一次性令牌；这里只负责把它启动时打印的令牌与端口交给 Vite，
- * 由 Vite 的 `/api` 反代把浏览器的请求转回宿主（配置见 vite.config.ts）。
+ * 由 Vite 的 `/api` 反代把浏览器的请求转回宿主（配置见 `../web/vite.config.ts`）。
  *
  * 用法（在 bangumi/ 目录）：
  *   node dev-web.mjs [--host-port 8787] [--web-port 5173] [--proxy <地址>]
@@ -20,6 +20,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** 前端是独立项目：配置、依赖、脚本都在 `web/` 下。 */
+const webRoot = join(here, '..', 'web');
 const HOST_ENTRY = join(here, 'dist', 'src', 'main.js');
 /** 宿主启动地址里的令牌；格式由 src/web/server.ts 固定为 64 位十六进制。 */
 const TOKEN_PATTERN = /[?&]token=([0-9a-f]{64})/;
@@ -94,9 +96,9 @@ async function pickPort(start) {
  * 结果 dev server 会变成孤儿继续占着端口。
  */
 function viteCommand() {
-  const entry = join(here, 'node_modules', 'vite', 'bin', 'vite.js');
+  const entry = join(webRoot, 'node_modules', 'vite', 'bin', 'vite.js');
   if (existsSync(entry)) return { command: process.execPath, args: [entry] };
-  return { command: process.execPath, args: [join(here, 'node_modules', 'vite', 'bin', 'vite.mjs')] };
+  return { command: process.execPath, args: [join(webRoot, 'node_modules', 'vite', 'bin', 'vite.mjs')] };
 }
 
 /** 子进程输出原样转发到终端；不缓冲，保证 Vite 的提示与宿主日志实时可见。 */
@@ -173,7 +175,7 @@ async function main() {
 
   const vite = viteCommand();
   const web = spawn(vite.command, vite.args, {
-    cwd: here,
+    cwd: webRoot,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
     env: { ...process.env, BGM_WEB_PORT: String(hostPort), BGM_DEV_PORT: String(webPort), BGM_WEB_TOKEN: token },

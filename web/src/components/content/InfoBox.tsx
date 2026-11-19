@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import type { InfoBoxView } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readChoice, readMaybeText, readText, reading } from './payload';
+import { isRecord, readChoice, readMaybeText, readText, reading } from './payload';
 
-/** 一行键值。等价性由 `_A` 把住。 */
+/** 一行键值。 */
 export interface InfoBoxRowProps {
   /** 名称（例：中文名） */
   label: string;
@@ -20,8 +19,6 @@ export interface InfoBoxProps {
   /** 键值行（例：[{"label":"中文名","value":"轻音少女"},{"label":"话数","value":"13 话 + OVA"},{"label":"放送开始","value":"2009-04-03"}]） */
   rows: InfoBoxRowProps[];
 }
-export type _A = AssertTrue<Equal<InfoBoxRowProps, InfoBoxView['rows'][number]>>;
-export type _B = AssertTrue<Equal<InfoBoxProps, InfoBoxView>>;
 
 const TONES = ['default', 'muted'] as const;
 

@@ -1,4 +1,4 @@
-import type { ContentKind } from '../../types/content';
+import type { ContentKind } from './content';
 
 /**
  * 卡片实验室的数据形状（本页的公开契约）。

@@ -1,4 +1,4 @@
-import type { LabCard, LabDraft, LabField, LabFieldKind } from './types';
+import type { LabCard, LabDraft, LabField, LabFieldKind } from '../types/lab';
 
 /**
  * 卡片实验室的纯函数层：**草稿 ⇄ 载荷**。

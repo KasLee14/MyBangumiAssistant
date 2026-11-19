@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { isOmitted, itemsOf, itemsText, valueOf } from '../reducer';
-import type { LabCard, LabDraft, LabField } from '../types';
+import { isOmitted, itemsOf, itemsText, valueOf } from '../../../utils/labDraft';
+import type { LabCard, LabDraft, LabField } from '../../../types/lab';
 
 /** 单个控件；`kind: 'list'` 由 `LabListField` 单独处理（它要渲染一组子卡）。 */
 function controlOf(
@@ -16,7 +16,7 @@ function controlOf(
 
   if (field.kind === 'select') {
     return (
-      <select {...common} className="labFieldSelect" value={value} onChange={event => { onChange(event.target.value); }}>
+      <select {...common} aria-label={ariaLabel} className="labFieldSelect" value={value} onChange={event => { onChange(event.target.value); }}>
         {(field.options ?? []).map(option => <option key={option} value={option}>{option}</option>)}
       </select>
     );
@@ -36,6 +36,7 @@ function controlOf(
   return (
     <input
       {...common}
+      aria-label={ariaLabel}
       className="labFieldInput"
       type="text"
       inputMode={field.kind === 'number' ? 'decimal' : undefined}
@@ -222,6 +223,8 @@ export function LabFieldForm({ card, draft, fieldErrors, onValue, onOmit }: {
                 omitted,
                 error !== undefined,
                 controlId,
+                // 字段名就是控件的名字：`<b>` 那行只是视觉排版，不是可访问名。
+                field.key,
               )
             )}
 

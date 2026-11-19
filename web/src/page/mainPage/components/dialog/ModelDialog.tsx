@@ -257,6 +257,9 @@ export function ModelDialog(): ReactNode {
         <>
           <div className="dlgFields">
             <div className="dlgField">
+              {/* 这个可见标签通过 `aria-labelledby` 命名下面的自绘下拉（它不是原生表单控件），
+                  规则只认 `htmlFor` 与嵌套，看不到这种关联。 */}
+              {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- 关联走 aria-labelledby，见上一行 */}
               <label id={providerLabelId}>提供方</label>
               <ProviderCombo
                 providers={providers}

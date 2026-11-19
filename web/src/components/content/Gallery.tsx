@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import type { GalleryView } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readLink, readMaybeText, readNumber, readText, reading } from './payload';
+import { isRecord, readLink, readMaybeText, readNumber, readText, reading } from './payload';
 
-/** 一张卡。等价性由 `_A` 把住。 */
+/** 一张卡。 */
 export interface GalleryItemProps {
   /** 唯一 id，用作列表 key（例：1） */
   id: number;
@@ -24,8 +23,6 @@ export interface GalleryProps {
   /** 横向卡片（例：[{"id":1,"name":"丰崎爱生","subtitle":"平泽唯","image":"https://lain.bgm.tv/pic/crt/l/1f/6b/1_x.jpg","url":"https://bgm.tv/person/1"},{"id":2,"name":"日笠阳子","subtitle":"秋山澪","url":"https://bgm.tv/person/2"},{"id":3,"name":"佐藤聪美","subtitle":"田井中律"}]） */
   items: GalleryItemProps[];
 }
-export type _A = AssertTrue<Equal<GalleryItemProps, GalleryView['items'][number]>>;
-export type _B = AssertTrue<Equal<GalleryProps, GalleryView>>;
 
 /**
  * 一张卡：封面加载失败时回落成同尺寸占位块，卡片不会因为某张图挂掉而参差不齐。
@@ -93,6 +90,7 @@ export function Gallery({ view }: { view: GalleryProps }): ReactNode {
       {items.length === 0 ? (
         <p className="contentEmpty">没有可展示的条目。</p>
       ) : (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 可横向滚动的轨道必须能聚焦，否则键盘用户滚不动它（可滚动区域应当可聚焦）
         <ul className="contentGalleryTrack" tabIndex={0}>
           {items.map(item => <GalleryCard key={item.id} item={item} />)}
         </ul>

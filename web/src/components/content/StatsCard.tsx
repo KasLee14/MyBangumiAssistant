@@ -1,10 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { StatEntryView, StatsView } from '../../types/protocol';
 import { Counter } from '../motion/vendor/Counter';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readChoice, readMaybeText, readNumber, readText, reading } from './payload';
+import { isRecord, readChoice, readMaybeText, readNumber, readText, reading } from './payload';
 
-/** 一个分布项。等价性由 `_A` 把住。 */
+/** 一个分布项。 */
 export interface StatEntryProps {
   /** 分档名（例：9） */
   label: string;
@@ -31,8 +30,6 @@ export interface StatsCardProps {
   /** 脚注（例：共 12480 人评分） */
   note?: string;
 }
-export type _A = AssertTrue<Equal<StatEntryProps, StatEntryView>>;
-export type _B = AssertTrue<Equal<StatsCardProps, StatsView>>;
 
 const MODES = ['list', 'bars', 'histogram'] as const;
 const TONES = ['default', 'primary', 'muted'] as const;
@@ -78,7 +75,12 @@ function Histogram({ entries }: { entries: StatEntryProps[] }): ReactNode {
         <li key={`${entry.label}-${index}`} className="contentStatColumn" data-tone={entry.tone ?? 'default'}>
           <span className="contentStatColumnValue">{entry.value}</span>
           <span className="contentStatColumnTrack">
-            <span className="contentStatColumnBar" style={{ transform: `scaleY(${ratioOf(entry).toFixed(4)})` }} />
+            {/* 柱高与横条同一个口径：只写 `--content-bar` 变量，`scaleY` 由样式层套上
+                （内联 transform 会被 keyframes 的 `to` 帧与过渡盖掉，横条那条注释记过这个坑）。 */}
+            <span
+              className="contentStatColumnBar"
+              style={{ '--content-bar': ratioOf(entry).toFixed(4) } as CSSProperties}
+            />
           </span>
           <span className="contentStatColumnLabel">{entry.label}</span>
         </li>

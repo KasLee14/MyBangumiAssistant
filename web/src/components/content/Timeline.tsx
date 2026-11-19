@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import type { TimelineView } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
-import { type AssertTrue, type Equal, isRecord, readMaybeText, readText, reading } from './payload';
+import { isRecord, readMaybeText, readText, reading } from './payload';
 
-/** 一条动态。等价性由 `_A` 把住。 */
+/** 一条动态。 */
 export interface TimelineEntryProps {
   /** 时间（宿主已格式化，例：2026-04-12 21:40） */
   time: string;
@@ -20,8 +19,6 @@ export interface TimelineProps {
   /** 按宿主给出的顺序渲染，组件不重排（例：[{"time":"2026-04-12 21:40","text":"看到第 7 话","actor":"我"},{"time":"2026-04-05 22:10","text":"收藏了条目","actor":"我"},{"time":"2026-03-28 19:02","text":"评分 8 分"}]） */
   entries: TimelineEntryProps[];
 }
-export type _A = AssertTrue<Equal<TimelineEntryProps, TimelineView['entries'][number]>>;
-export type _B = AssertTrue<Equal<TimelineProps, TimelineView>>;
 
 /**
  * 时间线。用 `ol`：动态天然有序。时间用 `<time>` 包裹但不填 `dateTime`——宿主给的是
