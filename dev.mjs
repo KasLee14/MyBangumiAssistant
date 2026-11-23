@@ -1,17 +1,22 @@
 #!/usr/bin/env node
 /**
- * 一条命令启动 Web 终端的本地调试：宿主进程 + 前端开发服务器（HMR）。
+ * 仓库根的唯一启动入口：宿主进程 + 前端热更新，一条命令起完整调试环境。
  *
- * 宿主仍是唯一持有 Pi 运行时、工具与会话的进程，它照旧从构建产物启动、只监听
- * 回环地址并校验一次性令牌；这里只负责把它启动时打印的令牌与端口交给 Vite，
- * 由 Vite 的 `/api` 反代把浏览器的请求转回宿主（配置见 `../web/vite.config.ts`）。
+ * 分层职责（本脚本只做编排，不构建）：
+ *   - `bangumi/` 只产出宿主产物 `bangumi/dist/src`，启动命令 `npm run web`；
+ *   - `web/`     只产出前端产物 `web/dist`，启动命令 `npm run dev`；
+ *   - 本脚本把两者的进程拉起来，并把宿主的令牌转交给 Vite 做 `/api` 反代。
  *
- * 用法（在 bangumi/ 目录）：
- *   node dev-web.mjs [--host-port 8787] [--web-port 5173] [--proxy <地址>]
+ * **不检查产物是否最新、也不构建**：只断言宿主产物存在。改 `bangumi/src` 或 `pi/`
+ * 之后跑的是旧宿主而且不报错——必须自己先 `cd bangumi && npm run build` 再重跑本命令。
+ * 前端不需要产物（Vite 直接从 `web/src` 服务），改前端即时热更新。
  *
- * 默认让宿主走 `--direct`（不自动发现 Windows 系统代理）：自动发现需要在 Windows 上
- * 起子进程读注册表，在受限沙箱里会以 spawn EPERM 失败。需要走代理时用 `--proxy`，
- * 或设置 `BANGUMI_AGENT_PROXY`；用 `--auto-proxy` 恢复宿主的自动发现。
+ * 用法（仓库根）：
+ *   node dev.mjs [--host-port 8787] [--web-port 5173] [--proxy <地址>|--auto-proxy] [--no-open] [-- 宿主参数...]
+ *
+ * 默认让宿主走 `--direct`（不自动发现 Windows 系统代理）：自动发现要起子进程读注册表，
+ * 受限沙箱里会以 spawn EPERM 失败。需要代理时用 `--proxy`，或设置 `BANGUMI_AGENT_PROXY`；
+ * 用 `--auto-proxy` 恢复宿主的自动发现。
  */
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -19,10 +24,12 @@ import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = dirname(fileURLToPath(import.meta.url));
-/** 前端是独立项目：配置、依赖、脚本都在 `web/` 下。 */
-const webRoot = join(here, '..', 'web');
-const HOST_ENTRY = join(here, 'dist', 'src', 'main.js');
+const root = dirname(fileURLToPath(import.meta.url));
+/** 宿主项目：产物在 `bangumi/dist/src`，入口 `main.js`。 */
+const appDir = join(root, 'bangumi');
+const hostEntry = join(appDir, 'dist', 'src', 'main.js');
+/** 前端项目：自己的依赖与 Vite 入口；产物在 `web/dist`，由 `npm run build` 生成。 */
+const webDir = join(root, 'web');
 /** 宿主启动地址里的令牌；格式由 src/web/server.ts 固定为 64 位十六进制。 */
 const TOKEN_PATTERN = /[?&]token=([0-9a-f]{64})/;
 /** 单个端口最多向后顺延的次数，与宿主的 PORT_ATTEMPTS 保持一致。 */
@@ -30,20 +37,25 @@ const PORT_ATTEMPTS = 20;
 /** 等宿主打印地址的上限；超过就认为启动失败。 */
 const READY_TIMEOUT_MS = 60_000;
 
-const usage = `用法：node dev-web.mjs [选项]
+const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 
   --host-port <端口>   宿主监听端口，默认 8787（被占用时向后顺延）
   --web-port <端口>    前端开发服务器端口，默认 5173（被占用时向后顺延）
   --proxy <地址>       宿主走该 HTTP/HTTPS 代理
   --auto-proxy         宿主按 Pi 原生逻辑自动发现代理（Windows 上需要读注册表）
+  --no-open            只打印地址，不自动打开浏览器
   -h, --help           显示本帮助
+
+改 bangumi/src 或 pi/ 不会热更新：先 cd bangumi && npm run build，再重跑本命令。
 `;
 
 function parseOptions(argv) {
-  const options = { hostPort: 8787, webPort: 5173, autoProxy: false, proxy: undefined };
+  const options = { hostPort: 8787, webPort: 5173, autoProxy: false, proxy: undefined, open: true, passthrough: [] };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === '-h' || arg === '--help') { process.stdout.write(usage); process.exit(0); }
+    if (arg === '--') { options.passthrough.push(...argv.slice(index + 1)); break; }
+    if (arg === '--no-open') { options.open = false; continue; }
     if (arg === '--auto-proxy') { options.autoProxy = true; continue; }
     if (arg === '--proxy') {
       const value = argv[++index];
@@ -95,10 +107,18 @@ async function pickPort(start) {
  * 而这层的父进程一旦先退出，`taskkill /T` 就追不到它下面的真正 node 进程，
  * 结果 dev server 会变成孤儿继续占着端口。
  */
-function viteCommand() {
-  const entry = join(webRoot, 'node_modules', 'vite', 'bin', 'vite.js');
-  if (existsSync(entry)) return { command: process.execPath, args: [entry] };
-  return { command: process.execPath, args: [join(webRoot, 'node_modules', 'vite', 'bin', 'vite.mjs')] };
+function viteEntry() {
+  const js = join(webDir, 'node_modules', 'vite', 'bin', 'vite.js');
+  if (existsSync(js)) return js;
+  return join(webDir, 'node_modules', 'vite', 'bin', 'vite.mjs');
+}
+
+/** 用系统默认浏览器打开地址；失败不影响服务本身。 */
+function openBrowser(url) {
+  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+  try { spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref(); }
+  catch { /* 打不开浏览器不是致命错误，地址已经打印出来了。 */ }
 }
 
 /** 子进程输出原样转发到终端；不缓冲，保证 Vite 的提示与宿主日志实时可见。 */
@@ -128,8 +148,13 @@ function killTree(child) {
 
 async function main() {
   const options = parseOptions(process.argv.slice(2));
-  if (!existsSync(HOST_ENTRY)) {
-    process.stderr.write(`缺少宿主构建产物 ${HOST_ENTRY}；先执行 npm run build。\n`);
+  if (!existsSync(hostEntry)) {
+    process.stderr.write(`缺少宿主构建产物 ${hostEntry}\n请先执行：cd bangumi && npm run build\n`);
+    return 1;
+  }
+  const entry = viteEntry();
+  if (!existsSync(entry)) {
+    process.stderr.write(`缺少前端依赖 ${entry}\n请先执行：cd web && npm ci\n`);
     return 1;
   }
 
@@ -138,11 +163,13 @@ async function main() {
   if (hostPort !== options.hostPort) process.stdout.write(`宿主端口 ${options.hostPort} 被占用，改用 ${hostPort}。\n`);
   if (webPort !== options.webPort) process.stdout.write(`前端端口 ${options.webPort} 被占用，改用 ${webPort}。\n`);
 
-  const hostArgs = [HOST_ENTRY, 'web', '--no-open', '--port', String(hostPort)];
+  // 宿主只打印地址、不自己开浏览器：调试入口是 Vite 那个地址。
+  const hostArgs = [hostEntry, 'web', '--no-open', '--port', String(hostPort)];
   if (options.proxy !== undefined) hostArgs.push('--proxy', options.proxy);
   else if (!options.autoProxy) hostArgs.push('--direct');
+  hostArgs.push(...options.passthrough);
 
-  const host = spawn(process.execPath, hostArgs, { cwd: here, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  const host = spawn(process.execPath, hostArgs, { cwd: appDir, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let token;
   let seen = '';
   let ready;
@@ -173,18 +200,20 @@ async function main() {
     return 1;
   }
 
-  const vite = viteCommand();
-  const web = spawn(vite.command, vite.args, {
-    cwd: webRoot,
+  const web = spawn(process.execPath, [entry], {
+    cwd: webDir,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
     env: { ...process.env, BGM_WEB_PORT: String(hostPort), BGM_DEV_PORT: String(webPort), BGM_WEB_TOKEN: token },
   });
   forward(web);
 
-  process.stdout.write(`\n调试地址：http://127.0.0.1:${webPort}/  ← 改 web/src 会立即热更新\n`);
+  const debugUrl = `http://127.0.0.1:${webPort}/`;
+  process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
   process.stdout.write(`宿主地址：http://127.0.0.1:${hostPort}/（构建产物形态，调试不用它）\n`);
+  process.stdout.write('改 bangumi/src 或 pi/ 不会热更新：先 cd bangumi && npm run build，再重跑本命令。\n');
   process.stdout.write('停止：在本终端按 Ctrl+C。\n\n');
+  if (options.open) openBrowser(debugUrl);
 
   // Ctrl+C 会广播给同控制台的子进程，但 npm run 与 .cmd 包装会在中间多出一层，
   // 所以这里显式先收掉整棵树再退出，避免留下占着端口的孤儿进程。

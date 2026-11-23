@@ -40,7 +40,7 @@ zone 规则。
 
 ## `verify-dist.mjs`
 
-读 `bangumi/dist/web/assets`（宿主静态托管的目录，位置是两端契约），验两件「构建成功看不出来」
+读 `web/dist/assets`（宿主默认从这个静态目录托管），验两件「构建成功看不出来」
 的事：主入口 chunk 体积上限（800 KB）、`/gate` 必须是独立 chunk 且主包不含测试页标记。
 它排在 `check:full` 的 `build` 之后——**没有构建产物时它会直接说「先跑 npm run build」**。
 

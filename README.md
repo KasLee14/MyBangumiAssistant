@@ -22,14 +22,19 @@ node bootstrap-pi.mjs
 
 ### 启动 Web端
 
+> 完整的启动方式（参数、产物形态启动、单独构建、排障）见 [START.md](START.md)。
+
 在项目根目录执行：
 
 ```powershell
-cd bangumi
-npm start -- web
+node dev.mjs
 ```
 
-程序会自动打开默认浏览器，默认端口为 **8787**。如果浏览器未打开，复制终端打印的完整访问地址。首次使用按下一节配置模型，再从“设置 → 登录状态”登录 Bangumi；人机验证在浏览器中完成。
+它会同时起宿主进程与前端热更新服务，并自动打开 `http://127.0.0.1:5173/`；改 `web/src` 即时生效。宿主默认 8787、前端默认 5173，被占用时自动顺延。
+
+**改 `bangumi/src` 或 `pi/` 不会热更新**：先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。只想以构建产物形态启动（不开热更新）用 `cd bangumi && npm run web`；更新前端产物用 `cd web && npm run build`。
+
+首次使用按下一节配置模型，再从“设置 → 登录状态”登录 Bangumi；人机验证在浏览器中完成。
 
 ## 2、配置 API Key
 

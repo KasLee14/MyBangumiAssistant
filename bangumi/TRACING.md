@@ -7,10 +7,10 @@
 在 `bangumi/` 中执行：
 
 ```powershell
-npm start -- web
-npm start -- web --trace off
-npm start -- web --trace-dir "E:\BangumiTrace"
-npm start -- trace-analyze "E:\BangumiTrace\2026-10-04\SESSION_ID\TRACE_ID"
+npm run web
+npm run web -- --trace off
+npm run web -- --trace-dir "E:\BangumiTrace"
+node dist/src/main.js trace-analyze "E:\BangumiTrace\2026-10-04\SESSION_ID\TRACE_ID"
 ```
 
 - 默认目录是应用数据目录下的 `tracelog`。Windows 默认应用数据目录为 `%LOCALAPPDATA%\MyBangumiAssistant-Pi`；`--data-dir` 或 `BANGUMI_PI_HOME` 可以改变它。

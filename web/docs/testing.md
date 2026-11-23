@@ -15,7 +15,7 @@
 | 状态投影 6 | `web/src/gate/projection.test.ts`（node） |
 | 实验室 reducer 6 | `web/src/gate/lab.test.ts`（node） |
 | 实验室交互 4 | `web/src/gate/lab.interaction.test.tsx`（jsdom） |
-| 构建产物 2 | `web/tools/verify-dist.mjs`（不是 vitest 文件：它读 `bangumi/dist/web/assets`） |
+| 构建产物 2 | `web/tools/verify-dist.mjs`（不是 vitest 文件：它读 `web/dist/assets`） |
 | 宿主集成 2 | `web/src/gate/host.test.ts`（真起宿主，需先 `bangumi` 的 `tsc`） |
 | 测试页 | `/gate`（懒加载路由）：左选对象、右跑用例；组件类给「四种输入并排」的四宫格，投影类给「跑前 / 跑后」两屏真实会话 |
 

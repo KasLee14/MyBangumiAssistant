@@ -52,6 +52,8 @@ export function bootstrapPi(argv = process.argv.slice(2)) {
   const rootDir = dirname(fileURLToPath(import.meta.url));
   const appDir = join(rootDir, 'bangumi');
   const piDir = join(rootDir, 'pi');
+  /** 前端是独立 npm 项目：自己的依赖与产物都在 `web/` 下，初始化必须一并处理。 */
+  const webDir = join(rootDir, 'web');
   if (!existsSync(join(piDir, 'package.json'))) {
     throw new Error('仓库缺少本地 Pi 源码（pi/package.json），请获取完整的 MyBangumiAssistant 仓库。');
   }
@@ -72,8 +74,12 @@ export function bootstrapPi(argv = process.argv.slice(2)) {
     run(process.execPath, [npmCli, ...installArgs], appDir);
     run(process.execPath, [npmCli, 'run', 'typecheck'], appDir);
     run(process.execPath, [npmCli, 'run', 'build'], appDir);
+    // `--ignore-scripts` 会跳过 web 的 `prepare`（husky 钩子）；那只影响提交流程，
+    // 不影响运行与构建，保持与本脚本其它安装步骤一致。
+    run(process.execPath, [npmCli, ...installArgs], webDir);
+    run(process.execPath, [npmCli, 'run', 'build'], webDir);
   }
-  console.log(catalogOnly ? '内置目录已验证并填充；未安装依赖或重新构建。' : '本地 Pi 与 Bangumi 应用构建完成。');
+  console.log(catalogOnly ? '内置目录已验证并填充；未安装依赖或重新构建。' : '本地 Pi、Bangumi 应用与前端构建完成。');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

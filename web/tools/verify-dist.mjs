@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 构建产物断言：读 `bangumi/dist/web/assets`，验证两件构建成功看不出来的事。
+ * 构建产物断言：读 `web/dist/assets`，验证两件构建成功看不出来的事。
  *
  * 1. **主包体积上限**：防止有人把大依赖顺手 import 进首屏（本项目真实发生过：
  *    测试页静态 import 时，`react-dom/server` 让主包从 703 KB 涨到 899 KB）。
@@ -13,7 +13,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const ASSETS = resolve(import.meta.dirname, '..', '..', 'bangumi', 'dist', 'web', 'assets');
+const ASSETS = resolve(import.meta.dirname, '..', 'dist', 'assets');
 
 /** 主包体积上限（字节）。当前约 700 KB，留 100 KB 余量。 */
 const MAIN_LIMIT = 800 * 1024;

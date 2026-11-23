@@ -15,7 +15,7 @@ export interface WebTerminalOptions {
   port: number;
   /** 启动后用默认浏览器打开带一次性令牌的地址。 */
   open: boolean;
-  /** 静态资源目录；默认取构建产物 bangumi/dist/web。 */
+  /** 静态资源目录；默认取前端构建产物 web/dist。 */
   assetsDir?: string;
 }
 
@@ -175,7 +175,8 @@ function booleanValue(value: unknown, label: string): boolean {
  */
 export async function startWebTerminal(options: WebTerminalOptions): Promise<WebTerminal> {
   const { sessions } = options;
-  const assetsDir = resolve(options.assetsDir ?? fileURLToPath(new URL('../../web/', import.meta.url)));
+  // 编译后本文件在 `bangumi/dist/src/web/server.js`，上四级回到仓库根，再进 `web/dist`。
+  const assetsDir = resolve(options.assetsDir ?? fileURLToPath(new URL('../../../../web/dist/', import.meta.url)));
   const token = randomBytes(32).toString('hex');
   const instanceId = randomUUID();
   const clients = new Set<StreamClient>();
@@ -439,7 +440,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     if (fallbackToIndex && extname(relative) === '') {
       if (await sendFile(res, resolve(assetsDir, 'index.html'))) return true;
     }
-    sendText(res, 404, '未找到静态资源；请先运行 npm run build:web。');
+    sendText(res, 404, '未找到静态资源；请先在 web/ 下运行 npm run build。');
     return true;
   };
 

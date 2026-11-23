@@ -20,7 +20,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs",
     "web": "node dist/src/main.js web",
-    "start": "node dist/src/main.js"
+    "tui": "node dist/src/main.js"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "file:../pi/packages/agent",

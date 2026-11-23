@@ -26,10 +26,10 @@
 
 **0. 改完 `bangumi/src` 必须重建宿主产物，否则跑的还是旧代码——而且不报错。** 宿主存在两条「读产物、不读源码」的路径：
 
-- **Web 终端服务端**：`dev:web` 起的宿主进程读的是 `dist/src/main.js`（见 [dev-web.mjs](dev-web.mjs) 的 `HOST_ENTRY`），`npm run web` / `npm start` 同样只读 `dist/src/main.js`；[start.mjs](../start.mjs) 是唯一会按时间戳增量重建再启动的入口。
+- **Web 终端服务端**：`npm run web` 起的宿主进程读的是 `dist/src/main.js`；仓库根的 [dev.mjs](../dev.mjs) 同样只读产物，**不检查产物、也不构建**。
 - **本地 MCP 子进程**：[mcp/client.ts](src/mcp/client.ts) 的 `LocalMcpClient` 默认以 `process.execPath` + `new URL('./server.js', import.meta.url)` 起子进程（即 `dist/src/mcp/server.js`），所以**改 `src/mcp/**` 也必须 `tsc` 重建**，否则模型手里的工具还是旧实现。
 
-**违反后果**：前端有 HMR 会立刻生效，宿主不会——于是整条链路上只有一半更新了，症状看起来像前端 bug（实测记录：界面里没有任何过程控制行，因为宿主还是旧的投影；见 [../web/AGENTS.md](../web/AGENTS.md) §现状）。**处理**：`cd bangumi && npm run build`（= `build:web` + 宿主 `tsc` + 复制策略 Skills），或回仓库根跑 `node start.mjs`。
+**违反后果**：前端有 HMR 会立刻生效，宿主不会——于是整条链路上只有一半更新了，症状看起来像前端 bug（实测记录：界面里没有任何过程控制行，因为宿主还是旧的投影；见 [../web/AGENTS.md](../web/AGENTS.md) §现状）。**处理**：`cd bangumi && npm run build`（宿主 `tsc` + 复制策略 Skills），然后重跑仓库根的 `node dev.mjs`；前端产物另有 `cd web && npm run build`。
 
 **1. 每次开发后都要更新对应的知识库文档。** 新增/删除/改名的源码文件、新增的约束、改动的分层边界，都要在**同一次开发里**落进本文（§规则、§索引的表）；跨到前端或写入边界的，同时更新 [../web/AGENTS.md](../web/AGENTS.md)——前端的分层细节文档（原 `web/docs/agents/`）已于 2026-10-10 整体删除，那一份 `web/AGENTS.md` 现在是前端知识库的全部。
 
@@ -218,7 +218,7 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 | 加/改应用 Skill | [strategies/skills/](src/strategies/skills/)（目录与读取限制见 [strategies/native-skills.ts](src/strategies/native-skills.ts)） |
 | 改隔离目录 / 环境变量 | [isolation.ts](src/isolation.ts) |
 | 加/改测试 | [test/](test/)（见下「运行与验证命令」） |
-| 查构建、产物、启动方式 | 本文 §规则「首要规则 0」；仓库根 [../start.mjs](../start.mjs) 的头部注释 |
+| 查构建、产物、启动方式 | 本文 §规则「首要规则 0」；仓库根 [../dev.mjs](../dev.mjs) 的头部注释 |
 
 ### 大文件与检索指引
 
@@ -245,22 +245,23 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 
 | 命令 | 它做什么 | **覆盖什么 / 不覆盖什么** |
 |---|---|---|
-| `npm run typecheck` | `tsc -p tsconfig.json --noEmit && tsc -p ../web/tsconfig.json --noEmit` | 覆盖：宿主 `src/**/*.ts`（`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`）**与**前端全部 `web/src`。不覆盖：`test/*.mjs`、`scripts/*.mjs`、`dev-web.mjs` 这些 `.mjs`（它们不在任何 tsconfig 的 `include` 里） |
-| `npm run build` | `build:web` + 宿主 `tsc -p tsconfig.json` + `node scripts/copy-strategy-skills.mjs` | 一次覆盖**前端产物 + 宿主产物 + 策略 Skills 副本**。`copy-strategy-skills.mjs` 会先删掉 `dist/src/strategies/skills` 再整目录拷贝（避免已删除的 skill 仍被发现） |
-| `npm run build:web` | `vite build` | 只重建前端产物到 `bangumi/dist/web`（两个入口：`index.html` + `library.html`）。**不**碰宿主 `dist/src` |
-| `npm run dev:web` | `node dev-web.mjs`：一条命令起宿主 + Vite dev server | 覆盖：前端 HMR（改 `web/src` 立即生效）。**不覆盖宿主源码热更**——宿主进程读 `dist/src/main.js`（[dev-web.mjs](dev-web.mjs) 的 `HOST_ENTRY`），改 `src/**` 必须先 `tsc -p tsconfig.json` 再重启。默认让宿主走 `--direct`（避免受限环境里 `spawn` 读注册表失败），要代理用 `--proxy` |
+| `npm run typecheck` | `tsc -p tsconfig.json --noEmit` | 覆盖：宿主 `src/**/*.ts`（`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`）。不覆盖：`test/*.mjs`、`scripts/*.mjs` 这些 `.mjs`；也不覆盖前端（前端在 `web/` 下跑自己的 `npm run typecheck`） |
+| `npm run build` | 宿主 `tsc -p tsconfig.json` + `node scripts/copy-strategy-skills.mjs` | 只覆盖**宿主产物 + 策略 Skills 副本**；前端产物是 `web/` 下的 `npm run build`。`copy-strategy-skills.mjs` 会先删掉 `dist/src/strategies/skills` 再整目录拷贝（避免已删除的 skill 仍被发现） |
+| `cd ../web && npm run build` | `vite build` | 只重建前端产物到 `web/dist`（两个入口：`index.html` + `library.html`）。**不**碰宿主 `dist/src` |
+| `node ../dev.mjs` | 仓库根的启动入口：起宿主 + Vite dev server | 覆盖：前端 HMR（改 `web/src` 立即生效）。**不覆盖宿主源码热更**——宿主进程读 `dist/src/main.js`，改 `src/**` 必须先 `tsc` 再重启。**不检查产物是否最新、也不构建**；默认让宿主走 `--direct`（避免受限环境里 `spawn` 读注册表失败），要代理用 `--proxy` |
 | `npm run test:mcp` | `tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs && node --test test/*.test.mjs` | 覆盖：**宿主侧的 `node:test` 契约测试**（64 个 `*.test.mjs`）。注意它会先编译，所以跑测试不会因为产物过期而误过。**不覆盖前端渲染与交互**（没有前端测试运行器） |
-| `npm run web` / `npm start` | `node dist/src/main.js web` / `node dist/src/main.js` | 只读产物、**自己不构建**，产物过期也不会报错——所以日常用仓库根的 `node start.mjs`（按时间戳增量重建） |
+| `npm run web` / `npm run tui` | `node dist/src/main.js web` / `node dist/src/main.js` | 只读产物、**自己不构建**，产物过期也不会报错——所以日常用仓库根的 `node dev.mjs`（只启动，不检查） |
 
 **`test/` 是什么规模、测什么**：64 个 `*.test.mjs`、加 2 个**辅助 fixture**（`web-fixture.mjs`、`frontend-content-fixture.mjs`，不以 `.test.mjs` 结尾所以不会被 `node --test test/*.test.mjs` 直接跑）、加 `fixtures/infobox-source-shapes.json`。测试全部是宿主侧契约测试（MCP 协议审计、候选漏斗、写入回执与恢复、额度、预览、轨迹等）。
 
 **它其实碰到了一点点前端**，这点值得写清：`frontend-content-fixture.mjs` 会用 `typescript` 的 `transpileModule` **读取并转译前端的** `web/src/components/content/registry.tsx`、`web/src/components/content/validate.ts` 与 `web/src/page/library/samples.ts`，再用它们校验载荷；`web-fixture.mjs` 则直接起一个真实的 `startWebTerminal`（离线 `fauxProvider`）来测 SSE 帧与会话生命周期。**但这仍然不是前端测试**：没有 React 渲染、没有 DOM、没有交互。前端回归目前只有 `npm run typecheck`（只覆盖类型层）——[../web/AGENTS.md](../web/AGENTS.md) §现状 明确记录**前端没有任何文档化回归资产**（原 `web/docs/agents/regression/` 已删除）。
 
-**为什么前端产物落在 `bangumi/dist/web`**（两条互相独立的证据）：
+**前端产物为什么在 `web/dist`**（两条互相独立的证据）：
 
-- [vite.config.ts](vite.config.ts)：`root = resolve(here, '..', 'web')`（即 `web/` 是前端根），`build.outDir = resolve(here, 'dist', 'web')`，`emptyOutDir: true`；`base: './'`。
-- [web/server.ts](src/web/server.ts) 的静态托管目录默认是 `fileURLToPath(new URL('../../web/', import.meta.url))`——文件编译后在 `dist/src/web/server.js`，`../../web/` 正好解析到 `dist/web/`；404 时的提示文案就是「请先运行 npm run build:web」。
-- 补充：[tsconfig.json](tsconfig.json) 是 `rootDir: "."` + `outDir: "dist"` + `include: ["src/**/*.ts"]`，所以宿主产物是 `dist/src/**`，两者在 `dist/` 下并列而不互相覆盖。
+- [web/vite.config.ts](../web/vite.config.ts)：`root` 是 `web/`，`build.outDir = resolve(here, 'dist')`，`emptyOutDir: true`。
+- [web/server.ts](src/web/server.ts) 的静态托管目录默认是 `new URL('../../../../web/dist/', import.meta.url)`——文件编译后在 `bangumi/dist/src/web/server.js`，上四级回到仓库根再进 `web/dist`；404 时的提示文案是「请先在 web/ 下运行 npm run build」。
+
+这样 `bangumi/` 下只有宿主产物 `dist/src`，前端产物与前端命令都留在 `web/`。[tsconfig.json](tsconfig.json) 仍是 `rootDir: "."` + `outDir: "dist"` + `include: ["src/**/*.ts"]`。
 
 ### 现状：已知 / 存疑
 
