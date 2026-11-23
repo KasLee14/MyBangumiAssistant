@@ -17,7 +17,7 @@
 | 实验室交互 4 | `web/src/gate/lab.interaction.test.tsx`（jsdom） |
 | 构建产物 2 | `web/tools/verify-dist.mjs`（不是 vitest 文件：它读 `bangumi/dist/web/assets`） |
 | 宿主集成 2 | `web/src/gate/host.test.ts`（真起宿主，需先 `bangumi` 的 `tsc`） |
-| 测试页 | `/gate`（懒加载路由） |
+| 测试页 | `/gate`（懒加载路由）：左选对象、右跑用例；组件类给「四种输入并排」的四宫格，投影类给「跑前 / 跑后」两屏真实会话 |
 
 **用例总数 71**，其中**页面能跑 62 条**（48 契约 + 2 信封 + 6 投影 + 6 实验室 reducer）。
 剩下 9 条要 DOM / 文件系统 / 进程（信封第三条 + 交互 4 + 产物 2 + 宿主 2），只能走命令行。
@@ -113,6 +113,8 @@ expect(state).toEqual({ … 一大坨 … });
 
 1. 想清它在守哪一句承诺（`intent` 用一句人话写出来，失败时它就是答案）；
 2. 判断它需不需要 DOM / 文件系统 / 进程：不需要就进 `src/gate/cases.ts`（页面也能跑）；
+   要可视化就再给 `conversation`（跑前的条目）与 `build` 返回的 `conversation`（跑后的条目），
+   页面上会自动排出「跑前 / 跑后」两屏——**它们不参与断言**，只是把断言读的那个状态画出来；
 3. 需要 DOM 的进 `*.interaction.test.tsx`（文件头 `// @vitest-environment jsdom`）；
 4. 需要读产物或起进程的单独放（`tools/verify-dist.mjs` / `host.test.ts`）；
 5. 跑 `npm run check`，再跑 `npm run check:full`。

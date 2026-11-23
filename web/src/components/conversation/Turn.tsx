@@ -43,8 +43,10 @@ import { TurnActions } from './TurnActions';
  */
 const warnedKinds = new Set<string>();
 
-function BodyItem({ item, onConfirm, onReject }: {
+function BodyItem({ item, animate, onConfirm, onReject }: {
   item: TranscriptItemView;
+  /** 正文里的内容块是否挂滚动入场动画（测试台预览传 false，见 `Turn` 的 `animate`）。 */
+  animate: boolean;
   onConfirm(id: string): void;
   onReject(id: string): void;
 }): ReactNode {
@@ -54,7 +56,7 @@ function BodyItem({ item, onConfirm, onReject }: {
     return (
       <div className="appRow assistantRow">
         <div className="assistantBody">
-          <MessageBlocks blocks={item.content} />
+          <MessageBlocks blocks={item.content} animate={animate} />
         </div>
       </div>
     );
@@ -83,7 +85,7 @@ function BodyItem({ item, onConfirm, onReject }: {
 }
 
 export const Turn = memo(function Turn({
-  turn, running, reveal, hideAssistant = false,
+  turn, running, reveal, hideAssistant = false, animate = true,
   openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
 }: {
   turn: TurnGroup;
@@ -94,6 +96,15 @@ export const Turn = memo(function Turn({
    * （流式区与历史条目是同一个渲染入口，同时出现就是屏幕上两份同样的回答）。
    */
   hideAssistant?: boolean;
+  /**
+   * 正文内容块是否挂滚动入场动画（默认挂）。
+   *
+   * 关掉只有一个场景：**测试台预览**。那里的容器是页面内的一个滚动格子，而不是会话区的
+   * `#app-stage-scroll`；`AnimatedContent` 找不到这个 scroller 就退回 `window`，元素若不在
+   * 窗口视口内就永远不会 onEnter——预览区会停在一块「不可见」的内容上（`visibility: hidden`）。
+   * 预览要的是「立刻看见」，入场动画在那里没有意义。
+   */
+  animate?: boolean;
   /** 过程区的展开状态表（键见 `utils/process.ts`）；引用稳定时本组跳过重渲染。 */
   openMap: Readonly<Record<string, boolean>>;
   onToggleProcess(key: string, open: boolean): void;
@@ -135,7 +146,7 @@ export const Turn = memo(function Turn({
           </div>
         ) : null}
         {body.map(item => (
-          <BodyItem key={item.id} item={item} onConfirm={onConfirm} onReject={onReject} />
+          <BodyItem key={item.id} item={item} animate={animate} onConfirm={onConfirm} onReject={onReject} />
         ))}
         {/* 收尾播放期间这一轮由流式区独占，操作行也跟着让位，避免出现又消失。 */}
         {hideAssistant ? null : <TurnActions turn={turn} />}

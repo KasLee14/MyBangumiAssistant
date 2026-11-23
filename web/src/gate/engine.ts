@@ -1,4 +1,4 @@
-import type { ContentBlockView } from '../types/protocol';
+import type { ContentBlockView, TranscriptItemView } from '../types/protocol';
 
 /**
  * 测试台的执行内核。
@@ -35,6 +35,13 @@ export interface GateContext {
   facts: Readonly<Record<string, unknown>>;
   /** 中列要说明「这一跑到底喂了什么」。 */
   note: string;
+  /**
+   * 这一跑**之后**该在会话视图里渲染的条目（只有 `scenario:session` 用）。
+   *
+   * 它是「演示用的可视化」，不参与任何断言：断言只读 `html` 与 `facts`。与 `GateCase.conversation`
+   * 成对——那个是跑之前的输入，页面上点一次「运行」，中列就从前一帧切到后一帧。
+   */
+  conversation?: readonly TranscriptItemView[];
 }
 
 export interface GateAssert {
@@ -65,6 +72,13 @@ export interface GateCase {
   intent: string;
   /** 中间预览用；场景类用例没有可视化载荷，省略。 */
   preview?: ContentBlockView;
+  /**
+   * 跑**之前**的会话视图（只有 `scenario:session` 写）。
+   *
+   * 页面上它先于运行出现，跑完被 `GateContext.conversation` 覆盖。两帧并排就是这个场景的
+   * 全部内容：**同一批条目在 reducer 前后各长什么样**。同样不参与断言。
+   */
+  conversation?: readonly TranscriptItemView[];
   /**
    * 页面上能不能跑，省略为能。
    *
@@ -109,6 +123,14 @@ export async function runCase(
   env: GateEnv,
   emit: (event: GateEvent) => void,
   fast = false,
+  /**
+   * 拿到这一跑的上下文。
+   *
+   * 页面用它把「跑前 / 跑后」两帧会话视图并排显示出来；测试（`harness.ts`）不传它，因为测试
+   * 只需要失败清单。给它而不是塞进事件流：事件流的形状是给人看的进度条，混入整份上下文会让
+   * `GateEvent` 变成一个什么都装的容器。
+   */
+  onContext?: (context: GateContext) => void,
 ): Promise<'pass' | 'fail'> {
   let seq = 0;
   const push = (event: Omit<GateEvent, 'seq'>): void => {
@@ -121,6 +143,7 @@ export async function runCase(
 
   const preparedAt = performance.now();
   const context = await testCase.build(env);
+  onContext?.(context);
   push({
     phase: 'step',
     status: 'run',

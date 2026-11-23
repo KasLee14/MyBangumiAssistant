@@ -502,12 +502,15 @@ function firstFrameCase(): GateCase {
     owner: 'scenario:session',
     title: '首帧自愈：条目与标量一次到位',
     intent: '首帧必须把条目整体铺上、把 ready 与状态行改成宿主说的那句；否则界面停在「正在准备会话」',
+    // 跑之前是空会话：初始 state 里一条条目都没有，这一句就是「界面还没收到帧」。
+    conversation: [],
     build: () => {
       const next = streamReducer(INITIAL_STREAM_STATE, { type: 'stream/frame', frame });
       return {
         html: '',
         facts: { count: next.items.length, ready: next.ready, status: next.status, expected: frame.state.status },
         note: 'revision 0 的首帧，带 2 条条目；初始 state 的 instanceId 为空',
+        conversation: next.items,
       };
     },
     asserts: [
@@ -557,6 +560,8 @@ function deltaCase(): GateCase {
     owner: 'scenario:session',
     title: '增量帧收敛成全量正文',
     intent: '增量只追加；丢字或多字都说明下标/基准算错了，屏幕上就是断句或重复',
+    // 跑之前是那个空文本块：增量帧还没到，屏幕上什么都没有。
+    conversation: [assistantItem(1, 1, '')],
     build: () => {
       let state = streamReducer(INITIAL_STREAM_STATE, { type: 'stream/frame', frame: base });
       for (const [index, piece] of pieces.entries()) {
@@ -577,6 +582,8 @@ function deltaCase(): GateCase {
           text: head !== undefined && head.type === 'text' ? head.text : '',
         },
         note: '一帧全量（空文本块）+ 两帧增量：「轻音」「少女」，再推进显示',
+        // 跑之后：同一个空文本块变成了「轻音少女」。屏幕上多出来的字就是增量算对的样子。
+        conversation: [assistantItem(1, 1, head !== undefined && head.type === 'text' ? head.text : '')],
       };
     },
     asserts: [
@@ -606,11 +613,14 @@ function deltaCase(): GateCase {
 function mergeCase(): GateCase {
   const running = toolItem(7, 1, 'running', '关键词：轻音');
   const done = toolItem(7, 1, 'ok', '关键词：轻音');
+  /** 跑之前：只有进行中那一条。 */
+  const before = mergeItems([], [running]);
   return {
     id: 'projection/merge-items',
     owner: 'scenario:session',
     title: '同 id 条目原地更新',
     intent: '工具从进行中变完成要原地替换；写成追加会让同一张卡片出现两次、且永远卡在进行中',
+    conversation: before,
     build: () => {
       const first = mergeItems([], [running]);
       const second = mergeItems(first, [done]);
@@ -619,6 +629,8 @@ function mergeCase(): GateCase {
         html: '',
         facts: { count: second.length, state: head !== undefined && head.kind === 'tool' ? head.state : '（空）' },
         note: '同一 id 分两批喂入：running(version 1) → ok(version 2)',
+        // 跑之后：还是那一条卡片，状态从「进行中」变成「完成」。数量不变才说明是原地更新。
+        conversation: second,
       };
     },
     asserts: [
@@ -666,6 +678,8 @@ function turnGroupCase(): GateCase {
     owner: 'scenario:session',
     title: '轮次分组：过程与正文按 kind 归类',
     intent: '过程条目必须全部归到过程区（渲染在正文之前），否则回答中间会插进工具行；顺序不该由输入顺序决定',
+    /** 跑之前：宿主下发的原始顺序（过程与正文交错）。 */
+    conversation: items,
     build: () => {
       const groups = projectTurns(items);
       const group = groups[0];
@@ -678,7 +692,15 @@ function turnGroupCase(): GateCase {
           processIds: processIds.join(','),
           bodyIds: bodyIds.join(','),
         },
-        note: 'turn → user → assistant → reasoning → tool → assistant（过程与正文交错喂入）',
+        note: 'turn → user → assistant → reasoning → tool → assistant（过程与正文交错喂入）；跑前跑后画面一致就是预期——归类发生在渲染层，交错的输入顺序漏不到界面上',
+        // 跑之后：同一批条目按归类重排——轮次与用户气泡留在原位，过程全部提前、正文全部靠后。
+        // 保留 turn / user 是刻意的：否则跑后那一屏会连「这一轮是谁问的」都没有，看起来像渲染
+        // 变差了；这条用例守的是「过程与正文的先后」，不是「轮次元数据可以丢」。
+        conversation: [
+          ...items.filter(item => item.kind === 'turn' || item.kind === 'user'),
+          ...(group?.process ?? []),
+          ...(group?.body ?? []),
+        ],
       };
     },
     asserts: [
@@ -711,18 +733,46 @@ function processTitleCase(): GateCase {
     toolItem(12, 1, 'ok', '关键词：轻音'),
   ]);
   const done = summarizeProcess([
-    toolItem(13, 1, 'ok', '关键词：轻音'),
-    toolItem(14, 1, 'ok', '关键词：京阿尼'),
+    toolItem(13, 2, 'ok', '关键词：轻音'),
+    toolItem(14, 2, 'ok', '关键词：京阿尼'),
   ]);
+  /**
+   * 两轮会话：第一轮还在跑（思考 running + 搜索 ok），第二轮已结束（2 条搜索）。
+   *
+   * 第二轮的轮次条目刻意让 `endedAt === startedAt`：`TurnProcessBar` 只有在「真的花过时间」时
+   * 才显示「已完成，用时 X」，否则回落到 `settledProcessTitle` 的计数——这里要看的正是那个计数。
+   */
+  const doneTurn: TranscriptItemView = {
+    kind: 'turn',
+    id: 902,
+    version: 1,
+    turn: 2,
+    startedAt: 1_000,
+    endedAt: 1_000,
+    status: 'completed',
+    messageCount: 1,
+    toolCallCount: 2,
+  };
+  const conversation: readonly TranscriptItemView[] = [
+    turnItem(1, 'open'),
+    reasoningItem(11, 1, '先确认是不是这部番', 'running'),
+    toolItem(12, 1, 'ok', '关键词：轻音'),
+    doneTurn,
+    toolItem(13, 2, 'ok', '关键词：轻音'),
+    toolItem(14, 2, 'ok', '关键词：京阿尼'),
+  ];
   return {
     id: 'projection/process-title',
     owner: 'scenario:session',
     title: '过程组标题：运行中说「正在」，结束后报计数',
     intent: '过程组默认折叠，标题是它唯一的信息；运行中不说「正在」、结束不报计数，这一栏就等于没有',
+    // 标题就在这两组过程区里：第一组说「正在…」，第二组说「2 项搜索」。
+    conversation,
     build: () => ({
       html: '',
       facts: { live: liveProcessTitle(running), settled: settledProcessTitle(done) },
       note: '运行中：1 条思考（running）+ 1 条搜索（ok）；结束后：2 条搜索',
+      conversation,
     }),
     asserts: [
       {
@@ -761,6 +811,8 @@ function fatalCase(): GateCase {
     owner: 'scenario:session',
     title: '断线收口：状态说明白了，转圈的条目收口',
     intent: '宿主不在了就不会再有后续帧来改状态；留着 running 会让一张工具卡永远转圈',
+    // 跑之前：工具卡在跑（图标转圈），状态行还写着「正在搜索」。
+    conversation: frame.items,
     build: () => {
       const streamed = streamReducer(INITIAL_STREAM_STATE, { type: 'stream/frame', frame });
       const next = streamReducer(streamed, { type: 'stream/fatal', message });
@@ -769,6 +821,8 @@ function fatalCase(): GateCase {
         html: '',
         facts: { status: next.status, stuck: stuck.length, connected: next.connected },
         note: '先跑一帧（工具在跑、busy 为真），再发 fatal',
+        // 跑之后：同一张工具卡变成「结果待核实」（`unknown`），不再转圈。
+        conversation: next.items,
       };
     },
     asserts: [
@@ -1063,3 +1117,57 @@ export function casesOf(owner: string): readonly GateCase[] {
 
 /** 断言总数，给页面底部做一句实话。 */
 export const ASSERT_COUNT = CASES.reduce((sum, testCase) => sum + testCase.asserts.length, 0);
+
+/* ============================================================
+ * 八、四宫格：一个 kind 的四种输入
+ * ------------------------------------------------------------
+ * 页面上的四宫格与上面那 48 条契约用例**共用同一份派生**（`legalPayload` / `emptyPayload` /
+ * `missingRequiredPayload` / `wrongTypePayload`），所以它不是第二份实现：改了派生规则，用例与
+ * 四宫格一起变，不会出现「页面上是对的、断言里比对的是另一份」。
+ *
+ * `key` 与用例 id 的后缀一一对应（`component:<kind>/<key>`），页面据此把每一格和它的红绿点
+ * 对上——这也是「看到这一格 = 看到这一条用例的输入」。
+ * ============================================================ */
+
+export interface GateVariantView {
+  readonly key: 'legal' | 'empty' | 'missing-required' | 'wrong-type';
+  /** 格子标题。 */
+  readonly label: string;
+  /** 这一格到底动了什么，写给人看。 */
+  readonly note: string;
+  /** 这一格的载荷，交给真实 `ContentBlock` 渲染。 */
+  readonly block: ContentBlockView;
+}
+
+export function variantsOf(kind: string): readonly GateVariantView[] {
+  const card = cardOf(kind);
+  const legal = legalPayload(card);
+  const missing = missingRequiredPayload(card, legal);
+  const wrong = wrongTypePayload(card, legal);
+  return [
+    {
+      key: 'legal',
+      label: '合法载荷',
+      note: '生成物里的例值组装出来的那一份（与卡片实验室的「默认」同源）',
+      block: blockOf(card, legal),
+    },
+    {
+      key: 'empty',
+      label: '空载荷',
+      note: '字符串→空串、数字→0、布尔→false、数组→[]：应当仍然成块',
+      block: blockOf(card, emptyPayload(legal)),
+    },
+    {
+      key: 'missing-required',
+      label: '缺必填',
+      note: `删掉 ${missing.where}：应当只是局部降级，不该整块退到兜底`,
+      block: blockOf(card, missing.payload),
+    },
+    {
+      key: 'wrong-type',
+      label: '类型错',
+      note: `${wrong.where} 换成字符串：应当整块退到原始数据兜底`,
+      block: blockOf(card, wrong.payload),
+    },
+  ];
+}

@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
  * 测试台皮肤（web/src/page/gate）
  * ------------------------------------------------------------
  * 版式与卡片实验室同源：左 224px 导航 / 中一列 / 右 424px 用例清单。
@@ -275,6 +275,120 @@
   height: 100vh;
   color: var(--bgm-text-muted);
   font: var(--app-font-note);
+}
+
+/* ---------------------------------------------------------------- 四宫格：四种输入并排 */
+
+/* 2×2 而不是一行四列：一列只剩 150px 时，卡片里的文字会先被压成竖排，看不出「形态差别」。 */
+.gateVariants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--app-space-12);
+  align-content: start;
+  padding: var(--app-space-16);
+}
+
+.gateVariant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+  min-width: 0;
+  padding: var(--app-space-12);
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface);
+}
+
+.gateVariant[data-status='pass'] { border-color: var(--bgm-success-border); }
+.gateVariant[data-status='fail'] { border-color: var(--bgm-danger-border); background: var(--bgm-danger-soft); }
+
+.gateVariantHead { display: flex; align-items: center; gap: var(--app-space-8); }
+.gateVariantLabel { font: var(--app-font-strong); color: var(--bgm-text-strong); }
+/* 状态徽标在四宫格里不推到行尾：行尾留给「跑这条」。 */
+.gateVariantHead .gateBadge { margin-left: 0; }
+.gateVariantRun { margin-left: auto; padding: 2px 8px; }
+
+.gateVariantNote {
+  margin: 0;
+  font: var(--app-font-tiny);
+  line-height: 1.6;
+  color: var(--bgm-text-muted);
+}
+
+/* 每格自己滚：一格里的内容块可能很高，四格并排时不能让整栏跟着一格变高。 */
+.gateVariantBody {
+  max-height: 220px;
+  overflow: auto;
+  padding-top: var(--app-space-8);
+  border-top: 1px dashed var(--bgm-border-soft);
+}
+
+/* ---------------------------------------------------------------- 会话视图（状态投影） */
+
+.gateConv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-16);
+  padding: var(--app-space-16);
+}
+
+/* 一屏会话：跑前一屏、跑后一屏，上下并排。 */
+.gateConvLane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-8);
+}
+
+.gateConvLaneHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--app-space-8);
+  padding-bottom: var(--app-space-6);
+  border-bottom: 1px dashed var(--bgm-border-soft);
+}
+
+.gateConvLaneLabel { flex: none; font: var(--app-font-strong); color: var(--bgm-text-strong); }
+.gateConvLaneHint { font: var(--app-font-tiny); line-height: 1.6; color: var(--bgm-text-muted); }
+
+.gateConvPending {
+  margin: 0;
+  padding: var(--app-space-12);
+  border: 1px dashed var(--bgm-border);
+  border-radius: var(--app-radius-cell);
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-muted);
+}
+
+/* `.appStageColumn` 的宽度吃容器查询单位（cqw），所以这里必须给出尺寸容器。 */
+.gateConvStage {
+  container-type: inline-size;
+}
+
+/* ---------------------------------------------------------------- 事实表 */
+
+.gateFacts {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--app-space-12);
+  padding: var(--app-space-12);
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface-alt);
+}
+
+.gateFact { display: flex; gap: var(--app-space-12); font: var(--app-font-tiny); }
+.gateFact dt { flex: none; min-width: 96px; color: var(--bgm-text-weak); }
+.gateFact dd { margin: 0; color: var(--bgm-text-strong); word-break: break-word; }
+
+/* ---------------------------------------------------------------- 右列：这一组守哪个文件 */
+
+.gateTarget {
+  margin: 0;
+  padding: var(--app-space-8) var(--app-space-16);
+  border-bottom: 1px solid var(--bgm-border-soft);
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  word-break: break-all;
 }
 
 
