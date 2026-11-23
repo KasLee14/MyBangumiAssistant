@@ -121,10 +121,95 @@ function openBrowser(url) {
   catch { /* 打不开浏览器不是致命错误，地址已经打印出来了。 */ }
 }
 
-/** 子进程输出原样转发到终端；不缓冲，保证 Vite 的提示与宿主日志实时可见。 */
-function forward(child) {
-  child.stdout?.on('data', chunk => process.stdout.write(chunk));
-  child.stderr?.on('data', chunk => process.stderr.write(chunk));
+/**
+ * 启动进度：把「静默二三十秒」变成看得见的阶段。
+ *
+ * 写 stderr 而不是 stdout：stdout 上是要被复制走的地址与提示（`node dev.mjs > log` 时
+ * 日志里不该混进动画）。TTY 下用 `\r` 原地刷新一行；管道/CI 下退化成一行一件事，
+ * 否则 `\r` 只会变成一堆控制字符。
+ *
+ * 不做百分比：宿主那段时间里没有可观测的进度事件，假进度比没有进度更误导。
+ */
+function createProgress() {
+  const stream = process.stderr;
+  const tty = stream.isTTY === true;
+  /** 当前阶段；`undefined` 表示没有阶段在跑。 */
+  let stage;
+  let ticker;
+  /** TTY 下是否有一行心跳待清除。 */
+  let line = false;
+
+  const clearLine = () => {
+    if (!tty || !line) return;
+    stream.write('\r\x1b[2K');
+    line = false;
+  };
+  const paint = text => {
+    if (!tty) return;
+    stream.write(`\r\x1b[2K${text}`);
+    line = true;
+  };
+  const seconds = since => (performance.now() - since) / 1000;
+  const duration = value => (value < 10 ? `${value.toFixed(1)}s` : `${Math.round(value)}s`);
+
+  function beat() {
+    if (!stage || !tty) return;
+    const spent = seconds(stage.since);
+    // 超过 10 秒才解释「为什么还没好」：前 10 秒读者只会觉得正常。
+    paint(`  ⠹ ${Math.round(spent)}s${spent >= 10 ? ' · 首次约 20–30 秒，属正常' : ''}`);
+  }
+
+  const stopTicker = () => {
+    if (ticker === undefined) return;
+    clearInterval(ticker);
+    ticker = undefined;
+  };
+
+  return {
+    begin(label) {
+      stopTicker();
+      clearLine();
+      stage = { label, since: performance.now() };
+      if (!tty) { stream.write(`[start] ${label}\n`); return; }
+      stream.write(`▶ ${label}\n`);
+      ticker = setInterval(beat, 1000);
+      ticker.unref();
+    },
+    done(note) {
+      if (!stage) return;
+      const spent = seconds(stage.since);
+      stopTicker();
+      clearLine();
+      const text = `${note ?? stage.label} ${duration(spent)}`;
+      stream.write(tty ? `  ✓ ${text}\n` : `[ ok  ] ${text}\n`);
+      stage = undefined;
+    },
+    fail(note) {
+      if (!stage) return;
+      stopTicker();
+      clearLine();
+      const where = `（停在「${stage.label}」）`;
+      stream.write(tty ? `  ✗ ${note}${where}\n` : `[fail] ${note}${where}\n`);
+      stage = undefined;
+    },
+    /** 子进程输出前后调用：原始输出不能粘在心跳行上。 */
+    relay(write) {
+      clearLine();
+      write();
+    },
+    clear: clearLine,
+  };
+}
+
+/**
+ * 子进程输出原样转发到终端；不缓冲，保证 Vite 的提示与宿主日志实时可见。
+ *
+ * `onChunk` 给调用方观察原始输出用：Vite 打印的 `Local:` 地址是「前端就绪」的唯一信号。
+ */
+function forward(child, progress, onChunk) {
+  const relay = (stream, chunk) => progress.relay(() => stream.write(chunk));
+  child.stdout?.on('data', chunk => { relay(process.stdout, chunk); onChunk?.(chunk); });
+  child.stderr?.on('data', chunk => relay(process.stderr, chunk));
 }
 
 function waitForExit(child) {
@@ -148,15 +233,19 @@ function killTree(child) {
 
 async function main() {
   const options = parseOptions(process.argv.slice(2));
+  const progress = createProgress();
+
+  progress.begin('检查宿主产物与前端依赖');
   if (!existsSync(hostEntry)) {
-    process.stderr.write(`缺少宿主构建产物 ${hostEntry}\n请先执行：cd bangumi && npm run build\n`);
+    progress.fail(`缺少宿主构建产物 ${hostEntry}；请先执行：cd bangumi && npm run build`);
     return 1;
   }
   const entry = viteEntry();
   if (!existsSync(entry)) {
-    process.stderr.write(`缺少前端依赖 ${entry}\n请先执行：cd web && npm ci\n`);
+    progress.fail(`缺少前端依赖 ${entry}；请先执行：cd web && npm ci`);
     return 1;
   }
+  progress.done('产物与依赖就绪');
 
   const hostPort = await pickPort(options.hostPort);
   const webPort = await pickPort(options.webPort);
@@ -169,23 +258,24 @@ async function main() {
   else if (!options.autoProxy) hostArgs.push('--direct');
   hostArgs.push(...options.passthrough);
 
+  progress.begin('启动宿主（加载 Pi 运行时与工具 schema）');
   const host = spawn(process.execPath, hostArgs, { cwd: appDir, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let token;
   let seen = '';
   let ready;
   const readyPromise = new Promise(accept => { ready = accept; });
   host.stdout.on('data', chunk => {
-    process.stdout.write(chunk);
+    progress.relay(() => process.stdout.write(chunk));
     if (token) return;
     // 地址可能被拆到两个 data 块里，先累积再匹配。
     seen += chunk.toString('utf8');
     const match = TOKEN_PATTERN.exec(seen);
     if (match) { token = match[1]; ready(); }
   });
-  host.stderr.on('data', chunk => process.stderr.write(chunk));
+  host.stderr.on('data', chunk => progress.relay(() => process.stderr.write(chunk)));
   host.once('exit', (code, signal) => {
     if (!token) ready();
-    process.stderr.write(`\n宿主进程已退出（code=${code ?? 'null'} signal=${signal ?? 'null'}）。\n`);
+    progress.relay(() => process.stderr.write(`\n宿主进程已退出（code=${code ?? 'null'} signal=${signal ?? 'null'}）。\n`));
   });
 
   const timedOut = await Promise.race([
@@ -193,22 +283,45 @@ async function main() {
     new Promise(accept => setTimeout(() => accept(true), READY_TIMEOUT_MS)),
   ]);
   if (!token) {
-    process.stderr.write(timedOut
-      ? `等待宿主打印访问地址超时（${READY_TIMEOUT_MS / 1000} 秒）。\n`
-      : '宿主未能启动，未取得访问令牌。\n');
+    progress.fail(timedOut
+      ? `宿主 ${READY_TIMEOUT_MS / 1000} 秒内未打印访问地址；确认端口未被占用、产物已用 cd bangumi && npm run build 重建`
+      : '宿主未能启动，未取得访问令牌');
     killTree(host);
     return 1;
   }
+  progress.done(`宿主就绪 → http://127.0.0.1:${hostPort}/`);
 
+  progress.begin('启动前端开发服务器');
+  let debugUrl = `http://127.0.0.1:${webPort}/`;
   const web = spawn(process.execPath, [entry], {
     cwd: webDir,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
     env: { ...process.env, BGM_WEB_PORT: String(hostPort), BGM_DEV_PORT: String(webPort), BGM_WEB_TOKEN: token },
   });
-  forward(web);
+  /** Vite 的输出可能把地址拆进两个 chunk，先累积再找那一行。 */
+  let webSeen = '';
+  let webSettled = false;
+  let settleWeb;
+  const webReady = new Promise(accept => { settleWeb = accept; });
+  forward(web, progress, chunk => {
+    if (webSettled) return;
+    webSeen = (webSeen + chunk.toString('utf8')).slice(-4096);
+    const match = /http:\/\/127\.0\.0\.1:(\d+)\//.exec(webSeen);
+    if (!match) return;
+    webSettled = true;
+    // Vite 的 strictPort 为 false：端口被占时它会自己顺延，以它打印的为准。
+    debugUrl = match[0];
+    settleWeb();
+  });
+  // Vite 起不来时不要让「前端」阶段永远挂着；1.5 秒足够它打印地址。
+  const settleTimer = setTimeout(() => { if (!webSettled) { webSettled = true; settleWeb(); } }, 1500);
+  settleTimer.unref();
+  web.once('exit', () => { if (!webSettled) { webSettled = true; settleWeb(); } });
+  await webReady;
+  if (web.exitCode !== null || web.signalCode !== null) progress.fail('前端开发服务器启动后立即退出');
+  else progress.done(`前端就绪 → ${debugUrl}`);
 
-  const debugUrl = `http://127.0.0.1:${webPort}/`;
   process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
   process.stdout.write(`宿主地址：http://127.0.0.1:${hostPort}/（构建产物形态，调试不用它）\n`);
   process.stdout.write('改 bangumi/src 或 pi/ 不会热更新：先 cd bangumi && npm run build，再重跑本命令。\n');
@@ -221,6 +334,7 @@ async function main() {
   const stopAll = (signal) => {
     if (stopRequested) return;
     stopRequested = true;
+    progress.clear();
     process.stdout.write(`\n收到 ${signal}，正在停止宿主与前端开发服务器…\n`);
     killTree(host);
     killTree(web);
