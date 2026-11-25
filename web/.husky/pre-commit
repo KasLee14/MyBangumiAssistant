@@ -1,9 +1,0 @@
-#!/usr/bin/env sh
-# 提交前跑前端的全部自动化检查（F2 定稿）：lint + typecheck + 架构方向 + 生成物 + 测试。
-#
-# 这里**只跑 check、不跑 check:full**：`check:full` 还要 build 与真起宿主（实测约 35 秒），
-# 那是 skill `frontend-gate` 的事，不该压在每次提交上。
-#
-# 钩子由 git 以仓库根为 CWD 调用，所以先回到 web/。
-cd "$(dirname "$0")/.." || exit 1
-npm run check

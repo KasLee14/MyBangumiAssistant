@@ -20,7 +20,6 @@
 export const PATH = {
   home: '/',
   lab: '/lab',
-  gate: '/gate',
   library: '/library',
 } as const;
 

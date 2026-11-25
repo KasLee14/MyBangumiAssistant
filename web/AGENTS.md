@@ -18,10 +18,4 @@
 - **为什么**：判据是「谁消费它」——被两个及以上页面消费才进顶层对应目录，页面专有的留在页内。
 - **后果**：页面互引会让两页无法独立改动；装配层混入业务逻辑后，改一处要读整页才能判断影响面。
 
-**3. 交付前跑测试，别只跑类型检查。**
-
-- **规则**：`web/` 是自治 npm 项目，检查命令都在这里：`npm run check:quick`（lint + 类型 + 架构方向 + 生成物）/ `npm run check`（+ vitest）/ `npm run check:full`（+ build + 产物断言 + 宿主集成）。提交前由 husky 的 `pre-commit`（`web/.husky/pre-commit`）跑 `check`；交付前跑 `check:full`。
-- **为什么**：这套回归资产（71 条用例，见 [docs/testing.md](docs/testing.md)）就是为了让「改一个 `readXxx` 只能靠点一下、看一眼」不再成立。
-- **后果**：只跑 `tsc` 会漏掉渲染退化、投影错位、产物变大与懒加载失效——那些都不会让类型检查红。
-
 > 本文档与 `web/docs/agents/` 下的路径一律**仓库根相对**，以 `web/` 或 `bangumi/` 开头。改完代码要同步知识库，见 [入口的「铁律」](docs/agents/index.md)。

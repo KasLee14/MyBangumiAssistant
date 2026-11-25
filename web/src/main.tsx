@@ -27,8 +27,6 @@ import './page/lab/styles/lab.css';
 // 组件库文档页皮肤：只新增 lib 前缀的类，不覆写任何既有组件的类。排最后是因为它只消费令牌，
 // 且文档页要展示内容条目（`content.css` 必须已经在）。
 import './page/library/styles/library.css';
-// 测试台皮肤：同样只新增 gate 前缀的类，不覆写任何既有类。
-import './page/gate/styles/gate.css';
 
 /**
  * 应用装配入口（`web/index.html` 唯一引用它，也是**唯一**的 HTML 入口）。

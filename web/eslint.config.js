@@ -12,8 +12,7 @@ import tseslint from 'typescript-eslint';
  * 刻意不开 `@typescript-eslint/no-unused-vars`：`tsconfig` 的 `noUnusedLocals` /
  * `noUnusedParameters` 已经报了同一件事，两条都开只会让同一条问题红两次。
  *
- * 风格类（注释质量、命名、行数）不在这里——它们需要读上下文，交给 reviewer（见
- * `.agents/skills/frontend-gate/rules/review-checklist.md`）。
+ * 风格类（注释质量、命名、行数）不在这里——它们需要读上下文，交给人工评审。
  */
 
 /** 插件版本之间配置入口名有差异，逐级回落，避免升级后整份配置失效。 */
