@@ -1,16 +1,16 @@
 # utils：主界面逻辑
 
-> 覆盖 `web/src/page/mainPage/utils/` ｜ 核对 2026-10-11
+> 覆盖 `web/src/page/mainPage/utils/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
-`web/src/page/mainPage/utils/` 是主界面**页面专有**的逻辑，与 `web/src/utils/`（跨页面通用工具，见 [../../utils.md](../../utils.md)）的分工是「谁消费它」：只被主界面消费的放这里。
+`web/src/page/mainPage/utils/` 是主界面**页面专有**的逻辑，与 `web/src/utils/`（跨页面通用工具，见 [../../../utils/index.md](../../../utils/index.md)）的分工是「谁消费它」：只被主界面消费的放这里。
 
 两个文件都只输出**展示用文案或分档**，且都被同一件事的多个入口共用：目录里没有请求、没有持久化，是纯函数。
 
 ## 索引
 
-改时间分档或文案读第一行，改凭据来源措辞读第二行（见 [index.md](index.md) 的「按场景分流」）。
+改时间分档或文案读第一行，改凭据来源措辞读第二行（见 [../index.md](../index.md) 的「按场景分流」）。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|

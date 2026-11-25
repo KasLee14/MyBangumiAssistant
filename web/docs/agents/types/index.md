@@ -44,7 +44,7 @@
 |---|---|---|---|
 | `lab.ts` | `LabCard` / `LabField` / `LabDraft` / `LabFieldKind` / `LabRoot`：卡片实验室对生成物 `web/src/components/content/content-cards.generated.json` 的**手写镜像**（JSON 导入只能推断出宽泛类型）；字段 ↔ 载荷的转换在 `web/src/utils/labDraft.ts` | `web/src/types/lab.ts` | 改生成物结构时同步（生成物本身由 `npm run gen:cards` 产出，不由本文件定义） |
 
-> 归位注记：`lab.ts` 只被 `/lab` 与 `web/src/utils/labDraft.ts` 消费，按规则 3 本可进 `web/src/page/lab/` 下；现状在顶层，搬动前先看引用链与 `check:imports`。
+> 归位注记：`lab.ts` 只被 `/lab` 与 `web/src/utils/labDraft.ts` 消费，按规则 3 本可进 `web/src/page/lab/` 下；现状在顶层，搬动前先看 [../../../AGENTS.md](../../../AGENTS.md) 的引用链约定。
 
 ## 规则
 

@@ -16,24 +16,25 @@
 
 | 文档 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| [components.md](components.md) | 跨页面共享组件层 | `web/docs/agents/components.md` | 改跨页面共享组件、12 种内容块、会话与过程区渲染、动效封装 |
-| [utils.md](utils.md) | 通用工具函数层 | `web/docs/agents/utils.md` | 改宿主命令接口与事件流、命令候选表、路径拼装、轮次与过程派生、置顶存储 |
-| [router.md](router.md) | 路由层 | `web/docs/agents/router.md` | 改路由装配、路由表、全局未命中页 |
-| [store.md](store.md) | 全局状态层 | `web/docs/agents/store.md` | 改全局状态、reducer、selector、事件流订阅、流式节奏 |
-| [styles.md](styles.md) | 通用样式与令牌层 | `web/docs/agents/styles.md` | 改令牌族、共享表面原语、内容组件库样式、CSS 引入链 |
-| [types.md](types.md) | 跨模块类型层 | `web/docs/agents/types.md` | 查跨端协议（帧、条目、内容块载荷）与跨模块类型定义 |
-| [constants.md](constants.md) | 跨页面常量层 | `web/docs/agents/constants.md` | 改路径常量、工具状态表、JS 侧动效令牌 |
+| [components](components/index.md) | 跨页面共享组件层 | `web/docs/agents/components/index.md` | 改跨页面共享组件、12 种内容块、会话与过程区渲染、动效封装 |
+| [utils](utils/index.md) | 通用工具函数层 | `web/docs/agents/utils/index.md` | 改宿主命令接口与事件流、命令候选表、轮次与过程派生、置顶存储 |
+| [router](router/index.md) | 路由层 | `web/docs/agents/router/index.md` | 改路由装配、路由表、全局未命中页 |
+| [store](store/index.md) | 全局状态层 | `web/docs/agents/store/index.md` | 改全局状态、reducer、selector、事件流订阅、流式节奏 |
+| [styles](styles/index.md) | 通用样式与令牌层 | `web/docs/agents/styles/index.md` | 改令牌族、共享表面原语、内容组件库样式、CSS 引入链 |
+| [types](types/index.md) | 跨模块类型层 | `web/docs/agents/types/index.md` | 查跨端协议（帧、条目、内容块载荷）与跨模块类型定义 |
+| [constants](constants/index.md) | 跨页面常量层 | `web/docs/agents/constants/index.md` | 改路径常量、工具状态表、JS 侧动效令牌 |
+| [tools](tools/index.md) | 构建期与检查期脚本 | `web/docs/agents/tools/index.md` | 改生成物脚本、查 `npm run check` 各步覆盖什么 |
 
 ### 页面入口
 
-**每页一个目录**，目录内含该页 docs 与页面内部的场景分担；页面内部结构按该页的 `index.md` 读。
+**每页一个目录**，目录内含该页 docs 与页面内部的场景分担；页面层总览见 [page](page/index.md)，页面内部结构按该页的 `index.md` 读。
 
 | 页面 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | 主界面 | 会话流 + 外壳 + 输入区 + 弹窗 | `web/docs/agents/page/mainPage/index.md` | 改主界面（会话流、侧栏、输入区、弹窗、首屏） |
 | 卡片实验室 | 逐字段编辑内容块载荷、实时预览 | `web/docs/agents/page/lab/index.md` | 改实验室（字段表单、预览、生成物） |
 
-**新增一个页面时**：建 `web/docs/agents/page/<页面>/` 目录并写该页 `index.md`，在 [router.md](router.md)（加路由）与 [constants.md](constants.md)（加地址常量）两处登记，并在本表补一行。
+**新增一个页面时**：建 `web/docs/agents/page/<页面>/` 目录并写该页 `index.md`，在 [router](router/index.md)（加路由）与 [constants](constants/index.md)（加地址常量）两处登记，并在本表补一行。
 
 ## 铁律
 

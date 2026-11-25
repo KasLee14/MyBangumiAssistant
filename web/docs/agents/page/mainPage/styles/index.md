@@ -1,16 +1,16 @@
 # styles：主界面皮肤
 
-> 覆盖 `web/src/page/mainPage/styles/` ｜ 核对 2026-10-11
+> 覆盖 `web/src/page/mainPage/styles/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
-`web/src/page/mainPage/styles/` 是主界面专有的四件皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../styles.md](../../styles.md) 规则 6）。
+`web/src/page/mainPage/styles/` 是主界面专有的四件皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。
 
-四件都只新增 `.app*` 类，不覆写共享原语（前缀分区见 [../../styles.md](../../styles.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
+四件都只新增 `.app*` 类，不覆写共享原语（前缀分区见 [../../../styles/index.md](../../../styles/index.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
 
 ## 索引
 
-按场景找：骨架与会话流看 `frame.css`，输入区看 `composer.css`，确认卡看 `cards.css`，弹窗看 `modal.css`（见 [index.md](index.md) 的「按场景分流」）。
+按场景找：骨架与会话流看 `frame.css`，输入区看 `composer.css`，确认卡看 `cards.css`，弹窗看 `modal.css`（见 [../index.md](../index.md) 的「按场景分流」）。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|

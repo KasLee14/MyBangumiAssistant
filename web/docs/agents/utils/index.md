@@ -38,7 +38,7 @@
 |---|---|---|---|
 | `labDraft.ts` | 草稿层：`draftOf`（生成物 → 字段草稿）、`payloadOf`（草稿 → 载荷，带字段级错误）、`draftFromPayload` / `parseRawJson`（JSON 文本 ↔ 草稿）、`itemsOf` / `itemsText`（数组项的文本 ↔ 值）；纯函数，不碰 React 与 store | `web/src/utils/labDraft.ts` | 改实验室「字段表单 ↔ 载荷」的转换规则 |
 
-> 归位注记：`labDraft.ts` 只被 `/lab` 消费，按「谁消费它」的判据本可在 `web/src/page/lab/` 下另建 `utils/`；现状在顶层，搬动前先看 [../../AGENTS.md](../../AGENTS.md) 的引用链规则。
+> 归位注记：`labDraft.ts` 只被 `/lab` 消费，按「谁消费它」的判据本可在 `web/src/page/lab/` 下另建 `utils/`；现状在顶层，搬动前先看 [../../../AGENTS.md](../../../AGENTS.md) 的引用链规则。
 
 ### 本地持久化
 

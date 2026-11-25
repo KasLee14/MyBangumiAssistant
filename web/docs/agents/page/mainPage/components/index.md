@@ -6,11 +6,11 @@
 
 `web/src/page/mainPage/components/` 是主界面**页面专有**的可视组件，按功能模块分五个子目录：`shell/`（外壳）、`composer/`（输入区）、`dialog/`（弹窗）、`overlays/`（浮层挂载）、`hero/`（首屏）。
 
-判据是「只被主界面消费」——被两个及以上页面消费的组件在 `web/src/components/`（见 [../../components.md](../../components.md)）。本页的容器组件从 store 取数，展示组件 props 驱动（见 [index.md](index.md) 规则 1）。
+判据是「只被主界面消费」——被两个及以上页面消费的组件在 `web/src/components/`（见 [../../../components/index.md](../../../components/index.md)）。本页的容器组件从 store 取数，展示组件 props 驱动（见 [../index.md](../index.md) 规则 1）。
 
 ## 索引
 
-按场景找：改哪一块就只读该子目录的表（见 [index.md](index.md) 的「按场景分流」）。
+按场景找：改哪一块就只读该子目录的表（见 [../index.md](../index.md) 的「按场景分流」）。
 
 ### shell/ —— 外壳
 
