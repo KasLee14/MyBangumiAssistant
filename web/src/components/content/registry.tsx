@@ -26,8 +26,8 @@ import { Timeline } from './Timeline';
  * 且每个 renderer 的入参精确到它自己的协议成员——组件的 props 因此能是强类型，
  * 不需要在调用点断言。
  *
- * 新增一种 kind：本表加一项 + 组件内写自己的 props + `sections.ts` 加一条数据。
- * `kind` 清单本身不手写（见 `CONTENT_KINDS`）。
+ * 新增一种 kind：本表加两项——`CONTENT_RENDERERS` 加渲染、`CONTENT_TITLES` 加中文名；组件内写
+ * 自己的 props。`kind` 清单本身不手写（见 `CONTENT_KINDS`）。
  * ============================================================ */
 
 /** 协议里的块类型与内容块类型从这里转出，调用点不必再深入 `protocol.ts`。 */
@@ -68,7 +68,7 @@ export interface ContentRenderer<K extends ContentKind> {
 /**
  * 注册表本体。
  *
- * ⚠️ 新增 kind **追加到表尾**：`CONTENT_KINDS` 由本表的键序派生，顺序即文档页章节顺序。
+ * ⚠️ 新增 kind **追加到表尾**：`CONTENT_KINDS` 由本表的键序派生，顺序即实验室左列顺序。
  */
 export const CONTENT_RENDERERS = {
   SubjectCards: { render: block => <SubjectCards view={block.props} /> },
@@ -85,7 +85,29 @@ export const CONTENT_RENDERERS = {
   LinkList: { render: block => <LinkList view={block.props} /> },
 } satisfies { [K in ContentKind]: ContentRenderer<K> };
 
-/** kind 清单：从渲染表派生（顺序 = 文档页章节顺序 = 宿主 `COMPONENT_KINDS` 顺序）。 */
+/**
+ * kind 的中文名，与 `CONTENT_RENDERERS` 同键序。
+ *
+ * 只用于显示（实验室左列）。`satisfies Record<ContentKind, string>` 让漏登记变成**编译错误**；
+ * 生成物 `content-cards.generated.json` 的 `name` 字段由 `tools/gen-content-cards.mjs` 读这里
+ * 产出，所以这些名字只在这一个地方手写。
+ */
+export const CONTENT_TITLES = {
+  SubjectCards: '条目集合',
+  StatsCard: '统计',
+  ProgressView: '进度',
+  InfoBox: '信息栏',
+  DataTable: '数据表格',
+  Timeline: '时间线',
+  TagCloud: '标签云',
+  Gallery: '横向列表',
+  CompareTable: '修改对比',
+  QuoteBlock: '引用块',
+  Callout: '状态提示',
+  LinkList: '链接列表',
+} satisfies Record<ContentKind, string>;
+
+/** kind 清单：从渲染表派生（顺序 = 宿主 `COMPONENT_KINDS` 的顺序，实验室左列沿用它）。 */
 export const CONTENT_KINDS: readonly ContentKind[] = Object.keys(CONTENT_RENDERERS) as ContentKind[];
 
 const KIND_SET: ReadonlySet<string> = new Set<string>(CONTENT_KINDS);

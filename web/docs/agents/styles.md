@@ -1,6 +1,6 @@
 # styles：通用样式与令牌层
 
-> 覆盖 `web/src/styles/` ｜ 核对 2026-10-11
+> 覆盖 `web/src/styles/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
@@ -33,7 +33,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `common.css` | 跨入口共用的表面原语：`.appTopBar*`、品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊、会话头、逐项错峰入场；**不新增色值** | `web/src/styles/common.css` | 改顶栏骨架、空态、微标签等共享原语 |
+| `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊、逐项错峰入场；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、空态、微标签等共享原语 |
 | `content.css` | 内容组件库样式：`.content*` 前缀，与 `web/src/components/content/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/content.css` | 改 12 种内容块（条目卡、统计、进度、表格、时间线…）的样式 |
 
 ### 样式引入链与页面皮肤
@@ -41,7 +41,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `main.tsx`（在 `web/src/`） | 样式引入链的**唯一**定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
-| `page/<页面>/styles/` | 页面专有皮肤（`lib*` / `lab*` 前缀，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
+| `page/<页面>/styles/` | 页面专有皮肤（`lab*` 前缀，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
 
 ## 规则
 
@@ -63,9 +63,9 @@
 
 **3. 类名按前缀分区。**
 
-- **规则**：共享原语用 `app*`（如 `.appTopBar`、`.appEmpty`、`.appFallbackPage`），内容块用 `content*`，各页皮肤用自己页面的前缀（`lib*` / `lab*`）。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
+- **规则**：共享原语用 `app*`（如 `.appNavRow`、`.appEmpty`、`.appFallbackPage`），内容块用 `content*`，实验室皮肤用 `lab*`。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
 - **为什么**：页面皮肤只应新增自己的类，不覆写既有组件的类——两个入口才能共用同一批组件而不互相污染。
-- **后果**：跨页覆写会导致「改文档页样式、主界面跟着变」，而且很难定位。
+- **后果**：跨页覆写会导致「改实验室样式、主界面跟着变」，而且很难定位。
 
 ### 模块边界
 
@@ -90,10 +90,10 @@
 - **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
 
   ```
-  base 七族令牌 → common.css → 主界面四件（frame / composer / cards / modal）→ content.css → lab.css → library.css
+  base 七族令牌 → common.css → 主界面四件（frame / composer / cards / modal）→ content.css → lab.css
   ```
 
-- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`content.css` 必须在文档页皮肤之前（文档页要展示内容条目）。
+- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`content.css` 必须在实验室皮肤之前（实验室要渲染内容块）。
 - **后果**：把某页皮肤提到 `content.css` 之前，会被内容块样式反向覆盖；令牌层放最后虽不影响变量，但会让「谁定义颜色」的阅读顺序失真。
 
 ## 不要去找的旧路径
@@ -106,3 +106,4 @@
 | `web/src/styles/bgm.css` | 已拆成 `web/src/styles/base/color/bgm.css` |
 | `web/src/components/motion/motionTokens.ts` | 动效令牌现在在 `web/src/constants/motion.ts` 与 `web/src/styles/base/motion/motion.css` |
 | `web/src/components/common/` | 跨页面共享的表面原语现在在 `web/src/styles/common.css` 与 `web/src/components/` 下的各层目录 |
+| `web/src/page/library/` | 内容组件库文档页已整页删除；`.lib*` 皮肤、`AppTopBar` 与视口入场（`.appReveal`）随之一并移除 |

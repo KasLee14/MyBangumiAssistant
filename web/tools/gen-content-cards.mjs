@@ -43,7 +43,7 @@ function readAliases() {
   }
   return aliases;
 }
-const SECTIONS_FILE = join(ROOT, 'web', 'src', 'page', 'library', 'constants', 'sections.ts');
+const REGISTRY_FILE = join(CONTENT_DIR, 'registry.tsx');
 const OUT_FILE = join(CONTENT_DIR, 'content-cards.generated.json');
 /** 解析组件 interface 要用的 TypeScript 编译器：用前端自己 node_modules 里那份。 */
 const TS_PATH = join(ROOT, 'web', 'node_modules', 'typescript', 'lib', 'typescript.js');
@@ -158,34 +158,35 @@ function fieldsOf(interfaceNode, kind, interfaces) {
 
 /* ---------------------------------------------------------------- 中文名与顺序 */
 
-/** 文档页的 `LIBRARY_SECTIONS` 提供了 kind 的中文标题与顺序：name = title 去掉尾部的 kind。 */
-function readSectionTitles() {
-  const source = ts.createSourceFile(SECTIONS_FILE, readFileSync(SECTIONS_FILE, 'utf8'), ts.ScriptTarget.ES2023, true);
+/**
+ * 注册表里的 `CONTENT_TITLES`：kind 的中文名，**键序即实验室左列的顺序**。
+ *
+ * 不再从文档页的 `LIBRARY_SECTIONS` 取：文档页已删除，`CONTENT_TITLES` 是这些名字的唯一手写处，
+ * 且与 `CONTENT_RENDERERS` 同属一张 kind 清单（`satisfies Record<ContentKind, string>` 保证不漏项）。
+ */
+function readTitles() {
+  const source = ts.createSourceFile(REGISTRY_FILE, readFileSync(REGISTRY_FILE, 'utf8'), ts.ScriptTarget.ES2023, true);
   const titles = new Map();
   const order = [];
   const visit = node => {
-    if (ts.isVariableDeclaration(node) && node.name.getText() === 'LIBRARY_SECTIONS' && node.initializer !== undefined) {
-      const array = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
-      if (!ts.isArrayLiteralExpression(array)) return;
-      for (const element of array.elements) {
-        if (!ts.isObjectLiteralExpression(element)) continue;
-        let kind;
-        let title;
-        for (const property of element.properties) {
-          if (!ts.isPropertyAssignment(property)) continue;
-          const key = property.name.getText();
-          if (key === 'kind' && ts.isStringLiteral(property.initializer)) kind = property.initializer.text;
-          if (key === 'title' && ts.isStringLiteral(property.initializer)) title = property.initializer.text;
+    if (ts.isVariableDeclaration(node) && node.name.getText() === 'CONTENT_TITLES' && node.initializer !== undefined) {
+      // 声明写成 `{ … } satisfies Record<ContentKind, string>`：先剥掉外层断言再读对象字面量。
+      const init = ts.isSatisfiesExpression(node.initializer) || ts.isAsExpression(node.initializer)
+        ? node.initializer.expression
+        : node.initializer;
+      if (ts.isObjectLiteralExpression(init)) {
+        for (const property of init.properties) {
+          if (!ts.isPropertyAssignment(property) || !ts.isStringLiteral(property.initializer)) continue;
+          const kind = property.name.getText();
+          order.push(kind);
+          titles.set(kind, property.initializer.text);
         }
-        if (kind === undefined || title === undefined) continue;
-        order.push(kind);
-        titles.set(kind, title.replace(kind, '').trim() === '' ? kind : title.replace(kind, '').trim());
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
-  if (order.length === 0) fail('读不出 LIBRARY_SECTIONS 的 kind 列表');
+  if (order.length === 0) fail('读不出 registry.tsx 的 CONTENT_TITLES');
   return { titles, order };
 }
 
@@ -199,7 +200,7 @@ function collect() {
     .sort();
   if (files.length === 0) fail(`${CONTENT_DIR} 下没有组件文件`);
 
-  const { titles, order } = readSectionTitles();
+  const { titles, order } = readTitles();
   const cards = [];
   const seen = new Set();
 
@@ -240,15 +241,16 @@ function collect() {
     }
   }
 
-  // 顺序跟文档页一致（同一张表驱动导航与实验室列表）；缺一条时报错，避免「加了组件但实验室没有」。
+  // 顺序跟注册表一致：`CONTENT_TITLES` 的键序就是实验室左列的顺序。两边集合双向校验——
+  // 加了组件没登记、或登记了没组件，都会失败，避免「有组件但实验室点不到」。
   const ordered = [];
   for (const kind of order) {
     const card = cards.find(item => item.kind === kind);
-    if (card === undefined) fail(`组件目录里没有 ${kind}.tsx（sections.ts 有它）`);
+    if (card === undefined) fail(`组件目录里没有 ${kind}.tsx（CONTENT_TITLES 有它）`);
     ordered.push(card);
   }
   for (const card of cards) {
-    if (!order.includes(card.kind)) fail(`${card.kind}.tsx 没有对应的 LIBRARY_SECTIONS 条目`);
+    if (!order.includes(card.kind)) fail(`${card.kind}.tsx 没有对应的 CONTENT_TITLES 条目`);
   }
   return ordered;
 }

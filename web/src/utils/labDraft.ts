@@ -237,7 +237,7 @@ export function parseRawJson(text: string): LabRawResult {
   return { ok: true, payload: parsed };
 }
 
-/** 载荷 → 可编辑 JSON 文本（两空格缩进：与文档页的代码块同一口径，方便逐行对照）。 */
+/** 载荷 → 可编辑 JSON 文本（两空格缩进，方便逐行对照与复制）。 */
 export function prettyJson(value: unknown): string {
   return JSON.stringify(value, null, 2) ?? '';
 }

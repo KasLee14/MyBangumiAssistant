@@ -44,8 +44,8 @@
   --bgm-primary-hover-fill: var(--bgm-primary-deep);
   --bgm-interactive: #369cf8;
   /* 这里原有 `--bgm-link`（`#0084b4` 站点链接蓝）。**已删除（零引用）**：
-     全站链接一律「主色深字 + 下划线」，三处注释明确拒绝这枚蓝色
-     （frame.css 正文链接、library.css 参考行、content.css 对比行）。 */
+     全站链接一律「主色深字 + 下划线」，注释里明确拒绝这枚蓝色
+     （frame.css 正文链接、content.css 对比行）。 */
   --bgm-danger: #c00;
   --bgm-danger-soft: #fdf1f1;
   --bgm-danger-border: #e9c4c4;

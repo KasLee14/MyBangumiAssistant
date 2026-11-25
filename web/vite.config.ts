@@ -24,9 +24,8 @@ const webPort = Number(process.env.BGM_DEV_PORT ?? 5173);
 export default defineConfig({
   plugins: [react()],
   /**
-   * **必须是绝对路径 `/`**：资源引用是 `./assets/...` 时，History 路由的深链
-   * （`/library/components/DataTable`）会把它解析成 `/library/components/assets/...`，
-   * 静态托管方没有这个文件 → 404 → 整页白屏。
+   * **必须是绝对路径 `/`**：资源引用是 `./assets/...` 时，History 路由的非根地址
+   * （如 `/lab`）会把它解析成 `/lab/assets/...`，静态托管方没有这个文件 → 404 → 整页白屏。
    */
   base: '/',
   server: {

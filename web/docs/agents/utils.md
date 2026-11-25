@@ -40,11 +40,10 @@
 
 > 归位注记：`labDraft.ts` 只被 `/lab` 消费，按「谁消费它」的判据本可在 `web/src/page/lab/` 下另建 `utils/`；现状在顶层，搬动前先看 [../../AGENTS.md](../../AGENTS.md) 的引用链规则。
 
-### 路径与本地持久化
+### 本地持久化
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `paths.ts` | 路径**拼装**函数：`componentPath(kind)`；与 `web/src/constants/paths.ts` 的分工见该文件注释 | `web/src/utils/paths.ts` | 拼文档页详情地址或其它路径 |
 | `pinnedStorage.ts` | 置顶会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.pinned-sessions'`），每层容错、失败按「没有置顶」处理 | `web/src/utils/pinnedStorage.ts` | 改置顶会话的本地读写 |
 
 ## 规则

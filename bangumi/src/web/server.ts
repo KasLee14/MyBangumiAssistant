@@ -424,7 +424,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
    * 静态资源；返回值表示「是否已经响应」，调用方据此决定还要不要试 SPA 兜底。
    *
    * `fallbackToIndex` 为真时，**只有请求路径没有扩展名**才回落到 `index.html`。这是前端
-   * History 路由（`/debug`、`/library`、`/library/components/DataTable`）需要的 SPA 兜底：
+   * History 路由（`/`、`/lab`、以及任何打错的页面地址）需要的 SPA 兜底：
    * 那些地址不是磁盘上的文件，不兜底就是 404，深链与刷新全部失效。带扩展名的路径
    *（`/nope.js`、`/assets/...`）**不兜底**——它们是资源请求，拿 HTML 冒充资源会把
    *「文件不见了」伪装成「页面正常」，浏览器只会报一个语法错误，排查方向会被带偏。

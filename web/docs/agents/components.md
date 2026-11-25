@@ -4,19 +4,13 @@
 
 ## 功能介绍
 
-`web/src/components/` 是**跨页面共享**的组件层：助手正文与 12 种内容块的渲染、会话与过程区的渲染、顶栏骨架，以及动效组件封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。**已知例外**：`AppTopBar.tsx` 目前只有文档页在用，保留在顶层作跨入口的顶栏骨架。
+`web/src/components/` 是**跨页面共享**的组件层：助手正文与 12 种内容块的渲染、会话与过程区的渲染，以及动效组件封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分为三块：`web/src/components/content/`（内容块与正文）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/motion/`（动效封装，实际是第三方组件的存放处），加上顶层的 `web/src/components/AppTopBar.tsx`。
+本层分为三块：`web/src/components/content/`（内容块与正文）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/motion/`（动效封装，实际是第三方组件的存放处）。
 
 ## 索引
 
 按功能模块分组。只被一个页面消费的组件不在这里，见该页的 `components.md`。
-
-### 顶栏骨架
-
-| 文件 | 含义 | 路径 | 场景 |
-|---|---|---|---|
-| `AppTopBar.tsx` | 顶栏骨架：**当前只有文档页在用**（主界面把入口迁进侧栏，卡片实验室的工具条长在预览列上，两页都刻意不套全局顶栏）；样式在 `web/src/styles/common.css` 的 `.appTopBar*` | `web/src/components/AppTopBar.tsx` | 改顶栏骨架 |
 
 ### content/ —— 内容块与正文
 
@@ -144,12 +138,12 @@
 
 ### 改动联动
 
-**4. 新增第 13 种内容块改三处，且全部有护栏。**
+**4. 新增第 13 种内容块改两处，且都有护栏。**
 
-- **规则**：宿主协议加成员 → `web/src/components/content/registry.tsx` 的渲染表加一项（组件文件放在 `web/src/components/content/` 下）→ 该组件自己写 `readXxx`（判定 + 局部降级 + `view: unknown` 入口）→ `web/src/page/library/constants/sections.ts` 加一条 section（带 `group`）。
-- **为什么**：`kind` 清单只剩两处「表」——注册表与文档页数据表；`ContentKind` 由协议派生（`web/src/types/content.ts`）、`CONTENT_KINDS` 由注册表键序派生、左导航分组由 section 的 `group` 派生，**这三样都不再手写**。原来还有一张中央校验规则表，已于改造中删除。
-- **后果**：漏改注册表 → `satisfies { [K in ContentKind]: ContentRenderer }` **编译失败**；组件漏写 `view: unknown` 的收窄、或直接对 `unknown` 取字段 → **编译失败**；漏写 `group` → `LibrarySection` 的字面量**编译失败**。只有样式（`content.css`）与文档索引没有编译护栏。
-- **另**：新增 kind 追加到注册表表尾（`CONTENT_KINDS` 的键序 = 文档页章节顺序）。
+- **规则**：宿主协议加成员 → `web/src/components/content/registry.tsx` 加两项（`CONTENT_RENDERERS` 的渲染项与 `CONTENT_TITLES` 的中文名，组件文件放在 `web/src/components/content/` 下）→ 该组件自己写 `readXxx`（判定 + 局部降级 + `view: unknown` 入口）。
+- **为什么**：`kind` 清单只剩注册表这一处「表」；`ContentKind` 由协议派生（`web/src/types/content.ts`）、`CONTENT_KINDS` 与 `CONTENT_TITLES` 都由注册表派生，实验室左列的名字与顺序又由 `CONTENT_TITLES` 经 `gen:cards` 进生成物，**这些都不再手写**。原来还有一张中央校验规则表与文档页数据表，已先后删除。
+- **后果**：漏改注册表 → `satisfies { [K in ContentKind]: ContentRenderer }` **编译失败**；漏写中文名 → `satisfies Record<ContentKind, string>` **编译失败**；组件漏写 `view: unknown` 的收窄、或直接对 `unknown` 取字段 → **编译失败**；漏登记而生成物没重跑 → `npm run check:cards` 失败。只有样式（`content.css`）没有编译护栏。
+- **另**：新增 kind 追加到渲染表表尾（`CONTENT_KINDS` 与 `CONTENT_TITLES` 的键序 = 实验室左列顺序，两处要同序）。
 
 ### 失败与降级
 

@@ -66,8 +66,8 @@ html[data-input-modality='pointer'] body :focus-visible:not(:read-write) {
 
 :root {
   /* 焦点环（G10）：3px 主色 45%。
-     换成主色环后，粉底（顶栏 / 侧栏）上的可聚焦元素另补 1px 描边保证可辨性
-     ——见 `frame.css` 的 `.appTopBarTab` 与 `common.css` 的 `.appNavRow`。 */
+     换成主色环后，粉底（侧栏）上的可聚焦元素另补 1px 描边保证可辨性
+     ——见 `common.css` 的 `.appNavRow`。 */
   --bgm-focus: 0 0 0 3px color-mix(in srgb, var(--bgm-primary) 45%, transparent);
 
   /* ---- 滚动条：滑块由主色派生（22% 混白 = 浅粉），悬停加深到 38%。

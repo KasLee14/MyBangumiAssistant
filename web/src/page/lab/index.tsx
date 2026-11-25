@@ -1,7 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 import generated from '../../components/content/content-cards.generated.json';
-import { PATH } from '../../constants/paths';
 import type { ContentKind } from '../../types/content';
 import { LabCardList } from './components/LabCardList';
 import { LabFieldForm } from './components/LabFieldForm';
@@ -181,7 +179,6 @@ export function LabPage(): ReactNode {
         <div className="labTop">
           <span className="labTopCrumb">{`模拟聊天栏 · ${card.name}`}</span>
           <span className="labSpacer" />
-          <Link className="labGhost" to={PATH.library}>组件库</Link>
           <button
             type="button"
             className="labGhost"

@@ -800,10 +800,9 @@ body {
    那不是「收起来」，是「压扁」。位移用短一档的时长（240ms vs 窗口的 360ms），
    让内容先滑走、窗口后收窄：两者同长时，几何上要等进度到 97% 内容才完全离开窗口。
 
-   **限定在主界面外壳上**（`:not([data-mode='debug'])`）：调试页复用同一个 `.appSidebar`
-   作为输入列，但它的列宽是 400px（`debug.css`），锁成 248px 会把输入区挤成一条。
-   抽屉是主界面「收起/展开侧栏」这一个交互的实现，不是 `.appSidebar` 这个类的通用行为。 */
-.appFrame:not([data-mode='debug']) .appSidebar > * {
+   锁宽写在**主界面外壳**这一层，不搬进 `.appSidebar` 基类：抽屉是主界面
+   「收起/展开侧栏」这一个交互的实现，不是这个类的通用行为。 */
+.appFrame .appSidebar > * {
   width: var(--app-sidebar-content);
   transition: transform var(--app-dur-base) var(--app-ease-out);
 }
@@ -815,7 +814,7 @@ body {
   box-shadow: none;
 }
 
-.appFrame:not([data-mode='debug'])[data-sidebar='collapsed'] .appSidebar > * {
+.appFrame[data-sidebar='collapsed'] .appSidebar > * {
   transform: translateX(calc(-1 * var(--app-sidebar-full)));
 }
 
@@ -931,8 +930,7 @@ body {
 /* ---------------------------------------------------------------- 侧栏 · 会话行与置顶入口 */
 
 /* 行 + 它的「···」按钮。`.appNavRow` 本身是 `<button>`，按钮里不能再嵌按钮，
-   所以置顶入口是**行外的兄弟元素**，由这一层负责定位——基类因此完全不用改，
-   文档页左导航复用同一个类时也不会凭空多出一个按钮。 */
+   所以置顶入口是**行外的兄弟元素**，由这一层负责定位——基类因此完全不用改。 */
 .appNavItem {
   position: relative;
 }

@@ -1,47 +1,22 @@
 /* ============================================================
- * 跨页面共享的表面原语（`components/common/` 的样式）
+ * 跨页面共享的表面原语
  * ------------------------------------------------------------
- * 这里放**跨入口共用**的东西：顶栏骨架（只服务调试页与文档页）、品牌组合类、玻璃浮起层、可选中行、空态、
+ * 这里放**跨入口共用**的东西：品牌组合类、玻璃浮起层、可选中行、空态、
  * 微标签与胶囊、会话头、逐项错峰入场。
  *
- * 为什么单独成文件、而不是并进 frame.css：它同时服务主界面、调试页与组件库
- * 文档页，而 frame.css 只服务前两者的外壳。引入顺序（main.tsx / library.tsx）：
+ * 为什么单独成文件、而不是并进 frame.css：它不专属任何一个页面——主界面与卡片实验室
+ * 都引入它，各自只用自己需要的原语；frame.css 只服务主界面的外壳。
+ * 引入顺序由 `web/src/main.tsx` 决定：
  *
- *   tokens → common → frame → composer → cards → modal → bgm → content → debug
+ *   base 七族令牌 → common → frame → composer → cards → modal → content → lab
  *
  * 全部值来自 `--app-*` / `--bgm-*` 令牌；这一层不新增色值，也不定义形态以外的规则。
  * ============================================================ */
 
-/* ---------------------------------------------------------------- 顶栏骨架 */
+/* ---------------------------------------------------------------- 品牌落点 */
 
-/* **主界面已不再使用顶栏**（C01 决定删除它，
-   品牌 / 折叠 / 新建 / 连接状态 / 设置全部迁进侧栏）。这个骨架保留给两个次要入口
-   ——调试页与组件库文档页，它们各自仍需要一条「品牌 + 栏目 + 动作」的横条。
-   主界面外壳的网格里已经没有 `top` 行。 */
-.appTopBar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-8);
-  height: 46px;
-  padding: 0 var(--app-space-16);
-  background: var(--app-surface-sunken);
-  border-bottom: 1px solid var(--app-hairline);
-}
-
-.appTopBarBrand {
-  /* 字号按本轮收敛档位取 14（原 14.5px，属 15px 以下、必须归位的小字）；
-     行高保持 1.2 的紧贴口径。 */
-  font: 700 14px/1.2 var(--bgm-font);
-  letter-spacing: var(--app-tracking-title);
-  color: var(--bgm-text-strong);
-  white-space: nowrap;
-}
-
-/* 品牌落点的共享组合类：**两个入口共用**——主界面侧栏顶部的品牌行（`.appSidebarBrand`）
-   与调试页顶栏的品牌。只补「这里可点」这一件事（双击进 / 出调试页），
-   品牌自身的字体与颜色归各自的主规则。
-   放在 `common.css` 而不是 `debug.css`：后者只服务调试页，不该持有跨入口的组合类。 */
+/* 品牌落点的组合类：主界面侧栏顶部的品牌行（`.appSidebarBrand`）用它。
+   只补「这里可点」这一件事（双击进卡片实验室），品牌自身的字体与颜色归各自的主规则。 */
 .appBrandAction {
   cursor: pointer;
   user-select: none;
@@ -55,40 +30,6 @@
 .appBrandAction:focus-visible {
   outline: 2px solid var(--bgm-primary);
   outline-offset: 2px;
-}
-
-.appTopBarTab {
-  position: relative;
-  padding: 0 0 var(--app-space-4);
-  border: 0;
-  background: none;
-  font: var(--app-font-sub);
-  color: var(--bgm-text-muted);
-  cursor: pointer;
-  transition: color var(--app-dur-fast) var(--app-ease-out);
-}
-
-.appTopBarTab:hover { color: var(--bgm-text); }
-
-.appTopBarTab[data-current='true'] { color: var(--bgm-text-strong); }
-
-/* 当前栏目只用一条 2px 主色下划线表态，不做底色块 */
-.appTopBarTab[data-current='true']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--bgm-primary);
-}
-
-.appTopBarActions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-8);
 }
 
 /* ---------------------------------------------------------------- 玻璃浮起层 */
@@ -133,7 +74,7 @@
 
 /* ---------------------------------------------------------------- 可选中行 */
 
-/* 侧栏会话行、文档页左导航、调试页示例都复用它。
+/* 侧栏会话行复用它（`.appSidebar` 里的按钮）。
    「当前项」的两个信号（粉底 + 左侧主色条）只有这一处定义。 */
 .appNavRow {
   position: relative;
@@ -201,11 +142,11 @@
 /* ---------------------------------------------------------------- 会话头（已删除） */
 
 /* C34 决策：会话头连同它的三种排版类一并删除（会话标题与元信息不再出现在对话区顶部）。
-   文档页页头当年复用这套排版，现已各自独立——不要为「页头」把它加回来。 */
+   不要为「页头」把它加回来。 */
 
 /* ---------------------------------------------------------------- 空态 */
 
-/* 内容库空态、调试页空态、文档页「没有这个组件」共用。
+/* 内容空态与全局未命中页（`router/NotFound.tsx`）共用。
    Hero 不走这里（它是首屏引导，有自己的亮相动效）。 */
 .appEmpty {
   display: flex;
@@ -305,35 +246,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .appStagger > * { animation: none; }
-}
-
-/* ---------------------------------------------------------------- 视口驱动入场 */
-
-/* `in` 类由 utils/revealOnScroll.ts 添加。只动 opacity / transform。
-   值取自视口入场定稿：初始 `translateY(10px)`，
-   **两条属性走两条曲线**——透明度用精确曲线（不做弹性，免得中途「亮一下又暗」），
-   位移用弹性曲线（这才是「浮上来」的手感）。
-   减少动态效果时**直接可见**——绝不允许因为跳过动画而让元素卡在不可见状态。 */
-.appReveal {
-  opacity: 0;
-  /* G10 的视口入场：位移与时长都走令牌
-     ——位移吸附到 `--app-shift-panel`(16px)、时长吸附到 `--app-dur-slow`(360ms)。
-     原先是写死的 10px / 320ms（G10 原文要求 18px / 460ms，本次按「不新增档位」收敛）。 */
-  transform: translateY(var(--app-shift-panel));
-  transition:
-    opacity var(--app-dur-slow) var(--app-ease-out),
-    transform var(--app-dur-slow) var(--app-ease-spring);
-}
-
-.appReveal.in {
-  opacity: 1;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .appReveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
 }
