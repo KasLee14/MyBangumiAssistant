@@ -1,0 +1,122 @@
+/* 辉光容器：圆角与玻璃底由消费方决定 */
+.pointerGlow {
+  --edge-proximity: 0;
+  --cursor-angle: 45deg;
+  --glow-padding: 40px;
+  --cone-spread: 25;
+  --fill-opacity: .5;
+  --glow-intensity: 1;
+  --edge-sensitivity: 30;
+  --color-sensitivity: 50;
+  --glow-color: var(--bgm-primary);
+  --glow-color-50: color-mix(in srgb, var(--bgm-primary) 50%, transparent);
+  --glow-color-30: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  --glow-color-10: color-mix(in srgb, var(--bgm-primary) 10%, transparent);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  border: 1px solid var(--app-hairline);
+  background: var(--card-bg-css, var(--card-bg, var(--app-surface)));
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 三层光效的公共定位 */
+.pointerGlow::before,
+.pointerGlow::after,
+.pointerGlow > .pointerGlowEdge {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  transition: opacity var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 指针离开时淡出 */
+.pointerGlow:not(:hover)::before,
+.pointerGlow:not(:hover)::after,
+.pointerGlow:not(:hover) > .pointerGlowEdge {
+  opacity: 0;
+  transition: opacity var(--app-dur-slower) var(--app-ease-in-out);
+}
+
+/* 描边：三层径向渐变沿锥形遮罩亮起 */
+.pointerGlow::before {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--card-bg, var(--app-surface)) 0 100%) padding-box,
+    radial-gradient(at 80% 55%, var(--glow-color) 0px, transparent 50%) border-box,
+    radial-gradient(at 20% 40%, var(--glow-color) 0px, transparent 50%) border-box,
+    radial-gradient(at 60% 90%, var(--glow-color) 0px, transparent 50%) border-box;
+  opacity: calc(
+    (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)) * var(--glow-intensity)
+  );
+  mask-image: conic-gradient(
+    from var(--cursor-angle) at center,
+    black calc(var(--cone-spread) * 1%),
+    transparent calc((var(--cone-spread) + 15) * 1%),
+    transparent calc((100 - var(--cone-spread) - 15) * 1%),
+    black calc((100 - var(--cone-spread)) * 1%)
+  );
+}
+
+/* 内部填充：贴近边缘的一层薄雾 */
+.pointerGlow::after {
+  background:
+    radial-gradient(at 80% 55%, var(--glow-color) 0px, transparent 50%) padding-box,
+    radial-gradient(at 20% 40%, var(--glow-color) 0px, transparent 50%) padding-box;
+  mask-image:
+    linear-gradient(to bottom, black, black),
+    radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
+    conic-gradient(from var(--cursor-angle) at center, transparent 5%, black 15%, black 85%, transparent 95%);
+  mask-composite: subtract, add;
+  opacity: calc(
+    var(--fill-opacity) * (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)) *
+      var(--glow-intensity)
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* 外发光层：铺到容器之外 */
+.pointerGlow > .pointerGlowEdge {
+  inset: calc(var(--glow-padding) * -1);
+  pointer-events: none;
+  z-index: 1;
+  mask-image: conic-gradient(
+    from var(--cursor-angle) at center,
+    black 2.5%,
+    transparent 10%,
+    transparent 90%,
+    black 97.5%
+  );
+  opacity: calc(
+    (var(--edge-proximity) - var(--edge-sensitivity)) / (100 - var(--edge-sensitivity)) * var(--glow-intensity)
+  );
+  mix-blend-mode: plus-lighter;
+}
+
+/* 外发光的六层阴影 */
+.pointerGlow > .pointerGlowEdge::before {
+  content: '';
+  position: absolute;
+  inset: var(--glow-padding);
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--glow-color),
+    inset 0 0 3px 0 var(--glow-color-50),
+    inset 0 0 15px 0 var(--glow-color-30),
+    inset 0 0 50px 2px var(--glow-color-10),
+    0 0 3px 0 var(--glow-color-50),
+    0 0 15px 0 var(--glow-color-30),
+    0 0 50px 2px var(--glow-color-10);
+}
+
+/* 内容层：压在光效之上 */
+.pointerGlowInner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  z-index: 1;
+}

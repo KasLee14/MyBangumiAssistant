@@ -13,9 +13,6 @@ const ROOT = resolve(HERE, '..', '..');
 const SRC_DIR = join(ROOT, 'web', 'src');
 const TS_PATH = join(ROOT, 'web', 'node_modules', 'typescript', 'lib', 'typescript.js');
 
-/** 不参与检查：上游 vendor 目录。 */
-const SKIP_DIRS = new Set(['vendor']);
-
 /** 各类注释的字数上限（不含空白与注释符号）。 */
 const LIMIT = { headerTitle: 20, headerLine: 40, field: 20, fn: 30, constant: 30 };
 
@@ -29,7 +26,6 @@ function collect(dir) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (SKIP_DIRS.has(name)) continue;
       files.push(...collect(full));
       continue;
     }

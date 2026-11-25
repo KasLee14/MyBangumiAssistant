@@ -413,13 +413,6 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
   font-variant-numeric: tabular-nums;
 }
 
-/* 标签云的掠光容器 */
-.contentTagGlare {
-  display: block;
-  width: 100%;
-  padding: 0;
-}
-
 @keyframes contentRowIn {
   from { opacity: 0; transform: translateY(var(--app-shift-row)) scale(.985); }
   to { opacity: 1; transform: none; }
@@ -1266,12 +1259,6 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
   display: block;
   border-radius: inherit;
   pointer-events: none;
-}
-
-/* 流动边框的渐变层 */
-.contentCalloutGlow .starBorderGradientBottom,
-.contentCalloutGlow .starBorderGradientTop {
-  width: 34%;
 }
 
 /* 内容压在流动边框之上 */

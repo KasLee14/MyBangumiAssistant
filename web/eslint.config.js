@@ -57,22 +57,4 @@ export default tseslint.config(
       }],
     },
   },
-  {
-    /**
-     * `components/motion/vendor/` 是 react-bits 的上游原文（逐字拷入，只做了类型化）：
-     * 内联样式与直接挂事件就是它们的实现方式，硬改成 CSS 变量等于重写。
-     * 业务代码不享受这条豁免。
-     */
-    files: ['src/components/motion/vendor/**/*.tsx'],
-    rules: {
-      'no-restricted-syntax': 'off',
-      'react-hooks/exhaustive-deps': 'off',
-      'react-hooks/rules-of-hooks': 'off',
-      'jsx-a11y/click-events-have-key-events': 'off',
-      'jsx-a11y/no-noninteractive-element-interactions': 'off',
-      'jsx-a11y/no-static-element-interactions': 'off',
-      'jsx-a11y/no-noninteractive-tabindex': 'off',
-      'jsx-a11y/no-redundant-roles': 'off',
-    },
-  },
 );

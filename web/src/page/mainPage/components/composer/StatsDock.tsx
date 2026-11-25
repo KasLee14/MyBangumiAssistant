@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { ContextUsageView, TokenUsageView } from '../../../../types/protocol';
-import { CountUp } from '../../../../components/motion/vendor/CountUp';
+import { NumberTween } from './NumberTween';
 
 /** 底栏入参 */
 interface StatsDockProps {
@@ -206,7 +206,7 @@ function UsagePill({ usage, countUp }: { usage: TokenUsageView; countUp: boolean
             </span>
             <span className="statsTitleValue">
               {countUp
-                ? <><CountUp to={total} separator="," duration={COUNT_UP_DURATION} /> tok</>
+                ? <><NumberTween to={total} separator="," duration={COUNT_UP_DURATION} /> tok</>
                 : `${formatExactTokens(total)} tok`}
             </span>
           </div>
@@ -256,7 +256,7 @@ function ContextRing({ usage, countUp }: { usage: ContextUsageView; countUp: boo
           />
         </svg>
         <span>
-          {countUp ? <><CountUp to={Math.round(shown)} duration={COUNT_UP_DURATION} />%</> : reading}
+          {countUp ? <><NumberTween to={Math.round(shown)} duration={COUNT_UP_DURATION} />%</> : reading}
         </span>
       </button>
       {open ? (

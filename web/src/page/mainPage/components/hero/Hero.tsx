@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { BlurText } from '../../../../components/motion/vendor/BlurText';
+import { WordReveal } from './WordReveal';
 import { DURATION, EASE_OUT, SHIFT } from '../../../../constants/motion';
 import { GearIcon } from '../shell/icons';
 
@@ -29,13 +29,9 @@ export interface HeroProps {
 export function Hero({ onPick, onOpenSettings }: HeroProps): ReactNode {
   return (
     <div className="appHero">
-      <BlurText
+      <WordReveal
         text="Bangumi 助手"
         className="appHeroHeadline"
-        animateBy="words"
-        direction="top"
-        delay={40}
-        stepDuration={0.35}
       />
       <motion.p
         className="appHeroHint"

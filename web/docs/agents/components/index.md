@@ -1,12 +1,12 @@
 # components：跨页面共享组件层
 
-> 覆盖 `web/src/components/` ｜ 核对 2026-11-25
+> 覆盖 `web/src/components/` ｜ 核对 2026-11-26
 
 ## 功能介绍
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文与 12 种内容块的渲染、会话与过程区的渲染，以及动效组件封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分为三块：`web/src/components/content/`（内容块与正文）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/motion/`（动效封装，实际是第三方组件的存放处）。
+本层分为三块：`web/src/components/content/`（内容块与正文）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/motion/`（动效封装）。
 
 ## 索引
 
@@ -94,21 +94,15 @@
 
 ### motion/ —— 动效封装
 
-`web/src/components/motion/vendor/` 是**第三方动效组件**（ReactBits 等）的存放处，不是本项目的风格基准。仓库内实际被引用的是下面这些：
+`web/src/components/motion/` 放跨页面复用的动效件；只被主界面消费的动效在 `web/src/page/mainPage/components/` 里。全部由 CSS 与原生 API 实现，不引第三方动画库，节奏统一取 `constants/motion.ts` 与 `--app-dur-*` / `--app-ease-*`。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `AnimatedContent.tsx` | 第三方动效组件：滚动触发的内容入场 | `web/src/components/motion/vendor/AnimatedContent.tsx` | 改内容块入场时参考（现用于 `MessageBlocks`，流式期不挂） |
-| `Counter.tsx` | 第三方动效组件：数字滚动 | `web/src/components/motion/vendor/Counter.tsx` | 改统计数字滚动时参考（现用于 `StatsCard`） |
-| `StarBorder.tsx` | 第三方动效组件：描边流光 | `web/src/components/motion/vendor/StarBorder.tsx` | 改提示块外观时参考（现用于 `Callout`） |
-| `GlareHover.tsx` | 第三方动效组件：悬停掠光（`playOnce` 只掠一次） | `web/src/components/motion/vendor/GlareHover.tsx` | 改标签云悬停反馈时参考（现用于 `TagCloud`） |
-| `TextType.tsx` | 第三方动效组件：打字机与光标 | `web/src/components/motion/vendor/TextType.tsx` | 改流式光标时参考（现用于 `Streaming`，只用光标不接管文本） |
-| `BorderGlow.tsx` | 第三方动效组件：边框辉光 | `web/src/components/motion/vendor/BorderGlow.tsx` | 改输入卡外观时参考（现用于 `Composer`） |
-| `BlurText.tsx` | 第三方动效组件：逐词模糊入场 | `web/src/components/motion/vendor/BlurText.tsx` | 改首屏标题入场时参考（现用于 `Hero`） |
-| `CountUp.tsx` | 第三方动效组件：数值递增 | `web/src/components/motion/vendor/CountUp.tsx` | 改统计浮层数值时参考（现用于 `StatsDock`） |
-| `BentoGrid.tsx` | 第三方动效组件：网格与卡片（`BentoGrid` / `BentoCard`） | `web/src/components/motion/vendor/BentoGrid.tsx` | 改设置弹窗分区时参考（现用于 `SettingsDialog`） |
-
-`web/src/components/motion/vendor/` 下的其余文件（`AnimatedList`、`LineSidebar`、`LogoLoop`、`Magnet`、`PixelTransition`、`ShinyText`、`SpotlightCard`、`Stepper` 等）目前**无人引用，是可挑选的备选**，不删；需要动效时可从这里挑，但**不要**以它们的写法为准去改自有组件。
+| `BlockReveal.tsx` | 内容块进入滚动视口时淡入上移，只播一次 | `web/src/components/motion/BlockReveal.tsx` | 改内容块入场（现用于 `MessageBlocks`，流式期不挂） |
+| `StatNumber.tsx` | 统计主数字逐位滚动到目标值 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动（现用于 `StatsCard`） |
+| `CalloutAura.tsx` | 提示卡背后的两条反向流光，纯装饰 | `web/src/components/motion/CalloutAura.tsx` | 改提示卡外观（现用于 `Callout`） |
+| `HoverSheen.tsx` | 悬停掠光，移开不扫回 | `web/src/components/motion/HoverSheen.tsx` | 改标签云悬停反馈（现用于 `TagCloud`） |
+| `StreamingCursor.tsx` | 流式正文末尾的闪烁光标 | `web/src/components/motion/StreamingCursor.tsx` | 改流式光标（现用于 `Streaming`） |
 
 ## 规则
 

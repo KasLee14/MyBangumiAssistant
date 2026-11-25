@@ -7,7 +7,7 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
 import type { MessageBlock, ReasoningItemView } from '../../types/protocol';
 import { MessageBlocks } from '../content/MessageBlocks';
-import { TextType } from '../motion/vendor/TextType';
+import { StreamingCursor } from '../motion/StreamingCursor';
 import { ReasoningRow } from './ProcessRows';
 
 /** 已运行秒数 */
@@ -29,16 +29,7 @@ const LiveBlocks = memo(function LiveBlocks({ blocks, cursor }: { blocks: Messag
         <MessageBlocks blocks={blocks} streaming />
         {cursor ? (
           <span className="appStreamingCursorRow">
-            <TextType
-              as="span"
-              text=""
-              loop={false}
-              showCursor
-              cursorCharacter={'\u00a0'}
-              cursorClassName="appStreamingCursor"
-              className="appStreamingCursorHolder"
-              aria-hidden="true"
-            />
+            <StreamingCursor />
           </span>
         ) : null}
       </div>

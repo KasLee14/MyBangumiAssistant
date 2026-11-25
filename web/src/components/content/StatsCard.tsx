@@ -5,7 +5,7 @@
  * 边界：不做数据聚合，分布值由宿主给出。
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { Counter } from '../motion/vendor/Counter';
+import { StatNumber } from '../motion/StatNumber';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readChoice, readMaybeText, readNumber, readText, reading } from './payload';
 
@@ -158,16 +158,7 @@ export function StatsCard({ view }: { view: StatsCardProps }): ReactNode {
       {headline === undefined ? null : (
         <p className="contentStatHeadline">
           <span className="contentStatHeadlineValue">
-            {headlineNumber === null ? headline.value : (
-              <Counter
-                value={headlineNumber}
-                fontSize={28}
-                gap={2}
-                horizontalPadding={0}
-                gradientHeight={0}
-                textColor="var(--bgm-text-strong)"
-              />
-            )}
+            {headlineNumber === null ? headline.value : <StatNumber value={headlineNumber} />}
           </span>
           <span className="contentStatHeadlineLabel">{headline.label}</span>
         </p>

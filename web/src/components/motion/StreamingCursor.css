@@ -1,0 +1,29 @@
+/* 光标方块：硬切闪烁，与流式正文同色 */
+.streamingCursor {
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  border-radius: 2px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--bgm-primary);
+  animation: streamingCursorBlink 1.06s steps(1) infinite;
+}
+
+@keyframes streamingCursorBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：保持常亮 */
+  .streamingCursor {
+    animation: none;
+    opacity: 1;
+  }
+}

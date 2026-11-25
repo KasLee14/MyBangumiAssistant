@@ -1,0 +1,68 @@
+/* 流光层根：铺满宿主并裁切 */
+.calloutAura {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 光带：斜切的圆形高亮，默认静止 */
+.calloutAuraBeam {
+  position: absolute;
+  width: 34%;
+  height: 50%;
+  border-radius: 50%;
+  opacity: .7;
+  background: radial-gradient(circle, color-mix(in srgb, var(--bgm-interactive) 12%, transparent), transparent 10%);
+  animation-duration: 2.2s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+/* 下光带：贴底、从右向左 */
+.calloutAuraBeam--bottom {
+  bottom: -12px;
+  right: -250%;
+  animation-name: calloutAuraMoveBottom;
+}
+
+/* 上光带：贴顶、从左向右 */
+.calloutAuraBeam--top {
+  top: -12px;
+  left: -250%;
+  animation-name: calloutAuraMoveTop;
+}
+
+@keyframes calloutAuraMoveBottom {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-100%, 0%);
+    opacity: 0;
+  }
+}
+
+@keyframes calloutAuraMoveTop {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(100%, 0%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：光带停在起始位 */
+  .calloutAuraBeam {
+    animation-play-state: paused;
+  }
+}

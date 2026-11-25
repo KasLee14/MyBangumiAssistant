@@ -14,7 +14,7 @@ import {
   selectSettingsPane,
 } from '../../../../store/selectors';
 import { AUTH_LABEL } from '../../utils/credentialLabel';
-import { BentoCard, BentoGrid } from '../../../../components/motion/vendor/BentoGrid';
+import { SettingCard, SettingGrid } from './SettingGrid';
 import { BangumiLoginDialog } from './BangumiLoginDialog';
 import { BangumiLogoutDialog } from './BangumiLogoutDialog';
 import { Modal } from './Modal';
@@ -87,8 +87,8 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
       leaving={leaving}
       onExited={onExited}
     >
-      <BentoGrid>
-        <BentoCard
+      <SettingGrid>
+        <SettingCard
           tall
           bottom
           icon={<ConfigIcon />}
@@ -97,7 +97,7 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
           cta="配置 →"
           onSelect={() => { actions.openCredentialPane(credentialProvider); }}
         />
-        <BentoCard
+        <SettingCard
           tall
           bottom
           icon={<ModelIcon />}
@@ -107,21 +107,21 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
           disabled={!modelsReady}
           onSelect={() => { actions.switchPane('model'); }}
         />
-        <BentoCard
+        <SettingCard
           icon={<ProxyIcon />}
           name="代理端口"
           description={`${PROXY_MODE_LABEL[proxyMode]} · ${proxyAddress || '直连'}`}
           cta="修改 →"
           onSelect={() => { actions.switchPane('proxy'); }}
         />
-        <BentoCard
+        <SettingCard
           icon={<AccountIcon />}
           name="登录状态"
           description={signedIn ? loginUsername : '未登录'}
           cta={signedIn ? '退出登录 →' : '登录 →'}
           onSelect={() => { actions.switchPane(signedIn ? 'logout' : 'login'); }}
         />
-      </BentoGrid>
+      </SettingGrid>
     </Modal>
   );
 }

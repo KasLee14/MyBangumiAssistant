@@ -1,0 +1,23 @@
+/* 内容块初始态：下沉并透明 */
+.blockReveal {
+  opacity: 0;
+  transform: translateY(var(--blockReveal-shift, 18px));
+  transition:
+    opacity var(--blockReveal-duration, var(--app-dur-slower)) var(--app-ease-out),
+    transform var(--blockReveal-duration, var(--app-dur-slower)) var(--app-ease-out);
+}
+
+/* 进入视口后归位 */
+.blockReveal[data-shown='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：直接显示 */
+  .blockReveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

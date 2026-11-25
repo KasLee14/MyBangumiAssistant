@@ -5,7 +5,7 @@
  * 边界：标签不可点，不做筛选交互。
  */
 import type { ReactNode } from 'react';
-import { GlareHover } from '../motion/vendor/GlareHover';
+import { HoverSheen } from '../motion/HoverSheen';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readFlag, readNumber, readText, reading } from './payload';
 
@@ -45,15 +45,7 @@ export function TagCloud({ view }: { view: TagCloudProps }): ReactNode {
       {tags.length === 0 ? (
         <p className="contentEmpty">没有可展示的标签。</p>
       ) : (
-        <GlareHover
-          className="contentTagGlare"
-          width="100%"
-          height="auto"
-          borderColor="transparent"
-          borderRadius="var(--app-radius-control)"
-          glareColor="color-mix(in srgb, var(--bgm-surface) 32%, transparent)"
-          playOnce
-        >
+        <HoverSheen>
           <ul className="contentTagCloud">
             {tags.map((tag, index) => (
               <li key={`${tag.name}-${index}`} className="contentTagCloudItem">
@@ -64,7 +56,7 @@ export function TagCloud({ view }: { view: TagCloudProps }): ReactNode {
               </li>
             ))}
           </ul>
-        </GlareHover>
+        </HoverSheen>
       )}
     </section>
   );

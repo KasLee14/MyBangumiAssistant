@@ -401,8 +401,8 @@
   padding: 0 var(--app-space-4);
 }
 
-/* vendor 玻璃内层 */
-.appGlow .border-glow-inner {
+/* 玻璃内层：让候选浮层溢出可见 */
+.appGlow .pointerGlowInner {
   overflow: visible;
 }
 

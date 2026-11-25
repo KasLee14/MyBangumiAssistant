@@ -6,8 +6,7 @@
  */
 import { memo, type ReactNode } from 'react';
 import type { MessageBlock } from '../../types/protocol';
-import { DURATION, SHIFT } from '../../constants/motion';
-import { AnimatedContent } from '../motion/vendor/AnimatedContent';
+import { BlockReveal } from '../motion/BlockReveal';
 import { ContentBlock } from './index';
 import { Markdown } from './markdown';
 
@@ -37,15 +36,9 @@ const BlockSlot = memo(function BlockSlot({ block, animate }: BlockSlotProps): R
   const rendered = <ContentBlock block={block} />;
   if (!animate) return rendered;
   return (
-    <AnimatedContent
-      container="#app-stage-scroll"
-      distance={SHIFT.reveal}
-      duration={DURATION.reveal}
-      ease="power2.out"
-      threshold={0.05}
-    >
+    <BlockReveal container="#app-stage-scroll">
       {rendered}
-    </AnimatedContent>
+    </BlockReveal>
   );
 }, sameSlot);
 

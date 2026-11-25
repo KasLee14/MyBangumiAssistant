@@ -5,7 +5,7 @@
  * 边界：不做状态判定，状态由宿主下发。
  */
 import type { ReactNode } from 'react';
-import { StarBorder } from '../motion/vendor/StarBorder';
+import { CalloutAura } from '../motion/CalloutAura';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readChoice, readMaybeText, readText, reading } from './payload';
 
@@ -43,18 +43,7 @@ export function Callout({ view }: { view: CalloutProps }): ReactNode {
   return (
     <div className="contentBlock contentCallout" data-tone={tone} role="status">
       {tone === 'progress' ? (
-        <StarBorder
-          as="div"
-          className="contentCalloutGlow"
-          animated
-          thickness={0}
-          color="color-mix(in srgb, var(--bgm-interactive) 12%, transparent)"
-          speed="2.2s"
-          borderColor="transparent"
-          backgroundColor="transparent"
-          textColor="inherit"
-          aria-hidden="true"
-        />
+        <CalloutAura className="contentCalloutGlow" />
       ) : null}
       <span className="contentCalloutMark" aria-hidden="true">{meta.mark}</span>
       <span className="contentCalloutText">{text}</span>

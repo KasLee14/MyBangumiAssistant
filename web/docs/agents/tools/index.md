@@ -1,6 +1,6 @@
 # tools：构建期与检查期脚本
 
-> 覆盖 `web/tools/` ｜ 核对 2026-11-25
+> 覆盖 `web/tools/` ｜ 核对 2026-11-26
 
 ## 功能介绍
 
@@ -15,7 +15,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `check-docs.mjs` | 知识库与源码的一致性门禁：每篇的「覆盖」目录存在、正文里的 `web/…` / `bangumi/src/…` 路径存在、Markdown 相对链接可达；标题含「不要去找的旧路径」的段落、`web/dist`、`web/node_modules` 与 `<占位符>` 豁免 | `web/tools/check-docs.mjs` | 删 / 改名文件后 `check` 报红、改知识库路径或链接 |
-| `check-comments.mjs` | 注释风格门禁：TS/TSX 的文件头为四行固定块（标题 / 空行 / `职责：` / `边界：`，标题 ≤20 字、两行正文各 ≤40 字）且在所有 import 之前，类型字段与函数/常量各一行 `/** */`（≤20 / ≤30 字）；CSS 每条规则上方恰好一行 `/* */`、其余位置零注释（`@media` / `@supports` / `@keyframes` 与关键帧步骤不算规则）；`motion/vendor/` 豁免，`components/content/` 的 `（例：值）` 不限长 | `web/tools/check-comments.mjs` | 写注释、`check:comments` 报红、改注释规范 |
+| `check-comments.mjs` | 注释风格门禁：TS/TSX 的文件头为四行固定块（标题 / 空行 / `职责：` / `边界：`，标题 ≤20 字、两行正文各 ≤40 字）且在所有 import 之前，类型字段与函数/常量各一行 `/** */`（≤20 / ≤30 字）；CSS 每条规则上方恰好一行 `/* */`、其余位置零注释（`@media` / `@supports` / `@keyframes` 与关键帧步骤不算规则）；`components/content/` 的 `（例：值）` 不限长 | `web/tools/check-comments.mjs` | 写注释、`check:comments` 报红、改注释规范 |
 | `gen-content-cards.mjs` | 解析 `web/src/components/content/` 下每个组件自声明的 `<Kind>Props`（字段名、可选性、字面量联合、JSDoc 里的 `（例：值）`），生成 `web/src/components/content/content-cards.generated.json`——卡片实验室左列与字段表单的数据源；顺序与中文名取自注册表 `CONTENT_TITLES` | `web/tools/gen-content-cards.mjs` | 改生成物规则、给组件加字段、排查 `check:cards` 失败 |
 
 ## 检查链
@@ -24,7 +24,7 @@
 
 | 步 | 命令 | 用什么 | 管什么 |
 |---|---|---|---|
-| 1 | `npm run lint` | ESLint（flat config） | `src` 的语法层规则：react-hooks（`exhaustive-deps` 强制 error）、jsx-a11y、禁把静态样式写进 JSX（只允许 `--x` 自定义属性或整体计算出来的样式对象）；`motion/vendor/` 豁免 |
+| 1 | `npm run lint` | ESLint（flat config） | `src` 的语法层规则：react-hooks（`exhaustive-deps` 强制 error）、jsx-a11y、禁把静态样式写进 JSX（只允许 `--x` 自定义属性或整体计算出来的样式对象） |
 | 2 | `npm run typecheck` | `tsc --noEmit` | strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` + `noUnusedLocals` + `verbatimModuleSyntax` |
 | 3 | `npm run check:docs` | `check-docs.mjs` | 知识库与源码的引用一致性：覆盖目录、路径引用、相对链接；不一致就失败 |
 | 4 | `npm run check:cards` | `gen-content-cards.mjs --check` | 生成物与组件 props 是否一致；组件目录 ↔ `CONTENT_TITLES` 双向相等 |

@@ -1,0 +1,31 @@
+/* 标题容器：按词折行 */
+.wordReveal {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+/* 每个词：初始上移透明，逐词错峰入场 */
+.wordRevealWord {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(-50px);
+  animation: wordRevealIn .7s cubic-bezier(.33, 1, .68, 1)
+    calc(var(--i, 0) * var(--wordReveal-step, 40ms)) both;
+}
+
+@keyframes wordRevealIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：直接显示 */
+  .wordRevealWord {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

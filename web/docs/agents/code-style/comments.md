@@ -1,6 +1,6 @@
 # comments：注释风格
 
-> 覆盖 `web/src/` ｜ 核对 2026-11-27
+> 覆盖 `web/src/` ｜ 核对 2026-11-26
 
 ## 功能介绍
 
@@ -71,7 +71,7 @@ export function advanceFrame(target: MessageBlock[], displayed: MessageBlock[], 
 | 历史与决策（「改造前」「第几轮」「定稿」「实测」「用户裁示」） | 无 |
 | 局部变量上的 `/** */` | 空 `catch` 里的一句极短说明 |
 
-**例值例外**：`web/src/components/content/` 的 props 字段带 `（例：值）`，由 `web/tools/gen-content-cards.mjs` 解析，长度不限、括号内容一个字都不能改。**vendor 例外**：`web/src/components/motion/vendor/` 是上游逐字拷入，不参与统一。
+**例值例外**：`web/src/components/content/` 的 props 字段带 `（例：值）`，由 `web/tools/gen-content-cards.mjs` 解析，长度不限、括号内容一个字都不能改。
 
 ## 机器校验
 
@@ -83,8 +83,6 @@ node web/tools/check-comments.mjs page/mainPage # 只查子目录（相对 web/s
 TS/TSX 报错四类：缺文件头或文件头不是四行固定块、注释不是单行、注释超字数、出现行内注释。脚本对三种情况放行：URL 里的 `//`、正则里的 `\/\/`、JSX 里的 eslint 指令；字段注释含 `（例：` 时长度不限。
 
 CSS 报错三类：规则上方缺单行注释、注释出现在规则之外的任何位置（文件头、分区标题、规则体内）、行内注释。`@media` / `@supports` / `@keyframes` 自身与其内部步骤不要求注释。
-
-`web/src/components/motion/vendor/` 整目录跳过。
 
 ## 已知取舍
 

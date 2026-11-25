@@ -1,0 +1,62 @@
+/* 数字容器：只给读屏器读真实值 */
+.statNumber {
+  display: inline-flex;
+}
+
+/* 真实值：视觉隐藏，仅读屏器可见 */
+.statNumberValue {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 滚动体的行内排布：列间距与既有统计数字一致 */
+.statNumberRoll {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 单列观察窗：只露一位 */
+.statNumberCol {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+}
+
+/* 列内竖排：位移与延迟由变量驱动 */
+.statNumberTrack {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(var(--statNumber-shift, 0em));
+  transition: transform .9s cubic-bezier(.22, 1, .36, 1);
+  transition-delay: var(--statNumber-delay, 0s);
+}
+
+/* 单个数字格 */
+.statNumberDigit {
+  display: block;
+  height: 1em;
+  line-height: 1em;
+  text-align: center;
+}
+
+/* 千分位等分隔符 */
+.statNumberSep {
+  display: inline-block;
+  height: 1em;
+  line-height: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：直接显示终值 */
+  .statNumberTrack {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 # components：主界面可视组件
 
-> 覆盖 `web/src/page/mainPage/components/` ｜ 核对 2026-11-25
+> 覆盖 `web/src/page/mainPage/components/` ｜ 核对 2026-11-26
 
 ## 功能介绍
 
@@ -26,8 +26,10 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Composer.tsx` | 输入卡 + 命令候选：卡片由 `BorderGlow` 提供底色与聚焦边缘光；草稿在 store 中按会话保存，提交标记与补全状态留在组件内 | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全 |
+| `Composer.tsx` | 输入卡 + 命令候选：卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存，提交标记与补全状态留在组件内 | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全 |
 | `ComposerSeat.tsx` | 输入区座位：决定「此刻输入位置该放什么」（输入卡 / 接管卡）；输入卡挂载在唯一位置 `.appSeat`，按 `sessionId` 重建 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 加一种接管形态（如新的确认卡） |
+| `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
+| `NumberTween.tsx` | 数值从 0 递增到目标值，rAF 驱动、减少动效时直接落终值 | `web/src/page/mainPage/components/composer/NumberTween.tsx` | 改读数递增 |
 | `StatsDock.tsx` | 输入卡底栏：token 胶囊与上下文占用环；浮层 portal 到 body 并 fixed 定位，同时只允许一个浮层展开 | `web/src/page/mainPage/components/composer/StatsDock.tsx` | 改读数胶囊、占用环或它的浮层 |
 | `ThinkingPicker.tsx` | 输入卡右侧的思考强度入口：常驻标签显示当前级别，点开就地选择；级别清单来自宿主，切换会写成本机默认 | `web/src/page/mainPage/components/composer/ThinkingPicker.tsx` | 改思考强度入口 |
 
@@ -36,7 +38,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Modal.tsx` | 居中弹窗的共享表面：遮罩 + 玻璃表面 + 内容骨架（标题 / 副标题 / 内容 / 动作行）；进出场由 CSS 驱动，另提供「留场」context | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架或进出场 |
-| `SettingsDialog.tsx` | 设置弹窗：四格 `BentoGrid` 状态总览（模型配置 / 模型选择 / 代理端口 / 登录状态），整格可点、无动作条 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置总览的四格或入口 |
+| `SettingsDialog.tsx` | 设置弹窗：四格 `SettingGrid` 状态总览（模型配置 / 模型选择 / 代理端口 / 登录状态），整格可点、无动作条 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置总览的四格或入口 |
+| `SettingGrid.tsx` | 设置弹窗的三列四格网格与可点卡片（`SettingGrid` / `SettingCard`）：高卡跨两行、动作文案悬停浮出 | `web/src/page/mainPage/components/dialog/SettingGrid.tsx` | 改四格布局或卡片形态 |
 | `ModelDialog.tsx` | 「模型配置」弹窗：为某个提供方填入或清除 API Key；「保存到本机」决定写 `auth.json` 还是只注入本次运行 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、保存方式或提供方下拉 |
 | `ModelPickerDialog.tsx` | 「模型选择」弹窗：从宿主报告的可用模型里挑一个，底部「使用」才是提交点 | `web/src/page/mainPage/components/dialog/ModelPickerDialog.tsx` | 改模型列表或选择流程 |
 | `ProxyDialog.tsx` | 网络线路弹窗：配置项 + 代理地址；只影响本次运行，不提供「保存到本机」 | `web/src/page/mainPage/components/dialog/ProxyDialog.tsx` | 改线路配置 |
@@ -56,7 +59,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Hero.tsx` | 首屏引导（空会话）：标题（`BlurText` 逐词亮相）+ 一句能力说明 + 三枚玻璃示例 + 「设置 · 模型 / 代理 / 登录」入口；示例点击由调用方注入 `onPick` | `web/src/page/mainPage/components/hero/Hero.tsx` | 改空会话首屏 |
+| `Hero.tsx` | 首屏引导（空会话）：标题（`WordReveal` 逐词入场）+ 一句能力说明 + 三枚玻璃示例 + 「设置 · 模型 / 代理 / 登录」入口；示例点击由调用方注入 `onPick` | `web/src/page/mainPage/components/hero/Hero.tsx` | 改空会话首屏 |
+| `WordReveal.tsx` | 标题按词拆开逐词淡入上移，错峰间隔由组件常量决定 | `web/src/page/mainPage/components/hero/WordReveal.tsx` | 改首屏标题入场 |
 
 ## 规则
 

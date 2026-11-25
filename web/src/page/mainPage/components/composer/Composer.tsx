@@ -11,7 +11,7 @@ import { selectHeroPhase } from '../../../../store/selectors';
 import { matchCommands } from '../../../../utils/commands';
 import { StatsDock } from './StatsDock';
 import { ThinkingPicker } from './ThinkingPicker';
-import { BorderGlow } from '../../../../components/motion/vendor/BorderGlow';
+import { PointerGlow } from './PointerGlow';
 
 /** 发送图标 */
 function SendIcon(): ReactNode {
@@ -103,15 +103,12 @@ export function Composer(): ReactNode {
 
   return (
     <div className="appComposerStack">
-      <BorderGlow
+      <PointerGlow
         className="appGlow"
-        borderRadius={20}
         glowRadius={26}
-        glowIntensity={.7}
-        edgeSensitivity={30}
+        intensity={.7}
         coneSpread={22}
         fillOpacity={.35}
-        animated={false}
       >
         <div className={`appComposerCard${hero ? ' appComposerHero' : ''}`}>
           {suggestions.length ? (
@@ -172,7 +169,7 @@ export function Composer(): ReactNode {
             </div>
           </div>
         </div>
-      </BorderGlow>
+      </PointerGlow>
       <div className="appComposerDock">
         <ThinkingPicker />
         <StatsDock tokenUsage={tokenUsage} contextUsage={contextUsage} countUp />
