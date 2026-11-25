@@ -1,6 +1,6 @@
 # page/lab：卡片实验室
 
-> 覆盖 `web/src/page/lab/` ｜ 核对 2026-10-12
+> 覆盖 `web/src/page/lab/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
@@ -23,9 +23,9 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 入口与装配：当前 kind、字段草稿、边界状态、原始 JSON 开关、复制与重置 | `web/src/page/lab/index.tsx` | 改实验室的装配与交互 |
-| `types.ts` | `LabCard` / `LabField` / `LabFieldKind`：与生成物 `content-cards.generated.json` 同形（手写，因为 JSON 导入推断出的是宽泛类型） | `web/src/page/lab/types.ts` | 改生成物结构时同步 |
-| `reducer.ts` | 纯函数：字段草稿 ↔ payload、JSON 文本 ↔ payload | `web/src/page/lab/reducer.ts` | 改字段与载荷之间的转换规则 |
+| `index.tsx` | 入口与装配：当前 kind、字段草稿、边界状态、原始 JSON 开关与复制载荷 | `web/src/page/lab/index.tsx` | 改实验室的装配与交互 |
+| `types.ts`（在 `web/src/types/`，非本层） | `LabCard` / `LabField` / `LabDraft` / `LabFieldKind` / `LabRoot`：与生成物 `content-cards.generated.json` 同形（手写，因为 JSON 导入推断出的是宽泛类型） | `web/src/types/lab.ts` | 改生成物结构时同步 |
+| `labDraft.ts`（在 `web/src/utils/`，非本层） | 纯函数：字段草稿 ↔ payload、JSON 文本 ↔ payload、数组项的文本 ↔ 值（`draftOf` / `payloadOf` / `parseRawJson` / `itemsOf` 等） | `web/src/utils/labDraft.ts` | 改字段与载荷之间的转换规则 |
 | `components/LabCardList.tsx` | 左列：12 种 kind（名称 + kind 名）；选中态品牌色浅底 | `web/src/page/lab/components/LabCardList.tsx` | 改左侧列表 |
 | `components/LabFieldForm.tsx` | 右列「配置项」：字段名 + 可选勾选 + 控件 + 说明；`list` 字段交给内部的 `LabListField` 渲染子卡组 | `web/src/page/lab/components/LabFieldForm.tsx` | 改控件形态或可选字段的「缺省」开关 |
 | `components/LabPreview.tsx` | 预览：真实 `ContentBlock`（外面包 `ContentErrorBoundary`）；列宽与外壳由 `index.tsx` 的 `.labColumn` 给 | `web/src/page/lab/components/LabPreview.tsx` | 改预览区 |
@@ -73,8 +73,8 @@
 - **为什么**：套一层气泡等于换了容器宽度，实验室里看着刚好的卡片，进了会话会换行、会变大变小；而 bgm 的助手消息本来就没有气泡。
 - **后果**：列宽一旦漂移，`SubjectCards` 的网格列数、`DataTable` 的横向滚动、文本换行全都会与真实会话对不上，而这类差异在实验室里完全看不出来。
 
-**6. 底部输入框是假的，只为「像会话」。**
+**6. 实验室只读：唯一的出口是「复制载荷 JSON」。**
 
-- **规则**：`.labComposer` 只有外观（18px 圆角卡 + 提示文案 + 圆形按钮），容器带 `aria-hidden="true"` 且不接任何事件。
-- **为什么**：预览需要「会话内」的比例感——没有输入框时，内容块贴着窗口底部，看不出真实留白。
-- **后果**：一旦给它接上事件，实验室就会出现第二个会写数据的入口，而它没有宿主校验、没有登录态，写出去的行为不可预期。
+- **规则**：`.labFooter` 只有一枚主按钮（`复制载荷 JSON`）；实验室不发宿主请求、不读写 store、不提供「应用 / 保存」。载荷组装不出来时只显示原因（`.labProblem`），不自动修补字段。
+- **为什么**：它没有宿主校验、也没有登录态，任何写操作的行为都不可预期；把「编数据」与「让数据生效」分开，实验室才一直是安全的试验台。
+- **后果**：接上写操作或第二枚主按钮后，实验室就成了绕过宿主校验的旁路入口，而这条线没有任何脚本会拦下。

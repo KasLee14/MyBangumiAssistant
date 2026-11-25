@@ -1,12 +1,12 @@
 # store：全局状态层
 
-> 覆盖 `web/src/store/` ｜ 核对 2026-10-11
+> 覆盖 `web/src/store/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
 `web/src/store/` 是**跨页面共享的真相**：会话流（宿主下发的条目与标量）、目录（模型 / 历史会话 / 提供方 / 命令）、界面（弹窗、草稿、侧栏、过程展开）。用**裸 redux**（不引 RTK、不挂中间件）+ `react-redux`，异步动作是闭包 `dispatch` 的普通函数。
 
-三个切片：`stream` / `catalog` / `ui`。切片之外还有两件事住在这里：**事件流订阅**（`web/src/store/stream.ts`）与**流式逐字摊平**（`web/src/store/pacing.ts`）。
+三个切片：`stream` / `catalog` / `ui`。切片之外还有三件事住在这里：**事件流订阅**（`web/src/store/stream.ts`）、**帧 → action 的分派**（`web/src/store/frames.ts`）与**流式逐字摊平**（`web/src/store/pacing.ts`）。
 
 ## 索引
 
@@ -31,7 +31,8 @@
 |---|---|---|---|
 | `selectors.ts` | 状态读取入口，按会话流 / 目录 / 界面分组；含 `selectDisplayedContent`（读显示投影）与 `selectPacedTail`（收尾播放） | `web/src/store/selectors.ts` | 查某个字段该从哪个 selector 取 |
 | `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与三个生命周期订阅：`useCatalogSync` / `useResponsiveCollapse` / `useEscapeShortcut` | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放、Esc 行为 |
-| `stream.ts` | `useStreamSubscription`：订阅宿主事件流，按帧类型分派（`fatal` / `sessions` / `stream` 增量 / 其余全量），不在这里做合并语义 | `web/src/store/stream.ts` | 改宿主事件流的订阅与分派 |
+| `stream.ts` | `useStreamSubscription`：订阅宿主事件流，把每一帧交给 `frames.ts` 派发，并在 `state` / `stream` 帧上记住会话 id；不做分派或合并 | `web/src/store/stream.ts` | 改宿主事件流的订阅、重连与会话记忆 |
+| `frames.ts` | `frameActions(frame)`：一帧 SSE 事件 → 要派发的 action 列表（`fatal` / `sessions` / `stream` 增量 / `state` 全量）的**唯一分派处**；纯函数，任何接入方都用同一份判断 | `web/src/store/frames.ts` | 改「帧类型 → action」的映射 |
 | `pacing.ts` | `usePacing`：把突发到达的正文按**时间**摊平（约 60 字/秒），流式结束后把剩余字播完；含积压追赶与单帧上限 | `web/src/store/pacing.ts` | 改逐字显示速度、积压追赶或播放节奏 |
 
 ### reducers/ —— 三个切片
@@ -55,11 +56,11 @@
 
 ### 单一真相源
 
-**2. 帧语义只在 `reducers/stream.ts`。**
+**2. 分派在 `frames.ts`，帧语义只在 `reducers/stream.ts`。**
 
-- **规则**：`web/src/store/stream.ts` 只做「按帧类型分派」，标量覆盖、条目合并、整体替换、增量累加全在 reducer 里。
-- **为什么**：宿主可能在任何时候退回全量帧自愈，语义集中才看得出「哪些帧是权威、哪些是增量」。
-- **后果**：把合并逻辑写进订阅回调，会与 reducer 的合并规则打架，出现条目重复或版本停滞。
+- **规则**：`web/src/store/frames.ts` 只做「帧 → action 列表」，`web/src/store/stream.ts` 只做订阅与转发；标量覆盖、条目合并、整体替换、增量累加全在 reducer 里。
+- **为什么**：宿主可能在任何时候退回全量帧自愈，语义集中才看得出「哪些帧是权威、哪些是增量」；分派单独成纯函数后，任何接入方用的都是同一份判断。
+- **后果**：把合并逻辑写进订阅回调，会与 reducer 的合并规则打架，出现条目重复或版本停滞；把分派抄到别处，两处迟早只改一处。
 
 ### 归位与命名
 

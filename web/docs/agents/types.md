@@ -1,13 +1,14 @@
 # types：跨模块类型层
 
-> 覆盖 `web/src/types/` ｜ 核对 2026-10-11
+> 覆盖 `web/src/types/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
 `web/src/types/` 放**跨模块**的类型定义，是叶子层：谁都可以引用，它自己不引业务模块（只引其它 `types/` 或宿主的协议文件）。内容分两类：
 
 - **跨端协议的中转**：`web/src/types/protocol.ts` 只做 `export type *` 转发，真正的定义在 `bangumi/src/web/protocol.ts`；
-- **前端内部的跨模块形状**：轮次分组、过程汇总、内容块 kind、命令候选、事件流回调、工具展开体。
+- **前端内部的跨模块形状**：轮次分组、过程汇总、内容块 kind、命令候选、事件流回调、工具展开体；
+- **实验室生成物的镜像**：`web/src/types/lab.ts`，只服务 `/lab`（页面私有，属本目录的例外，见下）。
 
 判据是「谁消费它」：页面私有的类型在 `web/src/page/<页面>/types/`，模块私有的 Props 就地留在组件文件里。
 
@@ -36,6 +37,14 @@
 |---|---|---|---|
 | `commands.ts` | `CommandHint`（`value` / `label` / `hint` / `action?`）；`action` 是浏览器侧要处理的动作，后端命令没有它 | `web/src/types/commands.ts` | 改命令候选条目的形状 |
 | `api.ts` | `StreamHandlers`（`onFrame` / `onStatus`）：事件流的两个回调，`onStatus` 只在连接开合时触发 | `web/src/types/api.ts` | 改事件流的回调签名 |
+
+### 实验室生成物形状
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `lab.ts` | `LabCard` / `LabField` / `LabDraft` / `LabFieldKind` / `LabRoot`：卡片实验室对生成物 `web/src/components/content/content-cards.generated.json` 的**手写镜像**（JSON 导入只能推断出宽泛类型）；字段 ↔ 载荷的转换在 `web/src/utils/labDraft.ts` | `web/src/types/lab.ts` | 改生成物结构时同步（生成物本身由 `npm run gen:cards` 产出，不由本文件定义） |
+
+> 归位注记：`lab.ts` 只被 `/lab` 与 `web/src/utils/labDraft.ts` 消费，按规则 3 本可进 `web/src/page/lab/` 下；现状在顶层，搬动前先看引用链与 `check:imports`。
 
 ## 规则
 

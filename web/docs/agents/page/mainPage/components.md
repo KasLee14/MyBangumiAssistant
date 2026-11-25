@@ -1,6 +1,6 @@
 # components：主界面可视组件
 
-> 覆盖 `web/src/page/mainPage/components/` ｜ 核对 2026-10-11
+> 覆盖 `web/src/page/mainPage/components/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
@@ -17,7 +17,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Shell.tsx` | 主界面外壳：**唯一的装配点**；只做两件事——从 store 取数、按槽位交给组件，业务逻辑一律不在这里（唯一例外是首屏两枚入口的回调注入） | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合；加一个新的界面区域 |
-| `Sidebar.tsx` | 侧栏：品牌（双击进调试页）· 连接状态点 · 折叠钮 / 开启新对话 / 分组会话列表 / 用户行与设置入口；会话行尾「···」是侧栏里唯一的菜单 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
+| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / 分组会话列表 / 用户行与设置入口；会话行尾「···」是侧栏里唯一的菜单 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
 | `CollapseBubbles.tsx` | 收起态左上角的两个入口气泡；绝对定位在 `.appFrame` 上（不参与 grid），只在收起态可见 | `web/src/page/mainPage/components/shell/CollapseBubbles.tsx` | 改收起态入口 |
 | `Stagger.tsx` | 逐项错峰入场容器（短列表用）；参数全部来自令牌，不写死数值 | `web/src/page/mainPage/components/shell/Stagger.tsx` | 改列表入场节奏 |
 | `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |

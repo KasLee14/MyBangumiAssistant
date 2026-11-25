@@ -1,10 +1,10 @@
 # components：跨页面共享组件层
 
-> 覆盖 `web/src/components/` ｜ 核对 2026-10-11
+> 覆盖 `web/src/components/` ｜ 核对 2026-11-25
 
 ## 功能介绍
 
-`web/src/components/` 是**跨页面共享**的组件层：助手正文与 12 种内容块的渲染、会话与过程区的渲染、顶栏骨架，以及动效组件封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
+`web/src/components/` 是**跨页面共享**的组件层：助手正文与 12 种内容块的渲染、会话与过程区的渲染、顶栏骨架，以及动效组件封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。**已知例外**：`AppTopBar.tsx` 目前只有文档页在用，保留在顶层作跨入口的顶栏骨架。
 
 本层分为三块：`web/src/components/content/`（内容块与正文）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/motion/`（动效封装，实际是第三方组件的存放处），加上顶层的 `web/src/components/AppTopBar.tsx`。
 
@@ -16,7 +16,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `AppTopBar.tsx` | 顶栏骨架：卡片实验室与文档页共用（主界面已删顶栏，功能迁进侧栏）；样式在 `web/src/styles/common.css` 的 `.appTopBar*` | `web/src/components/AppTopBar.tsx` | 改顶栏骨架 |
+| `AppTopBar.tsx` | 顶栏骨架：**当前只有文档页在用**（主界面把入口迁进侧栏，卡片实验室的工具条长在预览列上，两页都刻意不套全局顶栏）；样式在 `web/src/styles/common.css` 的 `.appTopBar*` | `web/src/components/AppTopBar.tsx` | 改顶栏骨架 |
 
 ### content/ —— 内容块与正文
 
