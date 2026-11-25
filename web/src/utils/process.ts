@@ -1,25 +1,23 @@
+/**
+ * 过程组汇总与文案
+ *
+ * 职责：统计过程项并生成状态行文案。
+ * 边界：不做渲染，渲染在过程区组件。
+ */
 import type { ProcessKind, ProcessSummary } from '../types/process';
 import type { ProcessItem } from '../types/turns';
 
-/**
- * 过程组的汇总与文案。
- *
- * **这里生成中文文案，是对「文案在宿主」那条约定的一处有意例外**：过程组的标题表达的是
- * 「这一刻正在发生什么」（正在搜索、正在思考），它随流式期的每一帧变化；让宿主每帧下发一句
- * 文案，等于给协议加一个高频字段，而且这条文案不涉及脱敏与业务语义。因此活动词留在前端，
- * 而**工具名、参数摘要、结果文本**仍由宿主导出（见 `bangumi/src/web/tool-view.ts`）。
- */
-
-/** 过程项的族。 */
+/** 过程项的族 */
 export function processKind(item: ProcessItem): ProcessKind {
   return item.kind === 'reasoning' ? 'reasoning' : item.family;
 }
 
-/** 该项是否正在进行。 */
+/** 是否正在进行 */
 export function isProcessRunning(item: ProcessItem): boolean {
   return item.state === 'running' || item.state === 'waiting';
 }
 
+/** 汇总过程组：总数、各族计数与活跃项 */
 export function summarizeProcess(items: readonly ProcessItem[]): ProcessSummary {
   const counts = new Map<ProcessKind, number>();
   let active: ProcessItem | null = null;
@@ -32,7 +30,7 @@ export function summarizeProcess(items: readonly ProcessItem[]): ProcessSummary 
   return { total: items.length, counts: sorted, active };
 }
 
-/** 进行中的活动词。 */
+/** 进行中的活动词 */
 const RUNNING: Readonly<Record<ProcessKind, string>> = {
   calendar: '正在读取放送日历',
   search: '正在搜索',
@@ -47,7 +45,7 @@ const RUNNING: Readonly<Record<ProcessKind, string>> = {
   reasoning: '正在思考',
 };
 
-/** 结束后的活动词（用于「已经做过什么」的汇总）。 */
+/** 结束后的活动词 */
 const DONE: Readonly<Record<ProcessKind, string>> = {
   calendar: '读取放送日历',
   search: '搜索作品',
@@ -62,7 +60,7 @@ const DONE: Readonly<Record<ProcessKind, string>> = {
   reasoning: '思考',
 };
 
-/** 取第一段非空文本的首行；去掉 Markdown 的加粗记号并压平空白。 */
+/** 取首行并截断 */
 export function firstLine(text: string, limit = 80): string {
   for (const raw of text.split('\n')) {
     const line = raw.replaceAll('**', '').replace(/\s+/gu, ' ').trim();
@@ -71,16 +69,12 @@ export function firstLine(text: string, limit = 80): string {
   return '';
 }
 
-/** 活跃项的细节：工具用宿主给的参数摘要，思考用它自己的首行。 */
+/** 活跃项的细节 */
 export function processDetail(item: ProcessItem): string {
   return item.kind === 'tool' ? item.summary : firstLine(item.text, 60);
 }
 
-/**
- * 状态行标题（活跃态）：「正在搜索 · 攻壳机动队」。
- *
- * 没有正在进行的项时退回按族汇总（例如模型正在生成本步正文、过程已经跑完）。
- */
+/** 活跃态标题 */
 export function liveProcessTitle(summary: ProcessSummary): string {
   const active = summary.active;
   if (active === null) return settledProcessTitle(summary);
@@ -89,11 +83,7 @@ export function liveProcessTitle(summary: ProcessSummary): string {
   return detail ? `${head} · ${detail}` : head;
 }
 
-/**
- * 状态行标题（结束态）：「搜索作品、读取资料」。
- *
- * 只取前两族：过程组默认折叠，标题太长会挤掉右侧的耗时与计数。
- */
+/** 结束态标题，最多两族 */
 export function settledProcessTitle(summary: ProcessSummary): string {
   if (summary.counts.length === 0) return '处理过程';
   const parts = summary.counts.slice(0, 2).map(([kind, count]) => count > 1 ? `${DONE[kind]} ${count} 项` : DONE[kind]);
@@ -101,7 +91,7 @@ export function settledProcessTitle(summary: ProcessSummary): string {
   return rest > 0 ? `${parts.join('、')} 等` : parts.join('、');
 }
 
-/** 耗时文案；与 `Streaming` 的秒表口径一致（只显示整单位，不补前导零）。 */
+/** 格式化耗时，只显示整单位 */
 export function formatDuration(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
   if (seconds < 60) return `${seconds} 秒`;
@@ -113,12 +103,12 @@ export function formatDuration(ms: number): string {
   return restMinutes === 0 ? `${hours} 小时` : `${hours} 小时 ${restMinutes} 分`;
 }
 
-/** 整轮过程的展开状态键。 */
+/** 整轮过程的展开状态键 */
 export function turnProcessKey(turn: number): string {
   return String(turn);
 }
 
-/** 单个过程行（思考行或工具行）的展开状态键：用条目 id，避免同一步里思考与工具撞键。 */
+/** 单个过程行的展开状态键 */
 export function processRowKey(turn: number, id: number): string {
   return `${turn}:${id}`;
 }

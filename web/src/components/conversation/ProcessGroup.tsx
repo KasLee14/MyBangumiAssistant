@@ -1,3 +1,9 @@
+/**
+ * 过程区
+ *
+ * 职责：渲染轮首控制行与可折叠的过程行列表。
+ * 边界：不计算汇总文案，文案来自 process 工具。
+ */
 import { memo, useEffect, useMemo, type ReactNode } from 'react';
 import type { TurnItemView } from '../../types/protocol';
 import type { ProcessItem } from '../../types/turns';
@@ -5,25 +11,15 @@ import { formatDuration, liveProcessTitle, processRowKey, settledProcessTitle, s
 import { ChevronIcon } from './ProcessIcons';
 import { ProcessRow, useUntilFound } from './ProcessRows';
 
-/**
- * 过程区：轮首的一行控制行 + 过程行列表。
- *
- * 与 DSH 的两级折叠相比这里只有**一级**：控制行既是状态行（活跃时「正在搜索 · 关键词」）
- * 也是整轮过程的开关，展开后就是过程行列表。之所以不照搬两级，是本项目一个轮次只对应
- * 一个过程组（宿主按用户回合切分），两级折叠在这里只是同一个开关的两种写法。
- *
- * 折叠同样用 `hidden="until-found"`：Ctrl+F 命中折叠的过程行时自动展开。
- */
-
-/** 轮首控制行：状态 / 耗时 / 步骤计数，点它切换整轮过程。 */
+/** 轮首控制行 */
 export const TurnProcessBar = memo(function TurnProcessBar({ items, meta, running, open, onToggle, reveal }: {
   items: readonly ProcessItem[];
-  /** 宿主下发的轮次条目；缺失时（协议外的形态）只显示按族汇总的标题。 */
+  /** 宿主下发的轮次条目 */
   meta: TurnItemView | null;
   running: boolean;
   open: boolean;
   onToggle(open: boolean): void;
-  /** `/details` 递增的展开计数：每次递增都强制展开（与改造前的行为一致）。 */
+  /** 展开计数 */
   reveal: number;
 }): ReactNode {
   const summary = useMemo(() => summarizeProcess(items), [items]);
@@ -51,7 +47,6 @@ export const TurnProcessBar = memo(function TurnProcessBar({ items, meta, runnin
       >
         <ChevronIcon className="processChevron" />
         <span className="processBarText">{headline}</span>
-        {/* 活跃时标题后补一句「按族汇总」的过程，让人知道这一步在做什么；结束时标题已经是耗时。 */}
         {running && summary.counts.length > 0 ? (
           <>
             <span className="processSep" aria-hidden="true" />
@@ -64,14 +59,14 @@ export const TurnProcessBar = memo(function TurnProcessBar({ items, meta, runnin
   );
 });
 
-/** 过程行列表；`open` 由控制行给，折叠时不卸载（`hidden="until-found"`，可被查找命中）。 */
+/** 过程行列表 */
 export const ProcessGroup = memo(function ProcessGroup({ turn, items, open, openMap, onToggle, onToggleRow }: {
   turn: number;
   items: readonly ProcessItem[];
   open: boolean;
-  /** 全局展开状态表（键由 `utils/process.ts` 的两个 helper 定义）。 */
+  /** 全局展开状态表 */
   openMap: Readonly<Record<string, boolean>>;
-  /** 整轮过程的开合：Ctrl+F 命中折叠行时用它把整轮展开。 */
+  /** 整轮过程开合 */
   onToggle(open: boolean): void;
   onToggleRow(key: string, open: boolean): void;
 }): ReactNode {

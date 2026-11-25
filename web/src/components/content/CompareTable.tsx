@@ -1,8 +1,14 @@
+/**
+ * 修改前后对比
+ *
+ * 职责：逐字段展示修改前后的值。
+ * 边界：不含字段语义，只按行渲染。
+ */
 import type { ReactNode } from 'react';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readFlag, readMaybeText, readText, reading } from './payload';
 
-/** 一行对照。 */
+/** 一行对照 */
 export interface CompareTableRowProps {
   /** 字段名（例：评分） */
   label: string;
@@ -10,11 +16,11 @@ export interface CompareTableRowProps {
   before: string;
   /** 修改后（例：9） */
   after: string;
-  /** 是否真的变了；决定这一行是否强调（例：true） */
+  /** 是否真的变了（例：true） */
   changed: boolean;
 }
 
-/** 入参。 */
+/** 入参 */
 export interface CompareTableProps {
   /** 区块标题（例：写入结果） */
   title?: string;
@@ -24,13 +30,7 @@ export interface CompareTableProps {
   note?: string;
 }
 
-/**
- * 修改前后对比（V3 · 点睛对比）。每行一条 flex 线、没有表头：三列表头会把每条记录压成
- * 窄格，而中间那支箭头已经把列义说清楚了。
- *
- * 「修改后」是权威状态，所以 `<ins>` 常驻；「修改前」只在 `changed` 为真时套 `<del>`——
- * 即使去掉颜色，删除线仍然说明「这个值被替换过」。
- */
+/** 修改前后对比 */
 export function CompareTable({ view }: { view: CompareTableProps }): ReactNode {
   if (!isRecord(view)) return <ContentRaw kind="CompareTable" data={view} />;
   if (!Array.isArray(view.rows)) return <ContentRaw kind="CompareTable" data={view} />;
@@ -42,7 +42,6 @@ export function CompareTable({ view }: { view: CompareTableProps }): ReactNode {
       r.miss(`rows[${index}]`, '不是一个对象');
       return;
     }
-    // 局部降级：字段名取不到的整行剔除；`changed` 不是布尔时按 true（保守：当成改过）。
     const label = readText(r, row.label, `rows[${index}].label`);
     if (label === '') return;
     rows.push({

@@ -1,20 +1,20 @@
+/**
+ * 外壳图标
+ *
+ * 职责：提供侧栏与气泡共用的三枚 16px 图标。
+ * 边界：不含业务语义，只画形状。
+ */
 import type { ReactNode } from 'react';
 
-/**
- * 外壳图标（侧栏与收起态气泡共用）。
- *
- * 统一 16×16 显示、`fill="none"`、颜色一律 `currentColor`，
- * 描边粗细折算到屏幕上是 **1.4px**（见 `GearIcon`：它画在 24 网格上，线宽写 2.1）。
- * 规格只有这一处——同一个外壳里混用 1.2/1.3/1.5 会让图标看起来「有的粗有的细」。
- */
+/** 图标公共属性 */
 const ICON = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true } as const;
 
-/** 折叠 / 展开侧栏（横线组）。 */
+/** 折叠或展开侧栏 */
 export function PanelIcon(): ReactNode {
   return <svg {...ICON}><path d="M2.5 3.5h11M2.5 8h11M2.5 12.5h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>;
 }
 
-/** 新建会话（纸笔）。 */
+/** 新建会话 */
 export function EditIcon(): ReactNode {
   return (
     <svg {...ICON}>
@@ -24,14 +24,7 @@ export function EditIcon(): ReactNode {
   );
 }
 
-/**
- * 设置（齿轮）。
- *
- * 与上面两枚不同，这一枚画在 **24 网格**上：16 网格里塞 8 个齿 + 中心圆，缩到 16px
- * 显示会糊成一团。线宽按 `16 / 24` 折算，屏幕上的视觉线宽仍是图标族的 1.4px
- * （`2.1 × 16 / 24 = 1.4`）。画法由 C45
- * 的图标对照里「甲 · 描边齿轮（feather）」定稿。
- */
+/** 设置 */
 export function GearIcon(): ReactNode {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">

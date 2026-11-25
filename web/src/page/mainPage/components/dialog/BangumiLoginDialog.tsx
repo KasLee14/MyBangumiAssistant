@@ -1,14 +1,14 @@
+/**
+ * Bangumi 登录弹窗
+ *
+ * 职责：收集邮箱与密码并显示登录进度。
+ * 边界：不做人机验证，验证在系统浏览器里。
+ */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useActions, useAppSelector } from '../../../../store/hooks';
 import { Modal } from './Modal';
 
-/**
- * 设置弹窗里的登录弹窗：邮箱与密码一次提交，进度留在弹窗内。
- *
- * 与 `/bangumi-login` 命令路径的区别是不经过会话输入，因此会话流里不会出现命令
- * 回显与宿主提示。人机验证仍在系统默认浏览器里完成，这里只显示进度（由状态帧
- * 下发 `loginBusy` / `loginStatus`）；关掉弹窗会中止宿主侧还在跑的登录。
- */
+/** 登录弹窗 */
 export function BangumiLoginDialog(): ReactNode {
   const actions = useActions();
   const busy = useAppSelector(state => state.stream.loginBusy);
@@ -33,7 +33,6 @@ export function BangumiLoginDialog(): ReactNode {
       actions.closePane();
     } catch (failure) {
       if (!alive.current) return;
-      // 失败时保留邮箱、清空密码，改一下密码就能直接重试。
       setPassword('');
       setError(failure instanceof Error ? failure.message : '登录失败。');
     } finally {
@@ -42,24 +41,16 @@ export function BangumiLoginDialog(): ReactNode {
   };
 
   const close = (): void => {
-    // 关掉弹窗就中止宿主侧还在跑的登录，避免留下挂起的请求。
     if (pending) actions.cancelBangumiLogin();
     actions.closePane();
   };
 
   return (
     <Modal
-      /* 新骨架下 `eyebrow` 是**标题下方的副标题**（`.dlgSub`），不再是旧骨架的分组名——
-         原先传的「设置」会显示成「Bangumi 登录 / 设置」。这里换成 C23 定稿的副标题
-         。 */
       eyebrow="人机验证在默认浏览器里完成，这里只显示进度。"
       title="Bangumi 登录"
       onClose={close}
       footer={pending ? (
-        /* 单个次要按钮：`.dlgActions` 默认两端对齐，只有一个子元素时会贴左；
-           这里再加上它的「靠右」变体。**必须同时带 `.dlgActions`**——`.dlgActionsEnd`
-           只声明 `justify-content`，自身没有 `display: flex`，单独用时作为 flex 子项
-           宽度只有内容宽，仍然贴左。 */
         <div className="dlgActions dlgActionsEnd">
           <button type="button" className="dlgBtn dlgBtnGhost" onClick={close}>取消</button>
         </div>
@@ -79,8 +70,6 @@ export function BangumiLoginDialog(): ReactNode {
         </div>
       ) : (
         <>
-          {/* 字段区包一层：`.dlgPane` 的 gap 是块与块之间的距离（18px），
-              字段之间按定稿是 14px，得靠这个容器给。 */}
           <div className="dlgFields">
             <div className="dlgField">
               <label htmlFor="bangumi-email">邮箱</label>
@@ -111,7 +100,6 @@ export function BangumiLoginDialog(): ReactNode {
               />
             </div>
           </div>
-          {/* 原先这句占着底部一栏（`.note`）。新骨架的底部只放按钮，说明文字归字段下方。 */}
           <p className="dlgHint">凭据不经聊天、模型或会话条目。</p>
           {error ? <p className="modalError">{error}</p> : null}
         </>

@@ -1,62 +1,41 @@
+/**
+ * 输入卡底栏
+ *
+ * 职责：渲染 token 胶囊与上下文占用环及其浮层。
+ * 边界：不做用量统计，读数由宿主给出。
+ */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { ContextUsageView, TokenUsageView } from '../../../../types/protocol';
 import { CountUp } from '../../../../components/motion/vendor/CountUp';
 
-/**
- * 输入卡底栏：token 胶囊与上下文占用环。
- *
- * 形态与交互对齐 deepseek-harness 的 composer 统计条（MIT）：
- * `ui-chat/chat/StatsPills.tsx` 的用量胶囊、`ui-conversation/skeleton/ContextMeter.tsx`
- * 的圆环与占用面板。两处按本仓库的约定改写：
- *
- * 1. 浮层 portal 到 body 并用 fixed 定位（同 DSH）。这一条不是可选的：
- *    输入卡位于 `.scrollBody`（`overflow-y: auto`）内，任何留在卡内的绝对定位浮层
- *    都会被那个滚动容器裁掉。
- * 2. 配色走 Bangumi 令牌（`--bgm-*`）与站点卡片形态（1px 淡描边、10/15px 圆角、
- *    无投影、无玻璃模糊），不再用 DSH 的菜单材质。
- *
- * 同时只允许一个浮层展开：点开另一个会收起前一个，点面板外或按 Esc 收起。
- */
+/** 底栏入参 */
 interface StatsDockProps {
+  /** token 用量 */
   tokenUsage: TokenUsageView | null;
+  /** 上下文占用 */
   contextUsage: ContextUsageView | null;
-  /**
-   * 精确读数是否改用滚动数字（ReactBits 的 `CountUp`）呈现。
-   *
-   * 缺省 `false`：渲染静态文本；传 `true` 时精确读数用滚动数字呈现。
-   * 只有**精确数字**参与滚动——胶囊上那个 `103K tok` 是缩写读数，滚动一个缩写没有
-   * 意义（中途会经过 `57K` 这类并不对应任何真实值的中间态）。
-   */
+  /** 是否用滚动数字 */
   countUp?: boolean;
 }
 
-/**
- * 滚动读数的时长（秒）。
- *
- * `CountUp` 用它换算弹簧参数（`damping = 20 + 40/duration`、`stiffness = 100/duration`），
- * 而不是精确时长，因此实际收敛比这个数字长：实测 0.9 时 16 万级的读数要 2 秒才到 97%，
- * 对一条常驻读数偏拖沓。0.5 大约 1 秒出头收敛到位，仍然看得出是「滚上去」的。
- */
+/** 滚动读数时长，秒 */
 const COUNT_UP_DURATION = 0.5;
 
-/** 圆环几何：16px 视口、2px 描边（与 DSH 的 5.5 半径同比例）。 */
+/** 圆环半径 */
 const RADIUS = 5.5;
+/** 圆环周长 */
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** 上下文占用到这个百分比就换成警示色，提醒该压缩或收尾了。 */
+/** 占用警示阈值 */
 const CONTEXT_WARN_PERCENT = 90;
 
-/** 浮层与触发器的间距、以及距视口边缘的最小留白。 */
+/** 浮层与触发器间距 */
 const PANEL_GAP = 8;
+/** 距视口最小留白 */
 const PANEL_MARGIN = 12;
 
-/**
- * 紧凑 token 数：517 / 12.2K / 1.2M。
- *
- * 规则与 DSH 的 `formatTokens` 一致：超过 100 之后不再给小数位，
- * 否则「126.4K」这种读数在底栏里没有意义。
- */
+/** 紧凑 token 数 */
 function formatTokens(value: number): string {
   const scaled = (candidate: number): string =>
     candidate >= 100 ? String(Math.round(candidate)) : String(Math.round(candidate * 10) / 10);
@@ -65,12 +44,12 @@ function formatTokens(value: number): string {
   return `${scaled(value / 1_000_000)}M`;
 }
 
-/** 精确 token 数：按中文习惯每三位加千分位。 */
+/** 精确 token 数 */
 function formatExactTokens(value: number): string {
   return value.toLocaleString('zh-CN');
 }
 
-/** 数据堆图标：用量读数的固定前缀符号。 */
+/** 数据堆图标 */
 function DatabaseIcon(): ReactNode {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
@@ -81,13 +60,7 @@ function DatabaseIcon(): ReactNode {
   );
 }
 
-/**
- * 浮层的位置与开关。
- *
- * 位置在视口坐标系里算：面板比触发器宽，先水平居中再夹到视口内，垂直方向贴着
- * 触发器上沿（输入卡在底部，向下展开会跑出屏幕）。滚动与缩放时重算——面板是
- * portal 出去的，不会跟着卡自己移动。
- */
+/** 浮层位置与开关 */
 function usePopup(available: boolean): {
   open: boolean;
   rootRef: RefObject<HTMLSpanElement | null>;
@@ -100,7 +73,6 @@ function usePopup(available: boolean): {
   const rootRef = useRef<HTMLSpanElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // 数据失效（例如压缩后上下文占用未知）时不能再留着一个空面板。
   useEffect(() => {
     if (!available && open) setOpen(false);
   }, [available, open]);
@@ -126,9 +98,7 @@ function usePopup(available: boolean): {
       setPosition(null);
       return;
     }
-    // 首帧先量尺寸再落位：面板宽度是 max-content，只有渲染出来才知道多大。
     place();
-    // scroll 用捕获阶段，滚动发生在任何一个祖先容器里都能跟上。
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     return () => {
@@ -161,14 +131,17 @@ function usePopup(available: boolean): {
   return { open, rootRef, panelRef, position, toggle: () => setOpen(value => !value) };
 }
 
-/**
- * 浮层外壳：portal 到 body，首帧先隐藏（等量完尺寸再落位），点面板本身不关闭。
- */
+/** 浮层外壳 */
 function PopupSurface({ panelRef, position, label, className, children }: {
+  /** 面板引用 */
   panelRef: RefObject<HTMLDivElement | null>;
+  /** 视口坐标 */
   position: CSSProperties | null;
+  /** 无障碍名 */
   label: string;
+  /** 附加类名 */
   className?: string;
+  /** 内容 */
   children: ReactNode;
 }): ReactNode {
   return createPortal(
@@ -185,7 +158,7 @@ function PopupSurface({ panelRef, position, label, className, children }: {
   );
 }
 
-/** 明细面板里的一行：左侧名称，右侧等宽数字。 */
+/** 明细面板一行 */
 function Row({ label, value }: { label: string; value: string }): ReactNode {
   return (
     <div className="statsRow">
@@ -195,12 +168,7 @@ function Row({ label, value }: { label: string; value: string }): ReactNode {
   );
 }
 
-/**
- * 累计量胶囊：主数字是「已计费输入 ＋ 输出」。
- *
- * 提示词侧的三个桶（未缓存输入、缓存读取、缓存写入）都会计费，因此主数字必须
- * 把它们全算进去；`total` 只在明细面板里作标题右侧的精确值出现。
- */
+/** 累计量胶囊 */
 function UsagePill({ usage, countUp }: { usage: TokenUsageView; countUp: boolean }): ReactNode {
   const { open, rootRef, panelRef, position, toggle } = usePopup(true);
   const billed = usage.input + usage.cacheRead + usage.cacheWrite;
@@ -256,16 +224,9 @@ function UsagePill({ usage, countUp }: { usage: TokenUsageView; countUp: boolean
   );
 }
 
-/**
- * 上下文占用环：环长就是占用比例，读数直接来自 Pi。
- *
- * 这个数与会话累计消耗是两回事——压缩后它会掉下来，而累计消耗只增不减，因此
- * 面板里明确写「上下文已用」而不是「已用」。
- */
+/** 上下文占用环 */
 function ContextRing({ usage, countUp }: { usage: ContextUsageView; countUp: boolean }): ReactNode {
   const { open, rootRef, panelRef, position, toggle } = usePopup(true);
-  // 估算值可能略微超过窗口（Pi 的 percent 不做上限），读数与图形都按 100 封顶，
-  // 否则会出现「环画满了、数字写 103%」这种自相矛盾的画面。
   const shown = Math.min(100, usage.percent);
   const reading = `${Math.round(shown)}%`;
   const label = `上下文已用 ${reading}`;
@@ -308,8 +269,6 @@ function ContextRing({ usage, countUp }: { usage: ContextUsageView; countUp: boo
             </span>
           </div>
           <div className="contextBar">
-            {/* 占比只以 `--context-width` 的形式交给样式层：宽度与过渡留在 CSS 里，
-                这样 `data-warn` 与宽度是同一个地方消费的。 */}
             <div
               className="contextSegment"
               data-warn={warn}
@@ -322,8 +281,8 @@ function ContextRing({ usage, countUp }: { usage: ContextUsageView; countUp: boo
   );
 }
 
+/** 输入卡底栏 */
 export function StatsDock({ tokenUsage, contextUsage, countUp = false }: StatsDockProps): ReactNode {
-  // 整条底栏没有任何可展示的读数时直接不渲染，避免输入卡下面留一条空行。
   if (tokenUsage === null && contextUsage === null) return null;
   return (
     <div className="statsDock" data-composer-stats>

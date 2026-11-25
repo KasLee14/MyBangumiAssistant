@@ -1,8 +1,14 @@
+/**
+ * 实验室字段表单
+ *
+ * 职责：按字段元数据渲染控件，含列表子卡与缺省。
+ * 边界：不做类型转换，转换在 labDraft。
+ */
 import type { ReactNode } from 'react';
 import { isOmitted, itemsOf, itemsText, valueOf } from '../../../utils/labDraft';
 import type { LabCard, LabDraft, LabField } from '../../../types/lab';
 
-/** 单个控件；`kind: 'list'` 由 `LabListField` 单独处理（它要渲染一组子卡）。 */
+/** 单个字段控件 */
 function controlOf(
   field: LabField,
   value: string,
@@ -46,7 +52,7 @@ function controlOf(
   );
 }
 
-/** 子字段值 → 控件里的文本。 */
+/** 子字段值转控件文本 */
 function textOfItem(item: unknown, key: string, kind: string): string {
   if (typeof item !== 'object' || item === null || Array.isArray(item)) return '';
   const raw = (item as Record<string, unknown>)[key];
@@ -55,13 +61,7 @@ function textOfItem(item: unknown, key: string, kind: string): string {
   return String(raw);
 }
 
-/**
- * 子字段文本 → 载荷里的值。
- *
- * `number` 能解析就发数字、解析不动就发原字符串——后者正是「类型错误」那一档要的形态，
- * 实验室不应替用户把非法输入吞掉。`json` 同理：解析成功才发布尔/数组，失败就发字符串，
- * 让组件的降级路径能被看到。
- */
+/** 子字段文本转载荷值 */
 function valueOfItem(text: string, kind: string): unknown {
   if (kind === 'number') {
     const trimmed = text.trim();
@@ -80,18 +80,13 @@ function valueOfItem(text: string, kind: string): unknown {
   return text;
 }
 
-/**
- * 列表字段：一组「第 N 项 + 删除」的子卡 +「添加一项」。
- *
- * 值仍然是**一个 JSON 字符串**（`LabDraft` 的约定：字段 → 文本），这里只做
- * 「解析 → 改一项 → 序列化回文本」。好处是草稿/组装/回填三处逻辑完全不用改；
- * 代价是每次按键都要解析一次整份数组——条目数量级在几十，可以接受。
- *
- * 数组本身解析不出来时退回一个 textarea：否则用户改坏一个逗号就再也改不回来。
- */
+/** 列表字段子卡组 */
 function LabListField({ field, value, onChange }: {
+  /** 列表字段元数据 */
   field: LabField;
+  /** 数组的 JSON 文本 */
   value: string;
+  /** 写回数组文本 */
   onChange: (next: string) => void;
 }): ReactNode {
   const items = itemsOf(value);
@@ -172,17 +167,17 @@ function LabListField({ field, value, onChange }: {
   );
 }
 
-/**
- * 右侧「配置项」：字段名 + 可选勾选 + 控件 + 说明。
- *
- * 每行三列（名称 / 控件 / 缺省），说明与字段级错误挂在控件下方。列表字段用子卡组渲染
- * （`LabListField`）——工作台最有价值的一处：改一条条目不用碰 JSON 语法。
- */
+/** 字段表单 */
 export function LabFieldForm({ card, draft, fieldErrors, onValue, onOmit }: {
+  /** 当前卡片 */
   card: LabCard;
+  /** 当前草稿 */
   draft: LabDraft;
+  /** 字段级错误 */
   fieldErrors: Readonly<Record<string, string>>;
+  /** 改写字段文本 */
   onValue: (key: string, value: string) => void;
+  /** 改写缺省勾选 */
   onOmit: (key: string, omitted: boolean) => void;
 }): ReactNode {
   return (
@@ -223,7 +218,6 @@ export function LabFieldForm({ card, draft, fieldErrors, onValue, onOmit }: {
                 omitted,
                 error !== undefined,
                 controlId,
-                // 字段名就是控件的名字：`<b>` 那行只是视觉排版，不是可访问名。
                 field.key,
               )
             )}

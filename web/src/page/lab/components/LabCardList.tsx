@@ -1,19 +1,20 @@
+/**
+ * 实验室卡片列表
+ *
+ * 职责：列出全部 kind 并标出当前选中项。
+ * 边界：不读数据，卡片与选中项由 props 传入。
+ */
 import type { ReactNode } from 'react';
 import type { ContentKind } from '../../../types/content';
 import type { LabCard } from '../../../types/lab';
 
-/**
- * 左侧列表：12 个 kind。
- *
- * 自己不读数据、不读路由、不读 store：输入就是「有哪些卡、当前是哪张」。徽标显示**字段数**
- * ——卡片实验室那个位置显示的是模板名，bgm 没有模板层，「这张卡有多少东西可调」更有用。
- *
- * 不用 `appSidebar` / `appNavRow` 那套原语：它们是主界面侧栏的语汇（图标 + 会话行），
- * 实验室要的是「名字 + kind + 徽标」的三段式，硬套只会让两边都变形。
- */
+/** 卡片列表 */
 export function LabCardList({ cards, current, onSelect }: {
+  /** 卡片元数据列表 */
   cards: readonly LabCard[];
+  /** 当前选中的 kind */
   current: ContentKind;
+  /** 选中一张卡 */
   onSelect: (kind: ContentKind) => void;
 }): ReactNode {
   return (

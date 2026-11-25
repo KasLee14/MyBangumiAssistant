@@ -1,18 +1,14 @@
+/**
+ * 轮尾操作行
+ *
+ * 职责：提供复制本轮回答与查看用量的入口。
+ * 边界：不修改会话内容，只读条目。
+ */
 import { memo, useCallback, useRef, useState, type ReactNode } from 'react';
 import type { TurnUsageView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 
-/**
- * 轮尾操作行：复制本轮回答 + 每轮用量。
- *
- * 位置与形态对齐 DSH 的 turn tail（`data-actions-reveal='hover'`：平时不显形，指针进入这一轮
- * 才出现），但**复制对象只是回答正文**：`assistant` 条目的文本块，不含内容块载荷与过程文本
- * ——粘出去的东西要能读。
- *
- * 分支（fork）与点赞/点踩不做：本项目没有分支能力，反馈也没有宿主端点（见方案 §4.8）。
- */
-
-/** 取这一轮最后一个助手条目的纯文本；没有回答时返回空串（不渲染操作行）。 */
+/** 取最后一个助手条目的纯文本 */
 function assistantPlainText(turn: TurnGroup): string {
   for (let index = turn.body.length - 1; index >= 0; index -= 1) {
     const item = turn.body[index];
@@ -27,14 +23,14 @@ function assistantPlainText(turn: TurnGroup): string {
   return '';
 }
 
-/** token 读数：与统计底栏一致，超过一千用 k（精确值留给面板）。 */
+/** 格式化 token 读数 */
 function formatTokens(value: number): string {
   if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
   if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
   return String(value);
 }
 
-/** 用量明细的一行。 */
+/** 用量明细行 */
 function UsageRow({ label, value, hint }: { label: string; value: number; hint?: string | undefined }): ReactNode {
   if (value <= 0) return null;
   return (
@@ -48,9 +44,9 @@ function UsageRow({ label, value, hint }: { label: string; value: number; hint?:
   );
 }
 
+/** 用量面板 */
 function UsagePanel({ usage }: { usage: TurnUsageView }): ReactNode {
   return (
-    // 浮层材质来自共享类 `.appGlass`（玻璃只有那一处定义），`usagePanel` 只补定位与几何。
     <div className="usagePanel appGlass" role="dialog" aria-label="本轮用量">
       <dl className="usageList">
         <UsageRow label="未缓存输入" value={usage.input} />
@@ -64,6 +60,7 @@ function UsagePanel({ usage }: { usage: TurnUsageView }): ReactNode {
   );
 }
 
+/** 轮尾操作行 */
 export const TurnActions = memo(function TurnActions({ turn }: { turn: TurnGroup }): ReactNode {
   const [copied, setCopied] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
@@ -75,7 +72,6 @@ export const TurnActions = memo(function TurnActions({ turn }: { turn: TurnGroup
     if (!text) return;
     void navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
-      // 1 秒后复原（与 DSH 的复制反馈一致）；重复点击时以最后一次为准。
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCopied(false), 1000);
     }).catch(() => undefined);

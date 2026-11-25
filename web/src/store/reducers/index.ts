@@ -1,29 +1,34 @@
+/**
+ * 根 reducer
+ *
+ * 职责：组合三个切片，给出根状态与全量动作。
+ * 边界：不含切片逻辑，逻辑在各切片里。
+ */
 import { catalogReducer, INITIAL_CATALOG_STATE, type CatalogAction, type CatalogState } from './catalog';
 import { INITIAL_STREAM_STATE, streamReducer, type StreamAction, type StreamState } from './stream';
 import { INITIAL_UI_STATE, uiReducer, type UiAction, type UiState } from './ui';
 
-/** 全部 action：三个切片各自的联合再取并集。 */
+/** 全部 action */
 export type AppAction = StreamAction | CatalogAction | UiAction;
 
+/** 根状态 */
 export interface RootState {
+  /** 会话流 */
   stream: StreamState;
+  /** 目录 */
   catalog: CatalogState;
+  /** 界面 */
   ui: UiState;
 }
 
+/** 初始根状态 */
 export const INITIAL_ROOT_STATE: RootState = {
   stream: INITIAL_STREAM_STATE,
   catalog: INITIAL_CATALOG_STATE,
   ui: INITIAL_UI_STATE,
 };
 
-/**
- * 根 reducer。
- *
- * 手写而不是 `combineReducers`：三个切片都接收完整的 `AppAction`（这是 redux 的
- * 惯例——每个 reducer 都会看到所有 action），只在自己的 `type` 上分支；这样
- * `RootState` 是显式接口，而不是从 reducer 参数上反推出来的推断结果。
- */
+/** 根 reducer */
 export function rootReducer(state: RootState = INITIAL_ROOT_STATE, action: AppAction): RootState {
   return {
     stream: streamReducer(state.stream, action),

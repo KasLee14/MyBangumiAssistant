@@ -1,19 +1,17 @@
+/**
+ * 路由装配
+ *
+ * 职责：创建浏览器路由实例并导出路由出口。
+ * 边界：不含路由表，表在 routes 里。
+ */
 import type { ReactNode } from 'react';
 import { RouterProvider, createBrowserRouter } from 'react-router';
 import { routes } from './routes';
 
-/**
- * 前端路由的唯一装配点（`main.tsx` 只 `import { AppRouter } from './router'`）。
- *
- * 用 History 模式（`createBrowserRouter`）而不是 hash：地址是 `/lab` 这样的可读路径。
- * 代价在宿主侧——`bangumi/src/web/server.ts` 必须为无扩展名的未知路径回落 `index.html`（SPA 兜底），
- * 否则深链与刷新都是 404。见 `web/docs/agents/router.md` 的「技术边界」一节。
- *
- * `router` 实例建在**模块作用域**：放进组件或 `useMemo` 会在每次重渲染时重建，
- * 丢掉内存里的导航状态；StrictMode 的双调用更会造出两个实例。
- */
+/** 路由实例 */
 const router = createBrowserRouter(routes);
 
+/** 路由出口 */
 export function AppRouter(): ReactNode {
   return <RouterProvider router={router} />;
 }

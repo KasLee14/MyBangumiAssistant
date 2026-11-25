@@ -1,18 +1,15 @@
+/**
+ * 登录凭据弹窗
+ *
+ * 职责：按宿主请求收集邮箱与密码并回复。
+ * 边界：不主动发起登录，请求由宿主下发。
+ */
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { LoginInputPayload } from '../../../../types/protocol';
 import { useActions } from '../../../../store/hooks';
 import { Modal } from './Modal';
 
-/**
- * `/bangumi-login` 命令路径的凭据弹窗：邮箱与密码在同一个弹窗里一次提交。
- *
- * 输入只发往本机宿主（宿主再经 HTTPS 直发 Bangumi），不进聊天记录、不进模型；
- * 取消发 `{ id, cancelled: true }`，与终端里的 Esc 一致。`prompt.id` 变化即代表换了
- * 一次登录请求。
- *
- * `prompt` 可以为空：浮层挂载点在「宿主已撤回这次登录请求、但退场动画还没播完」的
- * 那一小段里仍会渲染本组件（见 `overlays/DialogStage.tsx`），此时它只负责把那一眼动画播完。
- */
+/** 登录凭据弹窗 */
 export function LoginDialog({ prompt, leaving = false, onExited }: { prompt?: { id: number } | undefined; leaving?: boolean; onExited?(): void }): ReactNode {
   const actions = useActions();
   const [email, setEmail] = useState('');
@@ -20,7 +17,6 @@ export function LoginDialog({ prompt, leaving = false, onExited }: { prompt?: { 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 换一次登录请求就清空输入，避免上一次的凭据留在框里。
   useEffect(() => { setEmail(''); setPassword(''); setError(null); }, [prompt?.id]);
 
   if (!prompt && !leaving) return null;
@@ -50,8 +46,6 @@ export function LoginDialog({ prompt, leaving = false, onExited }: { prompt?: { 
 
   return (
     <Modal
-      /* 副标题按 C22 定稿落在标题下方：它说明这次输入的用途与边界。
-         原来这里传的是分组名「Bangumi 登录」，它在新骨架里没有对应元素。 */
       eyebrow="经 /bangumi-login 提交；凭据不经聊天、模型或会话条目。"
       title="输入邮箱与密码"
       onClose={cancel}
@@ -71,8 +65,6 @@ export function LoginDialog({ prompt, leaving = false, onExited }: { prompt?: { 
         </>
       )}
     >
-      {/* 字段区包一层：`.dlgPane` 的 gap 是块与块之间的距离（18px），
-          字段之间按定稿是 14px，得靠这个容器给。 */}
       <div className="dlgFields">
         <div className="dlgField">
           <label htmlFor="login-email">邮箱</label>

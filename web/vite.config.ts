@@ -3,13 +3,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 /**
- * 前端自己的构建配置。
+ * 前端构建配置。
  *
- * 依赖全部装在 `web/node_modules`（React、Redux、Router 等），所以**不再需要 alias**——
- * 早期 `web/` 寄生在 `bangumi/node_modules` 时，那些 alias 是把裸包名指到兄弟目录用的。
- *
- * `build.outDir` 是 `web/dist`：前端产物归前端自己，宿主 `src/web/server.ts` 按相对
- * 路径读取它（默认 `web/dist`）。这样 `bangumi/` 下只剩宿主产物 `dist/src`。
+ * 依赖都装在 web/node_modules，所以不需要 alias；产物输出到 web/dist，由宿主按相对路径读取。
  */
 const here = import.meta.dirname;
 
@@ -23,10 +19,7 @@ const webPort = Number(process.env.BGM_DEV_PORT ?? 5173);
 
 export default defineConfig({
   plugins: [react()],
-  /**
-   * **必须是绝对路径 `/`**：资源引用是 `./assets/...` 时，History 路由的非根地址
-   * （如 `/lab`）会把它解析成 `/lab/assets/...`，静态托管方没有这个文件 → 404 → 整页白屏。
-   */
+  /** 必须是绝对路径：相对资源在 History 路由的非根地址下会解析成 /lab/assets 而 404。 */
   base: '/',
   server: {
     host: '127.0.0.1',

@@ -1,21 +1,10 @@
 /**
- * 路径常量：**全应用路径字面量的唯一来源**。
+ * 路径常量
  *
- * 为什么单独一个文件、且**不 import 任何东西**：路由表（`router/routes.tsx`）要 import 页面，
- * 页面 import 组件，而组件里需要知道「卡片实验室在哪」（侧栏品牌行双击进实验室）。只要这些常量从
- * `routes.tsx` 或 `router/index.tsx` 导出，依赖环就成立了：`router → page → components → router`。
- * 这个文件是**叶子模块**——只导出字符串，谁都可以 import，永远不成环。
- *
- * 放在 `constants/` 而不是 `router/`：它被 router / page / components 三层消费，
- * 属于全局契约而非路由模块的内部实现。路径**拼接函数**随文档页一起删除，现在没有需要拼的地址。
+ * 职责：给出全应用页面路径的唯一字面量来源。
+ * 边界：不含拼接函数与动态段。
  */
-
-/**
- * 页面级路径。
- *
- * 只有「哪个页面」进 URL：会话、弹窗、过程区开合仍在 store 里（见 `web/docs/agents/router.md` 规则 4），
- * 所以这里没有任何动态段。
- */
+/** 页面级路径 */
 export const PATH = {
   home: '/',
   lab: '/lab',

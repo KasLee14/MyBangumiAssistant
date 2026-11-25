@@ -1,27 +1,24 @@
+/**
+ * 条目投影成轮次
+ *
+ * 职责：把宿主下发的平铺条目切分成轮次。
+ * 边界：不改条目内容，只做分组与归属。
+ */
 import type { TranscriptItemView } from '../types/protocol';
 import type { TurnGroup } from '../types/turns';
 
-/** 条目自带的轮次号；不带轮次概念的条目返回 0。 */
+/** 条目自带的轮次号 */
 function turnOf(item: TranscriptItemView): number {
   if (item.kind === 'assistant' || item.kind === 'reasoning' || item.kind === 'tool') return item.turn;
   if (item.kind === 'turn') return item.turn;
   return 0;
 }
 
-/**
- * 把宿主下发的平铺条目投影成轮次。
- *
- * **轮次边界来自宿主**：`kind === 'turn'` 的条目由宿主在 `agent_start` / `agent_end`（历史重建
- * 时按 user 消息推导）发出，浏览器直接照它切分——不再需要「按 user 条目猜轮次」这条规则。
- *
- * 回退规则只在一个情况下生效：条目带轮次号、但没有对应的轮次条目（宿主投影遗漏或协议外的
- * 形态漂移）。此时按「user 条目开新轮」兜底，使界面仍然可用，而不是把所有内容挤进一组。
- */
+/** 投影成轮次列表 */
 export function projectTurns(items: readonly TranscriptItemView[]): TurnGroup[] {
   const turns: TurnGroup[] = [];
   let current: TurnGroup | null = null;
   for (const item of items) {
-    // 轮次条目本身开启一个组（它是边界标记，自带元数据）。
     if (item.kind === 'turn') {
       current = { id: item.id, turn: item.turn, meta: item, user: null, process: [], body: [] };
       turns.push(current);
@@ -29,9 +26,7 @@ export function projectTurns(items: readonly TranscriptItemView[]): TurnGroup[] 
     }
     const turn = turnOf(item);
     const startsNew = current === null
-      // 宿主下发的边界：轮次号变化即换组。
       || (current.turn !== 0 && turn !== 0 && turn !== current.turn)
-      // 回退：没有轮次条目时，第二条 user 消息开启新的轮次。
       || (item.kind === 'user' && current.user !== null);
     if (startsNew) {
       current = { id: item.id, turn, meta: null, user: null, process: [], body: [] };

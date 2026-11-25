@@ -1,6 +1,12 @@
+/**
+ * 凭据来源文案
+ *
+ * 职责：把凭据来源映射成中文说明。
+ * 边界：不判断来源，来源由宿主下发。
+ */
 import type { ProviderOptionView } from '../../../types/protocol';
 
-/** 提供方凭据来源的中文说明，模型弹窗与设置弹窗共用同一套措辞。 */
+/** 凭据来源文案 */
 export const AUTH_LABEL: Record<ProviderOptionView['authSource'], string> = {
   runtime: '本次运行已填入',
   environment: '来自环境变量',

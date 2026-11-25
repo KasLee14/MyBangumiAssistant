@@ -24,6 +24,7 @@
 | [types](types/index.md) | 跨模块类型层 | `web/docs/agents/types/index.md` | 查跨端协议（帧、条目、内容块载荷）与跨模块类型定义 |
 | [constants](constants/index.md) | 跨页面常量层 | `web/docs/agents/constants/index.md` | 改路径常量、工具状态表、JS 侧动效令牌 |
 | [tools](tools/index.md) | 构建期与检查期脚本 | `web/docs/agents/tools/index.md` | 改生成物脚本、查 `npm run check` 各步覆盖什么 |
+| [code-style](code-style/index.md) | 代码风格约定层 | `web/docs/agents/code-style/index.md` | 写注释、查注释格式、判断某条注释该不该写 |
 
 ### 页面入口
 

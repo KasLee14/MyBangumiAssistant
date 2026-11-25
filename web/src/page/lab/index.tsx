@@ -1,3 +1,9 @@
+/**
+ * 卡片实验室页面
+ *
+ * 职责：装配列表、预览与字段表单，并维护草稿。
+ * 边界：不做载荷转换，转换在 labDraft。
+ */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import generated from '../../components/content/content-cards.generated.json';
 import type { ContentKind } from '../../types/content';
@@ -9,25 +15,22 @@ import {
 } from '../../utils/labDraft';
 import type { LabCard, LabDraft } from '../../types/lab';
 
-/**
- * 生成物（`node web/tools/gen-content-cards.mjs` 产出）：左侧列表、字段表单、默认值全来自它。
- * JSON 模块推断出的是宽泛类型，这里按 `types.ts` 收窄一次。
- */
+/** 生成物里的卡片元数据 */
 const LAB_CARDS: readonly LabCard[] = (generated as unknown as { cards: LabCard[] }).cards;
+/** 默认选中的 kind */
 const INITIAL_KIND: ContentKind = LAB_CARDS[0]?.kind ?? 'Callout';
 
-/**
- * 边界状态：**由字段元数据现场推**，不引任何 `cases` 文件。
- *
- * 每个状态只是一份草稿变换（`build`），所以新增一个字段、改一个枚举，状态自动跟着变；
- * 代价是它测不到业务语义（缺图、重复 id 那类），那些要手写。
- */
+/** 边界状态定义 */
 interface LabCase {
+  /** 状态标识 */
   readonly key: string;
+  /** 状态中文名 */
   readonly label: string;
+  /** 生成对应草稿 */
   readonly build: (card: LabCard) => LabDraft;
 }
 
+/** 内置边界状态 */
 const CASES: readonly LabCase[] = [
   { key: 'default', label: '默认', build: card => draftOf(card) },
   {
@@ -62,7 +65,7 @@ const CASES: readonly LabCase[] = [
   },
 ];
 
-/** 只留下对这个 kind 有意义的状态：没有必填字段就不给「缺必填」，没有数字/JSON/列表字段就不给「类型错误」。 */
+/** 过滤出该 kind 有意义的状态 */
 function casesOf(card: LabCard): readonly LabCase[] {
   return CASES.filter(item => {
     if (item.key === 'missing') return card.fields.some(field => field.required);
@@ -73,6 +76,7 @@ function casesOf(card: LabCard): readonly LabCase[] {
   });
 }
 
+/** 按 kind 取卡片 */
 function cardOf(kind: ContentKind): LabCard {
   const found = LAB_CARDS.find(card => card.kind === kind);
   const first = LAB_CARDS[0];
@@ -81,26 +85,12 @@ function cardOf(kind: ContentKind): LabCard {
   return first;
 }
 
-/**
- * 卡片实验室（`/lab`）：版式对齐卡片工作台。
- *
- * 三列——左「卡片」列表 / 中「模拟聊天栏」预览（工具条长在这一列上）/ 右「配置项」。
- * 右侧字段表单把数组字段渲染成「第 N 项 + 删除 + 添加一项」的子卡组；底部唯一的主按钮是
- * 「复制载荷 JSON」（bgm 没有「把决策交给宿主生成代码」这条链，复制载荷就是这里最实的出口）。
- *
- * 两处刻意的设计：
- * 1. **预览走真实链路**（`ContentBlock` + `ContentErrorBoundary`），不直接调组件——否则改注册表
- *    时实验室发现不了；
- * 2. **字段与 JSON 是同一份草稿的两种视图**：切到 JSON 时用当前载荷的文本，切回来时用解析结果
- *    回填。两边都不允许出现「另一份数据」。
- */
+/** 卡片实验室 */
 export function LabPage(): ReactNode {
   const [kind, setKind] = useState<ContentKind>(INITIAL_KIND);
   const [draft, setDraft] = useState<LabDraft>(() => draftOf(cardOf(INITIAL_KIND)));
   const [caseKey, setCaseKey] = useState<string>('default');
-  /** `null` = 字段表单；非 null = 原始 JSON 模式的文本。 */
   const [rawText, setRawText] = useState<string | null>(null);
-  /** 切 kind / 切状态时给预览换 key，让组件内部状态（排序、图片失败）一起重来。 */
   const [remount, setRemount] = useState(0);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number | null>(null);
@@ -112,7 +102,6 @@ export function LabPage(): ReactNode {
   const composed = useMemo(() => payloadOf(card, draft), [card, draft]);
   const raw = useMemo(() => (rawText === null ? null : parseRawJson(rawText)), [rawText]);
 
-  /** 预览用的一份视图：载荷、字段级错误、以及「组装不出来」的原因。 */
   const view = useMemo((): { payload: unknown; problem: string | null; fieldErrors: Readonly<Record<string, string>> } => {
     if (raw !== null) {
       return raw.ok
@@ -153,14 +142,11 @@ export function LabPage(): ReactNode {
       setCopied(true);
       if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
       copiedTimer.current = window.setTimeout(() => setCopied(false), 1600);
-    }).catch(() => {
-      // 剪贴板不可用（非安全上下文等）时不谎报成功。
-    });
+    }).catch(() => { /* 剪贴板不可用时静默 */ });
   }, [view.payload]);
 
   const toggleRaw = useCallback(() => {
     if (rawText !== null) {
-      // 从 JSON 切回表单：只有解析成功才回填，否则留在 JSON 上让用户改完再切。
       const parsed = parseRawJson(rawText);
       if (parsed.ok) {
         setDraft(draftFromPayload(card, parsed.payload));
@@ -191,11 +177,7 @@ export function LabPage(): ReactNode {
           </button>
         </div>
         <div className="labChat">
-          {/* 和真实会话同一列宽：`.appStageColumn` 实测 max-width 900px、居中、外层 24px 内距。
-              不加头像/气泡——bgm 的助手消息本来就是裸内容块，套一层气泡会让宽度与真实会话不一致。 */}
           <div className="labColumn">
-            {/* 与 `.assistantBody` 一致：正文左侧一条 1.5px 竖线 + 10px 内距，这是真实会话里的形态。
-                `role="group"` + 名字：这一栏就是「预览」，读屏器能定位到它。 */}
             <div className="labAssistant" role="group" aria-label="预览">
               <LabPreview
               key={`${card.kind}-${remount}`}

@@ -1,60 +1,70 @@
+/**
+ * action creators
+ *
+ * 职责：给出会话流、目录与界面三组动作的构造器。
+ * 边界：不含副作用，副作用在操作层。
+ */
 import type { CatalogView, MessageBlock, SessionOptionView } from '../types/protocol';
 import type { CatalogAction } from './reducers/catalog';
 import type { PendingEcho, StreamAction, StreamDeltaFrame, StreamFrame } from './reducers/stream';
 import type { SettingsPane, UiAction } from './reducers/ui';
 
-/** 全部 action 由根 reducer 定义；这里转出，调用方从 actions 取即可。 */
+/** 根 action 联合 */
 export type { AppAction } from './reducers';
 
-/* ---------------------------------------------------------------- 会话流 */
-
+/** 收到全量状态帧 */
 export const frameReceived = (frame: StreamFrame): StreamAction => ({ type: 'stream/frame', frame });
-/**
- * 流式增量帧：只带正文与思考的追加部分。
- *
- * 与 `frameReceived` 的分工是「自愈」与「高频」的分离——全量帧负责任何接不上的情况，
- * 增量帧负责流式期的每一帧，见 `protocol.ts` 的 `StreamDeltaView`。
- */
+/** 收到流式增量帧 */
 export const deltaReceived = (frame: StreamDeltaFrame): StreamAction => ({ type: 'stream/delta', frame });
-/** 摊平显示推进一格；`content` 由 `store/pacing.ts` 按帧算出。 */
+/** 推进一格摊平显示 */
 export const pacedUpdated = (content: MessageBlock[]): StreamAction => ({ type: 'stream/paced', content });
-/** 摊平播完（目标已追上且流式已结束）：清空显示区，屏幕交回历史条目。 */
+/** 摊平播完 */
 export const pacedDone = (): StreamAction => ({ type: 'stream/pacedDone' });
+/** 流式致命错误 */
 export const streamFatal = (message: string): StreamAction => ({ type: 'stream/fatal', message });
+/** 连接状态变化 */
 export const connectionChanged = (connected: boolean): StreamAction => ({ type: 'stream/connected', connected });
+/** 设置乐观回显 */
 export const pendingEchoSet = (echo: PendingEcho): StreamAction => ({ type: 'stream/pendingEchoSet', echo });
+/** 清除乐观回显 */
 export const pendingEchoCleared = (): StreamAction => ({ type: 'stream/pendingEchoClear' });
-/** 某条确认的应答请求已发出；`answerSettled` 与它配对，用于解禁按钮。 */
+/** 确认应答已发出 */
 export const answerStarted = (id: string): StreamAction => ({ type: 'stream/answerStarted', id });
+/** 确认应答已落地 */
 export const answerSettled = (id: string): StreamAction => ({ type: 'stream/answerSettled', id });
 
-/* ---------------------------------------------------------------- 目录 */
-
+/** 目录已加载 */
 export const catalogLoaded = (catalog: CatalogView): CatalogAction => ({ type: 'catalog/loaded', catalog });
+/** 历史会话列表更新 */
 export const sessionsUpdated = (sessions: SessionOptionView[]): CatalogAction => ({ type: 'catalog/sessions', sessions });
+/** 切换会话进行中 */
 export const switchingSet = (switching: boolean): UiAction => ({ type: 'ui/switching', switching });
-/** 草稿按会话保存：`draftSet` 覆盖，`draftRestored` 只在草稿仍为空时写回（乐观发送的失败回滚）。 */
+/** 写会话草稿 */
 export const draftSet = (sessionId: string, text: string): UiAction => ({ type: 'ui/draft', sessionId, text });
+/** 空草稿时写回原文 */
 export const draftRestored = (sessionId: string, text: string): UiAction => ({ type: 'ui/draftRestore', sessionId, text });
 
-/* ---------------------------------------------------------------- 界面 */
-
+/** 设置提示文案 */
 export const noticeSet = (message: string | null): UiAction => ({ type: 'ui/notice', message });
+/** 设置错误文案 */
 export const problemSet = (message: string | null): UiAction => ({ type: 'ui/problem', message });
+/** 打开设置弹窗 */
 export const settingsOpened = (pane: SettingsPane | null): UiAction => ({ type: 'ui/settingsOpened', pane });
+/** 关闭设置弹窗 */
 export const settingsClosed = (): UiAction => ({ type: 'ui/settingsClosed' });
+/** 打开会话弹窗 */
 export const sessionsOpened = (): UiAction => ({ type: 'ui/sessionsOpened' });
+/** 关闭会话弹窗 */
 export const sessionsClosed = (): UiAction => ({ type: 'ui/sessionsClosed' });
+/** 设置侧栏收起 */
 export const collapsedSet = (collapsed: boolean): UiAction => ({ type: 'ui/collapsedSet', collapsed });
+/** 切换侧栏收起 */
 export const collapsedToggled = (): UiAction => ({ type: 'ui/collapsedToggled' });
-/** 置顶 / 取消置顶：状态在 `ui.pinned`，落盘由 store 的订阅负责（纯前端本地状态）。 */
+/** 置顶或取消置顶 */
 export const pinnedToggled = (sessionId: string): UiAction => ({ type: 'ui/pinnedToggled', sessionId });
+/** 首屏入场推进一次 */
 export const revealIncremented = (): UiAction => ({ type: 'ui/revealIncremented' });
-/**
- * 展开/折叠过程区的一条。
- *
- * 键的形态见 `UiState.processOpen`：`` `${turn}` `` 是整轮过程，`` `${turn}:${step}` `` 是
- * 单个思考行或工具行。
- */
+/** 展开或折叠进程区一条 */
 export const processToggled = (key: string, open: boolean): UiAction => ({ type: 'ui/processToggled', key, open });
+/** 切换密钥所属提供方 */
 export const credentialProviderSet = (provider: string): UiAction => ({ type: 'ui/credentialProviderSet', provider });

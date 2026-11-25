@@ -1,8 +1,14 @@
+/**
+ * 可排序数据表格
+ *
+ * 职责：渲染表格并按列做本地排序。
+ * 边界：不改宿主给的行，只改显示顺序。
+ */
 import { useState, type ReactNode } from 'react';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readChoice, readMaybeText, readText, reading } from './payload';
 
-/** 一列。 */
+/** 一列 */
 export interface DataTableColumnProps {
   /** 取值键，同时是 React key（例：ep） */
   key: string;
@@ -12,7 +18,7 @@ export interface DataTableColumnProps {
   align?: 'left' | 'right';
 }
 
-/** 入参。 */
+/** 入参 */
 export interface DataTableProps {
   /** 区块标题（例：章节列表） */
   title?: string;
@@ -28,21 +34,18 @@ export interface DataTableProps {
   note?: string;
 }
 
+/** 对齐候选 */
 const ALIGNS = ['left', 'right'] as const;
+/** 当前排序 */
 type SortState = { key: string; desc: boolean } | null;
 
-/** 取单元格文本；缺值返回空字符串（表格里留空比显示「undefined」更诚实）。 */
+/** 取单元格文本 */
 function cellText(row: Record<string, string>, key: string): string | undefined {
   return Object.hasOwn(row, key) ? row[key] : undefined;
 }
 
-/**
- * 结构化表格。只做本地排序：宿主给的 `rows` 顺序是有意义的默认序，用户点表头只改变
- * 呈现顺序。比较用 `localeCompare` 让「第 10 话」排在「第 9 话」之后；空单元格始终排末尾。
- */
+/** 可排序的数据表格 */
 export function DataTable({ view }: { view: DataTableProps }): ReactNode {
-  // Hook 必须在任何 return 之前：载荷从坏变好（流式期的常态）会改变分支，若 useState 落在
-  // 早退之后，同一组件两次渲染的 hook 数量不同，React 会直接抛「Rendered more hooks than…」。
   const [sort, setSort] = useState<SortState>(null);
   if (!isRecord(view)) return <ContentRaw kind="DataTable" data={view} />;
   if (!Array.isArray(view.columns) || !Array.isArray(view.rows)) return <ContentRaw kind="DataTable" data={view} />;
@@ -54,7 +57,6 @@ export function DataTable({ view }: { view: DataTableProps }): ReactNode {
       r.miss(`columns[${index}]`, '不是一个对象');
       return;
     }
-    // 局部降级：没有 key 的列剔除（既不能取值也不能当 React key）；label 缺失用 key 兜底。
     const key = readText(r, column.key, `columns[${index}].key`);
     if (key === '') return;
     const label = readText(r, column.label, `columns[${index}].label`);
@@ -65,7 +67,6 @@ export function DataTable({ view }: { view: DataTableProps }): ReactNode {
     });
   });
 
-  // 行不整行剔除：缺哪格只是那格空着；非字符串单元格转空串（表格里混排数字更糟）。
   const rows: Record<string, string>[] = [];
   view.rows.forEach((row, index) => {
     if (!isRecord(row)) {
@@ -138,7 +139,6 @@ export function DataTable({ view }: { view: DataTableProps }): ReactNode {
             </thead>
             <tbody>
               {sorted.map((row, index) => {
-                // 行没有稳定 id，用「首列内容 + 序号」作为 key。
                 const isCurrent = currentRow !== undefined && currentRow !== '' && cellText(row, currentKey) === currentRow;
                 return (
                   <tr key={`${cellText(row, primaryKey) ?? ''}#${index}`} data-current={isCurrent}>

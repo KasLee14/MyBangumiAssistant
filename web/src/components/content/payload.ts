@@ -1,36 +1,21 @@
 /**
- * 载荷读取的共享原语。
+ * 载荷读取原语
  *
- * 分工：**判定与降级策略在各组件自己的 `readXxx` 里**（见同目录的 12 个组件），本文件
- * 只放它们都要用到的收窄动作——取字符串 / 数字 / 枚举 / 数组、按元素过滤、记一次降级。
- *
- * 为什么这里**没有任何 kind 知识**：一旦出现「哪几种 kind 共用什么规则」，规则就又回到了
- * 中心化的老路上（改造前 `validate.ts` 的 643 行规则表就是这么长出来的）。加东西之前先问：
- * 这条规则是「每种载荷都一样」还是「恰好这两种一样」？后者不要放这里。
- *
- * 三条与改造前一致的边界：
- * 1. 只回答「能不能渲染、怎么降级」，不做业务裁决（不判断 URL 可达、不判断交叉引用、不换算单位）；
- * 2. 数值越界不算非法（`ratio`、负 `count` 由组件自己夹取）；
- * 3. 降级对用户是静默的——只在开发期打一条去重后的 `console.warn`，界面不留痕迹。
+ * 职责：提供字段收窄、降级记录与子项读取。
+ * 边界：不含 kind 知识，降级策略在各组件。
  */
-
-/**
- * 一次读取的上下文。
- *
- * 只承担「记一次降级」：`readXxx` 里的每个回退分支都调一次 `miss`，开发期就能顺手看到
- * 「这条载荷的哪个字段不合约、被怎么处理了」。用户侧不显示任何提示（改造前的降级卡会
- * 把整块换成 JSON，那正是这次要拆掉的东西）。
- */
+/** 一次读取的上下文 */
 export interface Reading {
+  /** 块类型 */
   readonly kind: string;
-  /** 记一次降级：字段回落，或子项被剔除。 */
+  /** 记一次降级 */
   miss(field: string, reason: string): void;
 }
 
-/** 同一条 `(kind, 字段, 原因)` 只告警一次：流式帧每帧重算，不去重会把控制台刷满。 */
+/** 已告警的消息 */
 const warned = new Set<string>();
 
-/** 开发期诊断出口。 */
+/** 输出开发期告警 */
 export function warnPayload(kind: string, field: string, reason: string): void {
   const message = `[content] ${kind} 的载荷字段 ${field} ${reason}，已按降级策略处理。`;
   if (warned.has(message)) return;
@@ -38,40 +23,36 @@ export function warnPayload(kind: string, field: string, reason: string): void {
   console.warn(message);
 }
 
+/** 创建一个读取上下文 */
 export function reading(kind: string): Reading {
   return { kind, miss: (field, reason) => { warnPayload(kind, field, reason); } };
 }
 
-/**
- * 子项级读取：把字段路径前缀接到 `miss` 上。
- *
- * 于是数组里的降级会报成 `items[2].name`，而不是含糊的 `name`。
- */
+/** 带字段前缀的上下文 */
 export function scoped(r: Reading, prefix: string): Reading {
   return { kind: r.kind, miss: (field, reason) => { r.miss(`${prefix}.${field}`, reason); } };
 }
 
-/* ---------------------------------------------------------------- 基础收窄 */
-
+/** 判断是否为普通对象 */
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** 载荷根必须是对象；不是就整块不可渲染（返回 null，由组件渲染 `ContentRaw`）。 */
+/** 收窄为对象，失败返回 null */
 export function asRecord(r: Reading, value: unknown): Record<string, unknown> | null {
   if (isRecord(value)) return value;
   r.miss('载荷', '不是一个对象');
   return null;
 }
 
-/** 必填文本：不是字符串就回落 `fallback`（默认空串）。 */
+/** 必填文本 */
 export function readText(r: Reading, value: unknown, field: string, fallback = ''): string {
   if (typeof value === 'string') return value;
   r.miss(field, value === undefined ? '缺失' : '不是字符串');
   return fallback;
 }
 
-/** 可选文本：缺失合法，类型不对同样回落为 undefined（等于这一行/这一段不渲染）。 */
+/** 可选文本 */
 export function readMaybeText(r: Reading, value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value === 'string') return value;
@@ -79,7 +60,7 @@ export function readMaybeText(r: Reading, value: unknown, field: string): string
   return undefined;
 }
 
-/** 可选数字：只接受有限数，`NaN` / `Infinity` 一律回落 undefined。 */
+/** 可选数字 */
 export function readNumber(r: Reading, value: unknown, field: string): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -87,14 +68,14 @@ export function readNumber(r: Reading, value: unknown, field: string): number | 
   return undefined;
 }
 
-/** 必填布尔：不是布尔就回落 `fallback`。 */
+/** 必填布尔 */
 export function readFlag(r: Reading, value: unknown, field: string, fallback: boolean): boolean {
   if (typeof value === 'boolean') return value;
   if (value !== undefined) r.miss(field, '不是布尔值');
   return fallback;
 }
 
-/** 枚举：不在候选里就回落 `fallback`。 */
+/** 枚举，越界回落 */
 export function readChoice<T extends string>(
   r: Reading, value: unknown, field: string, allowed: readonly T[], fallback: T,
 ): T {
@@ -103,11 +84,7 @@ export function readChoice<T extends string>(
   return fallback;
 }
 
-/**
- * 可缺省的枚举：不在候选里就回落 undefined（调用方据此**不显示**这一维，而不是猜一个值）。
- *
- * `SubjectCards` 的 `kind` 用它：媒体类型错的卡片仍然该显示封面与标题，只是角标不写。
- */
+/** 可缺省枚举 */
 export function readMaybeChoice<T extends string>(
   r: Reading, value: unknown, field: string, allowed: readonly T[],
 ): T | undefined {
@@ -117,12 +94,7 @@ export function readMaybeChoice<T extends string>(
   return undefined;
 }
 
-/**
- * 外部资源地址：只接受 http(s) 绝对地址。
- *
- * 界面不拼站内相对路径，相对地址在会话里点不开——回落为 undefined（卡片显示占位块或
- * 不渲染成链接），比渲染一个坏链接更诚实。
- */
+/** 校验 http(s) 绝对地址 */
 export function readLink(r: Reading, value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value === 'string' && /^https?:\/\//i.test(value)) return value;
@@ -130,7 +102,7 @@ export function readLink(r: Reading, value: unknown, field: string): string | un
   return undefined;
 }
 
-/** 字符串数组：非字符串项就地剔除。 */
+/** 字符串数组 */
 export function readTextList(r: Reading, value: unknown, field: string): string[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) {
@@ -145,16 +117,10 @@ export function readTextList(r: Reading, value: unknown, field: string): string[
   return out;
 }
 
-/** 子项读法：返回 null 表示这一项不可渲染，会被调用方剔除。 */
+/** 子项读法 */
 export type ItemReader<T> = (raw: Record<string, unknown>, r: Reading) => T | null;
 
-/**
- * 数组字段：根不是数组返回 undefined（由调用方决定是「整块不可渲染」还是「当作空」），
- * 子项由 `read` 逐个收窄，返回 null 的直接剔除。
- *
- * 注意 `read` 返回 null 之前**必须自己记过一次 `miss`**（通常由它内部的 `readText` 等完成），
- * 否则剔除会变成静默的——这里不补记，避免同一处降级打两条日志。
- */
+/** 数组字段 */
 export function readList<T>(
   r: Reading, value: unknown, field: string, read: ItemReader<T>,
 ): T[] | undefined {
@@ -177,11 +143,7 @@ export function readList<T>(
   return out;
 }
 
-/**
- * 对象字段（例如 `StatsView.headline`）。
- *
- * 与 `readList` 同一套约定：不是对象就记一次 `miss` 并回落 undefined。
- */
+/** 对象字段 */
 export function readObject(
   r: Reading, value: unknown, field: string,
 ): Record<string, unknown> | undefined {
@@ -190,4 +152,3 @@ export function readObject(
   r.miss(field, '不是一个对象');
   return undefined;
 }
-

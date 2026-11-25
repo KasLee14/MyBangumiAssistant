@@ -1,3 +1,9 @@
+/**
+ * 输入卡
+ *
+ * 职责：渲染输入框、命令候选与发送停止按钮。
+ * 边界：不判断命令能否执行，执行在操作层。
+ */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useActions, useAppSelector, useAppDispatch } from '../../../../store/hooks';
 import { draftSet, draftRestored } from '../../../../store/actions';
@@ -6,9 +12,8 @@ import { matchCommands } from '../../../../utils/commands';
 import { StatsDock } from './StatsDock';
 import { ThinkingPicker } from './ThinkingPicker';
 import { BorderGlow } from '../../../../components/motion/vendor/BorderGlow';
-/* Magnet 已移除：用户在 style-demo-interaction.html 里选的是「A · 只精修状态反馈」，
-   明确排除了磁吸。详见发送键处的注释。 */
 
+/** 发送图标 */
 function SendIcon(): ReactNode {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -17,6 +22,7 @@ function SendIcon(): ReactNode {
   );
 }
 
+/** 停止图标 */
 function StopIcon(): ReactNode {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -25,19 +31,7 @@ function StopIcon(): ReactNode {
   );
 }
 
-/**
- * 输入卡 + 命令候选。
- *
- * 三个外观层的取舍：
- * 1. 卡片由 `BorderGlow` 提供底色、描边与聚焦时的边缘光，内层不再画边框与阴影；
- * 2. 发送按钮**不做磁吸**：用户在 `style-demo-interaction.html` 选的是「A · 只精修状态反馈」，
- *    排除了指针跟随类效果，反馈只保留 hover 加深与 active 压缩；
- * 3. 思考强度菜单与统计底栏是共享组件，外观见 `styles/composer.css`。
- *
- * 草稿在 store 中按会话保存（`ui.drafts[sessionId]`）：切换会话、切换输入卡与进入授权
- * 都保留原文；提交标记与补全状态留在组件内部，由座位按 `sessionId` 重建。
- * 切换中、宿主未就绪或断线时，输入与发送一并禁用。
- */
+/** 输入卡 */
 export function Composer(): ReactNode {
   const actions = useActions();
   const dispatch = useAppDispatch();
@@ -55,7 +49,6 @@ export function Composer(): ReactNode {
   const setDraft = (text: string): void => { dispatch(draftSet(sessionId, text)); };
   const [index, setIndex] = useState(0);
   const [dismissed, setDismissed] = useState('');
-  /** 本次提交正在等待宿主确认：用于给出即时反馈并挡住重复提交。 */
   const [sending, setSending] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const suggestions = useMemo(() => (draft === dismissed ? [] : matchCommands(draft, commands)), [draft, dismissed, commands]);
@@ -68,7 +61,6 @@ export function Composer(): ReactNode {
     node.style.height = `${Math.max(24, node.scrollHeight)}px`;
   }, [draft]);
 
-  // 参数错误等本地提示只留在界面上几秒；清理由 store 的 action 完成。
   useEffect(() => {
     if (problem === null) return;
     const timer = setTimeout(() => { actions.dismissProblem(); }, 4000);
@@ -79,15 +71,11 @@ export function Composer(): ReactNode {
     const value = raw.trim();
     if (!value || sending || unavailable) return;
     if (busy) { actions.notice('本轮尚未结束，草稿已保留；结束后再发送。'); return; }
-    // 斜杠输入一律交给宿主；本地命令表只用来决定少数纯前端动作。
     if (value.startsWith('/') && !value.includes('\n')) {
       const name = value.split(/\s/, 1)[0]!;
       const local = commands.find(command => command.value === name && command.action !== undefined);
       if (local && local.value === value) { actions.localCommand(local); setDraft(''); return; }
     }
-    // 乐观更新：立刻清空草稿并进入「发送中」，不等宿主返回。
-    // 失败时把原文写回草稿——`draftRestored` 只在草稿仍为空时生效，
-    // 因此切换会话后迟到的失败不会冲掉另一个会话的新输入。
     setSending(true);
     setDraft('');
     setDismissed('');
@@ -114,24 +102,15 @@ export function Composer(): ReactNode {
   };
 
   return (
-    // 读数（`StatsDock`）是输入卡的**兄弟**节点而不是子节点——
-    // 它是卡外的常驻读数，写在卡内会看起来像输入框的一部分。
     <div className="appComposerStack">
       <BorderGlow
         className="appGlow"
-        // 底色、光色与边缘光三色**全部走 BorderGlow 的令牌默认值**，这里不再抄色值：
-        // 玻璃填充由 `.appGlow` 通过 `--card-bg-css` 注入（见 styles/composer.css），
-        // 默认三色就是主色的深浅三档。改主色只需要改 bgm.css 一处。
-        // 注：这个值与 `composer.css` 的 `.appGlow { border-radius: var(--app-radius-float) }`
-        // 特异度相同，胜负取决于 CSS 加载顺序——dev 下拿到令牌的 18px，生产构建（两者分属不同
-        // chunk）下是这个 20px。2026-10-06 用户裁示维持现状、仅登记；排查输入卡圆角时先看这里。
         borderRadius={20}
         glowRadius={26}
         glowIntensity={.7}
         edgeSensitivity={30}
         coneSpread={22}
         fillOpacity={.35}
-        // 不做常驻循环：只有在指针进入卡片时才由指针位置驱动边缘光。
         animated={false}
       >
         <div className={`appComposerCard${hero ? ' appComposerHero' : ''}`}>
@@ -186,9 +165,6 @@ export function Composer(): ReactNode {
                   <StopIcon />
                 </button>
               ) : (
-                /* 这里原有 ReactBits 的 Magnet（发送键磁吸跟随指针）。已移除：
-                   用户在 `style-demo-interaction.html` 里选的是「A · 只精修状态反馈」，
-                   明确排除了磁吸——发送键的反馈只保留 hover 加深与 active 压缩。 */
                 <button type="button" className="appSendButton" disabled={!draft.trim() || unavailable || sending} onClick={() => submit(draft)} aria-label="发送" title="发送">
                   <SendIcon />
                 </button>
@@ -197,11 +173,7 @@ export function Composer(): ReactNode {
           </div>
         </div>
       </BorderGlow>
-      {/* 卡外一行：思考强度 + 读数（累计 token 与上下文占用）。
-          L-B 之后输入卡只留「输入 + 发送」，于是这两样移到卡外同一行；
-          读数浮层仍向上展开，精确读数用滚动数字呈现（`StatsDock` 的 `countUp`）。 */}
       <div className="appComposerDock">
-        {/* 思考强度：常驻标签显示当前级别，点开就地切换（会写成本机默认）。 */}
         <ThinkingPicker />
         <StatsDock tokenUsage={tokenUsage} contextUsage={contextUsage} countUp />
       </div>

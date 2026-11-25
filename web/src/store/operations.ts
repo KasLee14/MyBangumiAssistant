@@ -1,3 +1,9 @@
+/**
+ * 界面动作集合
+ *
+ * 职责：把请求、提示与状态写入收敛成一组动作。
+ * 边界：不渲染界面，只改 store 与发请求。
+ */
 import type {
   LoginInputPayload,
   ProxyPayload,
@@ -44,72 +50,89 @@ import {
 import type { AppStore } from './index';
 import type { SettingsPane } from './reducers/ui';
 
+/** 取错误的文案 */
 const message = (error: unknown): string => (error instanceof Error ? error.message : '请求失败。');
 
-// 不同组件各有动作门面，但目录请求序号必须按同一个store共享。
+/** 每个 store 的目录请求序号 */
 const catalogRequests = new WeakMap<AppStore, number>();
+/** 每个 store 的会话切换请求序号 */
 const selectionRequests = new WeakMap<AppStore, number>();
 
-/**
- * 界面可发起的全部动作。
- *
- * 组件只描述「发生了什么」，请求、错误提示与状态写入都在这里完成：失败要么变成
- * 一条全局提示并抛出（调用方负责回滚本地输入），要么只提示（本地命令类动作）。
- */
+/** 界面可发起的全部动作 */
 export interface Actions {
-  /* 目录与会话 */
+  /** 重取目录 */
   loadCatalog(): Promise<void>;
+  /** 提交输入 */
   send(input: string): Promise<void>;
+  /** 提交并乐观回显 */
   optimisticSend(input: string): Promise<void>;
+  /** 新建会话 */
   newSession(): Promise<void>;
+  /** 恢复历史会话 */
   resumeSession(session: SessionOptionView): Promise<void>;
+  /** 选中并切换会话 */
   pickSession(session: SessionOptionView): void;
-
-  /* 弹窗与布局 */
+  /** 打开设置弹窗 */
   openSettings(pane: SettingsPane | null): Promise<void>;
+  /** 打开会话弹窗 */
   openSessions(): Promise<void>;
+  /** 打开密钥子屏 */
   openCredentialPane(provider: string): void;
+  /** 切换设置子屏 */
   switchPane(pane: SettingsPane): void;
+  /** 回到设置主屏 */
   closePane(): void;
+  /** 关闭设置弹窗 */
   closeSettings(): void;
+  /** 关闭会话弹窗 */
   closeSessions(): void;
+  /** 切换侧栏收起 */
   toggleSidebar(): void;
-  /** 置顶 / 取消置顶某条会话（纯前端本地状态，落盘由 store 的订阅负责）。 */
+  /** 置顶或取消置顶 */
   togglePinned(sessionId: string): void;
-
-  /* 会话内的本地命令与确认 */
+  /** 执行本地命令 */
   localCommand(command: CommandHint): void;
+  /** 接受确认 */
   confirm(id: string): void;
+  /** 拒绝确认 */
   reject(id: string): void;
+  /** 停止当前轮 */
   stopRound(): void;
-
-  /* 模型、线路与登录 */
+  /** 提交密钥 */
   applyCredential(provider: string, key: string, persist: boolean): Promise<void>;
+  /** 清除密钥 */
   clearCredential(provider: string): Promise<void>;
+  /** 切换模型 */
   pickModel(provider: string, model: string): Promise<void>;
+  /** 切换思考强度 */
   pickThinkingLevel(level: ThinkingLevelName, label: string): Promise<void>;
+  /** 切换网络线路 */
   applyProxy(mode: ProxyPayload['mode'], url?: string): Promise<void>;
+  /** 提交登录输入 */
   answerLoginInput(payload: LoginInputPayload, done: string): Promise<void>;
+  /** 发起 Bangumi 登录 */
   startBangumiLogin(email: string, password: string): Promise<void>;
+  /** 中止 Bangumi 登录 */
   cancelBangumiLogin(): void;
+  /** 退出 Bangumi 登录 */
   bangumiLogout(): Promise<void>;
-
-  /* 瞬时提示 */
+  /** 显示提示 */
   notice(text: string): void;
+  /** 关闭提示 */
   dismissNotice(): void;
+  /** 关闭错误提示 */
   dismissProblem(): void;
 }
 
+/** 按 store 创建动作集合 */
 export function createActions(store: AppStore): Actions {
   const dispatch = store.dispatch;
   const state = () => store.getState();
 
-  /** 提示并抛出：调用方据此回滚本地状态（例如输入框草稿）。 */
   const notifyFailure = (error: unknown): never => {
     dispatch(noticeSet(message(error)));
     throw error;
   };
-  /** 只提示不抛：用于「发出即可」的动作，避免无人接管的 rejection。 */
   const notifyOnly = (error: unknown): void => { dispatch(noticeSet(message(error))); };
 
   const loadCatalog = async (): Promise<void> => {
@@ -122,16 +145,12 @@ export function createActions(store: AppStore): Actions {
     }
   };
 
-  /**
-   * 提交给宿主。未登记的斜杠命令在这里拦下：输入区不再需要知道命令表。
-   */
   const send = (input: string): Promise<void> => {
     if (state().ui.switching || !state().stream.ready) return Promise.reject(new Error('会话正在切换，请稍后发送。'));
     const value = input.trim();
     if (!value) return Promise.resolve();
     if (value.startsWith('/') && !value.includes('\n')) {
       const name = value.split(/\s/, 1)[0]!;
-      // 未登记的斜杠命令不拦：宿主可能注册了浏览器还不知道的命令。
       if (state().catalog.commands.some(command => command.value === name) === false) {
         dispatch(problemSet('没有匹配命令，请继续编辑；输入 / 查看命令列表。'));
         return Promise.resolve();
@@ -141,15 +160,10 @@ export function createActions(store: AppStore): Actions {
     return submitInput(value).catch(notifyFailure);
   };
 
-  /**
-   * 乐观回显：先把这条消息挂到界面上，宿主确认（真实的 user 条目出现）后由
-   * `stream` reducer 撤下。失败时由输入区回滚草稿。
-   */
   const optimisticSend = (input: string): Promise<void> => {
     const text = input.trim();
     if (!text) return Promise.resolve();
     const started = send(input);
-    // 斜杠命令不产生对话轮次，回显气泡反而会挡在结果前面。
     if (text.startsWith('/') && !text.includes('\n')) return started;
     dispatch(pendingEchoSet({ text, sessionId: state().stream.sessionId }));
     return started;
@@ -174,13 +188,12 @@ export function createActions(store: AppStore): Actions {
   const resumeSession = (session: SessionOptionView): Promise<void> => switchSession(session);
 
   const openSettings = async (pane: SettingsPane | null): Promise<void> => {
-    // 打开前重取目录，让模型行显示的密钥状态是最新的。
-    try { await loadCatalog(); } catch { /* 用已缓存的一份打开，行内值可能略旧。 */ }
+    try { await loadCatalog(); } catch { /* 打开前重取失败就用缓存 */ }
     dispatch(settingsOpened(pane));
   };
 
   const openSessions = async (): Promise<void> => {
-    try { await loadCatalog(); } catch { /* 同上。 */ }
+    try { await loadCatalog(); } catch { /* 同上 */ }
     dispatch(sessionsOpened());
   };
 
@@ -189,20 +202,13 @@ export function createActions(store: AppStore): Actions {
       case 'help': dispatch(noticeSet(helpText(state().catalog.commands))); return;
       case 'details': dispatch(revealIncremented()); return;
       case 'exit': dispatch(noticeSet('Web 终端不需要 /exit；直接关闭标签页即可，宿主仍在运行。')); return;
-      case 'new': void newSession().catch(() => { /* 失败已提示。 */ }); return;
+      case 'new': void newSession().catch(() => { /* 失败已提示 */ }); return;
       case 'model': void openSettings('model'); return;
       case 'sessions': void openSessions(); return;
       default: return;
     }
   };
 
-  /**
-   * 应答一条写入确认。
-   *
-   * 在途标记由这里置位与回落：请求发出后按钮禁用、避免重复提交，落地（成功、失败
-   * 或宿主先一步下发结论）都会解禁。失败只提示，宿主那边仍是待确认状态，用户可以
-   * 重试——`answerConfirmation` 对已作废的 id 会被宿主忽略。
-   */
   const answer = (id: string, accepted: boolean): void => {
     dispatch(answerStarted(id));
     void answerConfirmation(id, accepted)
@@ -218,7 +224,7 @@ export function createActions(store: AppStore): Actions {
     resumeSession,
     pickSession: session => {
       dispatch(sessionsClosed());
-      void resumeSession(session).catch(() => { /* 失败已提示。 */ });
+      void resumeSession(session).catch(() => { /* 失败已提示 */ });
     },
 
     openSettings,
@@ -228,9 +234,6 @@ export function createActions(store: AppStore): Actions {
       dispatch(settingsOpened('credential'));
     },
     switchPane: pane => { dispatch(settingsOpened(pane)); },
-    /* 关掉设置**子弹窗**＝回设置主屏（换屏，不是关弹窗）：清 `settingsPane` 就够，
-       `settingsOpen` 保持 true。`lastSettingsPane` 由 reducer 里那条按条件更新的分支接手，
-       于是「退场动画播到一半时它还在渲染原来那一屏」。 */
     closePane: () => { dispatch(settingsOpened(null)); },
     closeSettings: () => { dispatch(settingsClosed()); },
     closeSessions: () => { dispatch(sessionsClosed()); },
@@ -278,7 +281,7 @@ export function createActions(store: AppStore): Actions {
       await startLogin(email, password);
       dispatch(noticeSet('Bangumi 登录成功。'));
     },
-    cancelBangumiLogin: () => { void cancelLogin().catch(() => { /* 已经结束的登录不必再取消。 */ }); },
+    cancelBangumiLogin: () => { void cancelLogin().catch(() => { /* 已结束的登录不必再取消 */ }); },
     bangumiLogout: async () => {
       await logout();
       dispatch(noticeSet('已退出 Bangumi 登录。'));

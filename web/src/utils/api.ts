@@ -1,3 +1,9 @@
+/**
+ * 宿主 HTTP 接口
+ *
+ * 职责：封装全部宿主命令接口与事件流打开。
+ * 边界：不做授权判定，判定留在宿主。
+ */
 import type {
   ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
   LoginInputPayload, ModelPayload, ProxyPayload, ServerEvent, SessionPayload, SubmitPayload,
@@ -5,22 +11,20 @@ import type {
 } from '../types/protocol';
 import type { StreamHandlers } from '../types/api';
 
-/**
- * 宿主命令接口。
- *
- * 所有授权判定仍在宿主：浏览器只负责发起请求与呈现结果；非 2xx 时后端返回
- * ApiErrorView，这里只把 message 抛给调用方展示。
- */
-/** 每次页面加载生成独立身份，复制标签页也不会共享查看对象。 */
+/** 页面加载时生成的身份 */
 const clientId = crypto.randomUUID();
+/** 当前会话 id */
 let selectedSessionId = '';
 
+/** 记住当前会话 */
 export function rememberSession(id: string): void { selectedSessionId = id; }
 
+/** 请求头 */
 function headers(): Record<string, string> {
   return { 'x-bgm-client': clientId, 'x-bgm-session': selectedSessionId };
 }
 
+/** 发 POST 请求，非 2xx 抛错 */
 async function post<T, R = void>(path: string, body: T): Promise<R> {
   const response = await fetch(`./api${path}`, {
     method: 'POST',
@@ -32,110 +36,95 @@ async function post<T, R = void>(path: string, body: T): Promise<R> {
   throw new Error(info?.message ?? `请求失败（HTTP ${response.status}）。`);
 }
 
+/** 提交一条输入 */
 export function submitInput(input: string): Promise<void> {
   const payload: SubmitPayload = { input };
   return post('/submit', payload);
 }
 
+/** 取消当前轮 */
 export function cancelRound(): Promise<void> {
   return post('/cancel', {});
 }
 
-/** accepted 为 false 即拒绝，宿主按默认取消处理。 */
+/** 回复确认请求 */
 export function answerConfirmation(id: string, accepted: boolean): Promise<void> {
   const payload: ConfirmPayload = { id, accepted };
   return post('/confirm', payload);
 }
 
-/** 取消时只发 id 与 cancelled，邮箱与密码不会出现在其它请求里。 */
+/** 提交登录输入 */
 export function submitLoginInput(payload: LoginInputPayload): Promise<void> {
   return post('/login-input', payload);
 }
 
-/**
- * 设置弹窗里的显式登录：邮箱与密码一次提交，宿主直接执行登录流程。
- *
- * 这个请求会一直挂到登录结束（人机验证在系统默认浏览器里完成），期间的进度由
- * 状态帧的 `loginStatus` 下发。
- */
+/** 发起显式登录 */
 export function startLogin(email: string, password: string): Promise<void> {
   return post('/login', { email, password });
 }
 
-/** 中止进行中的显式登录；弹窗关闭时调用，避免留下挂起的请求。 */
+/** 中止显式登录 */
 export function cancelLogin(): Promise<void> {
   return post('/login-cancel', {});
 }
 
-/** 清除本应用保存的 Bangumi 会话；不影响网站上的登录状态。 */
+/** 退出登录 */
 export function logout(): Promise<void> {
   return post('/logout', {});
 }
 
-/** 切换当前模型；宿主同时把它写成本机 Pi 的默认模型，重启后沿用。 */
+/** 切换模型 */
 export function selectModel(provider: string, model: string): Promise<void> {
   const payload: ModelPayload = { provider, model };
   return post('/model', payload);
 }
 
-/**
- * 切换思考强度：级别必须来自宿主下发的可用列表。
- *
- * 与模型切换不同，宿主会把这次选择写成本机 Pi 的默认思考强度（隔离目录的
- * `settings.json`），因此重启后仍然生效；当前那一轮的请求参数不受影响。
- */
+/** 切换思考强度 */
 export function selectThinkingLevel(level: ThinkingPayload['level']): Promise<void> {
   const payload: ThinkingPayload = { level };
   return post('/thinking', payload);
 }
 
+/** 切换会话，缺参即新建 */
 export function selectSession(session?: { id: string; path: string }): Promise<Extract<ServerEvent, { type: 'state' }>> {
   const payload: SessionPayload = session === undefined ? { action: 'new' }
     : { action: 'resume', sessionId: session.id, ...(session.path ? { path: session.path } : {}) };
   return post<SessionPayload, Extract<ServerEvent, { type: 'state' }>>('/session', payload);
 }
 
-/**
- * 注入模型密钥：`persist` 为 true 时保存到本机 Pi 凭据存储（重启后仍然生效），
- * 否则只在本进程内生效。
- *
- * 密钥只出现在这一次请求里，不写 localStorage，也不回显。
- */
+/** 注入模型密钥 */
 export function submitCredential(provider: string, key: string, persist: boolean): Promise<void> {
   const payload: CredentialPayload = { provider, key, persist };
   return post('/credentials', payload);
 }
 
-/** 清除本机保存的密钥；环境变量与 `models.json` 内联密钥不受影响。 */
+/** 清除模型密钥 */
 export function clearCredential(provider: string): Promise<void> {
   const payload: ClearCredentialPayload = { provider };
   return post('/credentials/clear', payload);
 }
 
-/**
- * 切换本机网络线路：只在本次运行内生效，宿主不写入磁盘。
- *
- * `auto` 重新自动发现，`direct` 强制直连，`manual` 用给定地址。
- */
+/** 切换网络线路 */
 export function submitProxy(mode: ProxyPayload['mode'], url?: string): Promise<void> {
   const payload: ProxyPayload = url === undefined ? { mode } : { mode, url };
   return post('/proxy', payload);
 }
 
+/** 读取模型、会话与命令目录 */
 export async function fetchCatalog(): Promise<CatalogView> {
   const response = await fetch('./api/catalog', { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取模型、会话或命令列表（HTTP ${response.status}）。`);
   return await response.json() as CatalogView;
 }
 
-/** 会话状态事件流；帧走默认事件名，EventSource 自带重连，宿主重启后会自动接回。 */
+/** 打开事件流，返回关闭函数 */
 export function openStream(handlers: StreamHandlers): () => void {
   const source = new EventSource(`./api/events?clientId=${encodeURIComponent(clientId)}`);
   source.onopen = () => handlers.onStatus(true);
   source.onerror = () => handlers.onStatus(false);
   source.onmessage = event => {
     try { handlers.onFrame(JSON.parse(event.data as string) as ServerEvent); }
-    catch { /* 单帧解析失败不影响后续帧。 */ }
+    catch { /* 忽略坏帧 */ }
   };
   return () => source.close();
 }

@@ -1,9 +1,15 @@
+/**
+ * 统计卡
+ *
+ * 职责：渲染主数字与列表、条形、柱状三种分布。
+ * 边界：不做数据聚合，分布值由宿主给出。
+ */
 import type { CSSProperties, ReactNode } from 'react';
 import { Counter } from '../motion/vendor/Counter';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readChoice, readMaybeText, readNumber, readText, reading } from './payload';
 
-/** 一个分布项。 */
+/** 一个分布项 */
 export interface StatEntryProps {
   /** 分档名（例：9） */
   label: string;
@@ -17,7 +23,7 @@ export interface StatEntryProps {
   tone?: 'default' | 'primary' | 'muted';
 }
 
-/** 入参。 */
+/** 入参 */
 export interface StatsCardProps {
   /** 区块标题（例：评分分布） */
   title?: string;
@@ -31,16 +37,19 @@ export interface StatsCardProps {
   note?: string;
 }
 
+/** 分布编码候选 */
 const MODES = ['list', 'bars', 'histogram'] as const;
+/** 色调候选 */
 const TONES = ['default', 'primary', 'muted'] as const;
 
-/** 条形/柱形长度：ratio 缺失或越界时给出可预期的兜底，不让 NaN 进到样式里。 */
+/** 夹取 ratio 到 0–1 */
 function ratioOf(entry: StatEntryProps): number {
   const value = entry.ratio;
   if (typeof value !== 'number' || Number.isNaN(value)) return 0;
   return Math.min(1, Math.max(0, value));
 }
 
+/** 展示值 */
 function EntryValue({ entry }: { entry: StatEntryProps }): ReactNode {
   return (
     <span className="contentStatValue">
@@ -50,6 +59,7 @@ function EntryValue({ entry }: { entry: StatEntryProps }): ReactNode {
   );
 }
 
+/** 条形分布 */
 function Bars({ entries }: { entries: StatEntryProps[] }): ReactNode {
   return (
     <ul className="contentStatBars">
@@ -57,7 +67,6 @@ function Bars({ entries }: { entries: StatEntryProps[] }): ReactNode {
         <li key={`${entry.label}-${index}`} className="contentStatBarRow" data-tone={entry.tone ?? 'default'}>
           <span className="contentStatLabel">{entry.label}</span>
           <span className="contentStatTrack">
-            {/* 长度用 CSS 变量交给样式层：keyframes 的 `to` 帧会盖掉内联 transform。 */}
             <span className="contentStatBar" style={{ '--content-bar': ratioOf(entry).toFixed(4) } as CSSProperties} />
           </span>
           <EntryValue entry={entry} />
@@ -67,7 +76,7 @@ function Bars({ entries }: { entries: StatEntryProps[] }): ReactNode {
   );
 }
 
-/** 竖向柱状（评分分布）：柱高即占比，顺序按宿主给的原样渲染（10→1 属于数据语义）。 */
+/** 竖向柱状分布 */
 function Histogram({ entries }: { entries: StatEntryProps[] }): ReactNode {
   return (
     <ul className="contentStatHistogram" aria-label="分布柱状图">
@@ -75,8 +84,6 @@ function Histogram({ entries }: { entries: StatEntryProps[] }): ReactNode {
         <li key={`${entry.label}-${index}`} className="contentStatColumn" data-tone={entry.tone ?? 'default'}>
           <span className="contentStatColumnValue">{entry.value}</span>
           <span className="contentStatColumnTrack">
-            {/* 柱高与横条同一个口径：只写 `--content-bar` 变量，`scaleY` 由样式层套上
-                （内联 transform 会被 keyframes 的 `to` 帧与过渡盖掉，横条那条注释记过这个坑）。 */}
             <span
               className="contentStatColumnBar"
               style={{ '--content-bar': ratioOf(entry).toFixed(4) } as CSSProperties}
@@ -89,6 +96,7 @@ function Histogram({ entries }: { entries: StatEntryProps[] }): ReactNode {
   );
 }
 
+/** 列表分布 */
 function List({ entries }: { entries: StatEntryProps[] }): ReactNode {
   return (
     <dl className="contentStatList">
@@ -102,7 +110,7 @@ function List({ entries }: { entries: StatEntryProps[] }): ReactNode {
   );
 }
 
-/** 统计卡：一个主数字 + 一组分布。不画坐标轴与网格线——用细柱承担信息。 */
+/** 统计卡 */
 export function StatsCard({ view }: { view: StatsCardProps }): ReactNode {
   if (!isRecord(view)) return <ContentRaw kind="StatsCard" data={view} />;
   if (!Array.isArray(view.entries)) return <ContentRaw kind="StatsCard" data={view} />;
@@ -114,7 +122,6 @@ export function StatsCard({ view }: { view: StatsCardProps }): ReactNode {
       r.miss(`entries[${index}]`, '不是一个对象');
       return;
     }
-    // 局部降级：名与值都取不到的项剔除；ratio 越界由 ratioOf 夹取，不算非法。
     const label = readText(r, entry.label, `entries[${index}].label`);
     const value = readText(r, entry.value, `entries[${index}].value`);
     if (label === '' && value === '') return;
@@ -129,7 +136,6 @@ export function StatsCard({ view }: { view: StatsCardProps }): ReactNode {
     });
   });
 
-  // headline 不是对象就当没有（不编造一个 0），主数字与说明都取不到也当没有。
   let headline: StatsCardProps['headline'];
   if (isRecord(view.headline)) {
     const value = readText(r, view.headline.value, 'headline.value');
@@ -142,7 +148,6 @@ export function StatsCard({ view }: { view: StatsCardProps }): ReactNode {
   const mode = readChoice(r, view.mode, 'mode', MODES, 'list');
   const title = readMaybeText(r, view.title, 'title');
   const note = readMaybeText(r, view.note, 'note');
-  // 只在纯数字字符串上启用滚轮读数：带单位或千分位的值交给静态文本，否则会丢掉语义。
   const headlineNumber = headline !== undefined && /^-?\d+(\.\d+)?$/.test(headline.value.trim())
     ? Number(headline.value)
     : null;

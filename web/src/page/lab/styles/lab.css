@@ -1,13 +1,4 @@
-/* ============================================================
- * 卡片实验室皮肤（web/src/page/lab）
- * ------------------------------------------------------------
- * 版式对齐卡片工作台：**三列**——左 200px 卡片列表 / 中「模拟聊天栏」预览 / 右 424px 配置项。
- * 中间那列自带一条 44px 的工具条（模拟聊天栏 · 当前卡 + 右侧动作），页面本身不套全局顶栏
- * （工作台就是这样：顶栏不存在，工具条长在预览列上）。
- *
- * 只新增 `lab*` 前缀的类，不覆写任何既有类；颜色 / 间距 / 圆角一律取 `--bgm-*` / `--app-*` 令牌。
- * ============================================================ */
-
+/* 实验室三列框架 */
 .labFrame {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) 424px;
@@ -15,8 +6,7 @@
   background: var(--bgm-surface-alt);
 }
 
-/* ---------------------------------------------------------------- 左列 */
-
+/* 左列卡片列表 */
 .labSide {
   display: flex;
   flex-direction: column;
@@ -26,11 +16,15 @@
   border-right: 1px solid var(--bgm-border-soft);
 }
 
+/* 左列标题 */
 .labSideTitle { padding: 0 10px var(--app-space-8); font: var(--app-font-note); color: var(--bgm-text-muted); }
+/* 卡片数量 */
 .labSideCount { float: right; color: var(--bgm-text-weak); }
 
+/* 卡片导航列表 */
 .labList { display: grid; gap: 2px; min-height: 0; overflow-y: auto; }
 
+/* 卡片行 */
 .labCardRow {
   display: block;
   width: 100%;
@@ -44,22 +38,24 @@
   font: inherit;
 }
 
+/* 卡片行悬停 */
 .labCardRow:hover { background: var(--bgm-surface-alt); }
 
-/* 选中态：品牌色浅底 + 描边，与侧栏会话行同一套语汇 */
+/* 当前卡片 */
 .labCardRow[data-current='true'] {
   background: color-mix(in srgb, var(--bgm-primary) 8%, #fff);
   border-color: var(--bgm-border);
 }
 
+/* 卡片名 */
 .labCardName { display: block; font: var(--app-font-body); font-weight: 600; color: var(--bgm-text-strong); }
+/* 卡片 kind */
 .labCardKind { display: block; font: var(--app-font-tiny); color: var(--bgm-text-weak); }
 
-
-/* ---------------------------------------------------------------- 中列：模拟聊天栏 */
-
+/* 中列预览区 */
 .labStage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
+/* 预览区顶栏 */
 .labTop {
   display: flex;
   align-items: center;
@@ -72,9 +68,12 @@
   color: var(--bgm-text-muted);
 }
 
+/* 顶栏面包屑 */
 .labTopCrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 顶栏弹性占位 */
 .labSpacer { flex: 1; }
 
+/* 顶栏次要按钮 */
 .labGhost {
   padding: 5px 10px;
   cursor: pointer;
@@ -86,26 +85,29 @@
   text-decoration: none;
 }
 
+/* 次要按钮悬停 */
 .labGhost:hover { border-color: var(--bgm-border); }
+
+/* 次要按钮开启态 */
 .labGhost[data-on='true'] {
   border-color: var(--bgm-border);
   background: color-mix(in srgb, var(--bgm-primary) 8%, #fff);
   color: var(--bgm-text-strong);
 }
 
-/* 会话面板是白底（真实界面里 `.appConversation` 就是 `#fff`），不是页面底色 */
+/* 预览聊天区 */
 .labChat { flex: 1; min-height: 0; overflow: auto; padding: var(--app-space-24); background: var(--bgm-surface); }
 
-/* 会话列：与 `.appStageColumn` 实测一致（max-width 900px、居中）。不加气泡与头像——
-   助手消息在真实会话里就是裸内容块，套气泡会让预览宽度与真实不一致。 */
+/* 预览内容列 */
 .labColumn { width: 100%; max-width: 900px; margin: 0 auto; }
 
-/* 助手正文外壳：左边框 + 左内距，数值取自真实会话的 `.assistantBody` */
+/* 预览正文容器 */
 .labAssistant {
   padding-left: 10px;
   border-left: 1.5px solid var(--bgm-border-soft);
 }
 
+/* 预览失败提示 */
 .labProblem {
   max-width: 560px;
   padding: var(--app-space-12) var(--app-space-16);
@@ -117,9 +119,7 @@
   color: var(--bgm-danger);
 }
 
-
-/* ---------------------------------------------------------------- 右列：配置项 */
-
+/* 右列配置区 */
 .labConfig {
   display: flex;
   flex-direction: column;
@@ -128,6 +128,7 @@
   border-left: 1px solid var(--bgm-border-soft);
 }
 
+/* 配置区标题行 */
 .labConfigHead {
   display: flex;
   align-items: center;
@@ -138,8 +139,10 @@
   color: var(--bgm-text-strong);
 }
 
+/* 配置区滚动体 */
 .labConfigBody { flex: 1; min-height: 0; overflow-y: auto; padding: var(--app-space-12) var(--app-space-16); }
 
+/* 边界状态下拉 */
 .labCaseSelect {
   padding: 3px 6px;
   border: 1px solid var(--bgm-border-soft);
@@ -149,6 +152,7 @@
   font: var(--app-font-tiny);
 }
 
+/* 状态切换小按钮 */
 .labIconButton {
   display: grid;
   place-items: center;
@@ -163,13 +167,15 @@
   line-height: 1;
 }
 
+/* 状态按钮悬停 */
 .labIconButton:hover:not(:disabled) { border-color: var(--bgm-border); color: var(--bgm-text-strong); }
+/* 状态按钮禁用 */
 .labIconButton:disabled { color: var(--bgm-text-disabled); cursor: default; }
 
-/* ---- 字段 ---- */
-
+/* 一个字段 */
 .labField { margin-bottom: var(--app-space-16); }
 
+/* 字段标题行 */
 .labFieldHead {
   display: flex;
   align-items: center;
@@ -178,12 +184,14 @@
   margin-bottom: var(--app-space-6);
 }
 
+/* 字段名 */
 .labFieldKey {
   font: var(--app-font-note);
   font-weight: 500;
   color: var(--bgm-text);
 }
 
+/* 必填标记 */
 .labFieldKey[data-required='true']::after {
   content: '必填';
   margin-left: 4px;
@@ -191,6 +199,7 @@
   color: var(--bgm-text-weak);
 }
 
+/* 可选勾选 */
 .labOptional {
   display: flex;
   align-items: center;
@@ -200,6 +209,7 @@
   color: var(--bgm-text-muted);
 }
 
+/* 字段控件 */
 .labFieldInput,
 .labFieldSelect,
 .labFieldArea {
@@ -213,6 +223,7 @@
   font: var(--app-font-body);
 }
 
+/* 多行文本域 */
 .labFieldArea {
   min-height: 64px;
   resize: vertical;
@@ -221,6 +232,7 @@
   line-height: 1.6;
 }
 
+/* 控件焦点态 */
 .labFieldInput:focus,
 .labFieldSelect:focus,
 .labFieldArea:focus,
@@ -230,13 +242,15 @@
 }
 
 .labFieldInput[data-invalid='true'],
+/* 语法错误态 */
 .labFieldArea[data-invalid='true'] { border-color: var(--bgm-danger-border); }
 
+/* 字段说明 */
 .labFieldHint { display: block; margin-top: 4px; font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+/* 字段错误 */
 .labFieldError { display: block; margin-top: 4px; font: var(--app-font-tiny); color: var(--bgm-danger); }
 
-/* ---- 列表字段：一组子卡 + 添加一项 ---- */
-
+/* 列表字段子卡组 */
 .labGroup {
   padding: var(--app-space-10);
   border: 1px solid var(--bgm-border-soft);
@@ -244,6 +258,7 @@
   background: var(--bgm-surface-alt);
 }
 
+/* 子卡 */
 .labItem {
   padding: var(--app-space-8);
   margin-bottom: var(--app-space-8);
@@ -252,6 +267,7 @@
   background: var(--bgm-surface);
 }
 
+/* 子卡标题行 */
 .labItemHead {
   display: flex;
   align-items: center;
@@ -261,9 +277,12 @@
   color: var(--bgm-text-muted);
 }
 
+/* 子字段栅格 */
 .labItemGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--app-space-8); }
+/* 子字段格 */
 .labItemCell { display: block; min-width: 0; }
 
+/* 子字段名 */
 .labItemLabel {
   display: block;
   margin-bottom: 3px;
@@ -271,12 +290,14 @@
   color: var(--bgm-text-muted);
 }
 
+/* 子字段必填标记 */
 .labItemLabel em {
   margin-left: 3px;
   font-style: normal;
   color: var(--bgm-text-weak);
 }
 
+/* 删除一项 */
 .labDelete {
   padding: 2px 8px;
   cursor: pointer;
@@ -287,9 +308,10 @@
   font: var(--app-font-tiny);
 }
 
+/* 删除按钮悬停 */
 .labDelete:hover { border-color: var(--bgm-danger-border); color: var(--bgm-danger); }
 
-/* 「添加一项」用正文色：它是常规动作，不该和「可点的链接」抢注意力 */
+/* 添加一项 */
 .labAdd {
   width: 100%;
   padding: 6px;
@@ -301,14 +323,16 @@
   font: var(--app-font-note);
 }
 
+/* 添加按钮悬停 */
 .labAdd:hover { border-color: var(--bgm-primary); }
 
+/* 数组为空提示 */
 .labGroupEmpty { margin: 0 0 var(--app-space-8); font: var(--app-font-tiny); color: var(--bgm-text-weak); }
 
-/* ---- 底部主按钮 ---- */
-
+/* 底部按钮区 */
 .labFooter { padding: var(--app-space-12) var(--app-space-16); border-top: 1px solid var(--bgm-border-soft); }
 
+/* 底部主按钮 */
 .labPrimary {
   width: 100%;
   padding: 9px 12px;
@@ -320,6 +344,7 @@
   font: var(--app-font-strong);
 }
 
+/* 主按钮悬停 */
 .labPrimary:hover:not(:disabled) { filter: brightness(1.05); }
+/* 主按钮禁用 */
 .labPrimary:disabled { opacity: 0.5; cursor: default; }
-

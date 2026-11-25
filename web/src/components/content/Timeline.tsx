@@ -1,10 +1,16 @@
+/**
+ * 时间线
+ *
+ * 职责：按给定顺序渲染带时间与发出者的动态。
+ * 边界：不做排序，也不推测机器时间。
+ */
 import type { ReactNode } from 'react';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readMaybeText, readText, reading } from './payload';
 
-/** 一条动态。 */
+/** 一条动态 */
 export interface TimelineEntryProps {
-  /** 时间（宿主已格式化，例：2026-04-12 21:40） */
+  /** 时间（例：2026-04-12 21:40） */
   time: string;
   /** 事件文字（例：看到第 7 话） */
   text: string;
@@ -12,7 +18,7 @@ export interface TimelineEntryProps {
   actor?: string;
 }
 
-/** 入参。 */
+/** 入参 */
 export interface TimelineProps {
   /** 区块标题（例：最近动态） */
   title?: string;
@@ -20,10 +26,7 @@ export interface TimelineProps {
   entries: TimelineEntryProps[];
 }
 
-/**
- * 时间线。用 `ol`：动态天然有序。时间用 `<time>` 包裹但不填 `dateTime`——宿主给的是
- * 已格式化的展示文本，猜机器时间只会出错。actor 是行尾独立一列，与时间同级。
- */
+/** 时间线 */
 export function Timeline({ view }: { view: TimelineProps }): ReactNode {
   if (!isRecord(view)) return <ContentRaw kind="Timeline" data={view} />;
   if (!Array.isArray(view.entries)) return <ContentRaw kind="Timeline" data={view} />;
@@ -35,7 +38,6 @@ export function Timeline({ view }: { view: TimelineProps }): ReactNode {
       r.miss(`entries[${index}]`, '不是一个对象');
       return;
     }
-    // 局部降级：时间与文字都取不到的条目剔除（时间线缺一半就失去意义）。
     const time = readText(r, entry.time, `entries[${index}].time`);
     const text = readText(r, entry.text, `entries[${index}].text`);
     if (time === '' && text === '') return;

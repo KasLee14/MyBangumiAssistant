@@ -1,8 +1,14 @@
+/**
+ * 键值信息栏
+ *
+ * 职责：把名称与值成对渲染成信息列表。
+ * 边界：不做字段筛选，取不到的项由组件剔除。
+ */
 import type { ReactNode } from 'react';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readChoice, readMaybeText, readText, reading } from './payload';
 
-/** 一行键值。 */
+/** 一行键值 */
 export interface InfoBoxRowProps {
   /** 名称（例：中文名） */
   label: string;
@@ -12,7 +18,7 @@ export interface InfoBoxRowProps {
   tone?: 'default' | 'muted';
 }
 
-/** 入参。 */
+/** 入参 */
 export interface InfoBoxProps {
   /** 区块标题（例：作品信息） */
   title?: string;
@@ -20,14 +26,10 @@ export interface InfoBoxProps {
   rows: InfoBoxRowProps[];
 }
 
+/** 色调候选 */
 const TONES = ['default', 'muted'] as const;
 
-/**
- * 键值信息栏（条目页左栏 infobox）。
- *
- * 用 `dl` 而不是两列表格：语义上这就是「名称–值」对，屏幕阅读器会把 label 与
- * value 成对读出；两列布局交给 CSS 网格，窄宽度下自动叠成上下两行。
- */
+/** 键值信息栏 */
 export function InfoBox({ view }: { view: InfoBoxProps }): ReactNode {
   if (!isRecord(view)) return <ContentRaw kind="InfoBox" data={view} />;
   if (!Array.isArray(view.rows)) return <ContentRaw kind="InfoBox" data={view} />;
@@ -39,7 +41,6 @@ export function InfoBox({ view }: { view: InfoBoxProps }): ReactNode {
       r.miss(`rows[${index}]`, '不是一个对象');
       return;
     }
-    // 局部降级：名称与值都取不到的整行剔除（这一行没有任何可读信息）。
     const label = readText(r, row.label, `rows[${index}].label`);
     const value = readText(r, row.value, `rows[${index}].value`);
     if (label === '' && value === '') return;

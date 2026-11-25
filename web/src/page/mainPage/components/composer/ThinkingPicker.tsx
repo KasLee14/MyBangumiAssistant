@@ -1,17 +1,14 @@
+/**
+ * 思考强度入口
+ *
+ * 职责：显示当前思考级别并就地切换。
+ * 边界：不维护级别清单，清单由宿主下发。
+ */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ThinkingLevelName } from '../../../../types/protocol';
 import { useActions, useAppSelector } from '../../../../store/hooks';
 
-/**
- * 输入卡右侧的思考强度入口：常驻标签显示当前级别，点开就地选择。
- *
- * 级别清单完全来自宿主（Pi 的模型能力决定，随状态帧下发），这里不维护副本；切换与
- * 模型切换不同，会写成本机 Pi 的默认思考强度，因此标签的 title 与菜单底部都明确
- * 写出这一点。
- *
- * 未选择模型、或当前模型不支持思考时整体置灰：点了也没有可选值，不如直接说明原因。
- * 菜单锚在标签上方，Esc 在捕获阶段拦下，避免顺带触发会话层的「停止本轮 / 拒绝确认」。
- */
+/** 思考强度入口 */
 export function ThinkingPicker(): ReactNode {
   const actions = useActions();
   const thinking = useAppSelector(state => state.stream.thinking);
@@ -37,15 +34,12 @@ export function ThinkingPicker(): ReactNode {
     };
   }, [open]);
 
-  // 切换模型或会话后可用级别会变：菜单开着也要收起，免得停在一个已经不存在的级别上。
-  // 依赖就是触发条件本身（effect 体内不读它们是有意的），所以这条 exhaustive-deps 是误报。
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 见上一行
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖即触发条件
   useEffect(() => { setOpen(false); }, [thinking.current, thinking.supported]);
 
   const pick = async (level: ThinkingLevelName, label: string): Promise<void> => {
     setBusy(true);
     try {
-      // 成功与失败都由动作层给出提示；这里失败不抛出，避免留下未接管的 rejection。
       await actions.pickThinkingLevel(level, label);
       setOpen(false);
     } finally {

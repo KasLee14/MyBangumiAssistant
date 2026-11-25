@@ -1,8 +1,14 @@
+/**
+ * 横向卡片列表
+ *
+ * 职责：渲染可横向滚动的卡片轨道。
+ * 边界：不重排条目，按宿主给的顺序铺开。
+ */
 import { useState, type ReactNode } from 'react';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readLink, readMaybeText, readNumber, readText, reading } from './payload';
 
-/** 一张卡。 */
+/** 一张卡 */
 export interface GalleryItemProps {
   /** 唯一 id，用作列表 key（例：1） */
   id: number;
@@ -16,7 +22,7 @@ export interface GalleryItemProps {
   url?: string;
 }
 
-/** 入参。 */
+/** 入参 */
 export interface GalleryProps {
   /** 区块标题（例：主要声优） */
   title?: string;
@@ -24,9 +30,7 @@ export interface GalleryProps {
   items: GalleryItemProps[];
 }
 
-/**
- * 一张卡：封面加载失败时回落成同尺寸占位块，卡片不会因为某张图挂掉而参差不齐。
- */
+/** 一张卡片 */
 function GalleryCard({ item }: { item: GalleryItemProps }): ReactNode {
   const [failed, setFailed] = useState(false);
   const broken = item.image === undefined || item.image === '' || failed;
@@ -52,10 +56,7 @@ function GalleryCard({ item }: { item: GalleryItemProps }): ReactNode {
   );
 }
 
-/**
- * 横向列表（角色、关联条目、图集）。`overflow-x: auto` 且**不隐藏滚动条**：滚动条是
- * 键盘与触屏之外唯一能说明「右边还有内容」的信号；容器可聚焦，方向键能滚动这一排。
- */
+/** 横向卡片列表 */
 export function Gallery({ view }: { view: GalleryProps }): ReactNode {
   if (!isRecord(view)) return <ContentRaw kind="Gallery" data={view} />;
   if (!Array.isArray(view.items)) return <ContentRaw kind="Gallery" data={view} />;
@@ -67,7 +68,6 @@ export function Gallery({ view }: { view: GalleryProps }): ReactNode {
       r.miss(`items[${index}]`, '不是一个对象');
       return;
     }
-    // 局部降级：缺 id（列表 key）或缺名字的卡片剔除；坏封面/坏链接只影响该卡自己。
     const id = readNumber(r, item.id, `items[${index}].id`);
     const name = readText(r, item.name, `items[${index}].name`);
     if (id === undefined || name === '') return;
@@ -90,7 +90,7 @@ export function Gallery({ view }: { view: GalleryProps }): ReactNode {
       {items.length === 0 ? (
         <p className="contentEmpty">没有可展示的条目。</p>
       ) : (
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 可横向滚动的轨道必须能聚焦，否则键盘用户滚不动它（可滚动区域应当可聚焦）
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 可横向滚动的轨道必须能聚焦，否则键盘用户滚不动它
         <ul className="contentGalleryTrack" tabIndex={0}>
           {items.map(item => <GalleryCard key={item.id} item={item} />)}
         </ul>

@@ -1,24 +1,12 @@
 #!/usr/bin/env node
 /**
- * 卡片实验室的数据生成器
+ * 卡片实验室的数据生成器：解析各内容块组件的 `<Kind>Props` 与 JSDoc 例值，
+ * 产出 `web/src/components/content/content-cards.generated.json`。
  *
- * 解析每个内容块组件自己声明的 props interface（`web/src/components/content/*.tsx`），
- * 产出 `web/src/components/content/content-cards.generated.json`——实验室左侧的 kind 列表
- * 与右侧的字段表单全部由它驱动。
+ * 只用 TS 语法树、不建 Program：`createProgram` 会把整条 React 类型链拉进来，低配机器上会 OOM。
  *
- * 为什么用 TypeScript 的解析器而不是正则：正则可以抠「字段名: 类型」，但抠不出可选性、
- * 字符串字面量联合的成员，也读不到 JSDoc 里的例值。
- *
- * **只用语法树，不建 Program**：本脚本看的是「声明怎么写」，不需要类型推导——建
- * `createProgram` 会把整条 import 链（含 React 类型）拉进来，内存占用高到在低配机器上
- * 会 OOM。`ts.createSourceFile` 一个文件一次，够用且快。
- *
- * 用法（web/ 下）：
- *
- *   node tools/gen-content-cards.mjs           写盘
- *   node tools/gen-content-cards.mjs --check   只比对，不一致退出码 1（check:cards 用它）
- *
- * 幂等：无时间戳、键序固定、内容不变不写盘（避免 dev 期改文件触发 HMR 重载实验室）。
+ * 用法（web/ 下）：`node tools/gen-content-cards.mjs` 写盘；加 `--check` 只比对（`check:cards` 用它）。
+ * 幂等：无时间戳、键序固定、内容不变不写盘（避免 dev 期触发 HMR）。
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -158,12 +146,7 @@ function fieldsOf(interfaceNode, kind, interfaces) {
 
 /* ---------------------------------------------------------------- 中文名与顺序 */
 
-/**
- * 注册表里的 `CONTENT_TITLES`：kind 的中文名，**键序即实验室左列的顺序**。
- *
- * 不再从文档页的 `LIBRARY_SECTIONS` 取：文档页已删除，`CONTENT_TITLES` 是这些名字的唯一手写处，
- * 且与 `CONTENT_RENDERERS` 同属一张 kind 清单（`satisfies Record<ContentKind, string>` 保证不漏项）。
- */
+/** 读注册表的 `CONTENT_TITLES`：kind 的中文名，键序即实验室左列的顺序。 */
 function readTitles() {
   const source = ts.createSourceFile(REGISTRY_FILE, readFileSync(REGISTRY_FILE, 'utf8'), ts.ScriptTarget.ES2023, true);
   const titles = new Map();

@@ -1,23 +1,27 @@
+/**
+ * 写入确认卡
+ *
+ * 职责：展示写入预览，接管输入区时给出动作按钮。
+ * 边界：不发起请求，应答由调用方处理。
+ */
 import type { ReactNode } from 'react';
 import type { ConfirmationView } from '../../types/protocol';
 
+/** 确认卡入参 */
 interface ConfirmationCardProps {
+  /** 宿主给出的确认内容 */
   confirmation: ConfirmationView;
-  /**
-   * 本条确认的应答请求是否在途。
-   *
-   * 只用来在「已点下、宿主还没返回」这一小段里禁用按钮，防止重复提交。它**不是**
-   * 宿主的 `busy`：写入确认本来就发生在工具执行期间（`busy` 恒为真），拿 `busy`
-   * 当禁用条件会让按钮永远点不动。
-   */
+  /** 本条应答是否在途 */
   answering: boolean;
-  /** 接管输入区时显示确认与取消；会话里的历史条目只显示结果。 */
+  /** 是否显示确认与取消按钮 */
   showActions: boolean;
+  /** 接受确认 */
   onConfirm(id: string): void;
+  /** 拒绝确认 */
   onReject(id: string): void;
 }
 
-/* 状态标签由宿主给出的 state 决定；文案是浏览器侧的呈现，不参与判定。 */
+/** 状态标签 */
 const STATE_LABEL: Record<ConfirmationView['state'], string> = {
   pending: '待授权',
   accepted: '已授权',
@@ -25,15 +29,7 @@ const STATE_LABEL: Record<ConfirmationView['state'], string> = {
   expired: '已过期',
 };
 
-/**
- * 写入预览确认卡。
- *
- * preview 是宿主生成的操作说明和完整范围：按普通正文、保留换行地整体呈现，
- * 浏览器不做截断也不改写内容；待授权只在输入区呈现，历史模式只呈现处理结果。
- *
- * 按钮的禁用只跟 `answering`（本条应答在途）有关，与「本轮是否进行中」无关：
- * 确认本来就是在一轮的中途发生的，用 `busy` 会让按钮恒为禁用。
- */
+/** 确认卡 */
 export function ConfirmationCard({ confirmation, answering, showActions, onConfirm, onReject }: ConfirmationCardProps): ReactNode {
   const pending = confirmation.state === 'pending';
   if (pending && !showActions) return null;

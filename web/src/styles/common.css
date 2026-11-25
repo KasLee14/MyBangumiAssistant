@@ -1,65 +1,32 @@
-/* ============================================================
- * 跨页面共享的表面原语
- * ------------------------------------------------------------
- * 这里放**跨入口共用**的东西：品牌组合类、玻璃浮起层、可选中行、空态、
- * 微标签与胶囊、会话头、逐项错峰入场。
- *
- * 为什么单独成文件、而不是并进 frame.css：它不专属任何一个页面——主界面与卡片实验室
- * 都引入它，各自只用自己需要的原语；frame.css 只服务主界面的外壳。
- * 引入顺序由 `web/src/main.tsx` 决定：
- *
- *   base 七族令牌 → common → frame → composer → cards → modal → content → lab
- *
- * 全部值来自 `--app-*` / `--bgm-*` 令牌；这一层不新增色值，也不定义形态以外的规则。
- * ============================================================ */
-
-/* ---------------------------------------------------------------- 品牌落点 */
-
-/* 品牌落点的组合类：主界面侧栏顶部的品牌行（`.appSidebarBrand`）用它。
-   只补「这里可点」这一件事（双击进卡片实验室），品牌自身的字体与颜色归各自的主规则。 */
+/* 品牌行：可点，双击进实验室 */
 .appBrandAction {
   cursor: pointer;
   user-select: none;
   border-radius: var(--app-radius-control);
 }
 
+/* 品牌行悬停转主色 */
 .appBrandAction:hover {
   color: var(--bgm-primary);
 }
 
+/* 品牌行键盘焦点环 */
 .appBrandAction:focus-visible {
   outline: 2px solid var(--bgm-primary);
   outline-offset: 2px;
 }
 
-/* ---------------------------------------------------------------- 玻璃浮起层 */
-
-/* 全站玻璃的**唯一来源**：输入卡、命令候选、思考菜单、统计浮层、弹窗、Toast
-   都加这一个类，不再各写一份 rgba + backdrop-filter。
-   玻璃只允许用在浮起层——滚动内容里一律用不透明表面（见方案 §5.2）。 */
+/* 玻璃浮起层：全站唯一来源 */
 .appGlass {
   background: var(--app-glass-fill);
   -webkit-backdrop-filter: var(--app-glass-blur);
   backdrop-filter: var(--app-glass-blur);
   border: 1px solid var(--app-glass-stroke);
-  /* 圆角与阴影走局部变量：消费方可以降一档（如玻璃 chip 用胶囊圆角），
-     但**默认值只有这一处**——不需要覆盖时什么都不用写。 */
   border-radius: var(--glass-radius, var(--app-radius-float));
   box-shadow: var(--glass-shadow, var(--app-shadow-panel));
 }
 
-/* 这里原有「浮层单独声明 corner-shape」的规则（`@supports (…1.35)` + `.appGlass`）。
-   已移除：超椭圆由 `tokens.css` 的 `*, *::before, *::after` **一处统一下发**
-   （曲率令牌 `--dsw-corner-shape`，值 1.4），浮层再声明一次就是同一属性两个来源——
-   正是外观层硬约定第 1 条禁止的事，而且两处的 `@supports` 阈值还曾经不一致。 */
-
-/* 浮层的展开方向由**结构**决定，所以 `transform-origin` 写在各自的浮层规则里
-   （命令候选与统计浮层是底边中心、思考菜单是右下角、弹窗是中心），不做 JS 坐标计算
-   ——那会让每个浮层都要挂两个 ref，换不来任何效果。 */
-
-/* 只给读屏器的文本：视觉上不可见但仍在无障碍树里（工具行的状态记号就是这么配文案的——
-   记号本身是字形，读屏读不出「完成 / 失败」）。用绝对定位而不是 `display: none`：
-   后者会把内容从无障碍树里摘掉，等于没写。 */
+/* 只给读屏器的文本 */
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -72,10 +39,7 @@
   white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------- 可选中行 */
-
-/* 侧栏会话行复用它（`.appSidebar` 里的按钮）。
-   「当前项」的两个信号（粉底 + 左侧主色条）只有这一处定义。 */
+/* 可选中行：会话行基类 */
 .appNavRow {
   position: relative;
   display: flex;
@@ -96,15 +60,14 @@
     border-color var(--app-dur-fast) var(--app-ease-out);
 }
 
+/* 会话行悬停：浅底 + 描边 */
 .appNavRow:hover {
-  /* G10：hover 底色 6% → 10%；
-     并补 1px 描边——焦点环换成主色后，粉底（顶栏/侧栏）上的可辨性下降，
-     需要描边兜底。`.appNavRow` 已有 `border: 1px solid transparent`，这里只给颜色。 */
   background: color-mix(in srgb, var(--bgm-primary) 10%, transparent);
   border-color: var(--app-hairline);
   color: var(--bgm-text);
 }
 
+/* 当前项：粉底 + 描边 + 主色字 */
 .appNavRow[data-current='true'] {
   background: var(--bgm-primary-soft);
   border-color: color-mix(in srgb, var(--bgm-primary) 26%, transparent);
@@ -112,42 +75,22 @@
   font-weight: 500;
 }
 
-/* 这里原有「当前态的左侧主色竖条」（`::before` + `scaleY` 弹性展开）。
-   当前项只靠
-   **粉底 + 主色描边 + 主色字 + 500 字重** 四件事区分，不加额外装饰——竖条与「素面」方向相反，故移除。 */
-
+/* 会话行焦点环（内描边） */
 .appNavRow:focus-visible {
-  /* 焦点环只有一个来源：`--bgm-focus`（G10
-     把「2px 交互蓝」换成「3px 主色 45%」）。
-     **内描边**（C04）：`outline-offset: -2px`
-     让环贴在行内侧。外描边会在行与行之间多占 3px，短列表逐项入场时看得出错位。 */
   outline: 1px solid var(--app-hairline-strong);
   outline-offset: -2px;
   box-shadow: var(--bgm-focus);
 }
 
-/* 行尾的次要信息（时间、条数、状态）。
-   **2026-10-06 落地 G04 / G-tokens §三**：`600 10px 等宽` → 常规字体 + 小字令牌。
-   本轮字号收敛后 `--app-font-label`（500 11.5px）已并入 **`--app-font-note`（400 12px）**，
-   等宽字族也一并去掉——与「小字一律不用大写 / 宽字距 / 等宽」的口径一致。 */
+/* 行尾时间与状态 */
 .appNavMeta {
   margin-left: auto;
   font: var(--app-font-note);
   color: var(--bgm-text-weak);
-  /* 侧栏行 hover 时，「时间」与行尾的「···」按钮在同一位置交叉淡入淡出
-     （位移与显隐规则在 `frame.css` 的 `.appNavItem` 段）。 */
   transition: opacity var(--app-dur-fast) var(--app-ease-out);
 }
 
-/* ---------------------------------------------------------------- 会话头（已删除） */
-
-/* C34 决策：会话头连同它的三种排版类一并删除（会话标题与元信息不再出现在对话区顶部）。
-   不要为「页头」把它加回来。 */
-
-/* ---------------------------------------------------------------- 空态 */
-
-/* 内容空态与全局未命中页（`router/NotFound.tsx`）共用。
-   Hero 不走这里（它是首屏引导，有自己的亮相动效）。 */
+/* 空态容器 */
 .appEmpty {
   display: flex;
   flex-direction: column;
@@ -161,19 +104,20 @@
   text-align: center;
 }
 
+/* 空态标题 */
 .appEmptyTitle {
   font: 600 15px/1.5 var(--bgm-font);
   color: var(--bgm-text-muted);
 }
 
+/* 空态说明 */
 .appEmptyHint {
   max-width: 52ch;
   font: var(--app-font-sub);
   color: var(--bgm-text-weak);
 }
 
-/* 路由兜底页（`src/router/NotFound.tsx`）的容器：整屏居中，内容是被它包住的 `.appEmpty`。
-   放在共享层而不是某一个页面里，是因为任何入口都可能落进这个兜底页。 */
+/* 未命中页的整屏容器 */
 .appFallbackPage {
   display: flex;
   align-items: center;
@@ -182,16 +126,13 @@
   padding: var(--app-space-24);
 }
 
-/* ---------------------------------------------------------------- 微标签与胶囊 */
-
-/* 微标签：11.5/500 弱色。
-   **禁止**给中文套「小号 + 宽字距大写」那套拉丁标签写法（防土规则 5）。 */
+/* 微标签 */
 .appMicroLabel {
   font: var(--app-font-note);
   color: var(--bgm-text-weak);
 }
 
-/* 胶囊：标签、chip、读数共用 */
+/* 胶囊：标签与读数共用 */
 .appPill {
   display: inline-flex;
   align-items: center;
@@ -205,32 +146,33 @@
   white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------- 逐项错峰入场 */
-
-/* 短列表用；长列表（会话轮次、长表格）用一次性入场，避免最后一项等太久。
-   只动 opacity / transform，参数全部来自令牌。
-
-   **延迟表 4 档扩到 8 档**（C04 定稿 B · 尾部不堆叠）：
-   4 档时第 5 项起同时出现，8 行的短列表会在尾部一次冒出 4 行。第 9 项起沿用第 8 档。
-
-   `overflow: clip` 是必需的：入场位移把行往下推 8px，滚动容器会因此短暂多出一条滚动条
-   （实测 `.appSidebarScroll` 高度 371 → 374）。`clip` 不产生滚动容器，比 `hidden` 更准确。 */
+/* 逐项错峰入场容器 */
 .appStagger {
   overflow: clip;
 }
 
+/* 子项入场动画 */
 .appStagger > * {
   animation: appStaggerIn var(--app-dur-slow) var(--app-ease-spring) both;
 }
 
+/* 第 1 项不延迟 */
 .appStagger > *:nth-child(1) { animation-delay: 0ms; }
+/* 第 2 项延迟一档 */
 .appStagger > *:nth-child(2) { animation-delay: var(--app-stagger); }
+/* 第 3 项延迟两档 */
 .appStagger > *:nth-child(3) { animation-delay: calc(var(--app-stagger) * 2); }
+/* 第 4 项延迟三档 */
 .appStagger > *:nth-child(4) { animation-delay: calc(var(--app-stagger) * 3); }
+/* 第 5 项延迟四档 */
 .appStagger > *:nth-child(5) { animation-delay: calc(var(--app-stagger) * 4); }
+/* 第 6 项延迟五档 */
 .appStagger > *:nth-child(6) { animation-delay: calc(var(--app-stagger) * 5); }
+/* 第 7 项延迟六档 */
 .appStagger > *:nth-child(7) { animation-delay: calc(var(--app-stagger) * 6); }
+/* 第 8 项延迟七档 */
 .appStagger > *:nth-child(8) { animation-delay: calc(var(--app-stagger) * 7); }
+/* 第 9 项起沿用第 8 档 */
 .appStagger > *:nth-child(n+9) { animation-delay: calc(var(--app-stagger) * 8); }
 
 @keyframes appStaggerIn {
@@ -245,5 +187,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* 减少动态效果时关掉入场 */
   .appStagger > * { animation: none; }
 }

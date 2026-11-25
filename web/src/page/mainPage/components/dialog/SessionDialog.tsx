@@ -1,29 +1,25 @@
+/**
+ * 历史会话弹窗
+ *
+ * 职责：列出历史会话并提交切换。
+ * 边界：不读取会话内容，只切换会话。
+ */
 import { useState, type ReactNode } from 'react';
 import { useActions, useAppSelector } from '../../../../store/hooks';
 import { selectSessions } from '../../../../store/selectors';
 import { relativeTimeLabel } from '../../utils/relativeTime';
 import { Modal } from './Modal';
 
-/**
- * `/sessions` 的居中选择弹窗；左侧栏的历史会话列表是同一件事的常驻入口。
- *
- * 底部的「切换」才是提交点：点行只改本地选中，于是「翻了一遍又不想切」可以直接取消，
- * 也不会在列表上误点一下就换掉当前会话（恢复会话是有代价的动作）。
- *
- * `leaving` / `onExited` 来自浮层挂载点（见 `overlays/DialogStage.tsx`）：关闭后它还要在
- * DOM 里留到退场动画播完。
- */
+/** 历史会话弹窗 */
 export function SessionDialog({ leaving, onExited }: { leaving: boolean; onExited(): void }): ReactNode {
   const actions = useActions();
   const sessions = useAppSelector(selectSessions);
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const [selected, setSelected] = useState(sessionId);
-  // 与侧栏同一套措辞与同一时刻：换入口不换文案。
   const now = Date.now();
   const chosen = sessions.find(session => session.id === selected);
 
   const switchTo = (): void => {
-    // `pickSession` 自己会关掉弹窗并接住恢复失败，这里不做额外等待。
     if (chosen) actions.pickSession(chosen);
   };
 
@@ -51,7 +47,6 @@ export function SessionDialog({ leaving, onExited }: { leaving: boolean; onExite
               type="button"
               role="option"
               className="dlgRow"
-              // 选中态只走 `aria-selected`：描边与淡底由 CSS 按这个属性画，不再另加类名。
               aria-selected={session.id === selected}
               title={session.name || '新会话'}
               onClick={() => setSelected(session.id)}

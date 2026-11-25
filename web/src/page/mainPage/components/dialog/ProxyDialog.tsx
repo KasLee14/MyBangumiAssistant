@@ -1,23 +1,25 @@
+/**
+ * 网络线路弹窗
+ *
+ * 职责：选择自动、直连或手动线路并应用。
+ * 边界：不持久化，线路只在本次运行生效。
+ */
 import { useState, type ReactNode } from 'react';
 import type { ProxyPayload } from '../../../../types/protocol';
 import { useActions, useAppSelector } from '../../../../store/hooks';
 import { Modal } from './Modal';
 
+/** 线路模式候选 */
 const MODES: { value: ProxyPayload['mode']; label: string }[] = [
   { value: 'auto', label: '自动发现' },
   { value: 'direct', label: '直连' },
   { value: 'manual', label: '手动指定' },
 ];
 
+/** 取错误的文案 */
 const message = (error: unknown): string => (error instanceof Error ? error.message : '请求失败。');
 
-/**
- * 网络线路弹窗：只保留「配置项 + 代理地址」两件事。
- *
- * 与模型密钥不同，线路改动只影响本次运行，进程重启后回到启动时的线路，因此这里
- * 不提供「保存到本机」。切换会立刻作用于模型请求、Bangumi 工具请求（宿主会重启
- * 本地 MCP 子进程）与之后的登录请求。
- */
+/** 网络线路弹窗 */
 export function ProxyDialog(): ReactNode {
   const actions = useActions();
   const currentMode = useAppSelector(state => state.stream.proxyMode);
@@ -84,7 +86,6 @@ export function ProxyDialog(): ReactNode {
           className="dlgInput"
           type="text"
           value={url}
-          // 非手动模式禁用而不是隐藏：位置稳定，用户能看到「选了手动才要填」。
           disabled={mode !== 'manual'}
           autoComplete="off"
           spellCheck={false}

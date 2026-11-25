@@ -1,8 +1,14 @@
+/**
+ * 观看进度视图
+ *
+ * 职责：渲染数值进度条与章节网格。
+ * 边界：不做进度计算之外的业务判断。
+ */
 import type { CSSProperties, ReactNode } from 'react';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readChoice, readMaybeText, readNumber, readText, reading } from './payload';
 
-/** 一个章节格。 */
+/** 一个章节格 */
 export interface ProgressEpisodeProps {
   /** 章节 ID，用作列表 key（例：7） */
   id: number;
@@ -12,7 +18,7 @@ export interface ProgressEpisodeProps {
   state: 'done' | 'current' | 'todo';
 }
 
-/** 入参。 */
+/** 入参 */
 export interface ProgressViewProps {
   /** 区块标题（例：观看进度） */
   title?: string;
@@ -28,16 +34,18 @@ export interface ProgressViewProps {
   note?: string;
 }
 
+/** 章节状态文案 */
 const EPISODE_LABEL: Record<ProgressEpisodeProps['state'], string> = { done: '已看', current: '当前', todo: '未看' };
+/** 状态候选 */
 const STATES = ['done', 'current', 'todo'] as const;
 
-/** 数值进度的百分比；total 缺失或为 0 时不做除法，避免 NaN 宽度。 */
+/** 计算进度百分比 */
 function percentOf(current: number | undefined, total: number | undefined): number | null {
   if (typeof current !== 'number' || typeof total !== 'number' || total <= 0) return null;
   return Math.min(100, Math.max(0, (current / total) * 100));
 }
 
-/** 章节网格：站点里可点，但本组件只做展示，因此用 `span` + 状态文案。 */
+/** 章节网格 */
 function EpisodeGrid({ episodes }: { episodes: ProgressEpisodeProps[] }): ReactNode {
   return (
     <ul className="contentEpGrid" aria-label="章节状态">
@@ -56,12 +64,11 @@ function EpisodeGrid({ episodes }: { episodes: ProgressEpisodeProps[] }): ReactN
   );
 }
 
-/** 进度：数值进度条与章节网格，可同时出现，也可只出现其一。 */
+/** 观看进度视图 */
 export function ProgressView({ view }: { view: ProgressViewProps }): ReactNode {
   if (!isRecord(view)) return <ContentRaw kind="ProgressView" data={view} />;
 
   const r = reading('ProgressView');
-  // 局部降级：episodes 缺席或不是数组 → 当作没有章节网格，数值进度照常显示。
   let episodes: ProgressEpisodeProps[] | undefined;
   if (Array.isArray(view.episodes)) {
     episodes = [];

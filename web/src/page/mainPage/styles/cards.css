@@ -1,28 +1,8 @@
-/*
- * 接管输入区的确认卡与会话内提示。
- *
- * 数值取自 deepseek-harness（MIT）：
- *   ui-approval/ApprovalPanel.module.css（确认/预览卡：20px 圆角、warn 描边、色条、动作行）
- *   ui-conversation/skeleton/InputBar.module.css（卡外 frame 内边距）
- */
-
-/* 卡外框：确认卡的座位 */
-
-/* 通用卡面：抬高表面（会话内联卡也用这一层） */
-
-/* ---------------------------------------------------------------- 写入确认卡 */
-
+/* 写入确认卡 */
 .planCard {
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* 宽度上限**不在这里声明**：C39 定稿「接管卡与内容列同宽（每边不超出）」，
-     而内容列那条轴只有一处来源——父级 `.appComposerStack`（`composer.css`）与
-     `.appStageColumn`（`frame.css`）共用同一条
-     `min(calc(100cqw - 48px), clamp(680px, 64cqw, 900px))`，卡只需 `width: 100%`。
-     原先这里还有一条 `max-width` 指向一个**全仓从未定义**的令牌（只在 mock 里见过
-     这个名字）：声明在计算值阶段作废、等于没写，宽屏下卡反而比内容列宽。
-     第七轮令牌层清理时随上游令牌一并删除。 */
   margin: 0 auto;
   color: var(--bgm-text);
   border: 1px solid color-mix(in srgb, var(--bgm-primary) 30%, transparent);
@@ -32,15 +12,18 @@
   overflow: hidden;
 }
 
+/* 已授权态 */
 .planCard[data-state='accepted'] {
   border-color: var(--bgm-success-border);
 }
 
+/* 已取消与已过期态 */
 .planCard[data-state='rejected'],
 .planCard[data-state='expired'] {
   border-color: var(--bgm-border);
 }
 
+/* 卡片顶条 */
 .planStrip {
   display: flex;
   align-items: center;
@@ -52,31 +35,30 @@
   color: var(--bgm-primary-text);
 }
 
-/* 映射后这一条的底色与基础条**同值**（上游那枚 success-tertiary 在粉白体系里本来就是
-   主色浅底：`--bgm-primary-soft`），因此「已授权」在条带上看不出额外差异——
-   它现在的唯一状态信号是 `.planCard` 外框转 `--bgm-success-border`。 */
+/* 已授权顶条着色 */
 .planCard[data-state='accepted'] .planStrip {
   background: var(--bgm-primary-soft);
 }
 
-/* 拒绝与过期都是「已失效」：条带要弱化而不是高亮。上游别名层把这块失效底填成
-   `--bgm-interactive`（**不透明的交互蓝**），被拒绝的确认条会比待确认的还醒目，
-   因此改用语义色各自的浅底。 */
+/* 已取消顶条着色 */
 .planCard[data-state='rejected'] .planStrip {
   background: var(--bgm-danger-soft);
   color: var(--bgm-danger);
 }
 
+/* 已过期顶条着色 */
 .planCard[data-state='expired'] .planStrip {
   background: var(--app-surface-sunken);
   color: var(--bgm-text-muted);
 }
 
+/* 卡片标题 */
 .planTitle {
   flex: 1;
   font-weight: 500;
 }
 
+/* 卡片正文区 */
 .planBody {
   display: flex;
   flex-direction: column;
@@ -87,11 +69,7 @@
   color: var(--bgm-text);
 }
 
-/* 宿主生成的业务说明：次级字号、保留换行，浏览器不截断也不改写。
-   形态取自 C39 定稿 C
-   ：
-   **去底去边、改留白 + 左侧 2px 槽线**，字号降次级档 13px。原来的做法是「内嵌块」
-   （sunken 底 + 四边 1px + 四角圆角 + 正文 14px），它让预览区比确认卡本身还重。 */
+/* 操作预览正文 */
 .planPreview {
   margin: 0;
   padding: var(--app-space-8) 0 var(--app-space-8) var(--app-space-12);
@@ -105,6 +83,7 @@
   color: var(--bgm-text);
 }
 
+/* 补充提示 */
 .planNote {
   margin: 0;
   white-space: pre-wrap;
@@ -112,6 +91,7 @@
   color: var(--bgm-text-muted);
 }
 
+/* 底部动作行 */
 .planActions {
   display: flex;
   align-items: center;
@@ -121,8 +101,7 @@
   border-top: 1px solid var(--app-hairline);
 }
 
-/* ---------------------------------------------------------------- 按钮基元 */
-
+/* 按钮基元 */
 .button {
   display: inline-flex;
   align-items: center;
@@ -143,13 +122,13 @@
     transform var(--app-dur-base) var(--app-ease-spring);
 }
 
+/* 按钮禁用态 */
 .button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-/* 主按钮用比主色深一档的底：白字在 --bgm-primary 上只有 3.1:1，
-   在这一档上约 4.7:1（达到 AA）。悬停回到主色本身，等于「亮起来」。 */
+/* 主按钮：深档实心 */
 .button.primary {
   background: var(--bgm-primary-deep);
   border: 1px solid var(--bgm-primary-deep);
@@ -157,57 +136,52 @@
   box-shadow: 0 var(--app-space-4) var(--app-space-16) color-mix(in srgb, var(--bgm-primary) 26%, transparent);
 }
 
+/* 主按钮悬停：回到主色并抬升 */
 .button.primary:hover:not(:disabled) {
   background: var(--bgm-primary);
   border-color: var(--bgm-primary);
-  /* G10：hover 抬升统一 3px（原 -1px） */
   transform: translateY(-3px);
 }
 
+/* 描边按钮 */
 .button.outline {
   border: 0.5px solid var(--bgm-border);
 }
 
-/* 描边按钮的 hover（2026-10-06 定案，见 G01 §补充）：
-   原来与 `.button.ghost` 共用一条规则，填 `--bgm-interactive`（#369cf8 不透明交互蓝）。
-   那支蓝是配色重构的漏网，它让「取消 / 设置行 / 登录按钮」在悬停时整体变冷、
-   而按下时又跳回蓝色。
-   现改为与实心主按钮**同族**：填充 `--bgm-primary-hover-fill`（= `--bgm-primary-deep`）
-   配白字，白字对比 4.66:1 达 AA；`.button.primary:hover` 的「亮起来」仍是从深档回主色，
-   两者方向一致、不撞车。`.button.ghost` 保持原样——它没有描边，需要靠底色表达可交互。 */
+/* 描边按钮悬停：同族实心填充 */
 .button.outline:hover:not(:disabled) {
   background: var(--bgm-primary-hover-fill);
   border-color: var(--bgm-primary-hover-fill);
   color: var(--bgm-on-accent);
 }
 
-/* 按下回到主色本身（与 `.button.primary:hover` 的「亮起来」同一档），
-   让「悬停加深 → 按下变亮」这一对反馈可用；沿用 ghost 的填充令牌以示同族。 */
+/* 描边按钮按下 */
 .button.outline:active:not(:disabled) {
   background: var(--bgm-primary);
   border-color: var(--bgm-primary);
   color: var(--bgm-on-accent);
 }
 
-/* 幽灵按钮：无描边、靠底色表达可交互，走不透明交互蓝填充 */
+/* 幽灵按钮悬停 */
 .button.ghost:hover:not(:disabled) {
   background: var(--bgm-interactive);
   color: var(--bgm-on-accent);
 }
 
+/* 幽灵按钮按下 */
 .button.ghost:active:not(:disabled) {
   background: var(--bgm-interactive);
   color: var(--bgm-on-accent);
 }
 
-/* 危险动作不进 Button 变体：直接覆色（上游 Rows 的做法） */
+/* 拒绝按钮悬停 */
 .button.reject:hover:not(:disabled) {
   border-color: transparent;
-  /* 同上：危险填充是不透明的危险红，配白字（红底红字会互相吃掉） */
   background: var(--bgm-danger);
   color: var(--bgm-on-accent);
 }
 
+/* 小号按钮 */
 .button.sm {
   height: 28px;
   padding: 0 var(--app-space-8);
@@ -215,11 +189,7 @@
   font: var(--app-font-note);
 }
 
-/* ---------------------------------------------------------------- 外观层补充
- * 这里集中放基础文件里没有的形状（由原先分散的覆写层合并而来）：与基础同名的选择器
- * 已经并入上面的规则，因此同一元素同一属性只有一个来源。
- * ---------------------------------------------------------------- */
-
+/* 主按钮禁用态 */
 .button.primary:disabled {
   background: var(--bgm-border-soft);
   border-color: var(--bgm-border-soft);

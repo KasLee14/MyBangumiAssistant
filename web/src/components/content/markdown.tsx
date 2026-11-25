@@ -1,22 +1,29 @@
+/**
+ * 轻量 Markdown 渲染
+ *
+ * 职责：解析段落、标题、列表、表格与行内标记。
+ * 边界：不做语法高亮，也不注入 HTML。
+ */
 import { memo, type CSSProperties, type ReactNode } from 'react';
 
+/** 行内标记正则 */
 const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>()]+)/g;
 
-/** 表格分隔行：每格是 `:?-+:?`，首尾的 `|` 可以省略。 */
+/** 表格分隔行正则 */
 const DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 
-/** 水平分隔线：三个以上连续的 `-`、`*` 或 `_`，且独占一行。 */
+/** 水平分隔线正则 */
 const THEMATIC_BREAK = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
-/** 单元格对齐；分隔行里没有冒号的列返回 undefined，沿用样式表的默认左对齐。 */
+/** 单元格对齐 */
 type Align = 'left' | 'center' | 'right';
 
-/** 表格行的判定：含列分隔符 `|`。 */
+/** 是否像表格行 */
 function looksLikeTableRow(line: string): boolean {
   return line.includes('|');
 }
 
-/** 按 `|` 切分一行，去掉首尾空单元格与每格两侧空白。 */
+/** 按竖线切分单元格 */
 function splitCells(line: string): string[] {
   let text = line.trim();
   if (text.startsWith('|')) text = text.slice(1);
@@ -24,7 +31,7 @@ function splitCells(line: string): string[] {
   return text.split('|').map(cell => cell.trim());
 }
 
-/** 从分隔行的单元格解析对齐方式。 */
+/** 解析对齐方式 */
 function parseAlign(cell: string): Align | undefined {
   const trimmed = cell.trim();
   const left = trimmed.startsWith(':');
@@ -35,7 +42,7 @@ function parseAlign(cell: string): Align | undefined {
   return undefined;
 }
 
-/** 行内标记：粗体、行内代码、Markdown 链接与裸链接。全部以 React 节点输出，不注入 HTML。 */
+/** 渲染行内标记 */
 function inline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   let last = 0;
@@ -61,15 +68,21 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
+/** 一个块 */
 interface Block {
+  /** 块类型 */
   kind: 'paragraph' | 'heading' | 'list' | 'code' | 'quote' | 'table' | 'divider';
+  /** 标题层级 */
   level?: number;
+  /** 是否有序列表 */
   ordered?: boolean;
+  /** 行文本 */
   lines: string[];
-  /** 代码围栏的语言标记（```ts 里的 `ts`）；没有标记时是空串。 */
+  /** 代码语言标记 */
   lang?: string;
 }
 
+/** 解析成块序列 */
 function parseBlocks(text: string): Block[] {
   const blocks: Block[] = [];
   const lines = text.split('\n');
@@ -81,7 +94,6 @@ function parseBlocks(text: string): Block[] {
     if (fence !== null) {
       if (openFence && current?.kind === 'code') { blocks.push(current); current = null; openFence = false; continue; }
       if (current) { blocks.push(current); current = null; }
-      // 语言标记只用于显示（本渲染器不做语法高亮）：留着它，读者能分清 ts 与 json。
       current = { kind: 'code', lines: [], lang: fence[1] ?? '' };
       openFence = true;
       continue;
@@ -93,8 +105,6 @@ function parseBlocks(text: string): Block[] {
       blocks.push({ kind: 'heading', level: heading[1]!.length, lines: [heading[2]!] });
       continue;
     }
-    // 表格：本行含 `|` 且下一行是分隔行。列数必须与分隔行一致才成立，否则退回普通段落
-    // ——这样文档里单独成行的 `---` 不会被读成单列表格。
     const next = lines[index + 1];
     if (next !== undefined && looksLikeTableRow(line) && DELIMITER_ROW.test(next)) {
       const head = splitCells(line);
@@ -102,7 +112,6 @@ function parseBlocks(text: string): Block[] {
       if (head.length > 0 && head.length === delimiter.length) {
         if (current) { blocks.push(current); current = null; }
         const table: Block = { kind: 'table', lines: [line, next] };
-        // 表体吃到空行或不含 `|` 的行为止。
         let cursor = index + 2;
         while (cursor < lines.length) {
           const row = lines[cursor] ?? '';
@@ -153,17 +162,12 @@ function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
-/** 单元格的对齐样式；没有声明对齐时交给样式表。 */
+/** 对齐样式 */
 function alignStyle(align: Align | undefined): CSSProperties | undefined {
   return align === undefined ? undefined : { textAlign: align };
 }
 
-/**
- * 表格：首行是表头，第二行是分隔行，其余为数据行。
- *
- * 每行都按表头列数渲染，多出的单元格截断、缺失的留空，因此列数不齐的数据行也能
- * 稳定成表。四列以上交给样式表按内容自然宽度铺开，由外层容器横向滚动。
- */
+/** 渲染表格 */
 function renderTable(block: Block, key: string): ReactNode {
   const rows = block.lines.map(splitCells);
   const header = rows[0] ?? [];
@@ -200,13 +204,7 @@ function renderTable(block: Block, key: string): ReactNode {
   );
 }
 
-/**
- * 回答正文的轻量 Markdown 渲染：段落、标题、列表、表格、分隔线与行内标记。
- *
- * 用 `memo` 包一层：解析发生在渲染期（每次渲染都重跑 `parseBlocks`），而历史回答的
- * `text` 在流式期间不会变。没有这层缓存时，每个状态帧都要把整段历史重新解析一遍。
- * 流式正文自己那一块 `text` 每帧都在长，仍会正常重渲染。
- */
+/** Markdown 渲染 */
 export const Markdown = memo(function Markdown({ text }: { text: string }): ReactNode {
   const blocks = parseBlocks(text);
   return (
@@ -214,7 +212,6 @@ export const Markdown = memo(function Markdown({ text }: { text: string }): Reac
       {blocks.map((block, index) => {
         const key = `block-${index}`;
         if (block.kind === 'code') {
-          // 语言标记可选：没有就不渲染标签，避免出现一个空的角标。
           return (
             <pre key={key}>
               {block.lang ? <span className="markdownCodeLang">{block.lang}</span> : null}

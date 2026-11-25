@@ -1,9 +1,15 @@
+/**
+ * 条目卡集合
+ *
+ * 职责：以网格或列表两种密度渲染条目卡。
+ * 边界：不做排序与分页，只按给定顺序渲染。
+ */
 import { useState, type ReactNode } from 'react';
 import type { SubjectKind } from '../../types/protocol';
 import { ContentRaw } from './ContentRaw';
 import { isRecord, readChoice, readLink, readMaybeText, readNumber, readText, readTextList, reading } from './payload';
 
-/** 一张条目卡。 */
+/** 一张条目卡 */
 export interface SubjectCardProps {
   /** 条目 ID，用作列表 key（例：1424） */
   id: number;
@@ -31,7 +37,7 @@ export interface SubjectCardProps {
   url?: string;
 }
 
-/** 入参。 */
+/** 入参 */
 export interface SubjectCardsProps {
   /** 区块标题（例：搜索结果） */
   title?: string;
@@ -45,33 +51,32 @@ export interface SubjectCardsProps {
   hint?: string;
 }
 
+/** 类型中文名 */
 const KIND_LABEL: Record<SubjectKind, string> = { book: '书籍', anime: '动画', music: '音乐', game: '游戏', real: '三次元' };
+/** 类型角标字 */
 const KIND_SHORT: Record<SubjectKind, string> = { book: '书', anime: '动', music: '音', game: '游', real: '三' };
+/** 类型候选 */
 const KINDS = ['book', 'anime', 'music', 'game', 'real'] as const;
+/** 布局候选 */
 const LAYOUTS = ['grid', 'list'] as const;
 
-/**
- * 角标文案：类型不认识的卡片仍然显示（封面与标题才是内容），只是不写角标。
- *
- * 用 `Object.hasOwn` 而不是直接索引——`KIND_LABEL` 是已知键的映射，编译器不会给
- * `| undefined`，但线上可能送来 `kind: "movie"`。
- */
+/** 取类型角标 */
 function badgeOf(kind: string): { label: string; short: string } | undefined {
   return Object.hasOwn(KIND_LABEL, kind) ? { label: KIND_LABEL[kind as SubjectKind], short: KIND_SHORT[kind as SubjectKind] } : undefined;
 }
 
-/** 评分统一保留一位小数；缺评分不显示占位符，避免把「无数据」读成 0 分。 */
+/** 格式化评分 */
 function scoreText(score: number | undefined): string | null {
   return typeof score === 'number' ? score.toFixed(1) : null;
 }
 
-/** 有 `url` 时用 `<a>`，没有时退回 `<div>`：不给无地址条目留一个空链接。 */
+/** 有地址用链接，否则用容器 */
 function Shell({ url, className, children }: { url: string | undefined; className: string; children: ReactNode }): ReactNode {
   if (url === undefined || url === '') return <div className={className}>{children}</div>;
   return <a className={className} href={url} target="_blank" rel="noreferrer">{children}</a>;
 }
 
-/** 封面：加载失败回落同尺寸占位块。 */
+/** 封面，失败显示占位 */
 function Cover({ image, name, className }: { image: string | undefined; name: string; className: string }): ReactNode {
   const [failed, setFailed] = useState(false);
   const broken = image === undefined || image === '' || failed;
@@ -82,7 +87,7 @@ function Cover({ image, name, className }: { image: string | undefined; name: st
   );
 }
 
-/** 网格布局的一张卡：封面墙 + 下方文字。 */
+/** 网格布局卡片 */
 function GridCard({ item }: { item: SubjectCardProps }): ReactNode {
   const score = scoreText(item.score);
   const badge = badgeOf(item.kind);
@@ -110,7 +115,7 @@ function GridCard({ item }: { item: SubjectCardProps }): ReactNode {
   );
 }
 
-/** 列表布局的一行：左侧标题与元信息，右侧评分。 */
+/** 列表布局行 */
 function ListRow({ item }: { item: SubjectCardProps }): ReactNode {
   const score = scoreText(item.score);
   const badge = badgeOf(item.kind);
@@ -134,9 +139,7 @@ function ListRow({ item }: { item: SubjectCardProps }): ReactNode {
   );
 }
 
-/**
- * 条目集合。一个组件承担两种密度：`grid` 封面墙、`list` 紧凑行，元信息相同。
- */
+/** 条目卡集合 */
 export function SubjectCards({ view }: { view: SubjectCardsProps }): ReactNode {
   if (!isRecord(view)) return <ContentRaw kind="SubjectCards" data={view} />;
   if (!Array.isArray(view.items)) return <ContentRaw kind="SubjectCards" data={view} />;
@@ -148,7 +151,6 @@ export function SubjectCards({ view }: { view: SubjectCardsProps }): ReactNode {
       r.miss(`items[${index}]`, '不是一个对象');
       return;
     }
-    // 局部降级：缺 id（列表 key）或缺名字的卡片剔除；其余字段取不到就不显示。
     const id = readNumber(r, item.id, `items[${index}].id`);
     const name = readText(r, item.name, `items[${index}].name`);
     if (id === undefined || name === '') return;
