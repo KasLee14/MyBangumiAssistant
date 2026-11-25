@@ -34,13 +34,21 @@ const webDir = join(root, 'web');
 const TOKEN_PATTERN = /[?&]token=([0-9a-f]{64})/;
 /** 单个端口最多向后顺延的次数，与宿主的 PORT_ATTEMPTS 保持一致。 */
 const PORT_ATTEMPTS = 20;
-/** 等宿主打印地址的上限；超过就认为启动失败。 */
-const READY_TIMEOUT_MS = 60_000;
+/**
+ * 等宿主打印地址的默认上限。
+ *
+ * 从 60 秒提到 120 秒：宿主自己的启动（加载 Pi 运行时 + 建首个会话）实测 20～31 秒，
+ * 但**刚跑完 `npm run build` 的第一次启动**还要额外付出文件缓存冷启动与杀软实时扫描的代价，
+ * 实测在这台机器上能翻倍。60 秒的旧上限会在这个窗口里误报「未打印访问地址」，而重跑一次
+ * （缓存已热）就正常——那种失败没有任何诊断价值，只会让人怀疑产物坏了。
+ */
+const DEFAULT_READY_TIMEOUT_MS = 120_000;
 
 const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 
   --host-port <端口>   宿主监听端口，默认 8787（被占用时向后顺延）
   --web-port <端口>    前端开发服务器端口，默认 5173（被占用时向后顺延）
+  --ready-timeout <秒> 等宿主打印地址的上限，默认 120（构建后首次启动可调大）
   --proxy <地址>       宿主走该 HTTP/HTTPS 代理
   --auto-proxy         宿主按 Pi 原生逻辑自动发现代理（Windows 上需要读注册表）
   --no-open            只打印地址，不自动打开浏览器
@@ -50,7 +58,7 @@ const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 `;
 
 function parseOptions(argv) {
-  const options = { hostPort: 8787, webPort: 5173, autoProxy: false, proxy: undefined, open: true, passthrough: [] };
+  const options = { hostPort: 8787, webPort: 5173, autoProxy: false, proxy: undefined, open: true, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === '-h' || arg === '--help') { process.stdout.write(usage); process.exit(0); }
@@ -61,6 +69,12 @@ function parseOptions(argv) {
       const value = argv[++index];
       if (!value || value.startsWith('-')) throw new Error('--proxy 需要一个地址。');
       options.proxy = value;
+      continue;
+    }
+    if (arg === '--ready-timeout') {
+      const value = Number(argv[++index]);
+      if (!Number.isFinite(value) || value < 1) throw new Error('--ready-timeout 需要正数秒。');
+      options.readyTimeoutMs = Math.round(value * 1000);
       continue;
     }
     if (arg === '--host-port' || arg === '--web-port') {
@@ -156,7 +170,7 @@ function createProgress() {
     if (!stage || !tty) return;
     const spent = seconds(stage.since);
     // 超过 10 秒才解释「为什么还没好」：前 10 秒读者只会觉得正常。
-    paint(`  ⠹ ${Math.round(spent)}s${spent >= 10 ? ' · 首次约 20–30 秒，属正常' : ''}`);
+    paint(`  ⠹ ${Math.round(spent)}s${spent >= 10 ? ' · 正在加载 Pi 运行时（首次约 20–40 秒）' : ''}`);
   }
 
   const stopTicker = () => {
@@ -214,6 +228,16 @@ function forward(child, progress, onChunk) {
 
 function waitForExit(child) {
   return new Promise(accept => child.once('exit', (code, signal) => accept({ code, signal })));
+}
+
+/**
+ * 诊断输出里抹掉令牌。
+ *
+ * 启动地址本身就是要被复制到浏览器的，所以正常路径照样打印；但超时诊断是**日志**性质，
+ * 里面不该留一份还能用的令牌——`node dev.mjs > log` 时它会跟着进文件。
+ */
+function redactTokens(text) {
+  return text.replace(/token=[0-9a-f]{64}/g, 'token=***');
 }
 
 /**
@@ -280,12 +304,19 @@ async function main() {
 
   const timedOut = await Promise.race([
     readyPromise.then(() => false),
-    new Promise(accept => setTimeout(() => accept(true), READY_TIMEOUT_MS)),
+    new Promise(accept => setTimeout(() => accept(true), options.readyTimeoutMs)),
   ]);
   if (!token) {
+    const limit = Math.round(options.readyTimeoutMs / 1000);
     progress.fail(timedOut
-      ? `宿主 ${READY_TIMEOUT_MS / 1000} 秒内未打印访问地址；确认端口未被占用、产物已用 cd bangumi && npm run build 重建`
+      ? `宿主 ${limit} 秒内未打印访问地址（可用 --ready-timeout 放宽）；确认端口未被占用、产物已用 cd bangumi && npm run build 重建`
       : '宿主未能启动，未取得访问令牌');
+    // 失败那一刻最需要知道的是「宿主到底有没有输出、停在哪一步」：把它打出来，
+    // 否则只剩一句「未打印地址」，既分不清启动慢还是启动崩，也看不出是哪个阶段。
+    const trail = redactTokens(seen).trim();
+    process.stderr.write(trail
+      ? `  宿主已输出（末尾 800 字符）：\n${trail.slice(-800)}\n`
+      : '  宿主在整个等待窗口里没有产生任何 stdout。\n');
     killTree(host);
     return 1;
   }
