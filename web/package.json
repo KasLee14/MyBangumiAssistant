@@ -13,9 +13,10 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
+    "check:docs": "node tools/check-docs.mjs",
     "check:cards": "node tools/gen-content-cards.mjs --check",
     "gen:cards": "node tools/gen-content-cards.mjs",
-    "check": "npm run lint && npm run typecheck && npm run check:cards && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run check:docs && npm run check:cards && npm run build"
   },
   "dependencies": {
     "gsap": "3.15.0",

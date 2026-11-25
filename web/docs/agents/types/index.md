@@ -60,7 +60,7 @@
 
 **2. 跨端类型只有一份，在宿主侧。**
 
-- **规则**：协议类型不在这里定义，`web/src/types/protocol.ts` 只做 `export type *` 转发；消费点统一 `import type … from 'types/protocol'`，不写指向 `bangumi/src/web/protocol` 的深路径，也不复制定义。
+- **规则**：协议类型不在这里定义，`web/src/types/protocol.ts` 只做 `export type *` 转发；消费点统一 `import type … from 'types/protocol'`，不写指向 `bangumi/src/web/protocol.ts` 的深路径，也不复制定义。
 - **为什么**：两端各自「类型正确」但字段对不上，是这类项目最难查的一类事故；转发层同时把「协议文件换位置」的深度变化收敛到一行。
 - **后果**：一旦出现第二份定义，协议改动后前端静默不同步——编译不报错，运行时字段落空。
 
