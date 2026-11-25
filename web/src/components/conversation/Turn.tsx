@@ -45,7 +45,7 @@ const warnedKinds = new Set<string>();
 
 function BodyItem({ item, animate, onConfirm, onReject }: {
   item: TranscriptItemView;
-  /** 正文里的内容块是否挂滚动入场动画（测试台预览传 false，见 `Turn` 的 `animate`）。 */
+  /** 正文里的内容块是否挂滚动入场动画（工具结果的展开体不挂，见 `MessageBlocks` 的 `animate`）。 */
   animate: boolean;
   onConfirm(id: string): void;
   onReject(id: string): void;
@@ -99,10 +99,10 @@ export const Turn = memo(function Turn({
   /**
    * 正文内容块是否挂滚动入场动画（默认挂）。
    *
-   * 关掉只有一个场景：**测试台预览**。那里的容器是页面内的一个滚动格子，而不是会话区的
-   * `#app-stage-scroll`；`AnimatedContent` 找不到这个 scroller 就退回 `window`，元素若不在
-   * 窗口视口内就永远不会 onEnter——预览区会停在一块「不可见」的内容上（`visibility: hidden`）。
-   * 预览要的是「立刻看见」，入场动画在那里没有意义。
+   * 关掉的场景是「容器不是会话区滚动容器」的预览（页面内的滚动格子）：`AnimatedContent`
+   * 找不到 `#app-stage-scroll` 就退回 `window`，元素若不在窗口视口内就永远不会 onEnter——
+   * 预览区会停在一块「不可见」的内容上（`visibility: hidden`）。当前没有调用方传 false，
+   * 保留这个开关是因为需要「立刻可见」的容器随时可能出现。
    */
   animate?: boolean;
   /** 过程区的展开状态表（键见 `utils/process.ts`）；引用稳定时本组跳过重渲染。 */

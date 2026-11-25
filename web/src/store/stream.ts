@@ -11,7 +11,7 @@ import { useAppDispatch } from './hooks';
  * 订阅宿主事件流。
  *
  * 订阅的处理逻辑只有转发：「这一帧变成哪些 action」的判断在 `store/frames.ts` 的纯函数里
- * （测试也用它，于是不会出现第二份分派），标量覆盖与条目合并的语义在 `reducers/stream.ts` 里。
+ * （谁都能直接调它，于是不会出现第二份分派），标量覆盖与条目合并的语义在 `reducers/stream.ts` 里。
  * 事件源只在主界面挂载期间建立，卸载即关闭。
  */
 export function useStreamSubscription(): void {

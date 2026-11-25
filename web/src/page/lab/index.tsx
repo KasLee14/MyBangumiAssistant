@@ -195,7 +195,7 @@ export function LabPage(): ReactNode {
               不加头像/气泡——bgm 的助手消息本来就是裸内容块，套一层气泡会让宽度与真实会话不一致。 */}
           <div className="labColumn">
             {/* 与 `.assistantBody` 一致：正文左侧一条 1.5px 竖线 + 10px 内距，这是真实会话里的形态。
-                `role="group"` + 名字：这一栏就是「预览」，读屏器与测试都该能找到它。 */}
+                `role="group"` + 名字：这一栏就是「预览」，读屏器能定位到它。 */}
             <div className="labAssistant" role="group" aria-label="预览">
               <LabPreview
               key={`${card.kind}-${remount}`}
