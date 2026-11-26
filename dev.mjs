@@ -11,6 +11,10 @@
  * 之后跑的是旧宿主而且不报错——必须自己先 `cd bangumi && npm run build` 再重跑本命令。
  * 前端不需要产物（Vite 直接从 `web/src` 服务），改前端即时热更新。
  *
+ * **退出**：底下只有两个子进程（宿主与 Vite），任一个先退出就停掉另一个，避免留下占着
+ * 端口的孤儿进程；收尾只有 `shutdownOnce` 一处（Ctrl+C 与「子进程先退出」共用），
+ * 先打一行理由、停完再打一行结果，不写「另一个进程」这种要读者猜的说法。
+ *
  * 用法（仓库根）：
  *   node dev.mjs [--host-port 8787] [--web-port 5173] [--proxy <地址>|--auto-proxy] [--no-open] [-- 宿主参数...]
  *
@@ -43,6 +47,13 @@ const PORT_ATTEMPTS = 20;
  * （缓存已热）就正常——那种失败没有任何诊断价值，只会让人怀疑产物坏了。
  */
 const DEFAULT_READY_TIMEOUT_MS = 120_000;
+/**
+ * 收尾时等两个子进程退出的上限。
+ *
+ * 超时不是错误：`taskkill /T /F` 之后仍可能有孙进程卡在磁盘或杀软里，此时如实写一句
+ * 「放弃等待」比让父进程永远挂着要好——但也不能悄悄退出，否则终端看起来像卡死。
+ */
+const STOP_TIMEOUT_MS = 5000;
 
 const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 
@@ -226,8 +237,38 @@ function forward(child, progress, onChunk) {
   child.stderr?.on('data', chunk => relay(process.stderr, chunk));
 }
 
+/**
+ * 等一个子进程退出；已经退出过就立即返回。
+ *
+ * `exit` 只触发一次，晚绑的监听永远收不到——收尾阶段等的往往正是那个刚退出的进程，
+ * 不先判断就会把收尾日志停在半句上。
+ */
 function waitForExit(child) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve({ code: child.exitCode, signal: child.signalCode });
+  }
   return new Promise(accept => child.once('exit', (code, signal) => accept({ code, signal })));
+}
+
+/**
+ * 等一组子进程全部退出，最多等 `timeoutMs`。
+ *
+ * 返回 `true` 表示都停了，`false` 表示有人没停（Windows 上通常是终端里还留着孙进程，
+ * 或 `taskkill` 被拦）：调用方据此给出不同的收尾文案，而不是默默退出。
+ */
+async function waitStopped(children, timeoutMs) {
+  const all = Promise.all(children.map(waitForExit));
+  const timeout = new Promise(accept => {
+    const timer = setTimeout(() => accept(false), timeoutMs);
+    timer.unref();
+  });
+  return Promise.race([all.then(() => true), timeout]);
+}
+
+/** 收尾结果文案 */
+function stoppedNote(stopped) {
+  if (stopped) return '已全部停止：宿主与前端开发服务器。\n';
+  return `有进程 ${STOP_TIMEOUT_MS / 1000} 秒内没有退出，已放弃等待；检查是否还有 node/vite 占着端口。\n`;
 }
 
 /**
@@ -359,18 +400,38 @@ async function main() {
   process.stdout.write('停止：在本终端按 Ctrl+C。\n\n');
   if (options.open) openBrowser(debugUrl);
 
+  /**
+   * 收尾一次：停掉两个子进程、报一句结果，返回「是否都停住了」。
+   *
+   * 两个入口（Ctrl+C 与「任一子进程先退出」）共用它，且只跑一次：先到的那个决定
+   * 理由与日志，后到的只是等同一个 Promise——否则会打印两遍，或在半句日志上 exit。
+   */
+  let shutdown;
+  const shutdownOnce = (reason) => {
+    shutdown ??= (async () => {
+      progress.clear();
+      process.stdout.write(`\n${reason}\n`);
+      killTree(host);
+      killTree(web);
+      const stopped = await waitStopped([host, web], STOP_TIMEOUT_MS);
+      process.stdout.write(stoppedNote(stopped));
+      return stopped;
+    })();
+    return shutdown;
+  };
+
   // Ctrl+C 会广播给同控制台的子进程，但 npm run 与 .cmd 包装会在中间多出一层，
   // 所以这里显式先收掉整棵树再退出，避免留下占着端口的孤儿进程。
-  let stopRequested = false;
+  let interrupted = false;
   const stopAll = (signal) => {
-    if (stopRequested) return;
-    stopRequested = true;
-    progress.clear();
-    process.stdout.write(`\n收到 ${signal}，正在停止宿主与前端开发服务器…\n`);
-    killTree(host);
-    killTree(web);
-    // 子进程万一不响应，也不要让父进程永远挂着。
-    setTimeout(() => process.exit(0), 5000).unref();
+    interrupted = true;
+    void shutdownOnce(`收到 ${signal}，正在停止宿主与前端开发服务器…`).then(stopped => {
+      process.exitCode = 0;
+      // 有人没停就只能强制结束；都停了则交给事件循环自然收尾——管道里的最后一行是
+      // 异步写出的，直接 `exit` 会把它截掉。
+      if (!stopped) { process.exit(0); return; }
+      setTimeout(() => process.exit(0), STOP_TIMEOUT_MS).unref();
+    });
   };
   const onInterrupt = () => stopAll('Ctrl+C');
   const onTerminate = () => stopAll('SIGTERM');
@@ -382,13 +443,12 @@ async function main() {
     waitForExit(host).then(result => ({ who: '宿主', ...result })),
     waitForExit(web).then(result => ({ who: '前端开发服务器', ...result })),
   ]);
-  process.stdout.write(`\n${first.who}已退出，正在停止另一个进程…\n`);
-  killTree(host);
-  killTree(web);
-  await Promise.all([waitForExit(host), waitForExit(web)]);
-  // 正常收尾（0）或收到信号都算干净退出，只有子进程真的报错才透传它的退出码。
-  if (first.code === 0 || first.signal) return 0;
-  return first.code ?? 1;
+  const other = first.who === '宿主' ? '前端开发服务器' : '宿主';
+  await shutdownOnce(`${first.who}已退出，正在停止${other}（避免留下占着端口的孤儿进程）…`);
+  // 用户自己按的 Ctrl+C 不算失败；否则只在退出码是真实码时透传——Windows 强制结束
+  // 报的 4294967295 之类归一成 1，免得外层拿到一个不像退出码的数字。
+  if (interrupted || first.signal !== null || first.code === 0) return 0;
+  return first.code !== null && first.code > 0 && first.code <= 255 ? first.code : 1;
 }
 
 main().then(code => { process.exitCode = code; }).catch(error => {
