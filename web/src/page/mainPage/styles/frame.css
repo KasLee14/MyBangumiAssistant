@@ -839,15 +839,9 @@ body {
 }
 
 /* 主按钮悬停 */
-.appSidebarNew:hover:not(:disabled) {
+.appSidebarNew:hover {
   background: var(--bgm-primary);
   border-color: var(--bgm-primary);
-}
-
-/* 主按钮禁用态 */
-.appSidebarNew:disabled {
-  opacity: .4;
-  cursor: not-allowed;
 }
 
 /* 会话滚动区 */
@@ -1258,6 +1252,45 @@ body {
 /* 屏外轮次跳过布局 */
 .appStageScroll[data-phase='active'] > .appStageFlow > .appStageColumn > .appTurn {
   content-visibility: auto;
+}
+
+/* 打开会话时的占位 */
+.appStageLoading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-16);
+  padding-top: var(--app-space-8);
+}
+
+/* 占位文案 */
+.appStageLoadingText {
+  font: var(--app-font-sub);
+  color: var(--bgm-text-muted);
+}
+
+/* 加载更早的对话 */
+.appStageEarlier {
+  align-self: center;
+  padding: var(--app-space-6) var(--app-space-16);
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-pill);
+  background: none;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  cursor: pointer;
+  transition: color var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 加载更早：悬停 */
+.appStageEarlier:hover {
+  border-color: var(--bgm-border);
+  color: var(--bgm-text);
+}
+
+/* 加载更早：焦点环 */
+.appStageEarlier:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
 }
 
 /* 轮次 */

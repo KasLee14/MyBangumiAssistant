@@ -90,6 +90,18 @@ export function mergeItems(previous: TranscriptItemView[], incoming: TranscriptI
 /** 流式状态帧 */
 export type StreamFrame = Extract<ServerEvent, { type: 'state' }>;
 
+/** 判断全量帧条目与当前一致 */
+function sameItems(previous: readonly TranscriptItemView[], incoming: readonly TranscriptItemView[]): boolean {
+  if (previous.length !== incoming.length) return false;
+  for (let index = 0; index < previous.length; index += 1) {
+    const before = previous[index];
+    const after = incoming[index];
+    if (before === undefined || after === undefined) return false;
+    if (before.id !== after.id || before.version !== after.version) return false;
+  }
+  return true;
+}
+
 /** 流式增量帧 */
 export type StreamDeltaFrame = Extract<ServerEvent, { type: 'stream' }>;
 
@@ -113,7 +125,10 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
       const { frame } = action;
       if (frame.instanceId === state.instanceId && frame.revision < state.revision) return state;
       const switched = frame.instanceId !== state.instanceId || frame.state.sessionId !== state.sessionId;
-      const items = switched || frame.full ? frame.items : mergeItems(state.items, frame.items);
+      const replaced = switched || frame.full;
+      const items = !replaced ? mergeItems(state.items, frame.items)
+        : !switched && sameItems(state.items, frame.items) ? state.items
+          : frame.items;
       const echo = state.pendingEcho;
       const settledByHost = echo !== null
         && items.some(item => item.kind === 'user' && item.text === echo.text);

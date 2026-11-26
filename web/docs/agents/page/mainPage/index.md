@@ -20,7 +20,7 @@
 | 侧栏（品牌 / 连接状态 / 会话列表 / 用户行）、两列骨架、收起态气泡、外壳图标 | `web/src/page/mainPage/components/shell/` | [components](components/index.md) |
 | 输入卡、命令候选、发送与停止、思考强度 | `web/src/page/mainPage/components/composer/` | [components](components/index.md) |
 | 设置 / 模型 / 模型选择 / 代理 / 登录 / 历史会话弹窗 | `web/src/page/mainPage/components/dialog/` | [components](components/index.md) |
-| 弹窗挂载与退场、一次性提示 | `web/src/page/mainPage/components/overlays/` | [components](components/index.md) |
+| 弹窗挂载与卸载、一次性提示 | `web/src/page/mainPage/components/overlays/` | [components](components/index.md) |
 | 空会话首屏引导 | `web/src/page/mainPage/components/hero/` | [components](components/index.md) |
 | 会话相对时间文案、凭据来源措辞 | `web/src/page/mainPage/utils/` | [utils](utils/index.md) |
 | 页面皮肤（框架 / 输入区 / 确认卡 / 弹窗四件） | `web/src/page/mainPage/styles/` | [styles](styles/index.md) |

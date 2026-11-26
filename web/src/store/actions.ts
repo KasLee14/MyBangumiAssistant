@@ -39,6 +39,8 @@ export const catalogLoaded = (catalog: CatalogView): CatalogAction => ({ type: '
 export const sessionsUpdated = (sessions: SessionOptionView[]): CatalogAction => ({ type: 'catalog/sessions', sessions });
 /** 切换会话进行中 */
 export const switchingSet = (switching: boolean): UiAction => ({ type: 'ui/switching', switching });
+/** 记下正在打开的会话 */
+export const sessionPending = (sessionId: string | null): UiAction => ({ type: 'ui/sessionPending', sessionId });
 /** 写会话草稿 */
 export const draftSet = (sessionId: string, text: string): UiAction => ({ type: 'ui/draft', sessionId, text });
 /** 空草稿时写回原文 */

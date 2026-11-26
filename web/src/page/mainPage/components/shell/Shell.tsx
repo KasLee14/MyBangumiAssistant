@@ -35,6 +35,7 @@ export function Shell(): ReactNode {
   const reveal = useAppSelector(state => state.ui.reveal);
   const openMap = useAppSelector(state => state.ui.processOpen);
   const collapsed = useAppSelector(state => state.ui.collapsed);
+  const switching = useAppSelector(state => state.ui.switching);
   const heroPhase = useAppSelector(selectHeroPhase);
 
   const toggleProcess = useCallback((key: string, open: boolean): void => {
@@ -57,6 +58,7 @@ export function Shell(): ReactNode {
             sessionId={sessionId}
             reveal={reveal}
             pacedTail={pacedTail}
+            loading={switching}
             openMap={openMap}
             onToggleProcess={toggleProcess}
             onToggleRow={toggleProcess}

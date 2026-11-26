@@ -17,7 +17,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Shell.tsx` | 主界面外壳：**唯一的装配点**；只做两件事——从 store 取数、按槽位交给组件，业务逻辑一律不在这里（唯一例外是首屏两枚入口的回调注入） | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合；加一个新的界面区域 |
-| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / 分组会话列表 / 用户行与设置入口；会话行尾「···」是侧栏里唯一的菜单 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
+| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / 分组会话列表 / 用户行与设置入口；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；会话行尾「···」是侧栏里唯一的菜单 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
 | `CollapseBubbles.tsx` | 收起态左上角的两个入口气泡；绝对定位在 `.appFrame` 上（不参与 grid），只在收起态可见 | `web/src/page/mainPage/components/shell/CollapseBubbles.tsx` | 改收起态入口 |
 | `Stagger.tsx` | 逐项错峰入场容器（短列表用）；参数全部来自令牌，不写死数值 | `web/src/page/mainPage/components/shell/Stagger.tsx` | 改列表入场节奏 |
 | `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |
@@ -37,7 +37,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Modal.tsx` | 居中弹窗的共享表面：遮罩 + 玻璃表面 + 内容骨架（标题 / 副标题 / 内容 / 动作行）；进出场由 CSS 驱动，另提供「留场」context | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架或进出场 |
+| `Modal.tsx` | 居中弹窗的共享表面：遮罩 + 玻璃表面 + 内容骨架（标题 / 副标题 / 内容 / 动作行）；入场由 CSS（`modalIn`）驱动，**关闭立即通知卸载、没有退场动画**；另提供「留场」context | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架或入场 |
 | `SettingsDialog.tsx` | 设置弹窗：四格 `SettingGrid` 状态总览（模型配置 / 模型选择 / 代理端口 / 登录状态），整格可点、无动作条 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置总览的四格或入口 |
 | `SettingGrid.tsx` | 设置弹窗的三列四格网格与可点卡片（`SettingGrid` / `SettingCard`）：高卡跨两行、动作文案悬停浮出 | `web/src/page/mainPage/components/dialog/SettingGrid.tsx` | 改四格布局或卡片形态 |
 | `ModelDialog.tsx` | 「模型配置」弹窗：为某个提供方填入或清除 API Key；「保存到本机」决定写 `auth.json` 还是只注入本次运行 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、保存方式或提供方下拉 |
@@ -52,7 +52,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `DialogStage.tsx` | 三个弹窗（login / settings / sessions）的挂载点与「留场」管理：按 `DIALOG_IDS` 固定顺序生成 key，退场播完才卸载 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 4 个弹窗；改弹窗挂载或退场时机 |
+| `DialogStage.tsx` | 三个弹窗（login / settings / sessions）的挂载点与「留场」管理：按 `DIALOG_IDS` 固定顺序生成 key，关闭即卸载（与 `Modal` 的入场动画配合，不等待动画播完） | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 4 个弹窗；改弹窗挂载或卸载时机 |
 | `Toast.tsx` | 一次性提示（toast）：内容来自 store，出现即计时（4 秒），过期由 store 的动作清除 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态或停留时间 |
 
 ### hero/ —— 首屏

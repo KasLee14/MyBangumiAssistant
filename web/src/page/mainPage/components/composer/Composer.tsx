@@ -36,6 +36,7 @@ export function Composer(): ReactNode {
   const actions = useActions();
   const dispatch = useAppDispatch();
   const sessionId = useAppSelector(state => state.stream.sessionId);
+  const switching = useAppSelector(state => state.ui.switching);
   const unavailable = useAppSelector(state => state.ui.switching || !state.stream.ready || !state.stream.connected);
   const busy = useAppSelector(state => state.stream.busy);
   const cancelling = useAppSelector(state => state.stream.cancelling);
@@ -153,7 +154,8 @@ export function Composer(): ReactNode {
                 {busy
                   ? (cancelling ? '正在停止…' : 'Esc 停止本轮')
                   : sending ? '正在提交…'
-                    : draft.startsWith('/') ? '↑↓ 选择 · Tab 补全 · Enter 执行' : 'Enter 发送 · Shift+Enter 换行'}
+                    : switching ? '正在打开会话…'
+                      : draft.startsWith('/') ? '↑↓ 选择 · Tab 补全 · Enter 执行' : 'Enter 发送 · Shift+Enter 换行'}
               </span>
             </div>
             <div className="appComposerTrailing">

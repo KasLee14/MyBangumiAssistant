@@ -23,14 +23,15 @@ export function useActions(): Actions {
   return useMemo(() => createActions(store), [store]);
 }
 
-/** 会话或标题变化时重取目录 */
+/** 当前会话没有出现在目录里时重取目录 */
 export function useCatalogSync(): void {
   const actions = useActions();
   const sessionId = useAppSelector(state => state.stream.sessionId);
-  const sessionName = useAppSelector(state => state.stream.sessionName);
+  const known = useAppSelector(state => state.catalog.sessions.some(session => session.id === state.stream.sessionId));
   useEffect(() => {
+    if (sessionId !== '' && known) return;
     void actions.loadCatalog().catch(() => { /* 打开弹窗时会再取一次 */ });
-  }, [actions, sessionId, sessionName]);
+  }, [actions, known, sessionId]);
 }
 
 /** 按窗口宽度收放侧栏 */

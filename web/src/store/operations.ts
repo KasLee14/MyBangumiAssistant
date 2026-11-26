@@ -45,6 +45,7 @@ import {
   settingsClosed,
   settingsOpened,
   frameReceived,
+  sessionPending,
   switchingSet,
 } from './actions';
 import type { AppStore } from './index';
@@ -53,10 +54,12 @@ import type { SettingsPane } from './reducers/ui';
 /** 取错误的文案 */
 const message = (error: unknown): string => (error instanceof Error ? error.message : '请求失败。');
 
-/** 每个 store 的目录请求序号 */
-const catalogRequests = new WeakMap<AppStore, number>();
+/** 每个 store 在飞的目录请求 */
+const catalogLoads = new WeakMap<AppStore, Promise<void>>();
 /** 每个 store 的会话切换请求序号 */
 const selectionRequests = new WeakMap<AppStore, number>();
+/** 每个 store 是否正在新建会话 */
+const creatingSessions = new WeakMap<AppStore, boolean>();
 
 /** 界面可发起的全部动作 */
 export interface Actions {
@@ -135,14 +138,14 @@ export function createActions(store: AppStore): Actions {
   };
   const notifyOnly = (error: unknown): void => { dispatch(noticeSet(message(error))); };
 
-  const loadCatalog = async (): Promise<void> => {
-    const request = (catalogRequests.get(store) ?? 0) + 1;
-    catalogRequests.set(store, request);
-    const sessionId = state().stream.sessionId;
-    const catalog = await fetchCatalog();
-    if (catalogRequests.get(store) === request && state().stream.sessionId === sessionId) {
-      dispatch(catalogLoaded(catalog));
-    }
+  const loadCatalog = (): Promise<void> => {
+    const inFlight = catalogLoads.get(store);
+    if (inFlight !== undefined) return inFlight;
+    const pending = fetchCatalog()
+      .then(catalog => { dispatch(catalogLoaded(catalog)); })
+      .finally(() => { catalogLoads.delete(store); });
+    catalogLoads.set(store, pending);
+    return pending;
   };
 
   const send = (input: string): Promise<void> => {
@@ -169,22 +172,37 @@ export function createActions(store: AppStore): Actions {
     return started;
   };
 
+  /** 判断是否已经在看这个会话 */
+  const viewing = (session: SessionOptionView): boolean =>
+    session.id === state().stream.sessionId && !state().ui.switching;
+  /** 判断这一次选择是否仍是最新的一次 */
+  const latest = (request: number): boolean => selectionRequests.get(store) === request;
+
   const switchSession = async (session?: SessionOptionView): Promise<void> => {
+    if (session !== undefined && viewing(session)) return;
     const request = (selectionRequests.get(store) ?? 0) + 1;
     selectionRequests.set(store, request);
+    dispatch(sessionPending(session?.id ?? null));
     dispatch(switchingSet(true));
     dispatch(settingsClosed());
     try {
       const frame = await selectSession(session);
+      if (!latest(request)) return;
       dispatch(frameReceived(frame));
       rememberSession(state().stream.sessionId);
-      await loadCatalog();
     } catch (error) { notifyFailure(error); }
     finally {
-      if (selectionRequests.get(store) === request) dispatch(switchingSet(false));
+      if (latest(request)) {
+        dispatch(switchingSet(false));
+        dispatch(sessionPending(null));
+      }
     }
   };
-  const newSession = (): Promise<void> => switchSession();
+  const newSession = (): Promise<void> => {
+    if (creatingSessions.get(store) === true) return Promise.resolve();
+    creatingSessions.set(store, true);
+    return switchSession().finally(() => { creatingSessions.set(store, false); });
+  };
   const resumeSession = (session: SessionOptionView): Promise<void> => switchSession(session);
 
   const openSettings = async (pane: SettingsPane | null): Promise<void> => {

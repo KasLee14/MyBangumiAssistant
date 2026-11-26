@@ -13,6 +13,8 @@ export type SettingsPane = 'credential' | 'model' | 'proxy' | 'login' | 'logout'
 export interface UiState {
   /** 正在切换会话 */
   switching: boolean;
+  /** 正在打开的会话 id */
+  pendingSessionId: string | null;
   /** 输入草稿，键是会话 id */
   drafts: Record<string, string>;
   /** 设置弹窗是否打开 */
@@ -42,6 +44,7 @@ export interface UiState {
 /** 初始界面状态 */
 export const INITIAL_UI_STATE: UiState = {
   switching: false,
+  pendingSessionId: null,
   drafts: {},
   settingsOpen: false,
   settingsPane: null,
@@ -59,6 +62,7 @@ export const INITIAL_UI_STATE: UiState = {
 /** 界面 action */
 export type UiAction =
   | { type: 'ui/switching'; switching: boolean }
+  | { type: 'ui/sessionPending'; sessionId: string | null }
   | { type: 'ui/draft' | 'ui/draftRestore'; sessionId: string; text: string }
   | { type: 'ui/notice'; message: string | null }
   | { type: 'ui/problem'; message: string | null }
@@ -77,6 +81,8 @@ export type UiAction =
 export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction): UiState {
   switch (action.type) {
     case 'ui/switching': return { ...state, switching: action.switching };
+    case 'ui/sessionPending':
+      return state.pendingSessionId === action.sessionId ? state : { ...state, pendingSessionId: action.sessionId };
     case 'ui/draftRestore':
       if (state.drafts[action.sessionId]) return state;
       return { ...state, drafts: { ...state.drafts, [action.sessionId]: action.text } };

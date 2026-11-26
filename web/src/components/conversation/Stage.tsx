@@ -4,11 +4,16 @@
  * 职责：负责滚动、贴底跟随、轮次高亮与导航。
  * 边界：不读 store，数据由 props 传入。
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import { projectTurns } from '../../utils/turns';
 import { Streaming } from './Streaming';
 import { Turn } from './Turn';
+
+/** 首屏渲染的轮次数 */
+const FIRST_WINDOW = 8;
+/** 每次「加载更早」补的轮次数 */
+const EARLIER_STEP = 8;
 
 /** 会话容器入参 */
 export interface StageProps {
@@ -30,6 +35,8 @@ export interface StageProps {
   sessionId: string;
   /** 是否处于收尾播放 */
   pacedTail: boolean;
+  /** 是否正在打开会话 */
+  loading: boolean;
   /** 展开计数 */
   reveal: number;
   /** 过程区展开状态表 */
@@ -50,26 +57,58 @@ export interface StageProps {
   pendingEcho?: ReactNode;
 }
 
+/** 打开会话时的占位 */
+function StageLoading(): ReactNode {
+  return (
+    <div className="appStageFlow">
+      <div className="appStageColumn">
+        <div className="appStageLoading" role="status" aria-busy="true">
+          <span className="appStageLoadingText">正在打开会话…</span>
+          <div className="contentSkeleton" aria-hidden="true">
+            <div className="contentSkeletonBar contentSkeletonTitle" />
+            <div className="contentSkeletonBar" />
+            <div className="contentSkeletonBar contentSkeletonShort" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 立即滚到指定位置，绕过容器的平滑滚动 */
+function scrollInstantly(node: HTMLElement, top: number): void {
+  const behavior = node.style.scrollBehavior;
+  node.style.scrollBehavior = 'auto';
+  node.scrollTop = top;
+  node.style.scrollBehavior = behavior;
+}
+
 /** 会话容器 */
 export function Stage({
   items, liveContent, liveThinking, busy, status, cancelling, startedAt,
-  sessionId, reveal, pacedTail, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
+  sessionId, reveal, pacedTail, loading, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
   composer, hero, pendingEcho,
 }: StageProps): ReactNode {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
+  const [windowSize, setWindowSize] = useState(FIRST_WINDOW);
   const scroller = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const pendingFrame = useRef(0);
   const scrollIdle = useRef(0);
+  const earlierAnchor = useRef<number | null>(null);
 
   const turns = useMemo(() => projectTurns(items), [items]);
-  const railTurns = useMemo(() => turns.filter(turn => turn.user !== null), [turns]);
+  const hiddenTurns = Math.max(0, turns.length - windowSize);
+  const visibleTurns = useMemo(() => (hiddenTurns === 0 ? turns : turns.slice(hiddenTurns)), [turns, hiddenTurns]);
+  const railTurns = useMemo(() => visibleTurns.filter(turn => turn.user !== null), [visibleTurns]);
   const heroPhase = hero !== undefined && hero !== null;
+  const phase = heroPhase && !loading ? 'hero' : 'active';
 
   useEffect(() => {
     pinned.current = true;
     setActiveTurn(null);
+    setWindowSize(FIRST_WINDOW);
   }, [sessionId]);
 
   useEffect(() => {
@@ -78,13 +117,13 @@ export function Stage({
     if (!scrollerNode || !content) return;
     const pin = (): void => {
       if (!pinned.current) return;
-      scrollerNode.scrollTop = scrollerNode.scrollHeight;
+      scrollInstantly(scrollerNode, scrollerNode.scrollHeight);
     };
     const observer = new ResizeObserver(pin);
     observer.observe(content);
     pin();
     return () => observer.disconnect();
-  }, [heroPhase, sessionId]);
+  }, [heroPhase, loading, sessionId]);
 
   const recomputeActiveTurn = useCallback((force = false): void => {
     if (pendingFrame.current && !force) return;
@@ -108,7 +147,7 @@ export function Stage({
   useEffect(() => {
     if (heroPhase) return;
     recomputeActiveTurn();
-  }, [turns, heroPhase, recomputeActiveTurn]);
+  }, [visibleTurns, heroPhase, recomputeActiveTurn]);
 
   useEffect(() => () => {
     if (pendingFrame.current) cancelAnimationFrame(pendingFrame.current);
@@ -119,13 +158,27 @@ export function Stage({
     const node = event.currentTarget;
     pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
     const last = node.scrollTop;
-    recomputeActiveTurn();
     if (scrollIdle.current) clearTimeout(scrollIdle.current);
     scrollIdle.current = window.setTimeout(() => {
       scrollIdle.current = 0;
       if (scroller.current && scroller.current.scrollTop === last) recomputeActiveTurn(true);
     }, 150);
   };
+
+  const loadEarlier = (): void => {
+    const node = scroller.current;
+    earlierAnchor.current = node === null ? null : node.scrollHeight - node.scrollTop;
+    pinned.current = false;
+    setWindowSize(size => size + EARLIER_STEP);
+  };
+
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    const anchor = earlierAnchor.current;
+    if (node === null || anchor === null) return;
+    earlierAnchor.current = null;
+    scrollInstantly(node, node.scrollHeight - anchor);
+  }, [windowSize]);
 
   const jumpTo = useCallback((id: number): void => {
     document.getElementById(`turn-${id}`)?.scrollIntoView({ block: 'start' });
@@ -134,26 +187,35 @@ export function Stage({
   }, []);
 
   return (
-    <div className="appStage" data-phase={heroPhase ? 'hero' : 'active'} id="app-stage">
+    <div className="appStage" data-phase={phase} id="app-stage">
       <div className="appStageBody">
-        <div className="appStageScroll" id="app-stage-scroll" ref={scroller} onScroll={onScroll} data-phase={heroPhase ? 'hero' : 'active'}>
-          {heroPhase ? hero : (
+        <div className="appStageScroll" id="app-stage-scroll" ref={scroller} onScroll={onScroll} data-phase={phase}>
+          {loading ? <StageLoading /> : heroPhase ? hero : (
             <div className="appStageFlow" ref={flow}>
               <div className="appStageColumn">
-                {turns.map((turn, index) => (
-                  <Turn
-                    key={turn.id}
-                    turn={turn}
-                    running={busy && index === turns.length - 1}
-                    hideAssistant={pacedTail && index === turns.length - 1}
-                    reveal={reveal}
-                    openMap={openMap}
-                    onToggleProcess={onToggleProcess}
-                    onToggleRow={onToggleRow}
-                    onConfirm={onConfirm}
-                    onReject={onReject}
-                  />
-                ))}
+                {hiddenTurns > 0 ? (
+                  <button type="button" className="appStageEarlier" onClick={loadEarlier}>
+                    加载更早的对话（还有 {hiddenTurns} 轮）
+                  </button>
+                ) : null}
+                {visibleTurns.map((turn, index) => {
+                  const live = hiddenTurns + index === turns.length - 1;
+                  return (
+                    <Turn
+                      key={turn.id}
+                      turn={turn}
+                      running={busy && live}
+                      animate={busy && live}
+                      hideAssistant={pacedTail && live}
+                      reveal={reveal}
+                      openMap={openMap}
+                      onToggleProcess={onToggleProcess}
+                      onToggleRow={onToggleRow}
+                      onConfirm={onConfirm}
+                      onReject={onReject}
+                    />
+                  );
+                })}
                 {pendingEcho}
                 <Streaming
                   liveContent={liveContent}
@@ -167,7 +229,7 @@ export function Stage({
             </div>
           )}
         </div>
-        {!heroPhase && railTurns.length >= 2 ? (
+        {!loading && !heroPhase && railTurns.length >= 2 ? (
           <nav className="appRail" aria-label="轮次导航">
             {railTurns.map((turn, index) => (
               <button
@@ -175,8 +237,8 @@ export function Stage({
                 type="button"
                 className="appRailButton"
                 data-active={turn.id === activeTurn}
-                aria-label={`跳到第 ${index + 1} 轮`}
-                title={`第 ${index + 1} 轮`}
+                aria-label={`跳到第 ${hiddenTurns + index + 1} 轮`}
+                title={`第 ${hiddenTurns + index + 1} 轮`}
                 onClick={() => jumpTo(turn.id)}
               />
             ))}

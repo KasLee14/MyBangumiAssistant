@@ -26,8 +26,11 @@ export function Sidebar(): ReactNode {
   const connected = useAppSelector(state => state.stream.connected);
   const collapsed = useAppSelector(state => state.ui.collapsed);
   const switching = useAppSelector(state => state.ui.switching);
+  const pendingSessionId = useAppSelector(state => state.ui.pendingSessionId);
   const pinned = useAppSelector(state => state.ui.pinned);
   const username = useAppSelector(state => state.stream.loginUsername);
+
+  const currentId = pendingSessionId ?? (switching ? null : sessionId);
 
   const [open, setOpen] = useState<OpenMenu>(null);
   const now = Date.now();
@@ -78,7 +81,7 @@ export function Sidebar(): ReactNode {
     if (session.awaitingConfirmation) return '待确认';
     if (session.awaitingLogin) return '待登录';
     if (session.busy) return '运行中';
-    if (session.id === sessionId) return '当前';
+    if (session.id === currentId) return '当前';
     return relativeTimeLabel(session.modified, now);
   };
 
@@ -123,7 +126,6 @@ export function Sidebar(): ReactNode {
       <button
         type="button"
         className="appSidebarNew"
-        disabled={switching}
         onClick={() => { void actions.newSession().catch(() => { /* 失败已提示 */ }); }}
       >
         <EditIcon />
@@ -148,7 +150,7 @@ export function Sidebar(): ReactNode {
                     <button
                       type="button"
                       className="appNavRow"
-                      data-current={session.id === sessionId}
+                      data-current={session.id === currentId}
                       title={`${session.path} · ${session.modified} · ${session.messageCount} 条消息`}
                       onClick={() => { resume(session); }}
                     >
