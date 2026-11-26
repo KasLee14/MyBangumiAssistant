@@ -67,8 +67,7 @@ export function Modal({ title, eyebrow, wide = false, onClose, children, footer,
   }, [onClose]);
 
   useLayoutEffect(() => {
-    if (!isLeaving) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) notifyExited();
+    if (isLeaving) notifyExited();
   }, [isLeaving, notifyExited]);
 
   const subtitleText = eyebrow && eyebrow !== title ? eyebrow : null;
@@ -94,14 +93,9 @@ export function Modal({ title, eyebrow, wide = false, onClose, children, footer,
       <section
         className="appGlass modalSurface"
         data-wide={wide}
-        data-leaving={isLeaving || undefined}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        onAnimationEnd={event => {
-          if (event.target !== event.currentTarget || event.animationName !== 'modalOut') return;
-          notifyExited();
-        }}
       >
         {content}
       </section>

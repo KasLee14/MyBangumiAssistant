@@ -32,19 +32,9 @@
   to   { transform: none; }
 }
 
-@keyframes modalOut {
-  from { transform: none; }
-  to   { transform: scale(.98) translateY(4px); }
-}
-
 /* 弹出动画 */
 .modalSurface {
   animation: modalIn var(--app-dur-slow) var(--app-ease-out) both;
-}
-
-/* 退场态 */
-.modalSurface[data-leaving] {
-  animation-name: modalOut;
 }
 
 @media (prefers-reduced-motion: reduce) {
