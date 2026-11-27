@@ -103,8 +103,7 @@ npm run bench:run -- --model PROVIDER/MODEL --mode live-read --suite full --repe
 
 ```powershell
 npm run build:bench
-node --test test/benchmark.test.mjs
 npm run typecheck
 ```
 
-自动测试不调用真实模型或真实账户。真实模型和在线验收使用独立评测命令，报告明确区分证据层级。
+原先的 `node --test test/benchmark.test.mjs` 已随 `test/` 删除；bench 的自动硬判现在只能靠 `npm run bench:run` 真实跑通来体现。bench 不调用真实模型或真实账户，真实模型和在线验收使用独立评测命令，报告明确区分证据层级。

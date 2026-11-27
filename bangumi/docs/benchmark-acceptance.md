@@ -2,12 +2,14 @@
 
 在 `bangumi` 目录执行下列命令。构建、离线脚本、真实模型和浏览器展示是不同证据层级，分别记录结果。
 
-## 构建与专属回归
+## 构建与手工回归
 
 ```powershell
 npm run build:bench
-node --test test/tool-discovery.test.mjs test/benchmark-component-tools.test.mjs test/benchmark-presentation.test.mjs test/benchmark.test.mjs
+npm run typecheck
 ```
+
+原先的 `node --test test/tool-discovery.test.mjs test/benchmark-component-tools.test.mjs test/benchmark-presentation.test.mjs test/benchmark.test.mjs` 已随 `test/` 删除；下面描述的行为现在只能靠 `node ../dev.mjs` 手工核对，或由 `npm run bench:run` 的离线评测间接体现。
 
 工具回归检查中文发现、完整目录分页与下一请求实际声明：初始和每个真实用户新轮没有展示Schema，明确合法名字可直接轻量加载，索引只负责用途发现；read_component_spec回执不重复Schema，只激活所选固定集合。同批不能调用尚未声明的工具，压缩不能隐式激活。默认DataTable唯一columns表示，advanced保留原fields能力，未知参数不当别名接受。请求与参数校验同源，strict可选null仅在已约定线路还原，缺必填、非法字段及类型继续拒绝。
 

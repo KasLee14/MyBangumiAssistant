@@ -42,6 +42,6 @@ bangumi/recovery记录scheduled/running/recovered/reported/stopped/cancelled及�
 
 ## 验收
 
-provider-content定向测试覆盖50+71卡片、只补尾部、坏字段局部修复、禁止工具、重复交付、跨工具预算、取消、MCP反馈、新任务清理、认证、未知写入及额度拒绝；native-web-content覆盖实际SSE同ID更新及停止后历史恢复；Pi retry测试验证宿主接管时不叠加通用重试。真实模型验收仅使用模拟事实，不调用Bangumi账户或写入工具。
+原先的 provider-content 定向测试（50+71卡片、只补尾部、坏字段局部修复、禁止工具、重复交付、跨工具预算、取消、MCP反馈、新任务清理、认证、未知写入及额度拒绝）、native-web-content（实际SSE同ID更新及停止后历史恢复）与 Pi retry 测试（宿主接管时不叠加通用重试）均已随 `test/` 删除，**这些行为现在没有自动化回归**，只能起 `node ../dev.mjs` 手工核对。真实模型验收仅使用模拟事实，不调用Bangumi账户或写入工具。
 
 反馈不再把expectedNextType作为模型硬约束；提供resumeAt、failureScope、错误路径、草稿、已完成作品ID及原范围。jsonComplete仅说明原始JSON闭合，不证明内容或任务完整。完成块的连接字段可以随后缀重新推导，文本、类型、props及顺序仍必须保留。

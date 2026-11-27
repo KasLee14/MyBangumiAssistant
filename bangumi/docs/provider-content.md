@@ -38,13 +38,13 @@ length、deferred、错误、取消、空正文及预算耗尽不记 completed�
 
 presentation-arguments.ts 只读取 Pi 内部保真的原始参数 WeakMap；strict parse后至多一次确定性 EOF容器闭合或字符串外尾逗号修复，再执行所选组件 Schema、完整工具 Schema和业务 gate。重复键、残缺字符串/scalar、中间歧义及length/取消/中断拒绝；不补必填或ID、不删成员、不转换类型，也不修写工具。bangumi/presentation_arguments 审计记录 syntax/schema阶段、accepted/repaired/rejected、规则、路径及toolCallId，不保存raw或字段值。
 
-仅 repaired/rejected 额外产生本地 trace 的 presentation.arguments_debug 事件与 debug_ref。专用载荷在写入前用 credentialValues/redact 和不完整凭据尾部保护脱敏，保留 JSON 字面形状、重复键及空白，不经 JSON.parse 重序列化；offsetBasis 明确偏移属于脱敏前原始文本，脱敏可能改变长度。rawArguments/debug_ref 不加入公开 custom entry 或模型上下文，成功原参数不另存。生产回归见 test/presentation-arguments-debug.test.mjs。
+仅 repaired/rejected 额外产生本地 trace 的 presentation.arguments_debug 事件与 debug_ref。专用载荷在写入前用 credentialValues/redact 和不完整凭据尾部保护脱敏，保留 JSON 字面形状、重复键及空白，不经 JSON.parse 重序列化；offsetBasis 明确偏移属于脱敏前原始文本，脱敏可能改变长度。rawArguments/debug_ref 不加入公开 custom entry 或模型上下文，成功原参数不另存。原先的回归测试 `test/presentation-arguments-debug.test.mjs` 已随 `test/` 删除，改动这块后须手工核对本地 trace 里的 `presentation.arguments_debug` 事件是否仍保持这些脱敏性质。
 
 展示纠参消费同一 RecoveryController 剩余 Pi 重试预算；重复无进展发布也受限。旧全正文JSON修复仅保留在旧标记兼容路径。供应商原生重试、业务只读恢复和未知写入保护继续有效。
 
 ## 验证
 
-定向测试为 test/presentation-flow.test.mjs：12组件各自准备/缓存展开/原生发布、成员顺序、绝对下标、幂等、失败、范围及版本、容量、预算、真实Pi→Web SSE open/终态、取消/length/空正文和历史回放。test/presentation-arguments.test.mjs验证原始参数扫描及本地修复。完整宿主检查为 npm run test:mcp，字段文档通过 scripts/sync-mcp-doc.mjs同步。
+`test/` 目录已删除（含 `presentation-flow`、`presentation-arguments` 等 96 个测试文件），因此**这些性质现在没有自动化覆盖**。改动展示链路后至少要做：`npm run typecheck` + `npm run build`，再起 `node ../dev.mjs` 手工验证 12 组件各自准备/缓存展开/原生发布、成员顺序、绝对下标、幂等、失败、范围及版本、容量、预算、真实 Pi→Web SSE open/终态、取消/length/空正文和历史回放。字段文档通过 `scripts/sync-mcp-doc.mjs` 手动同步（无自动校验）。
 
 离线模拟链路、真实模型加固定上游、真实Bangumi网络和浏览器显示属于不同证据层，不互相替代。正式benchmark冻结宿主/依赖/案例/模型/思考配置并评分最后canonical记录；failed/aborted/incomplete_capture与源码漂移结果不能成为完成基线。
 
@@ -131,7 +131,7 @@ Web 宿主现有 blocksFromContent / blocksFromMessage 透传已完成组件，�
 
 错误终态附带Pi原生diagnostics，长度截断、JSON问题、字段契约和内容容量分别定位；原始输出只保存到脱敏本地trace。接口返回字段、诊断日志与恢复建议的边界见[错误诊断](error-diagnostics.md)。
 
-Bangumi：npm run typecheck、npm run test:mcp。Pi：按 AGENTS.md 执行 check 和定向测试，不运行真实账户写入。验证包含全部组件库样例、任意分片、未闭合草稿不发布、组件读取门禁、严格正文可选 null 投影、工具索引和签名、下一轮事实回放、压缩说明失效、取消与历史恢复。组件专属测试为 test/component-catalog.test.mjs、test/provider-options.test.mjs、test/content-schema.test.mjs。
+Bangumi：npm run typecheck、npm run build（test:mcp 已随 test/ 删除）。Pi：按 AGENTS.md 执行 check。原先覆盖全部组件库样例、任意分片、未闭合草稿不发布、组件读取门禁、严格正文可选 null 投影、工具索引和签名、下一轮事实回放、压缩说明失效、取消与历史恢复的自动化测试（含 component-catalog / provider-options / content-schema 专属用例）已不存在，这些性质只能按 AGENTS.md §运行与验证命令 手工核对。
 
 benchmark 验收须区分证据层级：离线脚本和模拟故障可以验证宿主读取、校验、恢复及正文可见边界；真实模型在固定上游数据上运行可以验证模型实际调用和生成行为；真实 Bangumi 网络读取是另一层证据。模拟裸组件、全空白正文等失败不能证明模型本身已减少格式错误，也不能证明外部服务支持严格 Schema。比较首次成功率、恢复次数、输入 token 与延迟时保持模型、思考强度及案例一致，并单独报告未完成任务。
 

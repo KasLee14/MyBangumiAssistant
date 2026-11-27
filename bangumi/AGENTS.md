@@ -94,7 +94,7 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 | 层 | 职责（读自文件头注释与代码） |
 |---|---|
 | 根 `main.ts` | 唯一 bin 入口（`package.json` 的 `bin` 指向 `dist/src/main.js`）；用 `import.meta.url === pathToFileURL(argv[1])` 判断是否直接被跑；先 `preparePiEnvironment` 把 Pi 的模块级缓存路径定到隔离目录，再做动态 `import('./launcher.js')`（注释：不能提前静态 import）；异常经 `safeError` 输出 `code：message` |
-| 根 `launcher.ts` | 参数解析（自有 `--data-dir/--timeout/--proxy/--direct/--trace/--trace-dir` 与 `web` 子命令的 `--port/--no-open`，其余交给 Pi、白名单外直接报错）；建目录、选 `SessionManager`、建 `ProxyController` + `createPiTransport`、建 `WebInteractionChannel` 或终端通道、建共享的 `TaskQueue` / `WriteRateLimiter` / `WriteJournal` 并用 `restoreWriteRateLimits` 恢复额度；`web` 分支再建 `WebSessionManager` 并 `startWebTerminal`；`finally` 里统一 dispose |
+| 根 `launcher.ts` | `launcherMain` 只留启动顺序与分支选择（约 55 行）：`parseLauncherArgs` 之后依次 `reportInfo`（help/version）→ `resolveEntry`（入口形态 + trace 入口标记 + TTY 校验）→ `openProxy` → `prepareDirs` → `openSession` → `openTransport` → `openFacilities`，汇成 `HostContext`，再由 `runtimeFor` 建首个运行时。`runtimeFor` 是唯一运行时工厂：首个会话与 `startWeb` 的 `createRuntime` 共用它，只差 `sessionManager`、交互通道与 `modelRuntime`（首会话建、后续会话复用）。`startWeb` 返回 `{ sessions, terminal }`，dispose 仍留在 `finally`；`runPiEntry` 用 `ownDisposal` 回调在 `runPrintMode` **之前**标记 print 自行释放，抛错时也不重复 dispose |
 | 根 `extension.ts` | `createBangumiExtension`：把登录/MCP/工具/命令挂到 Pi；注册**只读工具**（`createReadTools`）与**唯一写入工具** `execute_write_batch`（经 `createBatchWriteTool`）以及受限的 Skill 读取工具；`before_agent_start` 里写 `sections.bangumi` 与 `sections.bangumi_content_output`；`input` 事件维护 `{ text, generation, requestId }` 供写入边界判定「同一轮」 |
 | 根 `pi-host.ts` | `createBangumiRuntime`：包 `ModelRuntime` / `SettingsManager`（`projectTrusted: false`，只读隔离目录）/ `createAgentSessionServices` / `createAgentSessionFromServices`；`withProviderFetch` 只注入 HTTP 传输（`maxRetries: 0`，重试交给 Pi 会话层）；把 `RecoveryController` 与扩展一起注册；`toolExecution = 'sequential'` |
 | 根 `pi-transport.ts` | 用 undici `fetch` + `ProxyDispatchers` 造一个 `FetchFunction`，`update` 可在运行中换线路（Pi 侧闭包持有同一 dispatcher，不必重建运行时） |
@@ -111,7 +111,7 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 
 ### `src/web/` 与前端的分界（最重要的一节）
 
-前端 [../web/AGENTS.md](../web/AGENTS.md) 反复引用这一节。`src/web/` 只有 8 个 `.ts` 文件，分工是死的：
+前端 [../web/AGENTS.md](../web/AGENTS.md) 反复引用这一节。`src/web/` 只有 12 个 `.ts` 文件，分工是死的（`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头与静态托管各自成文件）：
 
 | 文件 | 它是什么 | 前端能不能绕过 |
 |---|---|---|
@@ -122,7 +122,11 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 | [error-view.ts](src/web/error-view.ts) | **错误 → 脱敏文本 + 结构化诊断**：`assistantErrorView`（助手消息）/ `exceptionErrorView`（异常）。只返回脱敏后的 `ErrorDiagnostic`，不生成前端详情布局或动作 | 不能。前端只渲染 |
 | [session.ts](src/web/session.ts) | **一个会话的视图状态机**（1708 行，见 §索引 大文件表）：`WebInteractionChannel`（实现 `InteractionChannel`，把写入确认与登录输入送到浏览器再取回）、`WebSession`（Pi 事件 → 条目，浏览器命令 → Pi 会话 API）。`rebuild()` 在会话切换/启动时按 `buildContextEntries()` 重建全部历史（含 `custom_message` 条目、工具调用头与 `toolResult` 的配对、轮次与步序号）；`handleEvent` 是 Pi `AgentSessionEvent` 的 `switch`（`AgentSessionEventType` 枚举把每个事件的含义写在注释里） | 不能。浏览器从不参与授权判定，也不接触会话文件与密钥 |
 | [session-manager.ts](src/web/session-manager.ts) | **多会话登记与切换**：`WebSessionManager` 按会话 ID 持有 `{ runtime, channel, web }`，同一会话始终复用一个运行时；`select(clientId, 'new' \| 'resume', …)` 做去重与「连续点击只让最后一次生效」；打开历史会话时用 `realpath` + `inside()` 双重校验路径只能落在 `sessionDir` 与本工作目录内 | 不能 |
-| [server.ts](src/web/server.ts) | **回环 HTTP + SSE 服务**：`startWebTerminal` 只监听 `127.0.0.1`，启动时生成 32 字节一次性令牌，`GET /?token=…` 换 `HttpOnly; SameSite=Strict` Cookie（或直接用 `x-bgm-token` 头）；校验 `Host` 必须是回环；请求体上限 64 KiB；端口被占用时最多向后顺延 20 个。`SECURITY_HEADERS` 里 **`img-src` 放行 `'self' data: https://lain.bgm.tv`——只白名单 Bangumi 图床，不是整个 `https:`**：内容组件的封面（`SubjectCards` / `Gallery`）按协议就是外域 http(s) 绝对地址，收成 `'self' data:` 会让浏览器在发请求前拦掉全部封面，界面只剩「无封面」占位、宿主侧毫无报错（只有浏览器控制台有 CSP violation），实测确认。但敞开 `https:` 等于让任意第三方域名拿到出口 IP/UA，还能被间接提示注入当成数据出口——图片请求**无需脚本、无需点击**，`image` 又由模型输出决定（`connect-src 'self'` 只能挡 `fetch`，挡不住 `<img>`）；因此只放行 Bangumi 图床，代价是其它图床的封面静默回落成「无封面」。静态响应的 `cache-control` 对**所有 `.html`** 都是 `no-store`：只豁免 `index.html` 会让 `library.html` 落进 `public, max-age=3600`，改完前端后刷新拿到的还是旧 HTML + 旧 assets（实测踩过：文档页长时间显示旧示例数据），带内容哈希的 assets 才走长缓存 | 不能 |
+| [api-routes.ts](src/web/api-routes.ts) | **13 个 POST 命令的表**：`GLOBAL_API_ROUTES` 只有 `/api/session`（它要选出一个会话，此时还没有 `x-bgm-session`），`SESSION_API_ROUTES` 是其余 12 个；**表项只做 `pathname → handler` 映射**，每个命令一个独立的 `handleXxx` 函数，字段上限与业务调用都写在函数里。handler 拿到的 `session` 已按请求头固定，**不能在 handler 里改用「当前查看的会话」**——请求发出后用户可能已经切走 | 不能 |
+| [http-input.ts](src/web/http-input.ts) | **请求体与字段校验**：`readJsonBody`（64 KiB 上限，超限 `req.destroy()` 而不是回 413）、`objectValue` / `textValue` / `positiveIntValue` / `booleanValue`。校验函数只管形状与长度，业务语义留在命令表 | 不能 |
+| [http-response.ts](src/web/http-response.ts) | **响应与安全头**：`sendJson` / `sendText` / `SECURITY_HEADERS`。**`img-src` 只放行 `'self' data: https://lain.bgm.tv`——只白名单 Bangumi 图床，不是整个 `https:`**：内容组件的封面按协议就是外域 http(s) 绝对地址，收成 `'self' data:` 会让浏览器在发请求前拦掉全部封面、宿主侧毫无报错（只有浏览器控制台有 CSP violation）；敞开 `https:` 则等于给任意第三方一个**无需脚本、无需点击**的外发通道（`image` 由模型输出决定，`connect-src 'self'` 挡不住 `<img>`），代价是其它图床的封面静默回落成「无封面」 | 不能 |
+| [static-assets.ts](src/web/static-assets.ts) | **静态托管**：`createStaticAssets(assetsDir).serve(res, pathname, fallbackToIndex)`；MIME 白名单、`normalize` + 前缀双重校验（解析结果必须落在 `assetsDir + sep` 内）、SPA 兜底只对**无扩展名**路径生效（拿 HTML 冒充资源会把「文件不见了」伪装成「页面正常」）。`cache-control` 对**所有 `.html`** 都是 `no-store`：只豁免 `index.html` 会让另一个 HTML 入口落进 `public, max-age=3600`，改完前端后刷新还是旧 HTML + 旧 assets（实测踩过：文档页长时间显示旧示例数据），带内容哈希的 assets 才走长缓存 | 不能 |
+| [server.ts](src/web/server.ts) | **连接、鉴权与帧下发**：`startWebTerminal` 只监听 `127.0.0.1`，启动时生成 32 字节一次性令牌，`GET /?token=…` 换 `HttpOnly; SameSite=Strict` Cookie（或直接用 `x-bgm-token` 头）；校验 `Host` 必须是回环；端口被占用时最多向后顺延 20 个。`dispatch` 只做「取 clientId → 查 `api-routes.ts` 的表 → 注入归属会话」，命令体在表里。`flushClient` / `takeFreshItems` / `takeLiveDelta` 是帧下发本体；`/api/events` 的客户端记账（`firstId` / `versions` / `liveContent` 基线）也在这里 | 不能 |
 
 **SSE 帧的下发**（`server.ts`，两个导出纯函数是这套机制的可核对形式）：
 
@@ -132,7 +136,7 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 - 合并窗口 `FLUSH_MS = 16`（约一帧 60Hz）；心跳 15s，同时承担探活——**连接已断的客户端必须立刻摘掉**，否则「还有浏览器在等确认」会一直成立，写入就挂在无人应答的等待上。
 - 每个客户端带 `clientId`（头 `x-bgm-client`）与查看中的 `sessionId`（头 `x-bgm-session`）；写命令的归属以**发出请求时的会话 ID** 为准，不在 `await` 后改用当前查看的会话。
 
-**浏览器能做与不能做**：浏览器只做两件事——提交命令（`POST ./api/...`）、展示宿主下发的文本（`GET ./api/events`）。授权判定、工具执行、会话与模型都在宿主。`server.ts` 的 `dispatch` 是全部命令的唯一入口（`/api/session`、`/api/submit`、`/api/cancel`、`/api/confirm`、`/api/login-input`、`/api/login`、`/api/login-cancel`、`/api/logout`、`/api/model`、`/api/thinking`、`/api/credentials`、`/api/credentials/clear`、`/api/proxy`），每个字段都做类型与长度校验。
+**浏览器能做与不能做**：浏览器只做两件事——提交命令（`POST ./api/...`）、展示宿主下发的文本（`GET ./api/events`）。授权判定、工具执行、会话与模型都在宿主。`server.ts` 的 `dispatch` 是全部命令的唯一入口：先取 `x-bgm-client`，再查 `api-routes.ts` 的两张表（`GLOBAL_API_ROUTES` 只有 `/api/session`，`SESSION_API_ROUTES` 是其余 12 个；会话归属按请求头固定后注入 handler），表项只引用 `handleXxx` 函数，字段类型与长度校验写在各自函数里。
 
 ### 写入链路与安全边界（不可绕过）
 
@@ -171,7 +175,7 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 
 1. **`dist/` 与 `node_modules/`**：`.gitignore` 用 `**/dist/`、`**/node_modules/` 忽略，它们是产物。改源码不改产物（见首要规则 0）。
 2. **`node_modules` 里残留的 `antd` 系列包**：`bangumi/node_modules/antd` 仍然在，但 `package.json` 的 `dependencies` / `devDependencies` 里**没有任何 antd**——UI 重构已把 antd 全量移除，这只是没清干净的残留。**不要**因为看到它就以为项目还在用 antd，也不要把它写回 `package.json`；更不要 `npm ci` 之外的清理动作去动 `node_modules`。
-3. **[mcp.md](mcp.md)（392,092 字节 / 5504 行）不要手改。** 它是**生成物**：[scripts/sync-mcp-doc.mjs](scripts/sync-mcp-doc.mjs) 从编译产物 `dist/src/mcp/catalog.js` 的 `TOOL_DEFINITIONS` 与 `dist/src/mcp/batch-write.js` 的 `BATCH_INPUT_SCHEMA` 渲染出全部字段表（当前首行写明「70 个底层工具及宿主工具 execute_write_batch」），并带 `--check` 模式。它**不**由 `npm run build` 或 `npm run test:mcp` 自动运行；[test/mcp-document.test.mjs](test/mcp-document.test.mjs) 会用同一渲染函数比对 mcp.md 的 SHA-256，不一致就失败（提示「文档须在最终统一构建后重新同步」）。**所以**：改了工具 schema 之后要 `npm run build` 再 `node scripts/sync-mcp-doc.mjs`，**不要**手工编辑 mcp.md；手改会在下一次同步被覆盖，并把测试搞成失败。
+3. **[mcp.md](mcp.md)（392,092 字节 / 5504 行）不要手改。** 它是**生成物**：[scripts/sync-mcp-doc.mjs](scripts/sync-mcp-doc.mjs) 从编译产物 `dist/src/mcp/catalog.js` 的 `TOOL_DEFINITIONS` 与 `dist/src/mcp/batch-write.js` 的 `BATCH_INPUT_SCHEMA` 渲染出全部字段表（当前首行写明「70 个底层工具及宿主工具 execute_write_batch」），并带 `--check` 模式。它**不**由 `npm run build` 自动运行。**注意**：原先由 `test/mcp-document.test.mjs` 用同一渲染函数比对 SHA-256 兜底，该测试已随 `test/` 删除，**现在没有任何东西会自动发现 mcp.md 过期**。**所以**：改了工具 schema 之后必须主动 `npm run build` 再 `node scripts/sync-mcp-doc.mjs`（或 `--check` 自查），**不要**手工编辑 mcp.md。
 4. **`pi/`**：vendored 上游，只读（见 [../pi/AGENTS.md](../pi/AGENTS.md)）。`bangumi/package.json` 里的 `@earendil-works/pi-*` 是指向 `pi/packages/*` 的 file: 依赖。
 5. **`web/`**：前端源码，改动规矩在 [../web/AGENTS.md](../web/AGENTS.md)；宿主只通过 `protocol.ts` / `message-blocks.ts` 与它交界。
 
@@ -194,17 +198,17 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 | 加/改一条 Pi 工具（只读桥接） | [mcp/pi-tools.ts](src/mcp/pi-tools.ts)（+ [mcp/model-projection.ts](src/mcp/model-projection.ts) 决定模型能看到哪些字段） |
 | 注册扩展、命令、系统提示词 | [extension.ts](src/extension.ts) |
 | 改模型/会话/重试/压缩行为 | [pi-host.ts](src/pi-host.ts)、[output/recovery.ts](src/output/recovery.ts) |
-| 改新展示定义/参数错误的有限原生纠参 | [output/recovery.ts](src/output/recovery.ts)、[extension.ts](src/extension.ts)；索引/加载与展示错误共享Pi剩余预算，保持index→加载→render，业务/权限/未知写入保护不放宽；验证 [test/presentation-definition-recovery.test.mjs](test/presentation-definition-recovery.test.mjs) |
-| 改业务恢复与宿主展示的能力分域、顶层/嵌套执行政策 | [output/recovery-loadout.ts](src/output/recovery-loadout.ts)、[output/recovery.ts](src/output/recovery.ts)；使用实际注册角色与最新active集合，恢复不能回写旧组件集合，metadata加载不扩大业务授权；验证 [test/recovery-loadout.test.mjs](test/recovery-loadout.test.mjs) |
-| 改展示内容错误的参数/Schema/容量分类 | [output/presentation-tools.ts](src/output/presentation-tools.ts)、[output/resource-content.ts](src/output/resource-content.ts)、[output/presentation-store.ts](src/output/presentation-store.ts)；成员守卫及fields/columns互斥仍拒绝，精确参数路径不回显值，已有权限/业务diagnostic/cause优先；验证 [test/presentation-error-projection.test.mjs](test/presentation-error-projection.test.mjs) |
+| 改新展示定义/参数错误的有限原生纠参 | [output/recovery.ts](src/output/recovery.ts)、[extension.ts](src/extension.ts)；索引/加载与展示错误共享Pi剩余预算，保持index→加载→render，业务/权限/未知写入保护不放宽；改完按 §运行与验证命令 手工回归 |
+| 改业务恢复与宿主展示的能力分域、顶层/嵌套执行政策 | [output/recovery-loadout.ts](src/output/recovery-loadout.ts)、[output/recovery.ts](src/output/recovery.ts)；使用实际注册角色与最新active集合，恢复不能回写旧组件集合，metadata加载不扩大业务授权；改完按 §运行与验证命令 手工回归 |
+| 改展示内容错误的参数/Schema/容量分类 | [output/presentation-tools.ts](src/output/presentation-tools.ts)、[output/resource-content.ts](src/output/resource-content.ts)、[output/presentation-store.ts](src/output/presentation-store.ts)；成员守卫及fields/columns互斥仍拒绝，精确参数路径不回显值，已有权限/业务diagnostic/cause优先；改完按 §运行与验证命令 手工回归 |
 | 改缓存 RPC、成员选择和业务错误透传 | [mcp/resource-contract.ts](src/mcp/resource-contract.ts)、[mcp/client.ts](src/mcp/client.ts)、[mcp/server.ts](src/mcp/server.ts)、[mcp/service.ts](src/mcp/service.ts) |
 | 改候选资格、稳定字段投影、封面快照和引用展开 | [mcp/candidate-query.ts](src/mcp/candidate-query.ts)、[mcp/candidate-presentation.ts](src/mcp/candidate-presentation.ts)、[mcp/candidate-output.ts](src/mcp/candidate-output.ts)、[output/resource-content.ts](src/output/resource-content.ts) |
 | 改把网页内容变成 12 种内容块 | [output/content-schema.ts](src/output/content-schema.ts)、[output/content-decoder.ts](src/output/content-decoder.ts)、[output/provider-content.ts](src/output/provider-content.ts)、[output/component-selection.ts](src/output/component-selection.ts) |
-| 改组件准备、发布、完整正文、流式及历史回放 | [output/presentation-contract.ts](src/output/presentation-contract.ts)、[output/presentation-tools.ts](src/output/presentation-tools.ts)、[output/presentation-store.ts](src/output/presentation-store.ts)、[output/reply-assembler.ts](src/output/reply-assembler.ts)、[output/presentation-output.ts](src/output/presentation-output.ts)、[web/session.ts](src/web/session.ts)；定向验证 [test/presentation-flow.test.mjs](test/presentation-flow.test.mjs) |
-| 改模型历史展示归并、签名保留与压缩来源校验 | [output/model-context.ts](src/output/model-context.ts)、[output/presentation-history.ts](src/output/presentation-history.ts)；精确注册工具角色与原分支来源按请求绑定，成对归并不改变业务工具证据；验证 [test/presentation-history.test.mjs](test/presentation-history.test.mjs) |
-| 改展示工具原始参数及确定性本地修复 | [output/presentation-arguments.ts](src/output/presentation-arguments.ts)、Pi [tool-call-arguments.ts](../pi/packages/ai/src/utils/tool-call-arguments.ts)；定向验证 [test/presentation-arguments.test.mjs](test/presentation-arguments.test.mjs) |
-| 改展示参数故障的脱敏本地原文诊断 | [tracing/recorder.ts](src/tracing/recorder.ts)、[extension.ts](src/extension.ts)；仅repaired/rejected保存原字面JSON至本地debug_ref，保留重复键/空白并屏蔽完整及尾部凭据，原偏移不因脱敏重算，不能进入公开审计/模型；验证 [test/presentation-arguments-debug.test.mjs](test/presentation-arguments-debug.test.mjs) |
-| 改展示工具的提供方请求 Schema与按需加载 | [output/presentation-contract.ts](src/output/presentation-contract.ts)、[output/component-tools.ts](src/output/component-tools.ts)、[extension.ts](src/extension.ts)；每组件固定type=object声明，请求和校验同源，新用户输入退役展示集合；本机实际HTTP载荷及门禁验证 [test/presentation-provider-schema.test.mjs](test/presentation-provider-schema.test.mjs)，外部服务仍须真实benchmark |
+| 改组件准备、发布、完整正文、流式及历史回放 | [output/presentation-contract.ts](src/output/presentation-contract.ts)、[output/presentation-tools.ts](src/output/presentation-tools.ts)、[output/presentation-store.ts](src/output/presentation-store.ts)、[output/reply-assembler.ts](src/output/reply-assembler.ts)、[output/presentation-output.ts](src/output/presentation-output.ts)、[web/session.ts](src/web/session.ts)；改完按 §运行与验证命令 手工回归 |
+| 改模型历史展示归并、签名保留与压缩来源校验 | [output/model-context.ts](src/output/model-context.ts)、[output/presentation-history.ts](src/output/presentation-history.ts)；精确注册工具角色与原分支来源按请求绑定，成对归并不改变业务工具证据；改完按 §运行与验证命令 手工回归 |
+| 改展示工具原始参数及确定性本地修复 | [output/presentation-arguments.ts](src/output/presentation-arguments.ts)、Pi [tool-call-arguments.ts](../pi/packages/ai/src/utils/tool-call-arguments.ts)；改完按 §运行与验证命令 手工回归 |
+| 改展示参数故障的脱敏本地原文诊断 | [tracing/recorder.ts](src/tracing/recorder.ts)、[extension.ts](src/extension.ts)；仅repaired/rejected保存原字面JSON至本地debug_ref，保留重复键/空白并屏蔽完整及尾部凭据，原偏移不因脱敏重算，不能进入公开审计/模型；改完按 §运行与验证命令 手工回归 |
+| 改展示工具的提供方请求 Schema与按需加载 | [output/presentation-contract.ts](src/output/presentation-contract.ts)、[output/component-tools.ts](src/output/component-tools.ts)、[extension.ts](src/extension.ts)；每组件固定type=object声明，请求和校验同源，新用户输入退役展示集合；本机实际HTTP载荷及门禁须手工核对，外部服务仍须真实benchmark |
 | 改跨端协议（帧、条目、载荷） | [web/protocol.ts](src/web/protocol.ts)——**前端同一份，改完要一起看** |
 | 改「载荷 → 内容块」投影 | [web/message-blocks.ts](src/web/message-blocks.ts)（宿主与前端调试页共用） |
 | 改工具在界面上的标题/摘要/结果 | [web/tool-view.ts](src/web/tool-view.ts) |
@@ -212,12 +216,11 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 | 改错误怎么呈现 | [web/error-view.ts](src/web/error-view.ts)、[support/error-diagnostic.ts](src/support/error-diagnostic.ts) |
 | 改会话视图、历史重建、轮次/步序号 | [web/session.ts](src/web/session.ts)（`rebuild` / `handleEvent`） |
 | 改多会话切换、历史会话打开 | [web/session-manager.ts](src/web/session-manager.ts) |
-| 加/改 HTTP 命令、SSE 帧、鉴权 | [web/server.ts](src/web/server.ts) |
+| 加/改 HTTP 命令、SSE 帧、鉴权 | [web/api-routes.ts](src/web/api-routes.ts)（命令表与字段上限）、[web/server.ts](src/web/server.ts)（连接、鉴权、帧下发）、[web/http-input.ts](src/web/http-input.ts)（请求体与校验） |
 | 改登录流程或凭据存储 | [login/](src/login/)（入口 [login/index.ts](src/login/index.ts)）、[web/session.ts](src/web/session.ts) 的 `startLogin` / `resolveLogin` |
 | 改启动参数、子命令、tracelog | [launcher.ts](src/launcher.ts)、[tracing/](src/tracing/)（说明见 [TRACING.md](TRACING.md)） |
 | 加/改应用 Skill | [strategies/skills/](src/strategies/skills/)（目录与读取限制见 [strategies/native-skills.ts](src/strategies/native-skills.ts)） |
 | 改隔离目录 / 环境变量 | [isolation.ts](src/isolation.ts) |
-| 加/改测试 | [test/](test/)（见下「运行与验证命令」） |
 | 查构建、产物、启动方式 | 本文 §规则「首要规则 0」；仓库根 [../dev.mjs](../dev.mjs) 的头部注释 |
 
 ### 大文件与检索指引
@@ -245,16 +248,26 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 
 | 命令 | 它做什么 | **覆盖什么 / 不覆盖什么** |
 |---|---|---|
-| `npm run typecheck` | `tsc -p tsconfig.json --noEmit` | 覆盖：宿主 `src/**/*.ts`（`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`）。不覆盖：`test/*.mjs`、`scripts/*.mjs` 这些 `.mjs`；也不覆盖前端（前端在 `web/` 下跑自己的 `npm run typecheck`） |
+| `npm run typecheck` | `tsc -p tsconfig.json --noEmit` | 覆盖：宿主 `src/**/*.ts`（`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`）。不覆盖：`scripts/*.mjs` 这些 `.mjs`；也不覆盖前端（前端在 `web/` 下跑自己的 `npm run typecheck`） |
 | `npm run build` | 宿主 `tsc -p tsconfig.json` + `node scripts/copy-strategy-skills.mjs` | 只覆盖**宿主产物 + 策略 Skills 副本**；前端产物是 `web/` 下的 `npm run build`。`copy-strategy-skills.mjs` 会先删掉 `dist/src/strategies/skills` 再整目录拷贝（避免已删除的 skill 仍被发现） |
 | `cd ../web && npm run build` | `vite build` | 只重建前端产物到 `web/dist`（两个入口：`index.html` + `library.html`）。**不**碰宿主 `dist/src` |
 | `node ../dev.mjs` | 仓库根的启动入口：起宿主 + Vite dev server | 覆盖：前端 HMR（改 `web/src` 立即生效）。**不覆盖宿主源码热更**——宿主进程读 `dist/src/main.js`，改 `src/**` 必须先 `tsc` 再重启。**不检查产物是否最新、也不构建**；默认让宿主走 `--direct`（避免受限环境里 `spawn` 读注册表失败），要代理用 `--proxy` |
-| `npm run test:mcp` | `tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs && node --test test/*.test.mjs` | 覆盖：**宿主侧的 `node:test` 契约测试**（64 个 `*.test.mjs`）。注意它会先编译，所以跑测试不会因为产物过期而误过。**不覆盖前端渲染与交互**（没有前端测试运行器） |
 | `npm run web` / `npm run tui` | `node dist/src/main.js web` / `node dist/src/main.js` | 只读产物、**自己不构建**，产物过期也不会报错——所以日常用仓库根的 `node dev.mjs`（只启动，不检查） |
 
-**`test/` 是什么规模、测什么**：64 个 `*.test.mjs`、加 2 个**辅助 fixture**（`web-fixture.mjs`、`frontend-content-fixture.mjs`，不以 `.test.mjs` 结尾所以不会被 `node --test test/*.test.mjs` 直接跑）、加 `fixtures/infobox-source-shapes.json`。测试全部是宿主侧契约测试（MCP 协议审计、候选漏斗、写入回执与恢复、额度、预览、轨迹等）。
+**没有自动化测试时的验证口径**：`bangumi/test/`（96 个 `*.test.mjs`、约 925 个用例）连同 `test:mcp` 脚本已按需求删除，**宿主现在没有任何自动化回归**。`npm run typecheck` 与 `npm run build` 是唯一会自动发现问题的两道闸门。改动按下面这张表选最低验证手段：
 
-**它其实碰到了一点点前端**，这点值得写清：`frontend-content-fixture.mjs` 会用 `typescript` 的 `transpileModule` **读取并转译前端的** `web/src/components/content/registry.tsx`、`web/src/components/content/validate.ts` 与 `web/src/page/library/samples.ts`，再用它们校验载荷；`web-fixture.mjs` 则直接起一个真实的 `startWebTerminal`（离线 `fauxProvider`）来测 SSE 帧与会话生命周期。**但这仍然不是前端测试**：没有 React 渲染、没有 DOM、没有交互。前端回归目前只有 `npm run typecheck`（只覆盖类型层）——[../web/AGENTS.md](../web/AGENTS.md) §现状 明确记录**前端没有任何文档化回归资产**（原 `web/docs/agents/regression/` 已删除）。
+| 你改了什么 | 最低验证 |
+|---|---|
+| 任意 `src/**/*.ts` | `npm run typecheck` + `npm run build`（不重建产物等于没改，见首要规则 0） |
+| 工具 schema（`catalog.ts` / `resource-schemas.ts`） | 上面两条 + `node scripts/sync-mcp-doc.mjs --check`；否则 `mcp.md` 静默过期 |
+| 工具目录 / 确认政策 / 额度 / 恢复类型登记 | 构建通过还不够——这些是**启动期自检**，必须真实启动一次 `node dist/src/main.js`，`throw` 才会暴露 |
+| 候选漏斗 / 收藏窗口 / 资源投影 | 起 `node ../dev.mjs`，用真实查询走目标场景，逐项核对工具结果与正文 |
+| 写入链路（`write-boundary` / `write-journal` / `write-rate-limit` / `write-recovery`） | 不要用真实账户试错；用 `bangumi/benchmarks/` 的离线脚本，改动前后对比 `bangumi/artifacts/` 里的 trace |
+| 展示 / 组件 / 正文组装 | 起 `dev.mjs`，在 Web 端实际渲染 12 种组件，检查流式、取消与历史回放 |
+| 前端 `web/**` | `cd web && npm run typecheck` + `npm run build`，再在浏览器里过一遍 |
+| `bootstrap-pi.mjs` | 手工执行 `node bootstrap-pi.mjs --catalog-only`，确认退出码 0 且 stdout 含 `Generated model data is valid`（原先的 `bootstrap-pi.test.mjs` 已删除） |
+
+`bangumi/benchmarks/*.json` 与 `npm run bench:*` 仍在，是带冻结数据的离线评测，可以继续当粗粒度回归使用（见 [BENCHMARK.md](BENCHMARK.md)）。前端回归历来只有 `npm run typecheck`（只覆盖类型层）——[../web/AGENTS.md](../web/AGENTS.md) §现状 记录**前端没有任何文档化回归资产**（原 `web/docs/agents/regression/` 已删除）。
 
 **前端产物为什么在 `web/dist`**（两条互相独立的证据）：
 
@@ -265,13 +278,13 @@ mcp/transport.ts       Bangumi 上游 HTTP（v0 / p1 / web / community 四个来
 
 ### 现状：已知 / 存疑
 
-- **`web/tsconfig.json` 的 `include` 里还留着 `../bangumi/src/web/custom-content.ts`，而该文件已不在 `src/web/` 下**（`src/web/` 只有本文列出的 8 个 `.ts`）。`message-blocks.ts` 的注释也把 `custom-content.ts` 称作「那个时代」。`include` 里的不存在文件不会让 `tsc` 报错，所以这条一直没被发现——**这是遗留，不是设计**（本条只做记录，未做任何改动）。
-- **根 `AGENTS.md` 说 `test/` 有 66 个 `*.test.mjs`，实测 64 个**（`Get-ChildItem -Filter *.test.mjs` 与 `glob **/*.test.mjs` 都是 64）。以源码为准。
+- **`web/tsconfig.json` 的 `include` 里还留着 `../bangumi/src/web/custom-content.ts`，而该文件已不在 `src/web/` 下**（`src/web/` 只有本文列出的 12 个 `.ts`）。`message-blocks.ts` 的注释也把 `custom-content.ts` 称作「那个时代」。`include` 里的不存在文件不会让 `tsc` 报错，所以这条一直没被发现——**这是遗留，不是设计**（本条只做记录，未做任何改动）。
+- **`test/`、`test:mcp` 与 `bootstrap-pi.test.mjs` 已在本次改动中删除**：原有 96 个 `*.test.mjs`（约 925 个用例）、3 个辅助 fixture（`web-fixture.mjs`、`advanced-presentation-fixture.mjs`、`legacy-provider-fixture.mjs`）与 `fixtures/infobox-source-shapes.json` 全部移除，仓库根的 `bootstrap-pi.test.mjs` 一并删除，`package.json` 的 `test:mcp` 脚本同步删除。**仓库内现在没有任何 `*.test.mjs`**。回滚：`git checkout -- bangumi/test bangumi/package.json bootstrap-pi.test.mjs`（删除前 HEAD 为 `5889886`）。
 - **`src/web/session.ts` 里仍有 `console.log("event", event.type)`**（流式诊断时删掉了每 delta 的全量 JSON 日志，保留了非流式事件类型的一行日志）。不是 bug，但改日志行为时要知道它在。
 
 ## 规则补充：代码风格与本地约定（读源码得出）
 
 - **中文注释解释「为什么」，不解释「是什么」。** 几乎所有关键决策都有注释写明取舍与实测数据（例：`server.ts` 的 `FLUSH_MS = 16` 注释带实测每帧字符数；`session.ts` 的 `rebuild` 注释写了「不能用 `Date.now()`，否则 3 天前的会话会显示用时 86 小时」）。新增代码要跟上这个密度。
 - **错误一律走 `AppError(code, message)` + `safeError`**，不要抛裸 `Error` 到边界外（`main.ts` / `launcher.ts` / `server.ts` 都靠 `safeError` 输出 `code：message`）。稳定错误码是**契约**：`batch-policy.ts` 的 `fatalCodes`、`client.ts` 的 `TOOL_ERROR_MESSAGES`、`read-recovery.ts` 的分类表都按错误码分支，新增错误码要同时看这三处。
-- **表驱动优于分支**：新增工具改 `catalog.ts` + `tool-view.ts` 的表 + `resource-schemas.ts` 的 schema；新增写工具还要同时登记 `confirmation-policy.ts`、`write-recovery.ts`、`write-rate-limit.ts`——这三处都有**启动期自检**（`foreach ... throw new Error('固定写工具必须全部登记确认政策。')` 之类），漏登记会在启动或测试时炸，而不会静默放过。
+- **表驱动优于分支**：新增工具改 `catalog.ts` + `tool-view.ts` 的表 + `resource-schemas.ts` 的 schema；新增写工具还要同时登记 `confirmation-policy.ts`、`write-recovery.ts`、`write-rate-limit.ts`——这三处都有**启动期自检**（`foreach ... throw new Error('固定写工具必须全部登记确认政策。')` 之类），漏登记会在启动时炸，而不会静默放过。
 - **不要给宿主加「第二个真相」**：文书文案在宿主生成（`tool-view.ts` / `write-preview.ts` / `write-activity.ts` / `session.ts` 的 `THINKING_LABELS`），前端只渲染；能算的都不在前端算。
