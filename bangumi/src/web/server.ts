@@ -1,13 +1,15 @@
 import { spawn } from 'node:child_process';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { extname, normalize, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AppError, safeError } from '../support/errors.js';
-import type { ChatStateView, MessageBlock, ServerEvent, StreamDeltaView, ThinkingLevelName, TranscriptItemView } from './protocol.js';
+import { GLOBAL_API_ROUTES, SESSION_API_ROUTES } from './api-routes.js';
+import { readJsonBody, textValue } from './http-input.js';
+import { SECURITY_HEADERS, sendJson, sendText } from './http-response.js';
+import type { ChatStateView, MessageBlock, ServerEvent, StreamDeltaView, TranscriptItemView } from './protocol.js';
 import type { WebSessionManager } from './session-manager.js';
+import { createStaticAssets } from './static-assets.js';
 
 export interface WebTerminalOptions {
   sessions: WebSessionManager;
@@ -119,52 +121,8 @@ export function takeLiveDelta(
   return delta === '' ? { text: null, thinking } : { text: { index: liveContent.length - 1, delta }, thinking };
 }
 
-const SECURITY_HEADERS: Record<string, string> = {
-  // `img-src` 只放行 **Bangumi 图床**这一个域名，而不是整个 `https:`。
-  // 内容组件的封面按协议确实必须是外域绝对地址（`web/src/components/content/validate.ts` 的
-  // `checkUrl`），但图片请求是一条**无需脚本、无需点击**的单向外发通道：载荷里的 `image`
-  // 由模型输出决定，敞开 `https:` 就等于让任意第三方域名拿到用户的出口 IP / UA，还可以被
-  // 间接提示注入当成数据出口（把内容编码进图片 URL 即可外发）。收成单一域名后
-  // `SubjectCards` / `Gallery` 的 Bangumi 封面照常显示，其它图床会静默回落成「无封面」。
-  // 更早的 `'self' data:` 则连 Bangumi 封面都拦（浏览器在发起请求之前就拦掉，宿主侧无任何
-  // 报错，只有浏览器控制台有 CSP violation）。
-  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lain.bgm.tv; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-  'x-content-type-options': 'nosniff',
-  'referrer-policy': 'no-referrer',
-  'cross-origin-opener-policy': 'same-origin',
-};
-
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.map': 'application/json; charset=utf-8',
-};
-
 /** 端口被占用时最多向后尝试的端口数。 */
 const PORT_ATTEMPTS = 20;
-
-function objectValue(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new AppError('INVALID_INPUT', `${label}必须是 JSON 对象。`);
-  return value as Record<string, unknown>;
-}
-
-function textValue(value: unknown, label: string, max: number, allowEmpty = false): string {
-  if (typeof value !== 'string' || value.length > max || (!allowEmpty && !value.trim())) {
-    throw new AppError('INVALID_INPUT', `${label}必须是${allowEmpty ? '' : '非空且'}不超过 ${max} 字的文本。`);
-  }
-  return value;
-}
-
-function positiveIntValue(value: unknown, label: string): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) throw new AppError('INVALID_INPUT', `${label}必须是正整数。`);
-  return value;
-}
-
-function booleanValue(value: unknown, label: string): boolean {
-  if (typeof value !== 'boolean') throw new AppError('INVALID_INPUT', `${label}必须是布尔值。`);
-  return value;
-}
 
 /**
  * 启动本机 Web 终端：静态资源、会话状态事件流与命令接口。
@@ -177,6 +135,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   const { sessions } = options;
   // 编译后本文件在 `bangumi/dist/src/web/server.js`，上四级回到仓库根，再进 `web/dist`。
   const assetsDir = resolve(options.assetsDir ?? fileURLToPath(new URL('../../../../web/dist/', import.meta.url)));
+  const assets = createStaticAssets(assetsDir);
   const token = randomBytes(32).toString('hex');
   const instanceId = randomUUID();
   const clients = new Set<StreamClient>();
@@ -200,15 +159,6 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     if (typeof header === 'string' && sameToken(header)) return true;
     const match = /(?:^|;\s*)bgm_web_token=([0-9a-f]{64})/.exec(req.headers.cookie ?? '');
     return match ? sameToken(match[1]!) : false;
-  };
-  const sendJson = (res: ServerResponse, status: number, value: unknown): void => {
-    const body = JSON.stringify(value);
-    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(body), ...SECURITY_HEADERS });
-    res.end(body);
-  };
-  const sendText = (res: ServerResponse, status: number, message: string): void => {
-    res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS });
-    res.end(message);
   };
   /** 断开一个流客户端；幂等，重复调用不会重复减计数。 */
   const dropClient = (client: StreamClient): void => {
@@ -288,160 +238,22 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   };
   const unsubscribe = sessions.subscribe(schedule);
 
-  const readBody = async (req: IncomingMessage): Promise<unknown> => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    for await (const chunk of req) {
-      const buffer = chunk as Buffer;
-      size += buffer.length;
-      if (size > 64 * 1024) {
-        // 不再继续读取剩余流，直接断开，避免为超大请求体分配内存。
-        req.destroy();
-        throw new AppError('INVALID_INPUT', '请求体过大。');
-      }
-      chunks.push(buffer);
-    }
-    if (!chunks.length) return {};
-    try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-    catch { throw new AppError('INVALID_INPUT', '请求体必须是 JSON。'); }
-  };
-
+  /**
+   * 全部 POST 命令的唯一入口：校验身份 → 查路由表 → 交给对应 handler。
+   *
+   * 顺序与拆表前一致：先取 `x-bgm-client`；`/api/session` 是全局命令（它自己就是要选出一个
+   * 会话，此时还没有 `x-bgm-session`）；其余路径一律先解析会话归属，再查会话命令表，
+   * 未知路径最后才拒绝。
+   */
   const dispatch = async (pathname: string, body: unknown, req: IncomingMessage): Promise<ServerEvent | undefined> => {
     const clientId = textValue(req.headers['x-bgm-client'], '浏览器 ID', 80);
-    if (pathname === '/api/session') {
-      const payload = objectValue(body, '会话操作');
-      const action = textValue(payload.action, '会话操作', 20);
-      if (action !== 'new' && action !== 'resume') throw new AppError('INVALID_INPUT', '会话操作只能是 new 或 resume。');
-      await sessions.select(clientId, action, {
-        ...(payload.sessionId === undefined ? {} : { id: textValue(payload.sessionId, '会话 ID', 80) }),
-        ...(payload.path === undefined ? {} : { path: textValue(payload.path, '会话路径', 4096) }),
-      });
-      const { items, ...state } = sessions.selected(clientId).snapshot();
-      return { type: 'state', instanceId, revision: sessions.revision, full: true, items, state };
-    }
+    const global = GLOBAL_API_ROUTES.get(pathname);
+    if (global) return await global({ sessions, instanceId, req, clientId }, body);
     // 请求归属以发出时的会话 ID 为准，不能在 await 后改用当前查看的会话。
     const session = sessions.get(textValue(req.headers['x-bgm-session'], '会话 ID', 80));
-    if (pathname === '/api/submit') {
-      const payload = objectValue(body, '提交内容');
-      await session.submit(textValue(payload.input, '输入', 8000));
-      return;
-    }
-    if (pathname === '/api/cancel') { await session.cancel(); return; }
-    if (pathname === '/api/confirm') {
-      const payload = objectValue(body, '确认请求');
-      session.resolveConfirmation(textValue(payload.id, '预览 ID', 80), booleanValue(payload.accepted, '确认结果'));
-      return;
-    }
-    if (pathname === '/api/login-input') {
-      const payload = objectValue(body, '登录凭据');
-      const id = positiveIntValue(payload.id, '输入请求 ID');
-      if (payload.cancelled === true) session.resolveLogin(id, undefined);
-      else session.resolveLogin(id, {
-        email: textValue(payload.email, '邮箱', 400),
-        password: textValue(payload.password, '密码', 400),
-      });
-      return;
-    }
-    // 设置弹窗里的显式登录与登出：不经过会话输入，也不产生会话条目。
-    if (pathname === '/api/login') {
-      const payload = objectValue(body, '登录');
-      await session.startLogin(textValue(payload.email, '邮箱', 400), textValue(payload.password, '密码', 400));
-      await sessions.refreshLogin();
-      return;
-    }
-    if (pathname === '/api/login-cancel') { session.cancelLogin(); return; }
-    if (pathname === '/api/logout') { await session.logout(); await sessions.refreshLogin(); return; }
-    if (pathname === '/api/model') {
-      const payload = objectValue(body, '模型选择');
-      await session.setModel(textValue(payload.provider, '提供方', 200), textValue(payload.model, '模型', 200));
-      return;
-    }
-    // 思考强度：级别由宿主按当前模型的可用列表校验，浏览器提交的字符串不作数。
-    if (pathname === '/api/thinking') {
-      const payload = objectValue(body, '思考强度');
-      session.setThinkingLevel(textValue(payload.level, '思考强度', 20) as ThinkingLevelName);
-      return;
-    }
-    if (pathname === '/api/credentials') {
-      const payload = objectValue(body, '模型密钥');
-      // 默认只注入本次运行的运行时凭据；persist 为 true 才写入本机 Pi 凭据存储。
-      // 长度上限防止误贴大段文本。
-      const persist = payload.persist === undefined ? false : booleanValue(payload.persist, '保存到本机');
-      await session.setCredential(textValue(payload.provider, '提供方', 200), textValue(payload.key, 'API Key', 4000), persist);
-      sessions.notifySettingsChange();
-      return;
-    }
-    if (pathname === '/api/credentials/clear') {
-      const payload = objectValue(body, '清除模型密钥');
-      await session.clearCredential(textValue(payload.provider, '提供方', 200));
-      sessions.notifySettingsChange();
-      return;
-    }
-    if (pathname === '/api/proxy') {
-      const payload = objectValue(body, '网络线路');
-      const mode = textValue(payload.mode, '线路模式', 10);
-      if (mode !== 'auto' && mode !== 'direct' && mode !== 'manual') throw new AppError('INVALID_INPUT', '线路模式只能是 auto、direct 或 manual。');
-      // manual 才需要地址；auto 会忽略它，direct 不用它。
-      const url = mode === 'manual' ? textValue(payload.url, '代理地址', 300) : undefined;
-      await session.setProxy(mode, url);
-      sessions.notifySettingsChange();
-      return;
-    }
-    throw new AppError('INVALID_INPUT', '未知的 Web 终端命令。');
-  };
-
-  /**
-   * 命中一个真实文件就发送它；返回 false 表示「这个路径没有对应文件」。
-   *
-   * `cache-control` 对**所有 `.html`** 都是 `no-store`：HTML 引用带内容哈希的 assets，
-   * HTML 一旦进缓存（哪怕只有原来的 1 小时），改完前端后刷新拿到的仍是旧 HTML + 旧 assets，
-   * 看起来就像「改动没生效」。实测踩过：只豁免 `index.html` 时，另外一个 HTML 入口落进
-   * `max-age` 分支，组件库文档页长时间显示旧的示例数据（封面地址改了、页面上还是旧地址），
-   * 排查方向会被完全带偏。现在只剩一个 HTML 入口，这条规则照旧（含 SPA 兜底发出的那份）。
-   */
-  const sendFile = async (res: ServerResponse, target: string): Promise<boolean> => {
-    const type = MIME[extname(target).toLowerCase()];
-    if (!type) return false;
-    let info;
-    try { info = await stat(target); }
-    catch { return false; }
-    if (!info.isFile()) return false;
-    const html = extname(target).toLowerCase() === '.html';
-    res.writeHead(200, {
-      'content-type': type, 'content-length': info.size, ...SECURITY_HEADERS,
-      'cache-control': html ? 'no-store' : 'public, max-age=3600',
-    });
-    await new Promise<void>((finish, fail) => {
-      const stream = createReadStream(target);
-      stream.on('error', fail);
-      stream.on('close', () => finish());
-      stream.pipe(res);
-    }).catch(() => { res.destroy(); });
-    return true;
-  };
-
-  /**
-   * 静态资源；返回值表示「是否已经响应」，调用方据此决定还要不要试 SPA 兜底。
-   *
-   * `fallbackToIndex` 为真时，**只有请求路径没有扩展名**才回落到 `index.html`。这是前端
-   * History 路由（`/`、`/lab`、以及任何打错的页面地址）需要的 SPA 兜底：
-   * 那些地址不是磁盘上的文件，不兜底就是 404，深链与刷新全部失效。带扩展名的路径
-   *（`/nope.js`、`/assets/...`）**不兜底**——它们是资源请求，拿 HTML 冒充资源会把
-   *「文件不见了」伪装成「页面正常」，浏览器只会报一个语法错误，排查方向会被带偏。
-   */
-  const serveStatic = async (res: ServerResponse, pathname: string, fallbackToIndex = false): Promise<boolean> => {
-    let relative: string;
-    try { relative = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, ''); }
-    catch { sendText(res, 400, '请求路径无效。'); return true; }
-    const target = resolve(assetsDir, normalize(relative));
-    // `normalize` 已折叠 `..`，这里再挡一次前缀：解析结果必须仍落在静态目录内。
-    if (!target.startsWith(assetsDir + sep)) { sendText(res, 404, '未找到资源。'); return true; }
-    if (await sendFile(res, target)) return true;
-    if (fallbackToIndex && extname(relative) === '') {
-      if (await sendFile(res, resolve(assetsDir, 'index.html'))) return true;
-    }
-    sendText(res, 404, '未找到静态资源；请先在 web/ 下运行 npm run build。');
-    return true;
+    const route = SESSION_API_ROUTES.get(pathname);
+    if (route === undefined) throw new AppError('INVALID_INPUT', '未知的 Web 终端命令。');
+    return await route({ sessions, instanceId, req, clientId, session }, body);
   };
 
   const server = createServer((req, res) => {
@@ -457,7 +269,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
           return;
         }
         if (!authorized(req)) { sendText(res, 401, '需要在启动时打印的地址上打开一次以取得访问凭据。'); return; }
-        await serveStatic(res, url.pathname);
+        await assets.serve(res, url.pathname);
         return;
       }
       if (!authorized(req)) { sendJson(res, 401, { code: 'WEB_UNAUTHORIZED', message: '访问凭据无效，请重新打开启动时打印的地址。' }); return; }
@@ -498,14 +310,14 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
       }
       if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
         let result: ServerEvent | undefined;
-        try { result = await dispatch(url.pathname, await readBody(req), req); }
+        try { result = await dispatch(url.pathname, await readJsonBody(req), req); }
         catch (error) { sendJson(res, 400, safeError(error)); return; }
         sendJson(res, 200, result ?? { ok: true });
         return;
       }
-      // 其余 GET/HEAD 一律当静态资源；未命中且路径没有扩展名时由 serveStatic 回落 `index.html`
+      // 其余 GET/HEAD 一律当静态资源；未命中且路径没有扩展名时由 assets.serve 回落 `index.html`
       //（前端 History 路由的深链与刷新都靠这一条）。
-      if (req.method === 'GET' || req.method === 'HEAD') { await serveStatic(res, url.pathname, true); return; }
+      if (req.method === 'GET' || req.method === 'HEAD') { await assets.serve(res, url.pathname, true); return; }
       sendText(res, 405, '不支持的请求方法。');
     })().catch(error => {
       const info = safeError(error);
