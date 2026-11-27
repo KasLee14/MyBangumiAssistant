@@ -20,22 +20,9 @@
 
 ## 检查链
 
-`web/package.json` 的脚本分两类：**开发用**（`dev` / `build` / `preview`）与**检查用**（`check` 及其组成）。`npm run check` 按顺序跑六步，任一步红就停：
+`npm run check` 的六步串行、每步覆盖什么、失败怎么修，逐篇写在 [checks](../checks/index.md)——本目录不重复那份清单，只说明三个脚本各自的职责。
 
-| 步 | 命令 | 用什么 | 管什么 |
-|---|---|---|---|
-| 1 | `npm run lint` | ESLint（flat config） | `src` 的语法层规则：react-hooks（`exhaustive-deps` 强制 error）、jsx-a11y、禁把静态样式写进 JSX（只允许 `--x` 自定义属性或整体计算出来的样式对象） |
-| 2 | `npm run typecheck` | `tsc --noEmit` | strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` + `noUnusedLocals` + `verbatimModuleSyntax` |
-| 3 | `npm run check:docs` | `check-docs.mjs` | 知识库与源码的引用一致性：覆盖目录、路径引用、相对链接；不一致就失败 |
-| 4 | `npm run check:cards` | `gen-content-cards.mjs --check` | 生成物与组件 props 是否一致；组件目录 ↔ `CONTENT_TITLES` 双向相等 |
-| 5 | `npm run check:comments` | `check-comments.mjs` | 注释只出现在文件头 / 类型字段 / 函数与常量三处，各一行且不超字数；行内注释与 JSX 注释一律失败 |
-| 6 | `npm run build` | Vite | 能否打包出 `web/dist` |
-
-`gen:cards` 是同一脚本的写盘模式（内容没变则不写）。
-
-**这条链拦不住的东西**：运行时行为、渲染结果、交互与观感——前端没有测试运行器，`check` 全绿只等于「类型对、文档引用没断、生成物一致、能打包」。`tools/*.mjs`、`vite.config.ts`、`eslint.config.js` 自身也不在 `lint` / `typecheck` 覆盖内（`lint` 只跑 `eslint src`）；`check:docs` 只认路径与链接，文档里「说法已过期」判不出来。
-
-**引用链方向**（路由 → 页面 → 组件 → 工具）目前只由 [../../../AGENTS.md](../../../AGENTS.md) 的约定约束，没有脚本兜底。
+`gen:cards` 是生成器的写盘模式（内容没变则不写盘）；`check-docs.mjs` 与 `check-comments.mjs` 本身只读，没有写盘模式。
 
 ## 规则
 
