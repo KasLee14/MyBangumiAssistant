@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { AppError } from '../../support/errors.js';
-import { type AccessContext } from '../access-context.js';
+import { type AccessContext } from '../contract/access-context.js';
 import { fullDate, dateMatches } from '../read/collection-query.js';
 import { CandidateStore, candidateRow, candidateSourceRef, candidateStage, candidateCoverageDependency, mergeCandidateCoverageDependencies,
   mergeCandidateFacts, mergeCandidateSources, summarizeCandidateCoverage,

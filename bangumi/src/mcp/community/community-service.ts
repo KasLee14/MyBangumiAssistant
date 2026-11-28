@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { anonymousContext, type AccessContext } from '../access-context.js';
+import { anonymousContext, type AccessContext } from '../contract/access-context.js';
 import { AppError } from '../../support/errors.js';
 import type { McpTransport } from '../upstream/transport.js';
 

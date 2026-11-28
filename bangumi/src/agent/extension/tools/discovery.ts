@@ -6,7 +6,7 @@
  * `mcp/catalog/tool-discovery.ts`；这里只提供 Pi 句柄与当前模型。
  */
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { createBangumiToolDiscovery } from '../../../mcp/catalog/tool-discovery.js';
+import { createBangumiToolDiscovery } from '../../../mcp/catalog/index.js';
 import type { AgentScope } from '../scope.js';
 
 export function buildDiscoveryTools(scope: AgentScope): ToolDefinition[] {

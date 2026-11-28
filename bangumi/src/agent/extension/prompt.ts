@@ -6,7 +6,7 @@
  */
 import { CONTENT_OUTPUT_INSTRUCTION } from '../../output/provider/provider-content.js';
 import { COMPONENT_SELECTION_INSTRUCTION } from '../../output/presentation/component-selection.js';
-import { TOOL_DISCOVERY_INSTRUCTION } from '../../mcp/catalog/tool-discovery.js';
+import { TOOL_DISCOVERY_INSTRUCTION } from '../../mcp/catalog/index.js';
 
 /** 宿主唯一的系统提示词，Pi 服务装配与扩展工厂共用这一份。 */
 export const SYSTEM_PROMPT =

@@ -1,6 +1,6 @@
 import { AppError } from '../../support/errors.js';
 import { object } from '../../support/bangumi.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 import type { McpRequestOptions, McpTransport } from '../upstream/transport.js';
 import { fullDate } from './collection-query.js';
 import { compileSubjectSearch, applySearchPlan } from '../catalog/search-capabilities.js';

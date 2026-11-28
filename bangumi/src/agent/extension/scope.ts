@@ -22,7 +22,7 @@ import {
   type WriteInput,
 } from '../../mcp/write/write-boundary.js';
 import { PRESENTATION_TOOL_NAMES } from '../../output/presentation/presentation-contract.js';
-import { resetBangumiToolLoadout } from '../../mcp/catalog/tool-discovery.js';
+import { resetBangumiToolLoadout } from '../../mcp/catalog/index.js';
 import type { ResourceContentResolver } from '../../output/content/resource-content.js';
 import { TraceRecorder } from '../../tracing/recorder.js';
 import type { BangumiExtensionConfig } from './config.js';

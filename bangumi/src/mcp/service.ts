@@ -8,7 +8,7 @@ import { AppError, SubmissionError, safeError, diagnosedError } from '../support
 import { createErrorDiagnostic } from '../support/error-diagnostic.js';
 import { findToolDefinition, validateToolArguments } from './catalog/catalog.js';
 import type { McpTransport, McpReadScope } from './upstream/transport.js';
-import { preparedBaseline, type PreparedBaseline } from './write/prepared.js';
+import { preparedBaseline } from './contract/prepared.js';
 import { subjectDetails, subjectSummary, subjectPage, browseSourceWindow, browseSubjectPage, collectionPage, indexSubjectPage, checkOutput, checkSubjectResponse, type SubjectInclude } from './subject/subject-output.js';
 import { resourceResult, checkResourceResponse, entitySummary, episodeCollectionStatus } from './resource/resource-output.js';
 import { SubmissionTracker, checkSubmission } from './write/submission.js';
@@ -18,11 +18,11 @@ import { isWatchedUntil, watchedUntilIds } from './read/episode-progress.js';
 import { CommunityReader } from './community/community-service.js';
 import { isCommunityTool } from './community/community-schemas.js';
 import { checkCommunityResponse } from './community/community-output.js';
-import { anonymousContext, unverifiedContext, type AccessContext } from './access-context.js';
+import { anonymousContext, unverifiedContext, type AccessContext } from './contract/access-context.js';
 import { accountRead, normalizeSubject } from './read/account-read.js';
 import { collectionMatch, dateMatches, fullDate, type DateBounds } from './read/collection-query.js';
 import { CollectionQueryInputState } from './read/collection-query-input.js';
-import { batchScope, batchPreparation, type BatchPreparation, type McpBatchScope } from './write/batch-context.js';
+import { batchScope, batchPreparation, type McpBatchScope } from './contract/batch-context.js';
 import { PersonCharactersQuery } from './person/person-characters.js';
 import { PersonCandidates, type PersonCandidatePage } from './candidate/person-candidates.js';
 import { resourceOutputSchema } from './resource/resource-schemas.js';
@@ -48,7 +48,8 @@ import {
   CollectionReader, type CollectionReadBinding, type CollectionSourceRow, type CollectionSourceScope,
   type CollectionIndexInfo, type CollectionLookup
 } from './read/collection-reader.js';
-export interface McpWriteGuard { accountId: number; subjectId?: number; expectedStatus?: number; prepared?: PreparedBaseline; batchPreparation?: BatchPreparation }
+import type { McpWriteGuard } from './contract/write-guard.js';
+export type { McpWriteGuard };
 type ObjectValue = Record<string, unknown>;
 type CandidateDetailCapture = {
   allowAccount: boolean; binding: CandidateBinding; context: AccessContext;

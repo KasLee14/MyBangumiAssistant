@@ -1,7 +1,7 @@
 import { AppError, isSubmissionRejection, type SubmissionReceipt, type SubmissionItem } from '../../support/errors.js';
 import { type Data, record, positive } from '../resource/resource-output.js';
 import { isWatchedUntil, requestedEpisodeStatus, watchedUntilIds } from '../read/episode-progress.js';
-import type { PreparedBaseline } from './prepared.js';
+import type { PreparedBaseline } from '../contract/prepared.js';
 import { isDeepStrictEqual } from 'node:util';
 
 /** 仅记录固定写入流程的调用阶段，不授予权限，也不重试。 */

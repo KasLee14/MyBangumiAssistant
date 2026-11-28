@@ -6,9 +6,9 @@ import type { AgentSession, ExtensionAPI, SessionBoundaryDraft } from '@earendil
 import { lazyStream, retryDelayMs } from '../../pi/index.js';
 import { assistantErrorDiagnostic, createErrorDiagnostic, withAssistantDiagnostic, type ErrorDiagnostic } from '../../support/error-diagnostic.js';
 import { safeError, sanitizeErrorDiagnostic } from '../../support/errors.js';
-import { diagnoseReadError } from '../../mcp/read/read-recovery.js';
-import { prepareModelToolArguments } from '../../mcp/bridge/pi-tools.js';
-import { TOOL_DEFINITIONS, validateToolArguments, findToolDefinition } from '../../mcp/catalog/catalog.js';
+import { diagnoseReadError } from '../../mcp/read/index.js';
+import { prepareModelToolArguments } from '../../mcp/bridge/index.js';
+import { TOOL_DEFINITIONS, validateToolArguments, findToolDefinition } from '../../mcp/catalog/index.js';
 import { schemaArguments } from '../../support/tool-schema.js';
 import { outputCheckpoint, attachOutputCheckpoint } from './recovery-checkpoint.js';
 import { validateMixedContent, validateMixedPart, type MixedPart } from '../content/content-schema.js';

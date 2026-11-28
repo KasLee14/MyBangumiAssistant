@@ -4,7 +4,7 @@ import { compileSchema, type JsonSchema } from '../../support/tool-schema.js';
 import { DEFAULT_CANDIDATE_FIELDS, candidateCoverageSchema, candidateFilterSchema, candidateProjectionProperties, candidateValueSchema,
   type CandidateCoverage, type CandidateField, type CandidateQueryArgs,
   type CandidateResponse } from '../candidate/candidate-contract.js';
-import { accessContextSchema, withAccessContext, type AccessContext } from '../access-context.js';
+import { accessContextSchema, withAccessContext, type AccessContext } from '../contract/access-context.js';
 
 const closed = (properties: Record<string, JsonSchema>, required = Object.keys(properties)): JsonSchema =>
   ({ type: 'object', properties, required, additionalProperties: false });

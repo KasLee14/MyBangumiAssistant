@@ -1,8 +1,15 @@
-import { compileSchema, type JsonSchema } from '../support/tool-schema.js';
-import { AppError, READ_DIAGNOSIS_SCHEMA, CONTRACT_ISSUE_SCHEMA, INPUT_ISSUES_SCHEMA } from '../support/errors.js';
-import { ERROR_DIAGNOSTIC_SCHEMA } from '../support/error-diagnostic.js';
+import { compileSchema, type JsonSchema } from '../../support/tool-schema.js';
+import { AppError, READ_DIAGNOSIS_SCHEMA, CONTRACT_ISSUE_SCHEMA, INPUT_ISSUES_SCHEMA } from '../../support/errors.js';
+import { ERROR_DIAGNOSTIC_SCHEMA } from '../../support/error-diagnostic.js';
 import { isDeepStrictEqual } from 'node:util';
-import { SEARCH_LIMITATIONS, type QueryCoverage } from './catalog/search-capabilities.js';
+import { SEARCH_LIMITATIONS, type QueryCoverage } from './search-coverage.js';
+
+/**
+ * 访问上下文契约
+ *
+ * 职责：一次读取或写入在什么账户、什么 NSFW 范围、哪个来源下发生，以及成功结果必须与它自洽的校验。
+ * 边界：只描述已核实的范围并校验结果自洽；不发起网络请求、不决定要不要登录，也不依赖任何 MCP 域。
+ */
 
 export const submissionRejectionSchema: JsonSchema = { type: 'object', additionalProperties: false, properties: {
   kind: { type: 'string', const: 'rate_limit' }, httpStatus: { type: 'integer', const: 429 },

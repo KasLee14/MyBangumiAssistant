@@ -2,7 +2,7 @@ import { AppError } from '../../support/errors.js';
 import { object } from '../../support/bangumi.js';
 import type { JsonSchema } from '../../support/tool-schema.js';
 import type { SubjectSummary } from '../subject/subject-output.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 
 export interface DateBounds { min?: string; max?: string }
 export function fullDate(value: unknown): string | null {

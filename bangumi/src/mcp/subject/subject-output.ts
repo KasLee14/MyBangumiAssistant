@@ -2,7 +2,7 @@ import { AppError, ContractError, diagnosedError } from '../../support/errors.js
 import { createErrorDiagnostic, rememberErrorDebug } from '../../support/error-diagnostic.js';
 import { compileSchema, outputIssues, type JsonSchema } from '../../support/tool-schema.js';
 import { object } from '../../support/bangumi.js';
-import { withAccessContext, type AccessContext } from '../access-context.js';
+import { withAccessContext, type AccessContext } from '../contract/access-context.js';
 import { checkCollectionQuery, dateMatches, fullDate, type DateBounds } from '../read/collection-query.js';
 import { normalizeInfobox, type InfoboxItem } from './infobox-output.js';
 import { checkSubjectQueryCoverage } from '../catalog/search-capabilities.js';

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { AppError } from '../../support/errors.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 import type { CachedResource, ResourceData } from './resource-contract.js';
 interface Entry { bindingKey?: string; turnId: string; bytes: number; resource: CachedResource; raw: unknown }
 /** 原始响应只在服务内存；引用固定版本，读取返回副本。 */

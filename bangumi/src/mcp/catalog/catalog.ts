@@ -4,7 +4,7 @@ import { SUBJECT_INCLUDES, subjectOutputSchema } from '../subject/subject-output
 import { RESOURCE_INPUT_SCHEMAS, resourceOutputSchema } from '../resource/resource-schemas.js';
 import { collectionQuerySchema } from '../read/collection-query.js';
 import { collectionQueryInputIssue } from '../read/collection-query-input.js';
-import { withAccessContext } from '../access-context.js';
+import { withAccessContext } from '../contract/access-context.js';
 import { COMMUNITY_TOOL_DEFINITIONS, communityOutputSchema } from '../community/community-schemas.js';
 import {
   candidateFieldsSchema, candidateFilterSchema, candidateValueSchema,

@@ -1,6 +1,6 @@
 import { AppError } from '../../support/errors.js';
 import { compileSchema, type JsonSchema } from '../../support/tool-schema.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 import { CandidateStore, candidateRow, mergeCandidateFacts, type CandidateBinding } from './candidate-store.js';
 import { CandidateQuery } from './candidate-query.js';
 import { candidateValueSchema, checkCandidateResponse, DEFAULT_CANDIDATE_FIELDS, PERSONAL_CANDIDATE_FIELDS,

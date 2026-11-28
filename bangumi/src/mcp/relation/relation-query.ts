@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../../support/errors.js';
 import { compileSchema } from '../../support/tool-schema.js';
-import { type AccessContext } from '../access-context.js';
+import { type AccessContext } from '../contract/access-context.js';
 import { CANDIDATE_FIELDS, DEFAULT_CANDIDATE_FIELDS, validateCandidateFilter, type CandidateFactPatch, type CandidateField,
   type CandidateFilter, type CandidateInclude, type CandidateQueryArgs, type CandidateResponse, type CandidateRow,
   type CandidateSeed, type CandidateSource, type CandidateScopeCoverage } from '../candidate/candidate-contract.js';

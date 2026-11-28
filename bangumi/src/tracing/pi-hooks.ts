@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { VERSION } from "@earendil-works/pi-coding-agent";
-import { TOOL_DEFINITIONS } from "../mcp/catalog/catalog.js";
+import { TOOL_DEFINITIONS } from "../mcp/catalog/index.js";
 import { APPLICATION_SKILLS_DIR } from "../strategies/native-skills.js";
 import { traceHash } from "./redact.js";
 import { TraceRecorder, traceModel } from "./recorder.js";

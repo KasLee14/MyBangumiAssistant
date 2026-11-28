@@ -8,7 +8,7 @@ import { checkResourceResponse } from '../resource/resource-output.js';
 import { resourceOutputSchema } from '../resource/resource-schemas.js';
 import { isCommunityTool } from '../community/community-schemas.js';
 import { checkCommunityResponse } from '../community/community-output.js';
-import { checkAccessResponse } from '../access-context.js';
+import { checkAccessResponse } from '../contract/access-context.js';
 import { diagnoseReadError } from '../read/read-recovery.js';
 import { projectModelResult } from './model-projection.js';
 import { schemaArguments } from '../../support/tool-schema.js';

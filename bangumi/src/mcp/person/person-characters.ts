@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { AppError } from '../../support/errors.js';
 import { normalizeSubject } from '../read/account-read.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 import type { McpRequestOptions, McpTransport } from '../upstream/transport.js';
 import { entitySummary } from '../resource/resource-output.js';
 

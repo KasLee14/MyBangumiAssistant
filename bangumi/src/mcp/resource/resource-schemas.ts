@@ -1,6 +1,6 @@
 import type { JsonSchema } from '../../support/tool-schema.js';
 import { subjectSummarySchema, paginationExtraProperties } from '../subject/subject-output.js';
-import { withAccessContext, submissionRejectionSchema } from '../access-context.js';
+import { withAccessContext, submissionRejectionSchema } from '../contract/access-context.js';
 import { resourceImagesSchema, resourceImageSchema } from './resource-images.js';
 
 // 固定生产契约；应用不读取本地设计文档。每个工具只发布其实际引用的定义。

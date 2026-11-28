@@ -18,7 +18,7 @@ import { confirmationForPlan, type ConfirmationDecision } from './confirmation-p
 import { isEpisodeWrite, verifyWrittenState, type ReadbackVerification } from './write-verification.js';
 import { isWatchedUntil, MAX_PROGRESS_EPISODES, watchedUntilIds } from '../read/episode-progress.js';
 import type { TraceHost } from '../../tracing/schema.js';
-import type { McpBatchScope } from './batch-context.js';
+import type { McpBatchScope } from '../contract/batch-context.js';
 import { SubmissionTracker } from './submission.js';
 import { allowedWriteSnapshot, definiteWriteRejection, latestWriteFacts, matchesWriteViewValue, pendingWriteFact, recoveryTool, submittedWriteTarget, writeConflictKeys, writeFactIdentity, WRITE_RECOVERY_KINDS } from './write-recovery.js';
 import type { WriteFactStore } from './write-journal.js';

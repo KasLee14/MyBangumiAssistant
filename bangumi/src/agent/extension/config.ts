@@ -8,7 +8,7 @@ import type { ProxyOptions } from '../../support/proxy.js';
 import type { ProxyController } from '../../support/proxy-controller.js';
 import type { InteractionChannel } from '../../interaction/index.js';
 import type { AccountSessionStore } from '../../login/index.js';
-import type { McpCallClient } from '../../mcp/bridge/client.js';
+import type { McpCallClient } from '../../mcp/bridge/index.js';
 import type { WriteRateLimiter } from '../../mcp/write/write-rate-limit.js';
 import type { WriteJournal } from '../../mcp/write/write-journal.js';
 import type { TaskQueue } from '../../support/task-queue.js';

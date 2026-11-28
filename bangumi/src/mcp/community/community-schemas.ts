@@ -1,5 +1,5 @@
 import type { JsonSchema } from '../../support/tool-schema.js';
-import { withAccessContext } from '../access-context.js';
+import { withAccessContext } from '../contract/access-context.js';
 
 /** 社区工具只读公开内容；登录时依据账户权限读取，默认值在严格验证后由宿主补齐。 */
 export interface CommunityToolDefinition {

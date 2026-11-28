@@ -2,7 +2,7 @@ import { AppError, isContractIssue, type SafeError } from '../../support/errors.
 import { isErrorDiagnostic } from '../../support/error-diagnostic.js';
 import { isDeepStrictEqual } from 'node:util';
 import { compileSchema } from '../../support/tool-schema.js';
-import { accessContextSchema, withAccessContext, type AccessContext } from '../access-context.js';
+import { accessContextSchema, withAccessContext, type AccessContext } from '../contract/access-context.js';
 export type ResourceData = Record<string, unknown>;
 export interface CachedResource { schemaVersion: 1; kind: 'cached_resource'; resourceRef: string; sourceTool: string; value: ResourceData; accessContext: AccessContext }
 /** 宿主展示读取的明确成员范围；不登记到模型 MCP 工具目录。 */

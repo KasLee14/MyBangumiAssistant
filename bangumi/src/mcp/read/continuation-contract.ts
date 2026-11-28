@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { AppError } from '../../support/errors.js';
 import { compileSchema, type JsonSchema } from '../../support/tool-schema.js';
-import { accessContextSchema, withAccessContext, type AccessContext } from '../access-context.js';
+import { accessContextSchema, withAccessContext, type AccessContext } from '../contract/access-context.js';
 import { candidateValueSchema, checkCandidateResponse, refineCandidateInputSchema, validateCandidateArguments,
   type CandidateQueryArgs, type CandidateResponse } from '../candidate/candidate-contract.js';
 import { relationInputSchema, relationValueSchema, checkRelationResponse, validateRelationArguments,

@@ -1,6 +1,6 @@
 import { AppError } from '../../support/errors.js';
 import { validateMixedPart } from '../../output/content/content-schema.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 import type { CandidateRow } from './candidate-contract.js';
 import { CandidateStore, candidateStage, summarizeCandidateCoverage, type CandidateBinding, type CandidateSet } from './candidate-store.js';
 import { evaluateCandidateFacts } from './candidate-query.js';

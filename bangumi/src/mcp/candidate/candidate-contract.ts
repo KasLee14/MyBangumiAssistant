@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { AppError, diagnosedError } from '../../support/errors.js';
 import { createErrorDiagnostic, rememberErrorDebug } from '../../support/error-diagnostic.js';
 import { compileSchema, outputIssues, type JsonSchema } from '../../support/tool-schema.js';
-import { accessContextSchema, withAccessContext, type AccessContext } from '../access-context.js';
+import { accessContextSchema, withAccessContext, type AccessContext } from '../contract/access-context.js';
 
 export const CANDIDATE_FIELDS = ['id', 'name', 'nameCn', 'subjectType', 'date', 'platform', 'subjectForm', 'nsfw', 'score', 'rank', 'ratingCount',
   'tags', 'metaTags', 'url', 'personalRating', 'personalTags', 'personalComment', 'collectionStatus', 'collectionState', 'summary', 'infobox', 'relations',

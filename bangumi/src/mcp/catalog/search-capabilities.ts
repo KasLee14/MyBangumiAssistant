@@ -1,19 +1,9 @@
 import { AppError } from '../../support/errors.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
+import type { NsfwQueryMode, QueryCoverage } from '../contract/search-coverage.js';
 import { isDeepStrictEqual } from 'node:util';
 
-export type NsfwQueryMode = 'account' | 'exclude';
-export interface QueryCoverage {
-  requested: NsfwQueryMode;
-  actual: 'account_visible' | 'sfw_only' | 'public_visible';
-  nsfw: 'included' | 'excluded' | 'unknown';
-  totalKind: 'estimated' | 'exact' | 'unknown';
-  limitations: string[];
-}
 export interface SubjectSearchPlan { source: 'p1' | 'v0'; body: Record<string, unknown>; coverage: QueryCoverage }
-export const SEARCH_LIMITATIONS = ['p1_date_type_mismatch', 'p1_decimal_rating', 'p1_rating_count_missing',
-  'p1_tag_literal_unsafe', 'p1_browse_nsfw_omitted', 'v0_anonymous_source', 'estimated_search_total',
-  'public_revision_source', 'nsfw_permission_unknown', 'authorized_sfw_fallback'] as const;
 
 export function queryMode(value: unknown, context: AccessContext): { requested: NsfwQueryMode; includeNsfw: boolean } {
   const requested = value === undefined ? 'exclude' : value;

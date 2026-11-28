@@ -9,7 +9,7 @@ import { record, positive, type Data } from '../resource/resource-output.js';
 import { advanceWriteView, submissionArguments, type Binding, type PlannedWrite, type WriteBoundary } from './write-boundary.js';
 import { confirmationForPlan, type ConfirmationDecision } from './confirmation-policy.js';
 import type { TraceHost } from '../../tracing/schema.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 import { Text } from '@earendil-works/pi-tui';
 import { formatBatchFeedback } from './batch-display.js';
 import { isBatchFatal } from './batch-policy.js';

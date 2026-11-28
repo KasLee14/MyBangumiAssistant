@@ -10,18 +10,19 @@ import { createErrorDiagnostic, errorCauses, isErrorDiagnostic } from '../../sup
 import { object, positiveId } from '../../support/bangumi.js';
 import { policyFor, type ProxyOptions } from '../../support/proxy.js';
 import { TOOL_DEFINITIONS, validateToolArguments, remoteInputError } from '../catalog/catalog.js';
-import { preparedBaseline, type PreparedBaseline } from '../write/prepared.js';
+import { preparedBaseline } from '../contract/prepared.js';
 import { checkOutput, checkSubjectResponse } from '../subject/subject-output.js';
 import { checkResourceResponse } from '../resource/resource-output.js';
 import { resourceOutputSchema } from '../resource/resource-schemas.js';
 import { isCommunityTool } from '../community/community-schemas.js';
 import { checkCommunityResponse } from '../community/community-output.js';
-import { checkAccessResponse, type AccessContext } from '../access-context.js';
-import { batchPreparation, batchScope, type BatchPreparation, type McpBatchScope } from '../write/batch-context.js';
+import { checkAccessResponse, type AccessContext } from '../contract/access-context.js';
+import { batchPreparation, batchScope, type McpBatchScope } from '../contract/batch-context.js';
+import type { McpWriteGuard } from '../contract/write-guard.js';
 import { checkSubmission } from '../write/submission.js';
 import { readContext, type McpReadContext } from '../read/read-context.js';
 import { checkReadDiagnosis, diagnoseReadError, executeReadRecovery, clearReadRecoveryScope } from '../read/read-recovery.js';
-export interface McpWriteGuard { accountId: number; subjectId?: number; expectedStatus?: number; prepared?: PreparedBaseline; batchPreparation?: BatchPreparation }
+export type { McpWriteGuard };
 export interface McpCallClient {
   call(name: string, args: Record<string, unknown>, signal?: AbortSignal, guard?: McpWriteGuard, batch?: McpBatchScope, read?: McpReadContext): Promise<unknown>;
   readCachedResource?(ref: string, signal?: AbortSignal, read?: McpReadContext, selection?: CachedResourceSelection): Promise<CachedResource>;

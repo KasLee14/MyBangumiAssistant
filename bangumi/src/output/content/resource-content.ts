@@ -2,8 +2,8 @@ import { ContentOutputError, validateMixedPart, type ComponentKind, type Complet
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { AppError, safeError } from '../../support/errors.js';
 import { isDeepStrictEqual } from 'node:util';
-import { resourceFields } from '../../mcp/resource/resource-policy.js';
-import type { CachedResourceSelection } from '../../mcp/resource/resource-contract.js';
+import { resourceFields } from '../../mcp/resource/index.js';
+import type { CachedResourceSelection } from '../../mcp/resource/index.js';
 
 type Row = Record<string, unknown>;
 const record = (value: unknown): value is Row => value !== null && typeof value === 'object' && !Array.isArray(value);

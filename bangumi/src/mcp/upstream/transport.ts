@@ -7,7 +7,7 @@ import { AccountSessionStore, type AccountSession } from '../../login/account-se
 import { AppError } from '../../support/errors.js';
 import { object, positiveId } from '../../support/bangumi.js';
 import type { ProxyOptions } from '../../support/proxy.js';
-import { anonymousContext, type AccessContext } from '../access-context.js';
+import { anonymousContext, type AccessContext } from '../contract/access-context.js';
 import { readContext, type McpReadContext } from '../read/read-context.js';
 export interface McpRequestOptions { method?: string; query?: Record<string, unknown>; body?: unknown; expectedAccountId?: number }
 /** 一次只读查询的独立连接与不可变登录绑定；不可用于提交或写入回读。 */

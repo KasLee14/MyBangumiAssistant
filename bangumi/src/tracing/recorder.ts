@@ -5,7 +5,7 @@ import type { AssistantMessage, TSchema } from '@earendil-works/pi-ai';
 import type { ExtensionContext, ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { safeError, sanitizeErrorDiagnostic, credentialValues, redact } from '../support/errors.js';
 import { assistantErrorDiagnostic, correlateDiagnostic, takeErrorDebug, isErrorDiagnostic, type ErrorDiagnostic } from '../support/error-diagnostic.js';
-import { TOOL_DEFINITIONS } from '../mcp/catalog/catalog.js';
+import { TOOL_DEFINITIONS } from '../mcp/catalog/index.js';
 import { analyzeEvents } from './analyze.js';
 import { traceHash, traceJson, traceRedact, traceDiagnosticReference } from './redact.js';
 import { TRACE_SCHEMA_VERSION, traceRecord, type PayloadRef, type TraceData, type TraceEvent, type TraceHost,

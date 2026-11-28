@@ -1,7 +1,7 @@
 import { AppError } from '../../support/errors.js';
 import { MAX_CONTENT_PARTS, validateMixedContent, validateMixedPart } from '../../output/content/content-schema.js';
 import { ContentDecoder } from '../../output/content/content-decoder.js';
-import type { AccessContext } from '../access-context.js';
+import type { AccessContext } from '../contract/access-context.js';
 import type { CandidateCoverage, CandidateRow } from './candidate-contract.js';
 import { CandidateStore, summarizeCandidateCoverage, type CandidateBinding } from './candidate-store.js';
 import type { RelationLineage } from '../relation/relation-contract.js';
