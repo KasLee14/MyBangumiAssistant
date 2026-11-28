@@ -7,7 +7,7 @@ import { completeResourceResult } from './resource/resource-output.js';
 import { AppError, SubmissionError, safeError, diagnosedError } from '../support/errors.js';
 import { createErrorDiagnostic } from '../support/error-diagnostic.js';
 import { findToolDefinition, validateToolArguments } from './catalog/catalog.js';
-import type { McpTransport, McpReadScope } from './upstream/transport.js';
+import type { McpRequestOptions, McpTransport, McpReadScope } from './upstream/transport.js';
 import { preparedBaseline } from './contract/prepared.js';
 import { subjectDetails, subjectSummary, subjectPage, browseSourceWindow, browseSubjectPage, collectionPage, indexSubjectPage, checkOutput, checkSubjectResponse, type SubjectInclude } from './subject/subject-output.js';
 import { resourceResult, checkResourceResponse, entitySummary, episodeCollectionStatus } from './resource/resource-output.js';
@@ -53,6 +53,8 @@ import { obj, positive, compact, type ObjectValue } from './contract/value.js';
 import { createWriteSubmission, type WriteSubmission } from './write/service-write.js';
 import { createReadDispatch, type ReadDispatch } from './read/dispatch.js';
 import { canonicalCollection, canonicalEpisode, canonicalIndex, canonicalRelated, canonicalSubject, checkedUncollectedSubject } from './subject/canonical.js';
+import { createAccountReads, type AccountReads } from './read/account.js';
+import { page, relationPage } from './read/pages.js';
 export type { McpWriteGuard };
 type CandidateDetailCapture = {
   allowAccount: boolean; binding: CandidateBinding; context: AccessContext;
@@ -89,6 +91,7 @@ export class BangumiMcpService {
   private readonly relations: RelationQuery;
   private readonly writeSubmission: WriteSubmission;
   private readonly readDispatch: ReadDispatch;
+  private readonly accountReads: AccountReads;
   private readonly relationRun = new AsyncLocalStorage<{ context: AccessContext; binding: CandidateBinding }>();
   private readonly relationCapture = new AsyncLocalStorage<{ raw?: unknown[]; allowAccount: boolean }>();
   private readonly relationSources = new Map<string, { turnId: string; raw: unknown[]; context: AccessContext }>();
@@ -188,6 +191,11 @@ get: (target, key) => {
       searchPage: (name, args, body, context, signal) => this.searchPage(name, args, body, context, signal),
       selfUser: (username, signal) => this.selfUser(username, signal),
     });
+    // 账户读取只持有传输通道与分页校验；缓存、NSFW 与读取轮次仍由服务持有。
+    this.accountReads = createAccountReads({
+      transport: this.transport,
+      page: (value, limit, offset) => this.page(value, limit, offset),
+    });
   }
   close(): Promise<void> {
     this.collectionQueryInputs.clear();
@@ -256,37 +264,53 @@ get: (target, key) => {
       '此对象需要NSFW可见范围，本次未取得可用权限；可跳过并继续其他对象。', context);
   }
   private async checkedAccount(signal?: AbortSignal): Promise<{ id: number; username: string }> {
-    const user = await this.transport.currentUser(signal, false);
-    positive(user.id);
-    if (typeof user.username !== 'string' || !user.username) throw new AppError('INVALID_RESPONSE', '当前账户缺少用户名。');
-    return user;
+    return this.accountReads.checkedAccount(signal);
   }
-  private async assertAccount(accountId: number, signal?: AbortSignal): Promise<void> {
-    if ((await this.checkedAccount(signal)).id !== accountId) throw new AppError('ACCOUNT_CHANGED', '读取或修改期间登录账户改变。');
+  private assertAccount(accountId: number, signal?: AbortSignal): Promise<void> {
+    return this.accountReads.assertAccount(accountId, signal);
   }
-  private async selfUser(username: string, signal?: AbortSignal): Promise<{ id: number; username: string } | null> {
-    if (username === '-') return this.checkedAccount(signal);
-    // 显式用户名代表公开读取；绝不为了判断他人身份加载本机凭据或访问 /me。
-    return null;
+  private selfUser(username: string, signal?: AbortSignal): Promise<{ id: number; username: string } | null> {
+    return this.accountReads.selfUser(username, signal);
   }
+  private allAccount(path: string, accountId: number, query: ObjectValue = {}, signal?: AbortSignal): Promise<unknown[]> {
+    return this.accountReads.allAccount(path, accountId, query, signal);
+  }
+  private myCollection(subjectId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue | null> {
+    return this.accountReads.myCollection(subjectId, accountId, signal);
+  }
+  private myEntityCollection(entity: 'characters' | 'persons', entityId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue | null> {
+    return this.accountReads.myEntityCollection(entity, entityId, accountId, signal);
+  }
+  private myIndex(indexId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
+    return this.accountReads.myIndex(indexId, accountId, signal);
+  }
+  private ownedIndex(indexId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
+    return this.accountReads.ownedIndex(indexId, accountId, signal);
+  }
+  private related(indexId: number, subjectId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
+    return this.accountReads.related(indexId, subjectId, accountId, signal);
+  }
+  private privateEpisode(episodeId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
+    return this.accountReads.privateEpisode(episodeId, accountId, signal);
+  }
+  private allPrivateEpisodes(subjectId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue[]> {
+    return this.accountReads.allPrivateEpisodes(subjectId, accountId, signal);
+  }
+  private readResource(path: string, options: McpRequestOptions, context: AccessContext, signal?: AbortSignal): Promise<unknown> {
+    return this.accountReads.readResource(path, options, context, signal);
+  }
+  private publicNullable(path: string, signal?: AbortSignal): Promise<unknown> {
+    return this.accountReads.publicNullable(path, signal);
+  }
+
   private relationPage(value: unknown, limit: number, offset: number): ObjectValue {
-    if (!Array.isArray(value)) throw new AppError('INVALID_RESPONSE', '关联资料必须是数组。');
-    for (const item of value) positive(obj(item).id);
-    const data = value.slice(offset, offset + limit); const nextOffset = offset + data.length < value.length ? offset + data.length : null;
-    return { data, total: value.length, limit, offset, nextOffset, complete: offset === 0 && data.length === value.length };
+    return relationPage(value, limit, offset);
   }
   private page(value: unknown, limit: number, offset: number): ObjectValue & { data: unknown[]; total: number } {
-    const item = obj(value);
-    if (!Array.isArray(item.data) || typeof item.total !== 'number' || !Number.isSafeInteger(item.total) || item.total < 0 || item.data.length > limit || item.data.length > Math.max(0, item.total - offset)
-      || item.limit !== undefined && item.limit !== limit || item.offset !== undefined && item.offset !== offset) throw new AppError('INVALID_RESPONSE', '分页结果数量或范围不一致。');
-    const expected = Math.min(limit, Math.max(0, item.total - offset));
-    if (item.data.length !== expected) throw new AppError('INCOMPLETE_DATA', '分页缺少记录，不能认定结果完整。');
-    return { ...item, data: item.data, total: item.total, limit, offset };
+    return page(value, limit, offset);
   }
   /** 搜索接口每次最多20条；补齐工具请求范围，不放宽双端分页契约。 */
-  private async readResource(path: string, options: import('./upstream/transport.js').McpRequestOptions, context: AccessContext, signal?: AbortSignal): Promise<unknown> {
-    return context.account ? accountRead(this.transport, path, options, context, signal) : this.transport.public(path, options, signal);
-  }
+  
   private async personCharacterPage(args: ObjectValue, context: AccessContext, signal?: AbortSignal, candidateMode = false): Promise<unknown> {
     if (context.account && this.transport.bindReadScope) {
       const scope = await this.transport.bindReadScope(context, signal);
@@ -361,62 +385,14 @@ get: (target, key) => {
       sourceNextOffset: sourceHasMore ? sourceOffset : null
     };
   }
-  private async allAccount(path: string, accountId: number, query: ObjectValue = {}, signal?: AbortSignal): Promise<unknown[]> {
-    const all: unknown[] = []; const seen = new Set<number>(); let total: number | undefined;
-    for (let offset = 0; offset < 10000; offset += 100) {
-      signal?.throwIfAborted();
-      const page = this.page(await this.transport.account(path, { query: { ...query, limit: 100, offset }, expectedAccountId: accountId }, signal), 100, offset);
-      if (total !== undefined && total !== page.total) throw new AppError('INCOMPLETE_DATA', '分页总数在读取期间变化。');
-      total = page.total;
-      if (total > 10000) throw new AppError('INCOMPLETE_DATA', '账户分页超过安全读取上限。');
-      for (const raw of page.data) { const id = positive(obj(raw).id); if (seen.has(id)) throw new AppError('INCOMPLETE_DATA', '分页记录重复。'); seen.add(id); all.push(raw); }
-      if (all.length === total) { await this.assertAccount(accountId, signal); return all; }
-    }
-    throw new AppError('INCOMPLETE_DATA', '账户分页未完整读取。');
-  }
-  private async myCollection(subjectId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue | null> {
-    const value = obj(await this.transport.account(`/p1/subjects/${subjectId}`, { expectedAccountId: accountId }, signal));
-    if (value.id !== subjectId) throw new AppError('INVALID_RESPONSE', '作品快照返回了其他对象。');
-    if (!Object.hasOwn(value, 'interest') || value.interest === null) {
-      checkedUncollectedSubject(value);
-      return null;
-    }
-    return canonicalCollection(value);
-  }
-  private async myEntityCollection(entity: 'characters' | 'persons', entityId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue | null> {
-    const all = await this.allAccount(`/p1/collections/${entity}`, accountId, {}, signal);
-    const value = all.find(item => obj(item).id === entityId);
-    return value === undefined ? null : { ...obj(value), id: entityId, collected: true };
-  }
-  private async myIndex(indexId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
-    const index = canonicalIndex(await this.transport.account(`/p1/indexes/${indexId}`, { expectedAccountId: accountId }, signal));
-    if (index.id !== indexId) throw new AppError('INVALID_RESPONSE', '目录响应返回了其他对象。');
-    const all = await this.allAccount('/p1/collections/indexes', accountId, {}, signal);
-    return { ...index, collected: all.some(item => obj(item).id === indexId) };
-  }
-  private async ownedIndex(indexId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
-    const index = canonicalIndex(await this.transport.account(`/p1/indexes/${indexId}`, { expectedAccountId: accountId }, signal));
-    if (index.id !== indexId) throw new AppError('INVALID_RESPONSE', '目录响应返回了其他对象。');
-    if (index.ownerId !== accountId) throw new AppError('PERMISSION_DENIED', '只能修改当前账户拥有的目录。');
-    await this.assertAccount(accountId, signal);
-    return index;
-  }
-  private async related(indexId: number, subjectId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
-    const all = await this.allAccount(`/p1/indexes/${indexId}/related`, accountId, { cat: 0 }, signal);
-    const matches = all.map(canonicalRelated).filter(item => item.subject_id === subjectId);
-    if (matches.length !== 1) throw new AppError('INVALID_INPUT', '目录作品不存在或不唯一。');
-    return matches[0]!;
-  }
-  private async privateEpisode(episodeId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue> {
-    const result = canonicalEpisode(await this.transport.account(`/p1/episodes/${episodeId}`, { expectedAccountId: accountId }, signal));
-    if (result.id !== episodeId) throw new AppError('INVALID_RESPONSE', '章节响应返回了其他对象。');
-    return result;
-  }
-  private async allPrivateEpisodes(subjectId: number, accountId: number, signal?: AbortSignal): Promise<ObjectValue[]> {
-    const data = (await this.allAccount(`/p1/subjects/${subjectId}/episodes`, accountId, {}, signal)).map(canonicalEpisode);
-    if (data.some(ep => ep.subject_id !== subjectId)) throw new AppError('INVALID_RESPONSE', '章节所属作品与请求不一致。');
-    return data;
-  }
+  
+  
+  
+  
+  
+  
+  
+  
   
   async call(name: string, argumentsValue: unknown, signal?: AbortSignal, guard?: McpWriteGuard, batch?: McpBatchScope, readContext?: McpReadContext): Promise<unknown> {
     const args = validateToolArguments(name, argumentsValue);
@@ -1395,10 +1371,7 @@ get: (target, key) => {
     }
     throw new AppError('INCOMPLETE_DATA', '收藏范围查询未完整读取，不能返回部分成功。');
   }
-  private async publicNullable(path: string, signal?: AbortSignal): Promise<unknown> {
-    try { return await this.transport.public(path, {}, signal); }
-    catch (error) { if (error instanceof AppError && error.code === 'BGM_HTTP_404') return null; throw error; }
-  }
+  
     private write(name: string, args: ObjectValue, guard: McpWriteGuard, signal?: AbortSignal): Promise<unknown> {
     return this.writeSubmission.write(name, args, guard, signal);
   }
