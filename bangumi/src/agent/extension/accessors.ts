@@ -9,9 +9,9 @@
  */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { Api, Model } from '@earendil-works/pi-ai';
-import type { ResourceContentResolver } from '../output/content/resource-content.js';
-import type { ComponentCatalogState } from '../output/presentation/component-catalog.js';
-import type { ReplyAssembler } from '../output/presentation/reply-assembler.js';
+import type { ResourceContentResolver } from '../../output/content/resource-content.js';
+import type { ComponentCatalogState } from '../../output/presentation/component-catalog.js';
+import type { ReplyAssembler } from '../../output/presentation/reply-assembler.js';
 
 const extensionResolvers = new WeakMap<ExtensionAPI, ResourceContentResolver>();
 const extensionCatalogs = new WeakMap<ExtensionAPI, ComponentCatalogState>();

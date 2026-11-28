@@ -7,7 +7,7 @@
  *
  * 不在这里的：
  * - 装配入口（`createAgentSession*` / `SessionManager` / `InteractiveMode` / `runPrintMode`）
- *   留在 `pi-host.ts` 与 `launcher.ts`：装配代码本就该直接面对 Pi，绕一层只会隐藏依赖。
+ *   留在 `agent/runtime/` 与 `launcher/`：装配代码本就该直接面对 Pi，绕一层只会隐藏依赖。
  * - `pi-tui` 组件（终端确认卡、登录输入）是宿主主动使用的 UI 原语，不是被封装的内核能力。
  * - 纯类型导入不设限：`import type` 编译期擦除，收束它没有运行时收益。
  */
@@ -22,7 +22,7 @@ export * from './request.js';
 
 /**
  * 会话行为替换只从 `session.ts` 的 `installSessionOverrides` 走：
- * 业务判定留在 `pi-host.ts`，这里只负责把四个字段/方法的赋值收在一处。
+ * 业务判定留在 `agent/runtime/turn.ts`，这里只负责把四个字段/方法的赋值收在一处。
  */
 export * from './session.js';
 

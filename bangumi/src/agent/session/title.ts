@@ -1,8 +1,8 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { credentialValues, redact } from '../support/errors.js';
-import type { InteractionChannel } from '../interaction/index.js';
+import { credentialValues, redact } from '../../support/errors.js';
+import type { InteractionChannel } from '../../interaction/index.js';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { traceModel, type TraceRecorder } from '../tracing/recorder.js';
+import { traceModel, type TraceRecorder } from '../../tracing/recorder.js';
 
 const TITLE_LIMIT = 20;
 const SOURCE_LIMIT = 2000;

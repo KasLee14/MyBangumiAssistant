@@ -13,7 +13,7 @@ import {
   extensionReplyAssembler,
   extensionRequestModelSetter,
   extensionResourceResolver,
-} from '../accessors.js';
+} from '../extension/index.js';
 import { bindResourceResolver } from '../../output/content/resource-content.js';
 import { bindComponentCatalog } from '../../output/presentation/component-catalog.js';
 import {

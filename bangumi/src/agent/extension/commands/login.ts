@@ -6,8 +6,8 @@
  *
  * 密码与验证码只走交互通道的隐藏输入，永不进入聊天或模型。
  */
-import { login } from '../../login/index.js';
-import { safeError } from '../../support/errors.js';
+import { login } from '../../../login/index.js';
+import { safeError } from '../../../support/errors.js';
 import type { AgentScope } from '../scope.js';
 
 export function registerLoginCommands(scope: AgentScope): void {

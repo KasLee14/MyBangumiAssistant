@@ -5,7 +5,7 @@
  * 边界：只持有与清空状态；失效展示缓存、通知 MCP 结束读上下文属于装配层副作用，
  * 由 scope 按固定顺序调用，避免这里反向依赖展示与连接。
  */
-import { CollectionQueryInputState } from '../mcp/read/collection-query-input.js';
+import { CollectionQueryInputState } from '../../mcp/read/collection-query-input.js';
 
 export interface ReadTurn {
   /** 本轮查询输入校验状态：读写同一轮次内的对象引用 */

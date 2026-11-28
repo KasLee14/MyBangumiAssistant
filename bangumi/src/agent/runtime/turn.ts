@@ -7,7 +7,7 @@
  * 正文发布在 output/presentation，恢复预算在 output/recovery。
  */
 import { installSessionOverrides } from '../../pi/index.js';
-import { extensionReplyAssembler } from '../accessors.js';
+import { extensionReplyAssembler } from '../extension/index.js';
 import type { SessionScope } from './services.js';
 import type {
   CreatedSession,

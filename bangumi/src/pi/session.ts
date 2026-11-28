@@ -9,7 +9,7 @@ import type { AgentSession } from '@earendil-works/pi-coding-agent';
  * 所以：**赋值动作只在这里发生，业务判定留在调用方**。
  *
  * 刻意不做的事：不把 `isCompleteTurn`、`commitPresentation` 这类轮次判定搬进来。
- * 它们是业务规则，搬进适配层会让这里长成第二个 pi-host。
+ * 它们是业务规则，搬进适配层会让这里长成第二个运行时装配层。
  *
  * **边界例外（已决策，不是遗漏）**：`output/recovery.ts` 的 `bind(session)` 仍直接
  * 改写 `beforeToolCall` / `prepareRequest` / `abort` / `abortRetry` / `finishTurn` /

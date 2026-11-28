@@ -4,8 +4,7 @@ import type {
   ModelRuntime,
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import { createBangumiExtension } from "../../agent/extension.js";
-import { createBangumiRuntime } from "../../agent/pi-host.js";
+import { createBangumiExtension, createBangumiRuntime } from "../../agent/index.js";
 import type { InteractionChannel } from "../../interaction/index.js";
 import type { HostContext, LauncherHost } from "../host.js";
 

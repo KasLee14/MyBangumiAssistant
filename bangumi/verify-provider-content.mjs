@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
-import { createBangumiRuntime } from './dist/src/pi-host.js';
+import { createBangumiRuntime } from './dist/src/agent/runtime/host.js';
 import { createPiTransport } from './dist/src/pi-transport.js';
 import { policyFor } from './dist/src/support/proxy.js';
 import { validateMixedContent } from './dist/src/output/content-schema.js';

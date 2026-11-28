@@ -2,8 +2,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
-import { createBangumiRuntime } from '../dist/src/pi-host.js';
-import { createBangumiExtension } from '../dist/src/extension.js';
+import { createBangumiRuntime } from '../dist/src/agent/runtime/host.js';
+import { createBangumiExtension } from '../dist/src/agent/extension/factory.js';
 import { createPiTransport } from '../dist/src/pi-transport.js';
 import { policyFor } from '../dist/src/support/proxy.js';
 import { TOOL_DEFINITIONS } from '../dist/src/mcp/catalog.js';

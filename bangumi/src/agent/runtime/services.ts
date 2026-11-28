@@ -13,7 +13,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { loadApplicationSkills } from '../../strategies/native-skills.js';
 import type { RecoveryController } from '../../output/recovery/recovery.js';
-import { SYSTEM_PROMPT } from '../prompt.js';
+import { SYSTEM_PROMPT } from '../extension/prompt.js';
 import type {
   BangumiRuntimeOptions,
   SessionServices,

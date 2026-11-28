@@ -4,7 +4,7 @@ import type {
   Args,
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import type { createPiTransport } from "../agent/transport.js";
+import type { createPiTransport } from "../agent/index.js";
 import type { InteractionChannel } from "../interaction/index.js";
 import type { WriteJournal } from "../mcp/write/write-journal.js";
 import type { WriteRateLimiter } from "../mcp/write/write-rate-limit.js";

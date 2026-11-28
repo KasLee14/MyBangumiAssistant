@@ -6,8 +6,8 @@
  * 「记录写入事实」与「多会话排队时不把旧计划提交出去」。
  */
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { AppError } from '../../support/errors.js';
-import { createBatchWriteTool } from '../../mcp/write/batch-write.js';
+import { AppError } from '../../../support/errors.js';
+import { createBatchWriteTool } from '../../../mcp/write/batch-write.js';
 import type { AgentScope } from '../scope.js';
 
 export function buildWriteTools(scope: AgentScope): ToolDefinition[] {

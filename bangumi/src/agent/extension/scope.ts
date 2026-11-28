@@ -8,29 +8,29 @@
 import { randomUUID } from 'node:crypto';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { Api, Model } from '@earendil-works/pi-ai';
-import { credentialValues, redact, AppError } from '../support/errors.js';
-import { policyFor } from '../support/proxy.js';
-import { ProxyController } from '../support/proxy-controller.js';
-import { AccountSessionStore } from '../login/index.js';
+import { credentialValues, redact, AppError } from '../../support/errors.js';
+import { policyFor } from '../../support/proxy.js';
+import { ProxyController } from '../../support/proxy-controller.js';
+import { AccountSessionStore } from '../../login/index.js';
 import {
   createTerminalChannel,
   type InteractionChannel,
-} from '../interaction/index.js';
+} from '../../interaction/index.js';
 import {
   createWriteBoundary,
   type WriteBoundary,
   type WriteInput,
-} from '../mcp/write/write-boundary.js';
-import { PRESENTATION_TOOL_NAMES } from '../output/presentation/presentation-contract.js';
-import { resetBangumiToolLoadout } from '../mcp/catalog/tool-discovery.js';
-import type { ResourceContentResolver } from '../output/content/resource-content.js';
-import { TraceRecorder } from '../tracing/recorder.js';
-import type { BangumiExtensionConfig } from './extension-config.js';
+} from '../../mcp/write/write-boundary.js';
+import { PRESENTATION_TOOL_NAMES } from '../../output/presentation/presentation-contract.js';
+import { resetBangumiToolLoadout } from '../../mcp/catalog/tool-discovery.js';
+import type { ResourceContentResolver } from '../../output/content/resource-content.js';
+import { TraceRecorder } from '../../tracing/recorder.js';
+import type { BangumiExtensionConfig } from './config.js';
 import {
   bindExtensionCapabilities,
   type ExtensionCapabilities,
 } from './accessors.js';
-import { createMcpConnection, type McpConnection } from './mcp-connection.js';
+import { createMcpConnection, type McpConnection } from './connection.js';
 import { createPresentationState, type PresentationState } from './presentation.js';
 import { createReadTurn, type ReadTurn } from './read-turn.js';
 

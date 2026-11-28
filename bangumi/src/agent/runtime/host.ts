@@ -12,20 +12,20 @@ import {
   type AgentSessionRuntime,
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import { RecoveryController } from "../output/recovery/recovery.js";
-import { installRequestBindings } from "./runtime/bindings.js";
-import { openModelRuntime } from "./runtime/provider.js";
-import { createSession } from "./runtime/session.js";
-import { openServices, openSettings } from "./runtime/services.js";
-import { installRecovery, installTurnFinalizer } from "./runtime/turn.js";
+import { RecoveryController } from "../../output/recovery/recovery.js";
+import { installRequestBindings } from "./bindings.js";
+import { openModelRuntime } from "./provider.js";
+import { createSession } from "./session.js";
+import { openServices, openSettings } from "./services.js";
+import { installRecovery, installTurnFinalizer } from "./turn.js";
 import type {
   BangumiRuntimeOptions,
   CreateRuntimeResult,
   SessionFactoryInit,
-} from "./runtime/types.js";
+} from "./types.js";
 
-export type { BangumiRuntimeOptions } from "./runtime/types.js";
-export { withProviderFetch } from "./runtime/provider.js";
+export type { BangumiRuntimeOptions } from "./types.js";
+export { withProviderFetch } from "./provider.js";
 
 /** 一次会话装配：模型 → 设置 → 服务 → 会话 → 三个钩子。顺序即依赖方向。 */
 async function createSessionRuntime(

@@ -6,13 +6,13 @@
  * 边界：只处理「一次调用落到哪个客户端、以及本轮读取作用域」；
  * 业务读写、校验与错误分类都在 mcp/ 内，授权判定在写入边界内。
  */
-import { AppError } from '../support/errors.js';
-import type { ProxyController } from '../support/proxy-controller.js';
-import { TOOL_DEFINITIONS } from '../mcp/catalog/catalog.js';
-import { LocalMcpClient, type McpCallClient } from '../mcp/bridge/client.js';
-import { clearReadRecoveryScope } from '../mcp/read/read-recovery.js';
-import type { TraceRecorder } from '../tracing/recorder.js';
-import type { BangumiExtensionConfig } from './extension-config.js';
+import { AppError } from '../../support/errors.js';
+import type { ProxyController } from '../../support/proxy-controller.js';
+import { TOOL_DEFINITIONS } from '../../mcp/catalog/catalog.js';
+import { LocalMcpClient, type McpCallClient } from '../../mcp/bridge/client.js';
+import { clearReadRecoveryScope } from '../../mcp/read/read-recovery.js';
+import type { TraceRecorder } from '../../tracing/recorder.js';
+import type { BangumiExtensionConfig } from './config.js';
 import type { PresentationState } from './presentation.js';
 import type { ReadTurn } from './read-turn.js';
 

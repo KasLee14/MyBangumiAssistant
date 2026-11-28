@@ -3,7 +3,7 @@
  * 启动器唯一入口
  *
  * 职责：按「解析参数 → 早退 → 装配 → 分派 → 释放」的顺序编排；每一步都在子模块里。
- * 边界：只做编排与选择；运行时构造在 agent/pi-host，循环驱动在 Pi。
+ * 边界：只做编排与选择；运行时构造在 agent/runtime，循环驱动在 Pi。
  */
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

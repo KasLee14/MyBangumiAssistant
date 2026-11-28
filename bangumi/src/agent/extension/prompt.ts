@@ -4,9 +4,9 @@
  * 职责：系统提示词与扩展下发的三个命名段落，一处定义、两处引用。
  * 边界：只放文案与拼装；下发时机由事件模块决定。
  */
-import { CONTENT_OUTPUT_INSTRUCTION } from '../output/provider/provider-content.js';
-import { COMPONENT_SELECTION_INSTRUCTION } from '../output/presentation/component-selection.js';
-import { TOOL_DISCOVERY_INSTRUCTION } from '../mcp/catalog/tool-discovery.js';
+import { CONTENT_OUTPUT_INSTRUCTION } from '../../output/provider/provider-content.js';
+import { COMPONENT_SELECTION_INSTRUCTION } from '../../output/presentation/component-selection.js';
+import { TOOL_DISCOVERY_INSTRUCTION } from '../../mcp/catalog/tool-discovery.js';
 
 /** 宿主唯一的系统提示词，Pi 服务装配与扩展工厂共用这一份。 */
 export const SYSTEM_PROMPT =

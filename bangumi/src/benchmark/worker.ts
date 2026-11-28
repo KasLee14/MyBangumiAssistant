@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 import type { McpCallClient } from '../mcp/bridge/client.js';
 import type { InteractionChannel } from '../interaction/index.js';
-import { createPiTransport } from '../agent/transport.js';
+import { createPiTransport } from '../agent/index.js';
 import { traceHash, traceRedact } from '../tracing/redact.js';
 import { analyzeTrace } from '../tracing/analyze.js';
 import { registerCredentials } from '../support/errors.js';
@@ -58,11 +58,11 @@ export async function executeCase(config: WorkerConfig): Promise<RunObservation>
   try {
     const [{ createBangumiRuntime }, { createBangumiExtension }, { LocalMcpClient }, { TOOL_DEFINITIONS },
       { validateMixedContent }, pi] = await Promise.all([
-      sourceModule('pi-host'), sourceModule('extension'), sourceModule('mcp/client'),
-      sourceModule('mcp/catalog'), sourceModule('output/content-schema'), dependency('@earendil-works/pi-coding-agent'),
+      sourceModule('agent/runtime/host'), sourceModule('agent/extension/factory'), sourceModule('mcp/bridge/client'),
+      sourceModule('mcp/catalog/catalog'), sourceModule('output/content/content-schema'), dependency('@earendil-works/pi-coding-agent'),
     ]);
     if (nativePresentation) {
-      const contract = await sourceModule('output/presentation-contract');
+      const contract = await sourceModule('output/presentation/presentation-contract');
       renderPresentation = Array.isArray(contract.RENDER_TOOL_NAMES);
       if (Array.isArray(contract.PRESENTATION_TOOL_NAMES)) presentationToolNames = new Set(contract.PRESENTATION_TOOL_NAMES);
     }
@@ -230,8 +230,8 @@ export async function executeCase(config: WorkerConfig): Promise<RunObservation>
     }) as AgentSessionRuntime;
     runtime.session.sessionManager.appendSessionInfo('Benchmark');
     runtime.session.setAutoRetryEnabled(recoveryEnabled);
-    if (existsSync(join(config.runtimeRoot, 'bangumi/dist/src/output/presentation-history.js'))) {
-      const history = await sourceModule('output/model-context'), contract = await sourceModule('output/presentation-contract');
+    if (existsSync(join(config.runtimeRoot, 'bangumi/dist/src/output/model/presentation-history.js'))) {
+      const history = await sourceModule('output/model/model-context'), contract = await sourceModule('output/presentation/presentation-contract');
       const originalStream = runtime.session.agent.streamFunction;
       runtime.session.agent.streamFunction = (model, context, options) => {
         const manager = runtime!.session.sessionManager;

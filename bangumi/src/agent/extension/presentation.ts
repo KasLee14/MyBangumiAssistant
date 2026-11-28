@@ -7,23 +7,23 @@
  */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { toolArgumentSource } from '../pi/index.js';
+import { toolArgumentSource } from '../../pi/index.js';
 import {
   createComponentCatalogState,
   type ComponentCatalogState,
-} from '../output/presentation/component-catalog.js';
+} from '../../output/presentation/component-catalog.js';
 import {
   PresentationStore,
-} from '../output/presentation/presentation-store.js';
+} from '../../output/presentation/presentation-store.js';
 import {
   ReplyAssembler,
   PRESENTATION_ENTRY_TYPE,
   isPresentationSource,
-} from '../output/presentation/reply-assembler.js';
-import type { PresentationArgumentAudit } from '../output/presentation/presentation-arguments.js';
-import { preparePresentationArguments } from '../output/presentation/presentation-arguments.js';
-import type { ResourceContentResolver } from '../output/content/resource-content.js';
-import type { TraceRecorder } from '../tracing/recorder.js';
+} from '../../output/presentation/reply-assembler.js';
+import type { PresentationArgumentAudit } from '../../output/presentation/presentation-arguments.js';
+import { preparePresentationArguments } from '../../output/presentation/presentation-arguments.js';
+import type { ResourceContentResolver } from '../../output/content/resource-content.js';
+import type { TraceRecorder } from '../../tracing/recorder.js';
 
 /** 本轮展示的终态；只有 agent_settled 才会把它写成正文状态。 */
 export type PresentationStatus = 'completed' | 'error' | 'aborted';

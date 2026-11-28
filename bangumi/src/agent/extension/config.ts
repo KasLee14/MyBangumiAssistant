@@ -4,16 +4,16 @@
  * 位置：单独成文件，让「扩展工厂」「MCP 连接」「写入边界」都只依赖配置形状，
  * 不依赖扩展工厂本体，避免三者之间出现运行时环。
  */
-import type { ProxyOptions } from '../support/proxy.js';
-import type { ProxyController } from '../support/proxy-controller.js';
-import type { InteractionChannel } from '../interaction/index.js';
-import type { AccountSessionStore } from '../login/index.js';
-import type { McpCallClient } from '../mcp/bridge/client.js';
-import type { WriteRateLimiter } from '../mcp/write/write-rate-limit.js';
-import type { WriteJournal } from '../mcp/write/write-journal.js';
-import type { TaskQueue } from '../support/task-queue.js';
-import type { TraceOptions } from '../tracing/schema.js';
-import type { SessionTitleGenerator } from './session-title.js';
+import type { ProxyOptions } from '../../support/proxy.js';
+import type { ProxyController } from '../../support/proxy-controller.js';
+import type { InteractionChannel } from '../../interaction/index.js';
+import type { AccountSessionStore } from '../../login/index.js';
+import type { McpCallClient } from '../../mcp/bridge/client.js';
+import type { WriteRateLimiter } from '../../mcp/write/write-rate-limit.js';
+import type { WriteJournal } from '../../mcp/write/write-journal.js';
+import type { TaskQueue } from '../../support/task-queue.js';
+import type { TraceOptions } from '../../tracing/schema.js';
+import type { SessionTitleGenerator } from '../session/index.js';
 
 export interface BangumiExtensionConfig {
   authDir: string;

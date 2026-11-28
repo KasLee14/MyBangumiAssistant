@@ -26,7 +26,7 @@ import {
   discoverProxy,
   type ProxyController,
 } from "../support/proxy-controller.js";
-import { sessionDisplayName } from "../agent/session-title.js";
+import { sessionDisplayName } from "../agent/session/index.js";
 import { exceptionErrorView } from './error-view.js';
 import {
   blocksFromContent,

@@ -1,5 +1,5 @@
 /** 代理线路与 fetch 传输：启动时定一次，运行中可随 Web 设置切换。 */
-import { createPiTransport } from "../../agent/transport.js";
+import { createPiTransport } from "../../agent/index.js";
 import {
   discoverProxy,
   ProxyController,

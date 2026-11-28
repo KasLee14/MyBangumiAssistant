@@ -6,7 +6,7 @@
  * 这里只交出本轮缓存、装配器与组件目录，并把参数审计落到会话与轨迹。
  */
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { createPresentationTools } from '../../output/presentation/presentation-tools.js';
+import { createPresentationTools } from '../../../output/presentation/presentation-tools.js';
 import type { AgentScope } from '../scope.js';
 
 export function buildPresentationTools(scope: AgentScope): ToolDefinition[] {

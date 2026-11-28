@@ -5,9 +5,9 @@
  * 边界：哪些工具算读取、哪些算展示能力来自目录与展示契约的常量；
  * 这里只维护「一次工具调用属于哪一轮展示」的簿记。
  */
-import { TOOL_DEFINITIONS } from '../../mcp/catalog/catalog.js';
-import { COMPONENT_READ_TOOL_NAMES } from '../../output/presentation/component-tools.js';
-import { PRESENTATION_TOOL_NAMES } from '../../output/presentation/presentation-contract.js';
+import { TOOL_DEFINITIONS } from '../../../mcp/catalog/catalog.js';
+import { COMPONENT_READ_TOOL_NAMES } from '../../../output/presentation/component-tools.js';
+import { PRESENTATION_TOOL_NAMES } from '../../../output/presentation/presentation-contract.js';
 import type { AgentScope } from '../scope.js';
 
 export function registerToolEvents(scope: AgentScope): void {

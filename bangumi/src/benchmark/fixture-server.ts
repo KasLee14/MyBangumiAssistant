@@ -4,7 +4,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { FixtureRouter } from './fixtures.js';
 import type { NetworkEvent, WorkerConfig } from './schema.js';
-import { createPiTransport } from '../agent/transport.js';
+import { createPiTransport } from '../agent/index.js';
 
 async function main(): Promise<void> {
   const authDir = process.env.BANGUMI_AUTH_DIRECTORY;

@@ -6,7 +6,7 @@
  * 这里只把「加载后激活下一次请求」接到 Pi 的 active 工具集。
  */
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { createComponentReadTools } from '../../output/presentation/component-tools.js';
+import { createComponentReadTools } from '../../../output/presentation/component-tools.js';
 import type { AgentScope } from '../scope.js';
 
 export function buildComponentTools(scope: AgentScope): ToolDefinition[] {

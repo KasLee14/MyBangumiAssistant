@@ -200,7 +200,7 @@ async function sourceFiles(directory) {
   return result;
 }
 export async function syncMcpDocument(checking = false) {
-  const sources = [...await sourceFiles(join(appRoot, 'src/mcp')), ...await sourceFiles(join(appRoot, 'src/support')), ...await sourceFiles(join(appRoot, 'src/output')), join(appRoot, 'src/agent/extension.ts')];
+  const sources = [...await sourceFiles(join(appRoot, 'src/mcp')), ...await sourceFiles(join(appRoot, 'src/support')), ...await sourceFiles(join(appRoot, 'src/output')), ...await sourceFiles(join(appRoot, 'src/agent/extension'))];
   for (const source of sources) {
     const compiled = join(appRoot, 'dist', relative(appRoot, source).replace(/\.ts$/, '.js'));
     let build; try { build = await stat(compiled); } catch { throw Error(`构建产物缺失：${relative(appRoot, compiled)}；请先统一构建。`); }
