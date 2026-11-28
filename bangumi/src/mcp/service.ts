@@ -49,21 +49,13 @@ import {
   type CollectionIndexInfo, type CollectionLookup
 } from './read/collection-reader.js';
 import type { McpWriteGuard } from './contract/write-guard.js';
+import { obj, positive, compact, type ObjectValue } from './contract/value.js';
+import { createWriteSubmission, type WriteSubmission } from './write/service-write.js';
 export type { McpWriteGuard };
-type ObjectValue = Record<string, unknown>;
 type CandidateDetailCapture = {
   allowAccount: boolean; binding: CandidateBinding; context: AccessContext;
   raw?: ObjectValue; source?: AccessContext['source']; accountId?: number | null
 };
-function obj(value: unknown, label = 'Bangumi响应'): ObjectValue {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new AppError('INVALID_RESPONSE', `${label}必须是对象。`);
-  return value as ObjectValue;
-}
-function positive(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) throw new AppError('INVALID_RESPONSE', 'Bangumi响应缺少有效ID。');
-  return value;
-}
-function compact(input: ObjectValue): ObjectValue { return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)); }
 function stableCandidateKey(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stableCandidateKey);
   if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, stableCandidateKey(item)]));
@@ -84,52 +76,7 @@ function searchFilter(args: ObjectValue): ObjectValue {
   }
   return result;
 }
-function ratedSubject(value: unknown): ObjectValue {
-  const item = obj(value);
-  const total = item.rating && typeof item.rating === 'object' ? obj(item.rating).total : undefined;
-  if (total !== undefined && total !== null && (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0)) throw new AppError('INVALID_RESPONSE', '评分人数必须是非负整数或未知。');
-  return { ...item, ratingCount: typeof total === 'number' && Number.isSafeInteger(total) && total >= 0 ? total : null };
-}
-function canonicalSubject(value: unknown): ObjectValue {
-  const item = ratedSubject(normalizeSubject(value));
-  return { ...item, id: positive(item.id), name_cn: item.name_cn ?? item.nameCN ?? '', date: item.date ?? (item.airtime && obj(item.airtime).date), total_episodes: item.total_episodes ?? item.eps };
-}
-function canonicalEpisode(value: unknown): ObjectValue {
-  const item = obj(value); const checkedStatus = episodeCollectionStatus(item); const collection = item.collection == null ? {} : obj(item.collection);
-  const id = positive(item.id); const owner = positive(item.subject_id ?? item.subjectID);
-  const status = checkedStatus;
-  if (!Number.isInteger(status) || ![0, 1, 2, 3].includes(Number(status))) throw new AppError('INVALID_RESPONSE', '章节收藏状态不合法。');
-  return { ...item, id, subject_id: owner, name_cn: item.name_cn ?? item.nameCN ?? '', collection: { ...collection, type: status } };
-}
-function canonicalCollection(value: unknown): ObjectValue {
-  const item = obj(value); const interest = obj(item.interest, '个人收藏'); const subject = subjectSummary(canonicalSubject(item));
-  if (typeof interest.type !== 'number' || ![1, 2, 3, 4, 5].includes(interest.type)) throw new AppError('INVALID_RESPONSE', '个人收藏状态无效。');
-  return {
-    subject, subject_id: subject.id, type: interest.type, rate: interest.rate, comment: interest.comment, tags: interest.tags,
-    private: interest.private, ep_status: interest.epStatus ?? interest.ep_status, vol_status: interest.volStatus ?? interest.vol_status,
-    updated_at: typeof (interest.updatedAt ?? interest.updated_at) === 'number' ? new Date(Number(interest.updatedAt ?? interest.updated_at) * 1000).toISOString() : interest.updatedAt ?? interest.updated_at
-  };
-}
-/** 仅固定、已认证的作品详情可用省略 interest 表示未收藏；残缺作品不能取得空基线。 */
-function checkedUncollectedSubject(item: ObjectValue): void {
-  const record = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value);
-  if (![1, 2, 3, 4, 6].includes(Number(item.type)) || typeof item.type !== 'number'
-    || ['name', 'nameCN', 'summary', 'info'].some(key => typeof item[key] !== 'string') || !String(item.name).trim()
-    || ['eps', 'volumes', 'redirect', 'seriesEntry'].some(key => !Number.isSafeInteger(item[key]) || Number(item[key]) < 0)
-    || ['locked', 'nsfw', 'series'].some(key => typeof item[key] !== 'boolean')
-    || ['airtime', 'collection', 'platform', 'rating'].some(key => !record(item[key]))
-    || ['infobox', 'metaTags', 'tags'].some(key => !Array.isArray(item[key]))) {
-    throw new AppError('INCOMPLETE_COLLECTION', '目标作品快照不完整，无法核实未收藏状态。');
-  }
-}
-function canonicalIndex(value: unknown): ObjectValue {
-  const item = obj(value); const user = item.user == null ? undefined : obj(item.user);
-  return { ...item, id: positive(item.id), ownerId: item.ownerId ?? item.uid ?? user?.id, title: item.title, description: item.description ?? item.desc, private: item.private };
-}
-function canonicalRelated(value: unknown): ObjectValue {
-  const item = obj(value); const subject = item.subject == null ? undefined : obj(item.subject);
-  return { ...item, subject_id: item.subject_id ?? item.sid ?? subject?.id, comment: item.comment, order: item.order };
-}
+import { canonicalCollection, canonicalEpisode, canonicalIndex, canonicalRelated, canonicalSubject, checkedUncollectedSubject } from './subject/canonical.js';
 /** 公共读取独立于登录；本人/写入绑定账户，NSFW仅在需要时核实。 */
 export class BangumiMcpService {
   private readonly candidates = new CandidateStore();
@@ -150,6 +97,7 @@ export class BangumiMcpService {
   private readonly personCharacters: PersonCharactersQuery;
   private readonly personCandidates: PersonCandidates;
   private readonly relations: RelationQuery;
+  private readonly writeSubmission: WriteSubmission;
   private readonly relationRun = new AsyncLocalStorage<{ context: AccessContext; binding: CandidateBinding }>();
   private readonly relationCapture = new AsyncLocalStorage<{ raw?: unknown[]; allowAccount: boolean }>();
   private readonly relationSources = new Map<string, { turnId: string; raw: unknown[]; context: AccessContext }>();
@@ -205,6 +153,17 @@ get: (target, key) => {
             : { id: row.id, facts: {} };
         });
       },
+    });
+    // 写入投递只拿到它真正需要的账户读取能力；授权、冻结与回读仍在写入边界。
+    this.writeSubmission = createWriteSubmission({
+      transport: this.transport,
+      assertAccount: (accountId, signal) => this.assertAccount(accountId, signal),
+      allAccount: (path, accountId, query, signal) => this.allAccount(path, accountId, query, signal),
+      myCollection: (subjectId, accountId, signal) => this.myCollection(subjectId, accountId, signal),
+      privateEpisode: (episodeId, accountId, signal) => this.privateEpisode(episodeId, accountId, signal),
+      allPrivateEpisodes: (subjectId, accountId, signal) => this.allPrivateEpisodes(subjectId, accountId, signal),
+      ownedIndex: (indexId, accountId, signal) => this.ownedIndex(indexId, accountId, signal),
+      related: (indexId, subjectId, accountId, signal) => this.related(indexId, subjectId, accountId, signal),
     });
   }
   close(): Promise<void> {
@@ -435,11 +394,7 @@ get: (target, key) => {
     if (data.some(ep => ep.subject_id !== subjectId)) throw new AppError('INVALID_RESPONSE', '章节所属作品与请求不一致。');
     return data;
   }
-  private checkEpisode(episode: ObjectValue, guard: McpWriteGuard, subjectId?: number): void {
-    const target = subjectId ?? guard.subjectId;
-    if (!target || episode.subject_id !== target || guard.subjectId !== undefined && guard.subjectId !== target) throw new AppError('STALE_PREVIEW', '章节所属作品与宿主授权不一致。');
-    if (guard.expectedStatus !== undefined && obj(episode.collection).type !== guard.expectedStatus) throw new AppError('STALE_PREVIEW', '章节现状已变化，需重新预览。');
-  }
+  
   async call(name: string, argumentsValue: unknown, signal?: AbortSignal, guard?: McpWriteGuard, batch?: McpBatchScope, readContext?: McpReadContext): Promise<unknown> {
     const args = validateToolArguments(name, argumentsValue);
     if(findToolDefinition(name).effect==='read'&&signal?.aborted)throw new AppError('CANCELLED','缓存与API读取已取消。');
@@ -1632,167 +1587,10 @@ get: (target, key) => {
     try { return await this.transport.public(path, {}, signal); }
     catch (error) { if (error instanceof AppError && error.code === 'BGM_HTTP_404') return null; throw error; }
   }
-  private async write(name: string, args: ObjectValue, guard: McpWriteGuard, signal?: AbortSignal): Promise<unknown> {
-    const tracker = new SubmissionTracker(name, args, guard.accountId, guard.subjectId);
-    try { return tracker.finish(await (guard.batchPreparation ? this.writePrepared(name, args, guard, tracker, signal) : this.writeLegacy(name, args, guard, tracker, signal))); }
-    catch (error) { const failure = safeError(error); throw new SubmissionError(failure.code, failure.message, tracker.failed()); }
+    private write(name: string, args: ObjectValue, guard: McpWriteGuard, signal?: AbortSignal): Promise<unknown> {
+    return this.writeSubmission.write(name, args, guard, signal);
   }
   /** 批次已在开始阶段核实全部对象和原值；这里仅执行固定提交映射。 */
-  private async writePrepared(name: string, args: ObjectValue, guard: McpWriteGuard, tracker: SubmissionTracker, signal?: AbortSignal): Promise<unknown> {
-    const prepared = guard.batchPreparation!; const target = prepared.target;
-    const submit = (path: string, method: string, body?: unknown) => tracker.submit(path, method, () => this.transport.account(path,
-      { method, ...(body === undefined ? {} : { body }), expectedAccountId: guard.accountId }, signal));
-    if (name === 'update_subject_collection') {
-      const id = positive(args.subject_id); if (target.id !== id || guard.subjectId !== id) throw new AppError('STALE_PREVIEW', '收藏对象与冻结计划不一致。');
-      const after = obj(prepared.after);
-      if (['collection_type', 'rating', 'comment', 'tags', 'private'].some(key => Object.hasOwn(args, key))) {
-        await submit(`/p1/collections/subjects/${id}`, 'PUT', { type: after.collection_type, rate: after.rating, comment: after.comment, tags: after.tags, private: after.private, progress: false });
-      }
-      if (Object.hasOwn(args, 'ep_status') || Object.hasOwn(args, 'vol_status')) {
-        if (target.subjectType !== 1 || prepared.before === null) throw new AppError('UNSUPPORTED_PROGRESS', '书籍进度需要开始阶段核实的完整收藏。');
-        await submit(`/p1/collections/subjects/${id}`, 'PATCH', compact({ epStatus: args.ep_status, volStatus: args.vol_status }));
-      }
-      return { subject_id: id };
-    }
-    if (name === 'update_single_episode_collection' || name === 'update_episode_collection') {
-      const parent = positive(guard.subjectId); if (target.subjectId !== parent) throw new AppError('STALE_PREVIEW', '章节所属作品与冻结计划不一致。');
-      const ids = name === 'update_single_episode_collection' ? [positive(args.episode_id)] : args.episode_ids as number[];
-      for (const id of ids) {
-        if (!guard.prepared?.episodes?.some(ep => ep.id === id)) throw new AppError('STALE_PREVIEW', '章节不在开始阶段核实的范围内。');
-        tracker.parent(id, parent);
-      }
-      if (isWatchedUntil(name, args)) {
-        const scope = watchedUntilIds(guard.prepared!.episodes!, ids[0]!); tracker.episodeScope(scope);
-        await submit(`/p1/collections/episodes/${ids[0]}`, 'PATCH', { batch: true });
-      } else for (const id of ids) await submit(`/p1/collections/episodes/${id}`, 'PATCH', { type: args.collection_type, batch: false });
-      return { episode_ids: ids };
-    }
-    for (const entity of ['character', 'person']) if (name === `collect_${entity}` || name === `uncollect_${entity}`) {
-      const id = positive(args[`${entity}_id`]); if (target.id !== id || target.kind !== entity) throw new AppError('STALE_PREVIEW', '收藏实体与冻结计划不一致。');
-      await submit(`/p1/collections/${entity === 'person' ? 'persons' : 'characters'}/${id}`, name.startsWith('uncollect_') ? 'DELETE' : 'PUT'); return { id };
-    }
-    if (name === 'create_index') { const value = obj(await submit('/p1/indexes', 'POST', { title: args.title, desc: args.description, private: args.private })); return { id: positive(value.id) }; }
-    const indexId = positive(args.index_id); if ((target.kind === 'indexSubject' ? target.indexId : target.id) !== indexId) throw new AppError('STALE_PREVIEW', '目录与冻结计划不一致。');
-    if (name === 'collect_index' || name === 'uncollect_index') { await submit(`/p1/collections/indexes/${indexId}`, name === 'collect_index' ? 'PUT' : 'DELETE'); return { id: indexId }; }
-    if (name === 'update_index') { await submit(`/p1/indexes/${indexId}`, 'PATCH', compact({ title: args.title, desc: args.description, private: args.private })); return { id: indexId }; }
-    const sid = positive(args.subject_id); if (target.subjectId !== sid) throw new AppError('STALE_PREVIEW', '目录作品与冻结计划不一致。');
-    if (name === 'add_subject_to_index') { const value = obj(await submit(`/p1/indexes/${indexId}/related`, 'PUT', { cat: 0, sid, comment: args.comment, order: args.order })); return { id: positive(value.id) }; }
-    const relationId = positive(prepared.relationId); tracker.related(relationId);
-    if (name === 'update_index_subject') { const after = obj(prepared.after); await submit(`/p1/indexes/${indexId}/related/${relationId}`, 'PATCH', { comment: after.comment, order: after.order }); }
-    else if (name === 'remove_subject_from_index') await submit(`/p1/indexes/${indexId}/related/${relationId}`, 'DELETE');
-    else throw new AppError('UNKNOWN_TOOL', '没有固定批次提交映射。');
-    return { id: relationId };
-  }
-  private async writeLegacy(name: string, args: ObjectValue, guard: McpWriteGuard, tracker: SubmissionTracker, signal?: AbortSignal): Promise<unknown> {
-    const accountId = guard.accountId;
-    const submit = async (path: string, method: string, body?: unknown): Promise<unknown> => {
-      if (guard.prepared === undefined) await this.assertAccount(accountId, signal); signal?.throwIfAborted();
-      return tracker.submit(path, method, () => this.transport.account(path, body === undefined ? { method, expectedAccountId: accountId } : { method, body, expectedAccountId: accountId }, signal));
-    };
-    if (name === 'update_subject_collection') {
-      const subjectId = Number(args.subject_id);
-      if (guard.subjectId !== undefined && guard.subjectId !== subjectId) throw new AppError('STALE_PREVIEW', '作品与宿主授权不一致。');
-      const baseline = guard.prepared?.collection;
-      if (baseline && baseline.subjectId !== subjectId) throw new AppError('STALE_PREVIEW', '快照作品与写入对象不一致。');
-      const current = guard.prepared === undefined ? await this.myCollection(subjectId, accountId, signal) : baseline === null ? null
-        : { type: baseline!.status, rate: baseline!.rate, comment: baseline!.comment, tags: baseline!.tags, private: baseline!.private };
-      const fields = ['collection_type', 'rating', 'comment', 'tags', 'private'];
-      const changesCollection = fields.some(key => Object.hasOwn(args, key));
-      const changesProgress = Object.hasOwn(args, 'ep_status') || Object.hasOwn(args, 'vol_status');
-      if (!current && !Object.hasOwn(args, 'collection_type')) throw new AppError('INVALID_INPUT', '未收藏作品必须明确指定收藏状态。');
-      if (guard.expectedStatus !== undefined && (current?.type ?? 0) !== guard.expectedStatus) throw new AppError('STALE_PREVIEW', '收藏现状已经变化。');
-      if (changesProgress) {
-        const subject = current ? obj(current.subject) : obj(await this.transport.public(`/v0/subjects/${subjectId}`, {}, signal));
-        if ((subject.subjectType ?? subject.type) !== 1) throw new AppError('UNSUPPORTED_PROGRESS', '章数和卷数写入仅支持书籍；动画和三次元请使用章节工具。');
-        if (!current) throw new AppError('INVALID_INPUT', '书籍进度更新要求作品已收藏。');
-        for (const [key, totalKey] of [['ep_status', 'total_episodes'], ['vol_status', 'volumes']] as const) {
-          const total = subject[totalKey] ?? subject[totalKey === 'total_episodes' ? 'totalEpisodes' : 'totalVolumes'];
-          if (Object.hasOwn(args, key) && typeof total === 'number' && total > 0 && Number(args[key]) > total) throw new AppError('INVALID_INPUT', '书籍进度超过作品总量。');
-        }
-      }
-      if (changesCollection) {
-        if (current && (typeof current.rate !== 'number' || typeof current.comment !== 'string' || !Array.isArray(current.tags) || typeof current.private !== 'boolean')) throw new AppError('INVALID_RESPONSE', '现有收藏字段不完整，不能安全修改。');
-        await submit(`/p1/collections/subjects/${subjectId}`, 'PUT', {
-          type: args.collection_type ?? current?.type, rate: args.rating ?? current?.rate ?? 0, comment: args.comment ?? current?.comment ?? '', tags: args.tags ?? current?.tags ?? [], private: args.private ?? current?.private ?? false, progress: false,
-        });
-      }
-      if (changesProgress) await submit(`/p1/collections/subjects/${subjectId}`, 'PATCH', compact({ epStatus: args.ep_status, volStatus: args.vol_status }));
-      return { submitted: true, subject_id: subjectId };
-    }
-    if (name === 'update_single_episode_collection' || name === 'update_episode_collection') {
-      const ids = name === 'update_single_episode_collection' ? [Number(args.episode_id)] : args.episode_ids as number[];
-      if (isWatchedUntil(name, args)) {
-        const baseline = guard.prepared;
-        if (!baseline || !['anime', 'real'].includes(baseline.type) || !baseline.collection || baseline.collection.subjectId !== guard.subjectId || !baseline.episodes) {
-          throw new AppError('STALE_PREVIEW', '看到此集要求宿主核实完整作品和章节范围。');
-        }
-        const scope = watchedUntilIds(baseline.episodes, ids[0]!);
-        tracker.episodeScope(scope);
-        const current = await this.allPrivateEpisodes(guard.subjectId!, accountId, signal);
-        const snapshots = current.map(ep => ({ id: Number(ep.id), type: Number(ep.type), status: Number(obj(ep.collection).type), sort: typeof ep.sort === 'number' ? ep.sort : null }));
-        const ordered = <T extends { id: number }>(rows: T[]) => [...rows].sort((a, b) => a.id - b.id);
-        if (!isDeepStrictEqual(ordered(snapshots), ordered(baseline.episodes)) || !isDeepStrictEqual(watchedUntilIds(snapshots, ids[0]!), scope)) {
-          throw new AppError('STALE_PREVIEW', '看到此集的章节范围或现状改变，未提交旧计划。');
-        }
-        await this.assertAccount(accountId, signal);
-        await submit(`/p1/collections/episodes/${ids[0]}`, 'PATCH', { batch: true });
-        return { submitted: true, episode_ids: scope };
-      }
-      if (guard.prepared) {
-        const baseline = guard.prepared;
-        if (!['anime', 'real'].includes(baseline.type) || !baseline.collection || baseline.collection.subjectId !== guard.subjectId
-          || args.subject_id !== undefined && args.subject_id !== guard.subjectId) throw new AppError('STALE_PREVIEW', '章节快照所属作品不一致。');
-        for (const id of ids) {
-          const episode = baseline.episodes?.find(ep => ep.id === id);
-          if (!episode || guard.expectedStatus !== undefined && episode.status !== guard.expectedStatus) throw new AppError('STALE_PREVIEW', '章节不在已核对计划中。');
-          tracker.parent(id, guard.subjectId!);
-        }
-        for (const id of ids) await submit(`/p1/collections/episodes/${id}`, 'PATCH', { type: args.collection_type, batch: false });
-        return { submitted: true, episode_ids: ids };
-      }
-      const episodes: ObjectValue[] = [];
-      for (const id of ids) {
-        const episode = await this.privateEpisode(id, accountId, signal); this.checkEpisode(episode, guard, args.subject_id === undefined ? undefined : Number(args.subject_id));
-        tracker.parent(id, Number(episode.subject_id));
-        const subject = obj(await this.transport.public(`/v0/subjects/${episode.subject_id}`, {}, signal));
-        if (![2, 6].includes(Number(subject.type))) throw new AppError('UNSUPPORTED_PROGRESS', '单章节状态只支持动画和三次元。');
-        episodes.push(episode);
-      }
-      for (const episode of episodes) {
-        const latest = await this.privateEpisode(Number(episode.id), accountId, signal);
-        if (obj(latest.collection).type !== obj(episode.collection).type || latest.subject_id !== episode.subject_id) throw new AppError('STALE_PREVIEW', '章节现状在执行前变化。');
-        await submit(`/p1/collections/episodes/${episode.id}`, 'PATCH', { type: args.collection_type, batch: false });
-      }
-      return { submitted: true, episode_ids: ids };
-    }
-    for (const entity of ['character', 'person'] as const) {
-      const plural = entity === 'person' ? 'persons' : 'characters';
-      if (name === `collect_${entity}` || name === `uncollect_${entity}`) { await submit(`/p1/collections/${plural}/${args[`${entity}_id`]}`, name.startsWith('uncollect_') ? 'DELETE' : 'PUT'); return { submitted: true, id: args[`${entity}_id`] }; }
-    }
-    if (name === 'create_index') {
-      const response = obj(await submit('/p1/indexes', 'POST', compact({ title: args.title, desc: args.description, private: args.private })));
-      return { submitted: true, id: positive(response.id) };
-    }
-    const indexId = Number(args.index_id);
-    if (name === 'collect_index' || name === 'uncollect_index') { await submit(`/p1/collections/indexes/${indexId}`, name === 'collect_index' ? 'PUT' : 'DELETE'); return { submitted: true, id: indexId }; }
-    await this.ownedIndex(indexId, accountId, signal);
-    if (name === 'update_index') { await submit(`/p1/indexes/${indexId}`, 'PATCH', compact({ title: args.title, desc: args.description, private: args.private })); return { submitted: true, id: indexId }; }
-    const subjectId = Number(args.subject_id);
-    if (name === 'add_subject_to_index') {
-      const related = await this.allAccount(`/p1/indexes/${indexId}/related`, accountId, { cat: 0 }, signal);
-      if (related.map(canonicalRelated).some(item => item.subject_id === subjectId)) throw new AppError('STALE_PREVIEW', '作品已在目录中，不重复加入。');
-      const result = obj(await submit(`/p1/indexes/${indexId}/related`, 'PUT', compact({ cat: 0, sid: subjectId, comment: args.comment, order: args.order })));
-      return { submitted: true, id: positive(result.id), index_id: indexId, subject_id: subjectId };
-    }
-    if (name === 'update_index_subject' || name === 'remove_subject_from_index') {
-      const related = await this.related(indexId, subjectId, accountId, signal); const relatedId = positive(related.id);
-      tracker.related(relatedId);
-      if (name === 'update_index_subject') {
-        if (typeof related.comment !== 'string' || !Number.isSafeInteger(related.order)) throw new AppError('INVALID_RESPONSE', '目录条目字段不完整，不能安全修改。');
-        await submit(`/p1/indexes/${indexId}/related/${relatedId}`, 'PATCH', { comment: args.comment ?? related.comment, order: args.order ?? related.order });
-      } else await submit(`/p1/indexes/${indexId}/related/${relatedId}`, 'DELETE');
-      return { submitted: true, id: relatedId, index_id: indexId, subject_id: subjectId };
-    }
-    throw new AppError('UNKNOWN_TOOL', '未登记的写入映射。');
-  }
+  
+  
 }
