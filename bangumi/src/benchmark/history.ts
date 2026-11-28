@@ -1,6 +1,6 @@
 import { traceHash } from '../tracing/redact.js';
 import { record } from './schema.js';
-import { COMPONENT_KINDS } from '../output/content-schema.js';
+import { COMPONENT_KINDS } from '../output/content/content-schema.js';
 
 export interface CanonicalTextSource { userTurn: number; replyId: string; partIndex: number; text: string }
 export interface HistoryTextRepresentations { raw: number; jsonEncoded: number }

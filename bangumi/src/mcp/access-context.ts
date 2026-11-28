@@ -2,7 +2,7 @@ import { compileSchema, type JsonSchema } from '../support/tool-schema.js';
 import { AppError, READ_DIAGNOSIS_SCHEMA, CONTRACT_ISSUE_SCHEMA, INPUT_ISSUES_SCHEMA } from '../support/errors.js';
 import { ERROR_DIAGNOSTIC_SCHEMA } from '../support/error-diagnostic.js';
 import { isDeepStrictEqual } from 'node:util';
-import { SEARCH_LIMITATIONS, type QueryCoverage } from './search-capabilities.js';
+import { SEARCH_LIMITATIONS, type QueryCoverage } from './catalog/search-capabilities.js';
 
 export const submissionRejectionSchema: JsonSchema = { type: 'object', additionalProperties: false, properties: {
   kind: { type: 'string', const: 'rate_limit' }, httpStatus: { type: 'integer', const: 429 },

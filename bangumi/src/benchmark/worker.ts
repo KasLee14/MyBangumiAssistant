@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rename
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
-import type { McpCallClient } from '../mcp/client.js';
-import type { InteractionChannel } from '../interaction.js';
-import { createPiTransport } from '../pi-transport.js';
+import type { McpCallClient } from '../mcp/bridge/client.js';
+import type { InteractionChannel } from '../interaction/index.js';
+import { createPiTransport } from '../agent/transport.js';
 import { traceHash, traceRedact } from '../tracing/redact.js';
 import { analyzeTrace } from '../tracing/analyze.js';
 import { registerCredentials } from '../support/errors.js';

@@ -1,53 +1,53 @@
-import { ResourceStore } from './resource-store.js';
-import { stripResourceRef, cachedResourceSelection, type CachedResource, type CachedRange, type CachedResourceSelection } from './resource-contract.js';
-import { projectModelResult } from './model-projection.js';
-import { assertResourceFields } from './resource-policy.js';
-import { completeSubjectPageResource, completeSubjectResource } from './subject-output.js';
-import { completeResourceResult } from './resource-output.js';
+import { ResourceStore } from './resource/resource-store.js';
+import { stripResourceRef, cachedResourceSelection, type CachedResource, type CachedRange, type CachedResourceSelection } from './resource/resource-contract.js';
+import { projectModelResult } from './bridge/model-projection.js';
+import { assertResourceFields } from './resource/resource-policy.js';
+import { completeSubjectPageResource, completeSubjectResource } from './subject/subject-output.js';
+import { completeResourceResult } from './resource/resource-output.js';
 import { AppError, SubmissionError, safeError, diagnosedError } from '../support/errors.js';
 import { createErrorDiagnostic } from '../support/error-diagnostic.js';
-import { findToolDefinition, validateToolArguments } from './catalog.js';
-import type { McpTransport, McpReadScope } from './transport.js';
-import { preparedBaseline, type PreparedBaseline } from './prepared.js';
-import { subjectDetails, subjectSummary, subjectPage, browseSourceWindow, browseSubjectPage, collectionPage, indexSubjectPage, checkOutput, checkSubjectResponse, type SubjectInclude } from './subject-output.js';
-import { resourceResult, checkResourceResponse, entitySummary, episodeCollectionStatus } from './resource-output.js';
-import { SubmissionTracker, checkSubmission } from './submission.js';
+import { findToolDefinition, validateToolArguments } from './catalog/catalog.js';
+import type { McpTransport, McpReadScope } from './upstream/transport.js';
+import { preparedBaseline, type PreparedBaseline } from './write/prepared.js';
+import { subjectDetails, subjectSummary, subjectPage, browseSourceWindow, browseSubjectPage, collectionPage, indexSubjectPage, checkOutput, checkSubjectResponse, type SubjectInclude } from './subject/subject-output.js';
+import { resourceResult, checkResourceResponse, entitySummary, episodeCollectionStatus } from './resource/resource-output.js';
+import { SubmissionTracker, checkSubmission } from './write/submission.js';
 import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
-import { isWatchedUntil, watchedUntilIds } from './episode-progress.js';
-import { CommunityReader } from './community-service.js';
-import { isCommunityTool } from './community-schemas.js';
-import { checkCommunityResponse } from './community-output.js';
+import { isWatchedUntil, watchedUntilIds } from './read/episode-progress.js';
+import { CommunityReader } from './community/community-service.js';
+import { isCommunityTool } from './community/community-schemas.js';
+import { checkCommunityResponse } from './community/community-output.js';
 import { anonymousContext, unverifiedContext, type AccessContext } from './access-context.js';
-import { accountRead, normalizeSubject } from './account-read.js';
-import { collectionMatch, dateMatches, fullDate, type DateBounds } from './collection-query.js';
-import { CollectionQueryInputState } from './collection-query-input.js';
-import { batchScope, batchPreparation, type BatchPreparation, type McpBatchScope } from './batch-context.js';
-import { PersonCharactersQuery } from './person-characters.js';
-import { PersonCandidates, type PersonCandidatePage } from './person-candidates.js';
-import { resourceOutputSchema } from './resource-schemas.js';
-import { compileSubjectSearch, applySearchPlan, requireBrowseCoverage } from './search-capabilities.js';
-import { planRead } from './read-routing.js';
-import type { McpReadContext } from './read-context.js';
-import { executeReadRecovery, clearReadRecoveryScope } from './read-recovery.js';
+import { accountRead, normalizeSubject } from './read/account-read.js';
+import { collectionMatch, dateMatches, fullDate, type DateBounds } from './read/collection-query.js';
+import { CollectionQueryInputState } from './read/collection-query-input.js';
+import { batchScope, batchPreparation, type BatchPreparation, type McpBatchScope } from './write/batch-context.js';
+import { PersonCharactersQuery } from './person/person-characters.js';
+import { PersonCandidates, type PersonCandidatePage } from './candidate/person-candidates.js';
+import { resourceOutputSchema } from './resource/resource-schemas.js';
+import { compileSubjectSearch, applySearchPlan, requireBrowseCoverage } from './catalog/search-capabilities.js';
+import { planRead } from './read/read-routing.js';
+import type { McpReadContext } from './read/read-context.js';
+import { executeReadRecovery, clearReadRecoveryScope } from './read/read-recovery.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { CandidateStore, candidateRow, candidateSourceRef, mergeCandidateFacts, mergeCandidateSources, type CandidateBinding } from './candidate-store.js';
-import { CandidateQuery, evaluateCandidateFacts } from './candidate-query.js';
-import { CandidateReaders, candidateSubjectForm } from './candidate-readers.js';
-import { durationFacts, normalizeCandidateDate } from './subject-facts.js';
-import { RelationQuery, type RelationReadPage } from './relation-query.js';
-import type { RelationQueryArgs, CandidateLineageResponse } from './relation-contract.js';
-import { candidatePresentationSet } from './candidate-presentation.js';
-import { prepareCandidateOutput } from './candidate-output.js';
-import { effectiveCandidateOutputArgs, type CandidateOutputArgs } from './candidate-output-contract.js';
+import { CandidateStore, candidateRow, candidateSourceRef, mergeCandidateFacts, mergeCandidateSources, type CandidateBinding } from './candidate/candidate-store.js';
+import { CandidateQuery, evaluateCandidateFacts } from './candidate/candidate-query.js';
+import { CandidateReaders, candidateSubjectForm } from './candidate/candidate-readers.js';
+import { durationFacts, normalizeCandidateDate } from './subject/subject-facts.js';
+import { RelationQuery, type RelationReadPage } from './relation/relation-query.js';
+import type { RelationQueryArgs, CandidateLineageResponse } from './relation/relation-contract.js';
+import { candidatePresentationSet } from './candidate/candidate-presentation.js';
+import { prepareCandidateOutput } from './candidate/candidate-output.js';
+import { effectiveCandidateOutputArgs, type CandidateOutputArgs } from './candidate/candidate-output-contract.js';
 import {
   CANDIDATE_FIELDS, PERSONAL_CANDIDATE_FIELDS, checkCandidateResponse, type CandidateSeed, type CandidateSource,
   type CandidateQueryArgs, type CandidateRow, type CandidateField, type CandidateFactPatch, type CandidateSourceReadState
-} from './candidate-contract.js';
+} from './candidate/candidate-contract.js';
 import {
   CollectionReader, type CollectionReadBinding, type CollectionSourceRow, type CollectionSourceScope,
   type CollectionIndexInfo, type CollectionLookup
-} from './collection-reader.js';
+} from './read/collection-reader.js';
 export interface McpWriteGuard { accountId: number; subjectId?: number; expectedStatus?: number; prepared?: PreparedBaseline; batchPreparation?: BatchPreparation }
 type ObjectValue = Record<string, unknown>;
 type CandidateDetailCapture = {
@@ -301,7 +301,7 @@ get: (target, key) => {
     return { ...item, data: item.data, total: item.total, limit, offset };
   }
   /** 搜索接口每次最多20条；补齐工具请求范围，不放宽双端分页契约。 */
-  private async readResource(path: string, options: import('./transport.js').McpRequestOptions, context: AccessContext, signal?: AbortSignal): Promise<unknown> {
+  private async readResource(path: string, options: import('./upstream/transport.js').McpRequestOptions, context: AccessContext, signal?: AbortSignal): Promise<unknown> {
     return context.account ? accountRead(this.transport, path, options, context, signal) : this.transport.public(path, options, signal);
   }
   private async personCharacterPage(args: ObjectValue, context: AccessContext, signal?: AbortSignal, candidateMode = false): Promise<unknown> {

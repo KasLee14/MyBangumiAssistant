@@ -200,16 +200,16 @@ async function sourceFiles(directory) {
   return result;
 }
 export async function syncMcpDocument(checking = false) {
-  const sources = [...await sourceFiles(join(appRoot, 'src/mcp')), ...await sourceFiles(join(appRoot, 'src/support')), ...await sourceFiles(join(appRoot, 'src/output')), join(appRoot, 'src/extension.ts')];
+  const sources = [...await sourceFiles(join(appRoot, 'src/mcp')), ...await sourceFiles(join(appRoot, 'src/support')), ...await sourceFiles(join(appRoot, 'src/output')), join(appRoot, 'src/agent/extension.ts')];
   for (const source of sources) {
     const compiled = join(appRoot, 'dist', relative(appRoot, source).replace(/\.ts$/, '.js'));
     let build; try { build = await stat(compiled); } catch { throw Error(`构建产物缺失：${relative(appRoot, compiled)}；请先统一构建。`); }
     if (build.mtimeMs < (await stat(source)).mtimeMs) throw Error(`构建产物过期：${relative(appRoot, compiled)}；请先统一构建。`);
   }
-  const { TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/catalog.js')).href);
-  const { BATCH_INPUT_SCHEMA } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/batch-write.js')).href);
-  const { PRESENTATION_TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/output/presentation-contract.js')).href);
-  const { COMPONENT_READ_TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/output/component-tools.js')).href);
+  const { TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/catalog/catalog.js')).href);
+  const { BATCH_INPUT_SCHEMA } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/write/batch-write.js')).href);
+  const { PRESENTATION_TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/output/presentation/presentation-contract.js')).href);
+  const { COMPONENT_READ_TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/output/presentation/component-tools.js')).href);
   const rendered = renderMcpDocument(TOOL_DEFINITIONS, BATCH_INPUT_SCHEMA, [...COMPONENT_READ_TOOL_DEFINITIONS, ...PRESENTATION_TOOL_DEFINITIONS]);
   const original = (await readFile(documentPath, 'utf8')).replace(/\r\n/g, '\n');
   if (checking && rendered !== original) throw Error('mcp.md与工具字段不一致；运行 node scripts/sync-mcp-doc.mjs 同步。');
@@ -219,6 +219,6 @@ export async function syncMcpDocument(checking = false) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.slice(2).some(value => value !== '--check')) throw Error('只接受可选参数 --check。');
   await syncMcpDocument(process.argv.includes('--check'));
-  const { TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/catalog.js')).href);
+  const { TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/catalog/catalog.js')).href);
   console.log(`${process.argv.includes('--check') ? '字段一致性校验通过' : '字段文档同步完成'}：${TOOL_DEFINITIONS.length}底层工具及宿主写入、展示工具。`);
 }

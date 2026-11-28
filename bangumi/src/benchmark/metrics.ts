@@ -1,7 +1,7 @@
 import type { NetworkEvent, RequestMetric, RunMetrics } from './schema.js';
 import { record } from './schema.js';
 import { traceHash } from '../tracing/redact.js';
-import { COMPONENT_KINDS } from '../output/content-schema.js';
+import { COMPONENT_KINDS } from '../output/content/content-schema.js';
 
 const renderNames = new Set(COMPONENT_KINDS.map(kind => `render_${kind}`));
 const prepareNames = new Set(COMPONENT_KINDS.map(kind => `prepare_${kind}`));

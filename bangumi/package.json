@@ -17,6 +17,7 @@
     "bench:run": "npm run build:bench && node dist/src/benchmark/cli.js run",
     "bench:compare": "npm run build:bench && node dist/src/benchmark/cli.js compare",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check:pi-imports": "node scripts/check-pi-imports.mjs",
     "build": "tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs",
     "web": "node dist/src/main.js web",
     "tui": "node dist/src/main.js"

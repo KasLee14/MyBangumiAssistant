@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { assistantErrorDiagnostic, isErrorDiagnostic } from '../support/error-diagnostic.js';
-import { isPresentationSource, PRESENTATION_ENTRY_TYPE, type PresentationSnapshot } from '../output/reply-assembler.js';
+import { isPresentationSource, PRESENTATION_ENTRY_TYPE, type PresentationSnapshot } from '../output/presentation/reply-assembler.js';
 import type {
   AgentMessage,
   ThinkingLevel,
@@ -12,8 +12,8 @@ import {
   type AgentSessionRuntime,
   type AgentSessionEvent,
 } from "@earendil-works/pi-coding-agent";
-import type { InteractionChannel, NoticeType } from "../interaction.js";
-import type { WriteConfirmOptions } from "../mcp/confirm.js";
+import type { InteractionChannel, NoticeType } from "../interaction/index.js";
+import type { WriteConfirmOptions } from "../mcp/write/confirm.js";
 import { login, type AccountSessionStore } from "../login/index.js";
 import {
   AppError,
@@ -26,7 +26,7 @@ import {
   discoverProxy,
   type ProxyController,
 } from "../support/proxy-controller.js";
-import { sessionDisplayName } from "../session-title.js";
+import { sessionDisplayName } from "../agent/session-title.js";
 import { exceptionErrorView } from './error-view.js';
 import {
   blocksFromContent,

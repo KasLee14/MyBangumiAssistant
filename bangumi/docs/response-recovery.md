@@ -12,7 +12,7 @@
 
 以下 JSON 断点和恢复后缀规则仅用于旧输出标记兼容路径。
 
-会话恢复使用Pi已有`turn_end`、`agent_before_settle`边界及原生context_edit/custom_message，不新增前端行为。实现位于`output/recovery.ts`，每个会话独立持有状态；新真实用户输入取消旧等待并建立新的chainId。
+会话恢复使用Pi已有`turn_end`、`agent_before_settle`边界及原生context_edit/custom_message，不新增前端行为。实现位于`output/recovery/recovery.ts`，每个会话独立持有状态；新真实用户输入取消旧等待并建立新的chainId。
 
 ## 错误反馈与断点
 

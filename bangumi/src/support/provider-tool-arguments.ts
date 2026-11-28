@@ -1,6 +1,6 @@
-import { makeStrictJsonSchema } from '@earendil-works/pi-ai/api/constrained-sampling';
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
+import { makeStrictJsonSchema } from '../pi/index.js';
 import type { JsonSchema } from './tool-schema.js';
 
 /** 兼容 OpenAI 的协议名不代表服务支持 strict；请求和准备校验共享有效能力政策。 */
