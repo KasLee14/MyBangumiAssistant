@@ -1,9 +1,22 @@
 import { AppError } from '../../support/errors.js';
 import type { AccessContext } from '../contract/access-context.js';
 import type { NsfwQueryMode, QueryCoverage } from '../contract/search-coverage.js';
+import { compact, obj, type ObjectValue } from '../contract/value.js';
 import { isDeepStrictEqual } from 'node:util';
 
 export interface SubjectSearchPlan { source: 'p1' | 'v0'; body: Record<string, unknown>; coverage: QueryCoverage }
+
+/** 上界/下界由已验证的有类型参数编译；模型不能提交原始查询表达式。 */
+export function searchFilter(args: ObjectValue): ObjectValue {
+  const input = args.filter === undefined ? {} : obj(args.filter);
+  const result: ObjectValue = compact({ type: args.subject_type === undefined ? undefined : [args.subject_type], tag: input.tag, meta_tags: input.meta_tags, nsfw: input.nsfw });
+  for (const key of ['rating', 'rating_count', 'rank', 'air_date']) {
+    if (input[key] === undefined) continue;
+    const bounds = obj(input[key]);
+    result[key] = [bounds.min === undefined ? undefined : `>=${bounds.min}`, bounds.max === undefined ? undefined : `<=${bounds.max}`].filter(value => value !== undefined);
+  }
+  return result;
+}
 
 export function queryMode(value: unknown, context: AccessContext): { requested: NsfwQueryMode; includeNsfw: boolean } {
   const requested = value === undefined ? 'exclude' : value;
