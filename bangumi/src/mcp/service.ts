@@ -1,4 +1,4 @@
-import { ResourceStore } from './resource/resource-store.js';
+import { ResourceCache } from './resource/cache.js';
 import { stripResourceRef, cachedResourceSelection, type CachedResource, type CachedRange, type CachedResourceSelection } from './resource/resource-contract.js';
 import { projectModelResult } from './bridge/model-projection.js';
 import { assertResourceFields } from './resource/resource-policy.js';
@@ -77,13 +77,11 @@ export class BangumiMcpService {
   private readonly collectionCandidates = new Map<string, { turnId: string; ref: string; inputRef: string }>();
   private readonly sourceCandidateStages = new Map<string, { turnId: string; ref: string; inputRef: string; sourceRef: string }>();
   private readonly candidateDetailCapture = new AsyncLocalStorage<CandidateDetailCapture>();
-  private readonly resources = new ResourceStore();
+  private readonly cache = new ResourceCache();
   private readonly captures = new AsyncLocalStorage<{ path: string; raw: unknown; args: unknown; source: string }[]>();
   private readonly transport: McpTransport;
-  private resourceEpoch = 0;
   private readonly operationCacheEpoch = new AsyncLocalStorage<{epoch:number}>();
   private currentViewer: AccessContext | undefined;
-  private readonly fullValues = new WeakMap<ObjectValue, ObjectValue>();
   private nativeCandidateDetailEpoch = 0;
   private readonly community: CommunityReader;
   private readonly personCharacters: PersonCharactersQuery;
@@ -199,7 +197,7 @@ get: (target, key) => {
   }
   close(): Promise<void> {
     this.collectionQueryInputs.clear();
-    this.clearCandidateDetails(); this.resources.clear();
+    this.clearCandidateDetails(); this.cache.invalidate();
     this.candidates.close(); this.collections.clear(); this.collectionCandidates.clear(); this.sourceCandidateStages.clear();
     this.relations.close(); this.relationSources.clear();
     this.community.clear(); this.personCharacters.clear();
@@ -208,7 +206,7 @@ get: (target, key) => {
   }
   endReadContext(turnId: string): void {
     this.collectionQueryInputs.clear(turnId);
-    this.clearCandidateDetails(turnId); this.resources.clear(turnId);
+    this.clearCandidateDetails(turnId); this.cache.invalidate(turnId);
     this.candidates.endReadContext(turnId); this.collections.clearReadContext(turnId);
     this.relations.endReadContext(turnId);
     this.personCandidates.endReadContext(turnId);
@@ -399,7 +397,7 @@ get: (target, key) => {
     if(findToolDefinition(name).effect==='read'&&signal?.aborted)throw new AppError('CANCELLED','缓存与API读取已取消。');
     if (name === 'read_cached_resource') return this.readCachedFields(args, readContext?.turnId ?? this.candidateOwner(),signal);
     if (readContext) this.readTurns.add(readContext.turnId);
-    const startedEpoch = this.resourceEpoch;
+    const startedEpoch = this.cache.epoch;
     const deadline = performance.now() + 45_000;
     const operation = () => ['refine_subject_candidates', 'expand_subject_relations', 'continue_subject_query'].includes(name) || args.result_mode === 'candidates'
       ? this.candidateWork.run(deadline, () => this.callScoped(name, args, signal, guard, batch)) : this.callScoped(name, args, signal, guard, batch);
@@ -410,12 +408,12 @@ get: (target, key) => {
         const cacheEpoch={epoch:startedEpoch};
         const value = await this.operationCacheEpoch.run(cacheEpoch,()=>this.captures.run(capture, operation));
         const effect=findToolDefinition(name).effect;
-        if (effect==='read' && (signal?.aborted || startedEpoch !== this.resourceEpoch)) throw new AppError('RESOURCE_EXPIRED', '读取完成时轮次缓存已失效，未重新填入迟到资源。');
+        if (effect==='read' && (signal?.aborted || this.cache.isStale(startedEpoch))) throw new AppError('RESOURCE_EXPIRED', '读取完成时轮次缓存已失效，未重新填入迟到资源。');
         const normalized = obj(stripResourceRef(value));
         // 已确认写回执必须保留；轮次结束/取消仅阻止重新填入展示缓存。
-        if(effect==='write'&&(signal?.aborted||cacheEpoch.epoch!==this.resourceEpoch))return normalized;
+        if(effect==='write'&&(signal?.aborted||this.cache.isStale(cacheEpoch.epoch)))return normalized;
         const accessContext = normalized.accessContext as AccessContext;
-        const completeValue=this.fullValues.get(value as ObjectValue);
+        const completeValue=this.cache.fullOf(value as ObjectValue);
         let cachedValue = completeValue ?? normalized;
         let fieldStates: ObjectValue = completeValue?.resourceFieldStates as ObjectValue ?? {};
         const targetPath = name === 'get_subject_details' ? `subjects/${args.subject_id}`
@@ -440,7 +438,7 @@ get: (target, key) => {
           const set = this.candidates.get(candidateValue.resultRef, this.candidateBinding(accessContext, candidateValue.resultRef));
           const pageIds = new Set((Array.isArray(candidateValue.data) ? candidateValue.data as ObjectValue[] : []).map(row => Number(row.id)));
           candidateValue = { ...candidateValue, data: set.rows.filter(row => pageIds.has(row.id)).map(row => {
-              const key = this.candidateDetailKey(accessContext, set.binding, row.id), detail = key ? this.resources.getRaw(key) : undefined;
+              const key = this.candidateDetailKey(accessContext, set.binding, row.id), detail = key ? this.cache.getRaw(key) : undefined;
               const extra = detail ? completeSubjectResource(detail.raw, row.id).value : {};
               return { ...extra, ...row.facts, id: row.id, fieldStates: row.fieldStates };
             }) };
@@ -465,7 +463,7 @@ get: (target, key) => {
         }
         this.observeViewer(accessContext);
         let resourceRef:string;
-        try {resourceRef=this.resources.put(name, { ...cachedValue, resourceFieldStates: fieldStates }, capture, this.candidateOwner(), accessContext, this.transport.cachedContextKey?.(accessContext));}
+        try {resourceRef=this.cache.put(name, { ...cachedValue, resourceFieldStates: fieldStates }, capture, this.candidateOwner(), accessContext, this.transport.cachedContextKey?.(accessContext));}
         catch(error){if(effect==='write')return normalized;throw error;}
         this.collectionQueryInputs.remember(name, args, value, this.candidateOwner());
         const stripCacheStates = (raw:unknown):unknown=>{
@@ -494,14 +492,13 @@ get: (target, key) => {
   }
   private async verifyCachedBinding(cached: CachedResource, signal?: AbortSignal): Promise<void> {
     if (!cached.accessContext.account) return;
-    if (this.transport.validateCachedContext) await this.transport.validateCachedContext(cached.accessContext, signal, this.resources.bindingKey(cached.resourceRef));
+    if (this.transport.validateCachedContext) await this.transport.validateCachedContext(cached.accessContext, signal, this.cache.bindingKey(cached.resourceRef));
     else if (this.transport.identity) {
       // 嵌入mock可提供本地identity；生产永远用上面的零HTTP核对。
       const current = await this.transport.identity(signal);
       if (cached.accessContext.nsfwApplied && current.nsfw.state!=='not_checked' && (current.nsfw.allowed !== true || current.nsfw.preference === false)) throw new AppError('NSFW_SCOPE_CHANGED', '缓存的NSFW权限已改变。');
       if (current.account?.id !== cached.accessContext.account.id) {
-        this.resources.clear();
-        this.resourceEpoch++;
+        this.cache.invalidate();
         throw new AppError('ACCOUNT_CHANGED', '缓存绑定账户已改变。');
       }
     }
@@ -510,8 +507,7 @@ get: (target, key) => {
     if (!context.account) return;
     if (this.currentViewer?.account && (this.currentViewer.account.id !== context.account.id
       || this.currentViewer.nsfw.state !== 'not_checked' && context.nsfw.state !== 'not_checked' && !isDeepStrictEqual(this.currentViewer.nsfw, context.nsfw))) {
-      this.resources.clear();
-      this.resourceEpoch++;
+      this.cache.invalidate();
     }
     const previousNsfw = this.currentViewer?.account?.id === context.account.id && context.nsfw.state === 'not_checked'
       ? this.currentViewer.nsfw : undefined;
@@ -520,7 +516,7 @@ get: (target, key) => {
     if (previousNsfw) this.currentViewer.nsfw = structuredClone(previousNsfw);
   }
   private cacheScope(ref: string, turnId: string): CachedResource {
-    const cached = this.resources.get(ref, turnId);
+    const cached = this.cache.get(ref, turnId);
     if (cached.accessContext.account && this.currentViewer?.account?.id !== cached.accessContext.account.id) throw new AppError('ACCOUNT_CHANGED', '缓存绑定的账户已改变。');
     if (cached.accessContext.nsfwApplied && (!this.currentViewer?.account || this.currentViewer.nsfw.allowed !== true || this.currentViewer.nsfw.preference === false)) throw new AppError('NSFW_SCOPE_CHANGED', '缓存绑定的NSFW权限已改变。');
     return cached;
@@ -528,7 +524,7 @@ get: (target, key) => {
   async readCachedResource(ref: string, context?: McpReadContext, signal?: AbortSignal, selection?: CachedResourceSelection): Promise<CachedResource> {
     const selected = selection === undefined ? undefined : cachedResourceSelection(selection);
     const read = async () => {
-      const turnId = context?.turnId ?? this.candidateOwner(), cached = this.resources.get(ref, turnId);
+      const turnId = context?.turnId ?? this.candidateOwner(), cached = this.cache.get(ref, turnId);
       try {
         this.cacheScope(ref, turnId);
         await this.verifyCachedBinding(cached, signal);
@@ -666,9 +662,9 @@ get: (target, key) => {
     const detailEpoch = this.nativeCandidateDetailEpoch;
     if (definition.effect === 'write' && !guard) throw new AppError('AUTHORIZATION_REQUIRED', '写入需要宿主绑定账户及具体操作的授权。');
     // 私人状态只描述读取时的快照；任何已授权写入都会使本连接的关系快照失效。
-    if (definition.effect === 'write') { this.resources.clear(); this.collectionQueryInputs.clear(); this.clearCandidateDetails(); this.personCharacters.clear(); this.candidates.close(); this.collections.clear(); this.collectionCandidates.clear(); this.sourceCandidateStages.clear(); this.relations.close(); this.relationSources.clear(); }
+    if (definition.effect === 'write') { this.cache.invalidate(); this.collectionQueryInputs.clear(); this.clearCandidateDetails(); this.personCharacters.clear(); this.candidates.close(); this.collections.clear(); this.collectionCandidates.clear(); this.sourceCandidateStages.clear(); this.relations.close(); this.relationSources.clear(); }
     const cacheEpoch=this.operationCacheEpoch.getStore();
-    if(definition.effect==='write'&&cacheEpoch)cacheEpoch.epoch=this.resourceEpoch;
+    if(definition.effect==='write'&&cacheEpoch)cacheEpoch.epoch=this.cache.epoch;
     let context = anonymousContext();
     let checked = false;
     let dispatched = false;
@@ -737,7 +733,7 @@ get: (target, key) => {
         context.source = 'p1'; context.nsfwApplied = context.account !== null && context.nsfw.allowed === true && context.nsfw.preference !== false;
         const source = await this.community.call(name, args, signal, context);
         const result = { ...source, accessContext: context };
-        this.fullValues.set(result, { ...this.community.completeResource(source), accessContext: context });
+        this.cache.rememberFull(result, { ...this.community.completeResource(source), accessContext: context });
         checkCommunityResponse(name, result, args,definition.outputSchema);
         await readScope?.verify();
         return result;
@@ -851,10 +847,10 @@ get: (target, key) => {
       }
       if(definition.effect==='read'&&resourceOutputSchema(name)) {
         const full=completeResourceResult(name,value,args,obj(result));
-        this.fullValues.set(obj(result),{...full.value,accessContext:context,resourceFieldStates:full.fieldStates});
+        this.cache.rememberFull(obj(result),{...full.value,accessContext:context,resourceFieldStates:full.fieldStates});
       } else if(name==='get_subject_details') {
         const full=completeSubjectResource(value,Number(args.subject_id));
-        this.fullValues.set(obj(result),{...full.value,accessContext:context,resourceFieldStates:full.fieldStates});
+        this.cache.rememberFull(obj(result),{...full.value,accessContext:context,resourceFieldStates:full.fieldStates});
       }
       return result;
     } catch (error) {
@@ -906,8 +902,7 @@ get: (target, key) => {
   }
   private clearCandidateDetails(turnId?: string): void {
     this.nativeCandidateDetailEpoch++;
-    this.resourceEpoch++;
-    this.resources.clear(turnId);
+    this.cache.invalidate(turnId);
   }
   private candidateDetailKey(context: AccessContext, binding: CandidateBinding, id: number): string | undefined {
     return binding.turnId === 'embedded' ? undefined
@@ -920,7 +915,7 @@ get: (target, key) => {
     const key = this.candidateDetailKey(scopeContext, binding, id);
     if (!key) return;
     try {
-      this.resources.putRaw(key, value, context, binding.turnId);
+      this.cache.putRaw(key, value, context, binding.turnId);
     } catch {
       /* 无法缓存时，已验证的读取仍然有效。 */
     }
@@ -934,7 +929,7 @@ get: (target, key) => {
         if (binding.turnId !== this.candidateOwner()) throw new AppError('CANDIDATE_SCOPE_MISMATCH', '候选详情缓存不属于当前读取轮次。');
         if (binding.accountId !== (context.account?.id ?? null)) throw new AppError('ACCOUNT_CHANGED', '候选详情读取账户与本阶段账户不一致。');
         const key = this.candidateDetailKey(context, binding, id);
-        const cached = key ? this.resources.getRaw(key) : undefined;
+        const cached = key ? this.cache.getRaw(key) : undefined;
         const capture: CandidateDetailCapture = { allowAccount: context.account !== null, binding, context };
         const epoch = this.nativeCandidateDetailEpoch;
         const cachedRestricted = cached && (cached.raw.nsfw === true || cached.context.nsfwApplied);
@@ -950,7 +945,7 @@ get: (target, key) => {
           throw new AppError('NSFW_SCOPE_MISMATCH', '候选补字段超出本阶段明确的可见范围。');
         const definition = findToolDefinition('get_subject_details');
         checkOutput(definition.outputSchema!, { value }); checkSubjectResponse('get_subject_details', value, request, definition.inputSchema);
-        if (cached && key) { this.resources.putRaw(key, cached.raw, cached.context, binding.turnId); }
+        if (cached && key) { this.cache.putRaw(key, cached.raw, cached.context, binding.turnId); }
         else if (epoch === this.nativeCandidateDetailEpoch && capture.raw && capture.source === nativeContext.source
           && capture.accountId === (nativeContext.account?.id ?? null)) {
           this.cacheCandidateDetails(capture.raw, nativeContext, binding, id, context);
