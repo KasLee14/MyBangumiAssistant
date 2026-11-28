@@ -20,7 +20,7 @@ MyBangumiAssistant 是一个在本地运行的 Bangumi AI 助手。通过自然�
 node bootstrap-pi.mjs
 ```
 
-### 启动 Web端
+### 启动 Web 端
 
 > 完整的启动方式（参数、产物形态启动、单独构建、排障）见 [START.md](START.md)。
 
@@ -31,6 +31,14 @@ node dev.mjs
 ```
 
 它会同时起宿主进程与前端热更新服务，并自动打开 `http://127.0.0.1:5173/`；改 `web/src` 即时生效。宿主默认 8787、前端默认 5173，被占用时自动顺延。
+
+### 启动桌面端
+
+```powershell
+node dev.mjs --app
+```
+
+同一个前端页面被装进 Electron 窗口，热更新、接口与鉴权行为完全不变；关闭窗口即退出整个运行。`node dev.mjs` 与 `node dev.mjs --web` 仍是浏览器形态，桌面端首次需要下载 Electron 运行时，见 [START.md](START.md) 的桌面应用端一节。
 
 **改 `bangumi/src` 或 `pi/` 不会热更新**：先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。只想以构建产物形态启动（不开热更新）用 `cd bangumi && npm run web`；更新前端产物用 `cd web && npm run build`。
 

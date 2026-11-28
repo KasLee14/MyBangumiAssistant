@@ -5,14 +5,17 @@
 ## 最短路径
 
 ```powershell
-# 首次（安装依赖 + 构建四层产物，只需跑一次；换 Node 版本或拉了大改动后重跑）
+# 首次（安装依赖 + 构建全部产物，只需跑一次；换 Node 版本或拉了大改动后重跑）
 node bootstrap-pi.mjs
 
 # 日常开发：宿主 + 前端，改前端即时生效
 node dev.mjs
+
+# 桌面窗口形态：同一个页面装进 Electron 窗口
+node dev.mjs --app
 ```
 
-`node dev.mjs` 会自动打开 `http://127.0.0.1:5173/`；只想拿地址不开浏览器就加 `--no-open`。
+`node dev.mjs` 会自动打开 `http://127.0.0.1:5173/`；只想拿地址不开浏览器就加 `--no-open`。`node dev.mjs --app` 不打开浏览器，窗口关掉就结束整个运行。不带模式参数默认是 `--web`。
 
 ## 环境要求
 
@@ -27,7 +30,8 @@ node dev.mjs
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
 | `node bootstrap-pi.mjs` | 安装依赖 + 构建全部产物，**不启动** | 否 | — |
-| `node dev.mjs` | 宿主 + Vite dev server | 宿主 `bangumi/dist/src`（前端不需要产物） | 是 |
+| `node dev.mjs` / `node dev.mjs --web` | 宿主 + Vite dev server + 浏览器 | 宿主 `bangumi/dist/src`（前端不需要产物） | 是 |
+| `node dev.mjs --app` | 同上，页面装进 Electron 窗口 | 宿主 `bangumi/dist/src` + `desktop/node_modules/electron` | 是 |
 
 ### `bangumi/`
 
@@ -53,7 +57,7 @@ node dev.mjs
 node bootstrap-pi.mjs
 ```
 
-按顺序做四件事：`npm ci` 装 `pi/` 依赖 → hydrate 并校验内置模型目录 → 构建 Pi 产物 → 装并构建 `bangumi/` 与 `web/`。
+按顺序做五件事：`npm ci` 装 `pi/` 依赖 → hydrate 并校验内置模型目录 → 构建 Pi 产物 → 装并构建 `bangumi/` 与 `web/` → 装 `desktop/` 的 Electron 并下载运行时。
 
 参数：
 
@@ -81,11 +85,12 @@ node dev.mjs
 
 | 参数 | 默认 | 作用 |
 |---|---|---|
+| `--web` / `--app` | `--web` | 打开浏览器页面，或把同一页面装进 Electron 窗口 |
 | `--host-port <端口>` | 8787 | 宿主端口，被占用时向后顺延 |
 | `--web-port <端口>` | 5173 | 前端端口，被占用时向后顺延 |
 | `--proxy <地址>` | 不启用 | 宿主走该 HTTP/HTTPS 代理 |
 | `--auto-proxy` | 关闭 | 宿主按系统设置自动发现代理（Windows 要读注册表） |
-| `--no-open` | 关闭 | 只打印地址，不打开浏览器 |
+| `--no-open` | 关闭 | 只打印地址，不打开浏览器（`--app` 本来就不开浏览器） |
 | `-- <参数...>` | — | 原样传给宿主，例如 `node dev.mjs -- --model deepseek-chat` |
 
 **它不做的事**：不比较产物新旧、不构建、不热更宿主。缺宿主产物会直接报错并给出 `cd bangumi && npm run build`，不会替你构建。
@@ -104,3 +109,33 @@ node dev.mjs
 - 改 `web/src/**`：立即生效，不用重启。
 - 改 `bangumi/src/**` 或 `pi/**`：**不生效也不报错**，跑的是旧产物。先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。
 - 改 `web/` 的构建配置（`vite.config.ts`）：Vite 会自己重启 dev server，看终端提示。
+
+## 3. 桌面应用端
+
+```powershell
+node dev.mjs --app
+```
+
+**它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里只有两个文件：`main.cjs`（窗口、外链、加载失败页）与 `package.json`（electron 依赖）。
+
+**边界**：
+
+- 壳只接受本机回环地址（`127.0.0.1` / `localhost` / `[::1]`），不把任意网页当应用界面。
+- 内容里的外链（作品页、图源等）交给系统浏览器打开，不会把站外页面塞进窗口。
+- 窗口关闭即退出，宿主与 Vite 随之一并停止；按 `Ctrl+C` 走同一套收尾。
+- 排障快捷键：`F12` 或 `Ctrl+Shift+I` 打开 DevTools。
+
+**两处与浏览器不同的启动设置**（已写进代码，一般不用管）：
+
+- **缓存不放系统用户目录**：Chromium 的用户数据写在仓库根的 `runtime/desktop`（已被 `.gitignore` 忽略）。部分机器的 `%APPDATA%` 对 Chromium 的沙箱文件访问返回「拒绝访问」，GPU 缓存建不起来会让 Electron 在 `ready` 之前以 `0xC0000005` 崩溃（本机 Windows 11 build 26300 实测）。要换位置用环境变量 `BGM_APP_DATA_DIR`。
+- **默认关闭 Chromium 沙箱**：`dev.mjs` 启动 Electron 时带 `--no-sandbox`，因为同类环境在沙箱初始化阶段就会崩溃；页面只来自本机回环地址，渲染进程也拿不到 Node（`contextIsolation` + `nodeIntegration: false`）。要强制开启沙箱设 `BGM_APP_SANDBOX=1`。
+
+**Electron 二进制下载失败**（首次 `node bootstrap-pi.mjs` 时常见）：下载地址默认在 GitHub，国内网络可先设置镜像再重跑：
+
+```powershell
+$env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
+node bootstrap-pi.mjs
+# 或只补下载：cd desktop && npx install-electron
+```
+
+**打包成独立安装包（exe）目前没有做**：宿主依赖 Node 24 运行时、`pi/` 的 vendored 包与 Windows DPAPI 凭据存储，把它们塞进 Electron 产物需要另一套打包与验证，现在桌面端与 Web 端共用同一个 Node 环境。需要分发形态时再单独设计。

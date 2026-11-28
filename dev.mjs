@@ -5,28 +5,33 @@
  * 分层职责（本脚本只做编排，不构建）：
  *   - `bangumi/` 只产出宿主产物 `bangumi/dist/src`，启动命令 `npm run web`；
  *   - `web/`     只产出前端产物 `web/dist`，启动命令 `npm run dev`；
- *   - 本脚本把两者的进程拉起来，并把宿主的令牌转交给 Vite 做 `/api` 反代。
+ *   - `desktop/` 只是 Electron 壳，加载上面前端地址，不另做界面与接口；
+ *   - 本脚本把进程拉起来，并把宿主的令牌转交给 Vite 做 `/api` 反代。
  *
  * **不检查产物是否最新、也不构建**：只断言宿主产物存在。改 `bangumi/src` 或 `pi/`
  * 之后跑的是旧宿主而且不报错——必须自己先 `cd bangumi && npm run build` 再重跑本命令。
  * 前端不需要产物（Vite 直接从 `web/src` 服务），改前端即时热更新。
  *
- * **退出**：底下只有两个子进程（宿主与 Vite），任一个先退出就停掉另一个，避免留下占着
- * 端口的孤儿进程；收尾只有 `shutdownOnce` 一处（Ctrl+C 与「子进程先退出」共用），
- * 先打一行理由、停完再打一行结果，不写「另一个进程」这种要读者猜的说法。
+ * **退出**：底下按模式有 2～3 个子进程（宿主、Vite、`--app` 时的桌面壳），任一个先退出
+ * 就停掉其余进程，避免留下占着端口的孤儿进程；收尾只有 `shutdownOnce` 一处
+ * （Ctrl+C 与「子进程先退出」共用），先打一行理由、停完再打一行结果。
  *
  * 用法（仓库根）：
- *   node dev.mjs [--host-port 8787] [--web-port 5173] [--proxy <地址>|--auto-proxy] [--no-open] [-- 宿主参数...]
+ *   node dev.mjs --web|--app [--host-port 8787] [--web-port 5173] [--proxy <地址>|--auto-proxy] [--no-open] [-- 宿主参数...]
+ *
+ * 不带模式参数等同 `--web`（浏览器页面）；`--app` 用 Electron 窗口加载同一个地址，
+ * 页面、热更新与 `/api` 反代完全不变，只是把浏览器换成桌面壳。
  *
  * 默认让宿主走 `--direct`（不自动发现 Windows 系统代理）：自动发现要起子进程读注册表，
  * 受限沙箱里会以 spawn EPERM 失败。需要代理时用 `--proxy`，或设置 `BANGUMI_AGENT_PROXY`；
  * 用 `--auto-proxy` 恢复宿主的自动发现。
  */
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK } from './desktop/shell/log.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 /** 宿主项目：产物在 `bangumi/dist/src`，入口 `main.js`。 */
@@ -34,6 +39,8 @@ const appDir = join(root, 'bangumi');
 const hostEntry = join(appDir, 'dist', 'src', 'main.js');
 /** 前端项目：自己的依赖与 Vite 入口；产物在 `web/dist`，由 `npm run build` 生成。 */
 const webDir = join(root, 'web');
+/** 桌面壳：只有主进程入口与 electron 依赖，界面仍来自 web/。 */
+const desktopDir = join(root, 'desktop');
 /** 宿主启动地址里的令牌；格式由 src/web/server.ts 固定为 64 位十六进制。 */
 const TOKEN_PATTERN = /[?&]token=([0-9a-f]{64})/;
 /** 单个端口最多向后顺延的次数，与宿主的 PORT_ATTEMPTS 保持一致。 */
@@ -54,26 +61,44 @@ const DEFAULT_READY_TIMEOUT_MS = 120_000;
  * 「放弃等待」比让父进程永远挂着要好——但也不能悄悄退出，否则终端看起来像卡死。
  */
 const STOP_TIMEOUT_MS = 5000;
+/**
+ * 等桌面壳打印「窗口已加载/加载失败」的上限。
+ *
+ * 冷启动 Electron 只要一两秒，慢的是它背后那个已经就绪的页面；30 秒留给杀软首次扫描
+ * 与 Windows 的图形栈初始化。超时不算失败：窗口可能已经显示，只是日志没赶上。
+ */
+const DESKTOP_READY_TIMEOUT_MS = 30_000;
 
 const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 
+  --web                打开浏览器页面（默认）
+  --app                打开桌面窗口：Electron 壳加载同一个前端地址
   --host-port <端口>   宿主监听端口，默认 8787（被占用时向后顺延）
   --web-port <端口>    前端开发服务器端口，默认 5173（被占用时向后顺延）
   --ready-timeout <秒> 等宿主打印地址的上限，默认 120（构建后首次启动可调大）
   --proxy <地址>       宿主走该 HTTP/HTTPS 代理
   --auto-proxy         宿主按 Pi 原生逻辑自动发现代理（Windows 上需要读注册表）
-  --no-open            只打印地址，不自动打开浏览器
+  --no-open            只打印地址，不自动打开浏览器（仅 --web 用得上）
   -h, --help           显示本帮助
 
 改 bangumi/src 或 pi/ 不会热更新：先 cd bangumi && npm run build，再重跑本命令。
 `;
 
 function parseOptions(argv) {
-  const options = { hostPort: 8787, webPort: 5173, autoProxy: false, proxy: undefined, open: true, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
+  const options = { mode: 'web', hostPort: 8787, webPort: 5173, autoProxy: false, proxy: undefined, open: true, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
+  /** 显式选过的模式；`undefined` 表示没写，走默认的 web。 */
+  let chosen;
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === '-h' || arg === '--help') { process.stdout.write(usage); process.exit(0); }
     if (arg === '--') { options.passthrough.push(...argv.slice(index + 1)); break; }
+    if (arg === '--web' || arg === '--app') {
+      const mode = arg === '--web' ? 'web' : 'app';
+      if (chosen !== undefined && chosen !== mode) throw new Error('--web 与 --app 只能选一个。');
+      chosen = mode;
+      options.mode = mode;
+      continue;
+    }
     if (arg === '--no-open') { options.open = false; continue; }
     if (arg === '--auto-proxy') { options.autoProxy = true; continue; }
     if (arg === '--proxy') {
@@ -136,6 +161,21 @@ function viteEntry() {
   const js = join(webDir, 'node_modules', 'vite', 'bin', 'vite.js');
   if (existsSync(js)) return js;
   return join(webDir, 'node_modules', 'vite', 'bin', 'vite.mjs');
+}
+
+/**
+ * 解析桌面壳的 electron 可执行文件。
+ *
+ * 直接读 electron 包里的 `path.txt` 与 `dist/`，**不** `require('electron')`：那个入口
+ * 在新版里会现场下载二进制（几十秒且无进度），放在启动检查里只会让人以为卡住了。
+ * 二进制没就绪时返回 `null`，由调用方提示安装，而不是 spawn 一个不存在的路径。
+ */
+function electronBinary() {
+  const packageDir = join(desktopDir, 'node_modules', 'electron');
+  const pathFile = join(packageDir, 'path.txt');
+  if (!existsSync(pathFile)) return null;
+  const binary = join(packageDir, 'dist', readFileSync(pathFile, 'utf8').trim());
+  return existsSync(binary) ? binary : null;
 }
 
 /** 用系统默认浏览器打开地址；失败不影响服务本身。 */
@@ -265,10 +305,61 @@ async function waitStopped(children, timeoutMs) {
   return Promise.race([all.then(() => true), timeout]);
 }
 
-/** 收尾结果文案 */
-function stoppedNote(stopped) {
-  if (stopped) return '已全部停止：宿主与前端开发服务器。\n';
-  return `有进程 ${STOP_TIMEOUT_MS / 1000} 秒内没有退出，已放弃等待；检查是否还有 node/vite 占着端口。\n`;
+/** 收尾结果文案；`names` 是本模式实际起的进程。 */
+function stoppedNote(stopped, names) {
+  if (stopped) return `已全部停止：${names}。\n`;
+  return `有进程 ${STOP_TIMEOUT_MS / 1000} 秒内没有退出，已放弃等待；检查是否还有 node/vite/electron 占着端口。\n`;
+}
+
+/** 用「、」连前几项、最后一项用「与」：两项时就是「A 与 B」。 */
+function joinNames(names) {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join('、')}与${names.at(-1)}`;
+}
+
+/**
+ * 启动桌面壳并等它就绪。
+ *
+ * 返回子进程与判定结果（`ready` / `failed` / `exited` / `timeout`）；判定只用
+ * `shell/log.cjs` 定义的两个标记，不解析其余输出。
+ */
+async function startDesktop(progress, electron, url) {
+  progress.begin('启动桌面窗口（Electron 壳）');
+  // Electron 见到 `ELECTRON_RUN_AS_NODE` 就退化成纯 Node，窗口不会出现，而
+  // `require('electron')` 还会解析成 npm 包（拿到路径字符串）。DSH 之类的宿主环境
+  // 会带这个变量，所以启动前显式剔除，而不是依赖调用者记得清掉。
+  const { ELECTRON_RUN_AS_NODE: _runAsNode, ...appEnv } = process.env;
+  // 沙箱开关必须出现在命令行上（`app.commandLine.appendSwitch` 来不及）：本机这类
+  // Windows 环境里 Electron 会在 ready 之前因沙箱初始化 0xC0000005 退出。页面只加载
+  // 本机回环地址，渲染进程拿不到 Node，因此默认关闭；要恢复时设 BGM_APP_SANDBOX=1。
+  const sandboxArgs = process.env.BGM_APP_SANDBOX === '1' ? [] : ['--no-sandbox'];
+  const desktop = spawn(electron, [join(desktopDir, 'main.mjs'), '--url', url, ...sandboxArgs], {
+    cwd: desktopDir,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...appEnv, BGM_APP_URL: url },
+  });
+  /** 主进程的 stdout 日志是判断「窗口真的加载了页面」的唯一信号。 */
+  let seen = '';
+  let settled = false;
+  let timedOut = false;
+  let finish;
+  const ready = new Promise(accept => { finish = accept; });
+  const settle = () => { if (!settled) { settled = true; finish(); } };
+  forward(desktop, progress, chunk => {
+    if (settled) return;
+    seen += chunk.toString('utf8');
+    if (seen.includes(DESKTOP_READY_MARK) || seen.includes(DESKTOP_FAILED_MARK)) settle();
+  });
+  const timer = setTimeout(() => { timedOut = true; settle(); }, DESKTOP_READY_TIMEOUT_MS);
+  timer.unref();
+  desktop.once('exit', settle);
+  await ready;
+  const exited = desktop.exitCode !== null || desktop.signalCode !== null;
+  const outcome = seen.includes(DESKTOP_FAILED_MARK) ? 'failed'
+    : exited ? 'exited'
+      : timedOut ? 'timeout'
+        : 'ready';
+  return { desktop, outcome };
 }
 
 /**
@@ -299,8 +390,9 @@ function killTree(child) {
 async function main() {
   const options = parseOptions(process.argv.slice(2));
   const progress = createProgress();
+  const desktopMode = options.mode === 'app';
 
-  progress.begin('检查宿主产物与前端依赖');
+  progress.begin(desktopMode ? '检查宿主产物、前端依赖与桌面壳' : '检查宿主产物与前端依赖');
   if (!existsSync(hostEntry)) {
     progress.fail(`缺少宿主构建产物 ${hostEntry}；请先执行：cd bangumi && npm run build`);
     return 1;
@@ -309,6 +401,14 @@ async function main() {
   if (!existsSync(entry)) {
     progress.fail(`缺少前端依赖 ${entry}；请先执行：cd web && npm ci`);
     return 1;
+  }
+  let electron;
+  if (desktopMode) {
+    electron = electronBinary();
+    if (electron === null) {
+      progress.fail(`缺少桌面壳的 Electron 运行时（${join(desktopDir, 'node_modules', 'electron')}）；请先执行：node bootstrap-pi.mjs（或 cd desktop && npm install && npx install-electron）`);
+      return 1;
+    }
   }
   progress.done('产物与依赖就绪');
 
@@ -394,14 +494,34 @@ async function main() {
   if (web.exitCode !== null || web.signalCode !== null) progress.fail('前端开发服务器启动后立即退出');
   else progress.done(`前端就绪 → ${debugUrl}`);
 
-  process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
+  // 桌面壳最后起：它只加载已经就绪的地址，前面任何一步失败都不必开一个空窗口。
+  let desktop;
+  if (desktopMode) {
+    const started = await startDesktop(progress, electron, debugUrl);
+    desktop = started.desktop;
+    if (started.outcome === 'failed') progress.fail('桌面窗口未能加载页面（原因见上方 electron 日志）');
+    else if (started.outcome === 'exited') progress.fail('桌面窗口启动后立即退出');
+    else if (started.outcome === 'timeout') progress.fail(`${DESKTOP_READY_TIMEOUT_MS / 1000} 秒内未收到窗口加载完成的日志`);
+    else progress.done('桌面窗口已打开');
+  }
+
+  if (desktopMode) process.stdout.write(`\n桌面窗口：${debugUrl}（关闭窗口即结束本次运行）\n`);
+  else process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
   process.stdout.write(`宿主地址：http://127.0.0.1:${hostPort}/（构建产物形态，调试不用它）\n`);
   process.stdout.write('改 bangumi/src 或 pi/ 不会热更新：先 cd bangumi && npm run build，再重跑本命令。\n');
-  process.stdout.write('停止：在本终端按 Ctrl+C。\n\n');
-  if (options.open) openBrowser(debugUrl);
+  process.stdout.write(desktopMode ? '停止：关闭桌面窗口，或在本终端按 Ctrl+C。\n\n' : '停止：在本终端按 Ctrl+C。\n\n');
+  if (options.open && !desktopMode) openBrowser(debugUrl);
+
+  /** 本模式实际起的子进程；桌面壳只在 `--app` 时存在。 */
+  const children = [
+    { name: '宿主', child: host },
+    { name: '前端开发服务器', child: web },
+    ...(desktop === undefined ? [] : [{ name: '桌面窗口', child: desktop }]),
+  ];
+  const childNames = children.map(item => item.name);
 
   /**
-   * 收尾一次：停掉两个子进程、报一句结果，返回「是否都停住了」。
+   * 收尾一次：停掉本模式的全部子进程、报一句结果，返回「是否都停住了」。
    *
    * 两个入口（Ctrl+C 与「任一子进程先退出」）共用它，且只跑一次：先到的那个决定
    * 理由与日志，后到的只是等同一个 Promise——否则会打印两遍，或在半句日志上 exit。
@@ -411,10 +531,9 @@ async function main() {
     shutdown ??= (async () => {
       progress.clear();
       process.stdout.write(`\n${reason}\n`);
-      killTree(host);
-      killTree(web);
-      const stopped = await waitStopped([host, web], STOP_TIMEOUT_MS);
-      process.stdout.write(stoppedNote(stopped));
+      for (const { child } of children) killTree(child);
+      const stopped = await waitStopped(children.map(item => item.child), STOP_TIMEOUT_MS);
+      process.stdout.write(stoppedNote(stopped, joinNames(childNames)));
       return stopped;
     })();
     return shutdown;
@@ -425,7 +544,7 @@ async function main() {
   let interrupted = false;
   const stopAll = (signal) => {
     interrupted = true;
-    void shutdownOnce(`收到 ${signal}，正在停止宿主与前端开发服务器…`).then(stopped => {
+    void shutdownOnce(`收到 ${signal}，正在停止${joinNames(childNames)}…`).then(stopped => {
       process.exitCode = 0;
       // 有人没停就只能强制结束；都停了则交给事件循环自然收尾——管道里的最后一行是
       // 异步写出的，直接 `exit` 会把它截掉。
@@ -439,11 +558,9 @@ async function main() {
   process.on('SIGTERM', onTerminate);
 
   // 任一进程先退出就整体收尾，避免留下半个环境（例如宿主没了但页面还挂着旧令牌）。
-  const first = await Promise.race([
-    waitForExit(host).then(result => ({ who: '宿主', ...result })),
-    waitForExit(web).then(result => ({ who: '前端开发服务器', ...result })),
-  ]);
-  const other = first.who === '宿主' ? '前端开发服务器' : '宿主';
+  const first = await Promise.race(children.map(({ name, child }) =>
+    waitForExit(child).then(result => ({ who: name, ...result }))));
+  const other = joinNames(childNames.filter(name => name !== first.who));
   await shutdownOnce(`${first.who}已退出，正在停止${other}（避免留下占着端口的孤儿进程）…`);
   // 用户自己按的 Ctrl+C 不算失败；否则只在退出码是真实码时透传——Windows 强制结束
   // 报的 4294967295 之类归一成 1，免得外层拿到一个不像退出码的数字。

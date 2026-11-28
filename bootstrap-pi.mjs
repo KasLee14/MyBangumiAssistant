@@ -12,9 +12,9 @@ export function verifyCatalog(bytes) {
   if (actual !== CATALOG_REVISION) throw new Error('Pi 模型目录 SHA-256 与固定 revision 不符，停止构建。');
 }
 
-function run(command, args, cwd) {
+function run(command, args, cwd, env) {
   const result = spawnSync(command, args, { cwd, windowsHide: true, shell: false,
-    stdio: 'inherit' });
+    stdio: 'inherit', ...(env ? { env: { ...process.env, ...env } } : {}) });
   if (result.error || result.status !== 0) throw new Error(`构建步骤失败：${command} ${args[0] ?? ''}`);
 }
 
@@ -54,6 +54,8 @@ export function bootstrapPi(argv = process.argv.slice(2)) {
   const piDir = join(rootDir, 'pi');
   /** 前端是独立 npm 项目：自己的依赖与产物都在 `web/` 下，初始化必须一并处理。 */
   const webDir = join(rootDir, 'web');
+  /** 桌面壳：electron 是它唯一的依赖，界面仍来自 `web/`。 */
+  const desktopDir = join(rootDir, 'desktop');
   if (!existsSync(join(piDir, 'package.json'))) {
     throw new Error('仓库缺少本地 Pi 源码（pi/package.json），请获取完整的 MyBangumiAssistant 仓库。');
   }
@@ -78,8 +80,13 @@ export function bootstrapPi(argv = process.argv.slice(2)) {
     // 不影响运行与构建，保持与本脚本其它安装步骤一致。
     run(process.execPath, [npmCli, ...installArgs], webDir);
     run(process.execPath, [npmCli, 'run', 'build'], webDir);
+    // 桌面壳只装 electron；它没有 postinstall，二进制由包里的 install.js 下载
+    //（@electron/get：代理与国内镜像分别读 ELECTRON_GET_USE_PROXY / ELECTRON_MIRROR）。
+    run(process.execPath, [npmCli, 'ci', '--no-audit', '--no-fund', ...(proxy ? [`--proxy=${proxy}`] : [])], desktopDir);
+    run(process.execPath, [join(desktopDir, 'node_modules', 'electron', 'install.js')], desktopDir,
+      proxy ? { ELECTRON_GET_USE_PROXY: '1', GLOBAL_AGENT_HTTP_PROXY: proxy, GLOBAL_AGENT_HTTPS_PROXY: proxy } : undefined);
   }
-  console.log(catalogOnly ? '内置目录已验证并填充；未安装依赖或重新构建。' : '本地 Pi、Bangumi 应用与前端构建完成。');
+  console.log(catalogOnly ? '内置目录已验证并填充；未安装依赖或重新构建。' : '本地 Pi、Bangumi 应用、前端与桌面壳构建完成。');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
