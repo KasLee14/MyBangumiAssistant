@@ -571,3 +571,10 @@ export class CandidateStore {
       throw new AppError('CANDIDATE_SCOPE_MISMATCH', '宿主候选读取绑定无效。');
   }
 }
+
+/** 稳定键：对象键排序后用于事实版本与来源身份，避免键顺序影响去重。 */
+export function stableCandidateKey(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableCandidateKey);
+  if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, stableCandidateKey(item)]));
+  return value;
+}
