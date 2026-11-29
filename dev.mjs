@@ -31,7 +31,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK } from './desktop/shell/log.mjs';
+import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK } from './desktop/shell/log.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 /** 宿主项目：产物在 `bangumi/dist/src`，入口 `main.js`。 */
@@ -333,7 +333,7 @@ async function startDesktop(progress, electron, url) {
   // Windows 环境里 Electron 会在 ready 之前因沙箱初始化 0xC0000005 退出。页面只加载
   // 本机回环地址，渲染进程拿不到 Node，因此默认关闭；要恢复时设 BGM_APP_SANDBOX=1。
   const sandboxArgs = process.env.BGM_APP_SANDBOX === '1' ? [] : ['--no-sandbox'];
-  const desktop = spawn(electron, [join(desktopDir, 'main.mjs'), '--url', url, ...sandboxArgs], {
+  const desktop = spawn(electron, [join(desktopDir, 'main.js'), '--url', url, ...sandboxArgs], {
     cwd: desktopDir,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...appEnv, BGM_APP_URL: url },

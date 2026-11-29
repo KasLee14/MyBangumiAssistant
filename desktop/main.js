@@ -6,12 +6,12 @@
  */
 import { app, BrowserWindow, Menu } from 'electron';
 import { join } from 'node:path';
-import { failurePage } from './shell/failure.mjs';
-import { guardContents } from './shell/guard.mjs';
-import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK, desktopError, desktopLog } from './shell/log.mjs';
-import { readTarget } from './shell/target.mjs';
-import { installTitlebar, registerWindowControls, watchMaximized } from './shell/titlebar.mjs';
-import { windowOptions } from './shell/window.mjs';
+import { failurePage } from './shell/failure.js';
+import { guardContents } from './shell/guard.js';
+import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK, desktopError, desktopLog } from './shell/log.js';
+import { readTarget } from './shell/target.js';
+import { installTitlebar, registerWindowControls, watchMaximized } from './shell/titlebar.js';
+import { windowOptions } from './shell/window.js';
 
 /**
  * 把 Chromium 的用户数据目录放到仓库内的可写位置。

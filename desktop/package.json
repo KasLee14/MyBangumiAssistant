@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Bangumi 助手的桌面壳：用 Electron 窗口加载 web/ 的前端，不另外实现界面",
-  "main": "main.mjs",
+  "main": "main.js",
   "scripts": {
     "start": "electron . --no-sandbox"
   },
