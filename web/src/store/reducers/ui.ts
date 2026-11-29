@@ -7,7 +7,7 @@
 import type { AppAction } from './index';
 
 /** 设置行的子弹窗 */
-export type SettingsPane = 'credential' | 'model' | 'proxy' | 'login' | 'logout';
+export type SettingsPane = 'credential' | 'model';
 
 /** 界面状态 */
 export interface UiState {

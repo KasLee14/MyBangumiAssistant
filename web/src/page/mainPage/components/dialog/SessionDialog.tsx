@@ -53,8 +53,8 @@ export function SessionDialog({ leaving, onExited }: { leaving: boolean; onExite
             >
               <span className="dlgRowMain">{session.name || '新会话'}</span>
               <span className="dlgRowMeta">
-                {session.awaitingConfirmation ? '待确认' : session.awaitingLogin ? '待登录'
-                  : session.busy ? '运行中' : session.id === sessionId ? '当前' : relativeTimeLabel(session.modified, now)}
+                {session.awaitingConfirmation ? '待确认' : session.busy ? '运行中'
+                  : session.id === sessionId ? '当前' : relativeTimeLabel(session.modified, now)}
               </span>
               {session.id === selected ? <span className="dlgRowMark" aria-hidden="true">✓</span> : null}
             </button>

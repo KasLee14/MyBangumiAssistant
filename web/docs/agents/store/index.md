@@ -23,7 +23,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `actions.ts` | action creator 的集中出口，按会话流 / 目录 / 界面三组排列；`AppAction` 从 `reducers` 转出 | `web/src/store/actions.ts` | 加一个同步动作 |
-| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、确认、登录、模型、思考、凭据、代理、会话切换、目录加载等） | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
+| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、确认、模型、思考、凭据、会话切换、目录加载等） | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
 
 ### 读取与订阅
 

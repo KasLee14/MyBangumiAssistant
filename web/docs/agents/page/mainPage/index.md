@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-`web/src/page/mainPage/` 是**主界面**：侧栏 + 对话区两列（C01 删掉顶栏之后的形态），承载会话流、输入区、设置与登录弹窗，以及空会话的首屏引导。
+`web/src/page/mainPage/` 是**主界面**：侧栏 + 对话区两列（C01 删掉顶栏之后的形态），承载会话流、输入区、设置弹窗，以及空会话的首屏引导。
 
 它是唯一的**全局状态消费入口**：五个生命周期订阅与全部 store 读取都发生在本页；`web/src/components/` 下的共享组件反过来一律 props 驱动（见 [../../components/index.md](../../components/index.md) 规则 1）。
 
@@ -17,9 +17,9 @@
 | 要改什么 | 在哪 | 先读哪篇 |
 |---|---|---|
 | 整页装配、五个生命周期订阅 | `web/src/page/mainPage/index.tsx` | 本页「规则」第 1 条 |
-| 侧栏（品牌 / 连接状态 / 会话列表 / 用户行 / 工具管理入口）、两列骨架、收起态气泡、外壳图标 | `web/src/page/mainPage/components/shell/` | [components](components/index.md) |
+| 侧栏（品牌 / 连接状态 / 会话列表 / 底部入口行 / 工具管理入口）、两列骨架、收起态气泡、外壳图标 | `web/src/page/mainPage/components/shell/` | [components](components/index.md) |
 | 输入卡、命令候选、发送与停止、思考强度 | `web/src/page/mainPage/components/composer/` | [components](components/index.md) |
-| 设置 / 模型 / 模型选择 / 代理 / 登录 / 历史会话弹窗 | `web/src/page/mainPage/components/dialog/` | [components](components/index.md) |
+| 设置 / 模型 / 模型选择 / 历史会话弹窗 | `web/src/page/mainPage/components/dialog/` | [components](components/index.md) |
 | 弹窗挂载与卸载、一次性提示 | `web/src/page/mainPage/components/overlays/` | [components](components/index.md) |
 | 空会话首屏引导 | `web/src/page/mainPage/components/hero/` | [components](components/index.md) |
 | 会话相对时间文案、凭据来源措辞 | `web/src/page/mainPage/utils/` | [utils](utils/index.md) |
@@ -49,6 +49,6 @@
 
 **2. 同一件事的多个入口共用一份判定与措辞。**
 
-- **规则**：会话列表（侧栏常驻 ↔ `/sessions` 弹窗）、Bangumi 登录（`/bangumi-login` 命令 ↔ 设置里的登录）、凭据来源措辞（模型弹窗 ↔ 设置弹窗）都是同一件事的两个入口；判定与文案只写在一处（[utils](utils/index.md) 的 `relativeTimeLabel` / `AUTH_LABEL`），两个入口只是不同的壳。
+- **规则**：会话列表（侧栏常驻 ↔ `/sessions` 弹窗）、凭据来源措辞（模型弹窗 ↔ 设置弹窗）都是同一件事的两个入口；判定与文案只写在一处（[utils](utils/index.md) 的 `relativeTimeLabel` / `AUTH_LABEL`），两个入口只是不同的壳。
 - **为什么**：两个入口显示的是同一句话、同一份状态；抄成两份后，任何一次措辞调整或分档边界调整都会只落在其中一处。
 - **后果**：用户会在两个入口看到不同说法，据此以为状态不同，或以为其中一个入口已经过时。

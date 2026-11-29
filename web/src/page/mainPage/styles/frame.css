@@ -943,34 +943,13 @@ body {
   animation: appMenuIn var(--app-dur-base) var(--app-ease-spring-soft) both;
 }
 
-/* 底部用户行 */
-.appSidebarUser {
+/* 底部入口行 */
+.appSidebarFooter {
   display: flex;
   align-items: center;
   gap: var(--app-space-8);
   padding: var(--app-space-10) 2px 2px;
   border-top: 1px solid var(--app-hairline);
-}
-
-/* 头像 */
-.appSidebarAvatar {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--bgm-r-pill);
-  corner-shape: round;
-  background: linear-gradient(150deg, var(--bgm-primary), var(--bgm-primary-deep));
-}
-
-/* 用户名 */
-.appSidebarUserName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: var(--app-font-sub);
-  color: var(--bgm-text);
 }
 
 @keyframes appMenuIn {

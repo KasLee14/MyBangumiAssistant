@@ -13,8 +13,8 @@ import { GearIcon } from '../shell/icons';
 /** 示例文案 */
 const SAMPLES: readonly string[] = [
   '找几部百合标签、评分 8 分以上的动画',
-  '把《雨夜之月》标记为看过',
-  '我最近标记完成的动画有哪些',
+  '这季新番里有哪些值得追的动画',
+  '《葬送的芙莉莲》的关联作品和制作人员有哪些',
 ];
 
 /** 入参 */
@@ -39,7 +39,7 @@ export function Hero({ onPick, onOpenSettings }: HeroProps): ReactNode {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: DURATION.slow, ease: EASE_OUT, delay: 0.18 }}
       >
-        用自然语言查询作品、管理收藏与更新观看或阅读进度；写入前会先给出预览并等待确认。
+        用自然语言查询作品、角色、章节、评论与用户的公开收藏；只读匿名，不改动任何账户数据。
       </motion.p>
       {onOpenSettings === undefined ? null : (
         <motion.button
@@ -51,7 +51,7 @@ export function Hero({ onPick, onOpenSettings }: HeroProps): ReactNode {
           onClick={onOpenSettings}
         >
           <GearIcon />
-          设置 · 模型 / 代理 / 登录
+          设置 · 模型与密钥
         </motion.button>
       )}
       {onPick === undefined ? null : (

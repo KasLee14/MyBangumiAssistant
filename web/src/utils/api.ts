@@ -6,7 +6,7 @@
  */
 import type {
   ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
-  LoginInputPayload, ModelPayload, ProxyPayload, ServerEvent, SessionPayload, SubmitPayload,
+  ModelPayload, ServerEvent, SessionPayload, SubmitPayload,
   ThinkingPayload, ToolCatalogView,
 } from '../types/protocol';
 import type { StreamHandlers } from '../types/api';
@@ -53,26 +53,6 @@ export function answerConfirmation(id: string, accepted: boolean): Promise<void>
   return post('/confirm', payload);
 }
 
-/** 提交登录输入 */
-export function submitLoginInput(payload: LoginInputPayload): Promise<void> {
-  return post('/login-input', payload);
-}
-
-/** 发起显式登录 */
-export function startLogin(email: string, password: string): Promise<void> {
-  return post('/login', { email, password });
-}
-
-/** 中止显式登录 */
-export function cancelLogin(): Promise<void> {
-  return post('/login-cancel', {});
-}
-
-/** 退出登录 */
-export function logout(): Promise<void> {
-  return post('/logout', {});
-}
-
 /** 切换模型 */
 export function selectModel(provider: string, model: string): Promise<void> {
   const payload: ModelPayload = { provider, model };
@@ -102,12 +82,6 @@ export function submitCredential(provider: string, key: string, persist: boolean
 export function clearCredential(provider: string): Promise<void> {
   const payload: ClearCredentialPayload = { provider };
   return post('/credentials/clear', payload);
-}
-
-/** 切换网络线路 */
-export function submitProxy(mode: ProxyPayload['mode'], url?: string): Promise<void> {
-  const payload: ProxyPayload = url === undefined ? { mode } : { mode, url };
-  return post('/proxy', payload);
 }
 
 /** 读取模型、会话与命令目录 */

@@ -1,7 +1,7 @@
 /**
  * 侧栏
  *
- * 职责：渲染品牌、新会话、分组列表与用户行。
+ * 职责：渲染品牌、新会话、分组列表与底部入口行。
  * 边界：不做分档判定，分档在 relativeTime。
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -28,7 +28,6 @@ export function Sidebar(): ReactNode {
   const switching = useAppSelector(state => state.ui.switching);
   const pendingSessionId = useAppSelector(state => state.ui.pendingSessionId);
   const pinned = useAppSelector(state => state.ui.pinned);
-  const username = useAppSelector(state => state.stream.loginUsername);
 
   const currentId = pendingSessionId ?? (switching ? null : sessionId);
 
@@ -79,7 +78,6 @@ export function Sidebar(): ReactNode {
 
   const metaOf = (session: SessionOptionView): string => {
     if (session.awaitingConfirmation) return '待确认';
-    if (session.awaitingLogin) return '待登录';
     if (session.busy) return '运行中';
     if (session.id === currentId) return '当前';
     return relativeTimeLabel(session.modified, now);
@@ -192,11 +190,7 @@ export function Sidebar(): ReactNode {
         ))}
       </div>
 
-      <div className="appSidebarUser">
-        <span className="appSidebarAvatar" aria-hidden="true" />
-        <span className="appSidebarUserName" title={username || '未登录 Bangumi'}>
-          {username || '未登录'}
-        </span>
+      <div className="appSidebarFooter">
         <button
           type="button"
           className="appIconButton"

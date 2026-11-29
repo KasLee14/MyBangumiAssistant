@@ -1,8 +1,8 @@
-/* 四格网格：三列、两行高 118px */
+/* 两列网格：均分列宽、行高 118px */
 .settingGrid {
   display: grid;
   width: 100%;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   grid-auto-rows: 118px;
   gap: 10px;
 }

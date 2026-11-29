@@ -218,51 +218,6 @@ textarea.dlgInput {
   cursor: not-allowed;
 }
 
-/* 单选组 */
-.dlgChoices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-/* 单选项 */
-.dlgChoice {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font: var(--app-font-sub);
-  color: var(--bgm-text);
-  cursor: pointer;
-}
-
-/* 状态行 */
-.dlgStatus {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-8);
-  padding: 11px 13px;
-  font: var(--app-font-sub);
-  color: var(--bgm-text);
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-control);
-  background: var(--bgm-surface);
-}
-
-/* 状态点 */
-.dlgDot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--bgm-r-pill);
-  corner-shape: round;
-  background: var(--bgm-primary);
-}
-
-/* 已配置时的状态点 */
-.dlgStatus[data-configured='true'] .dlgDot {
-  background: var(--bgm-success);
-}
-
 /* 可选项列表 */
 .dlgList {
   display: flex;

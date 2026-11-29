@@ -5,26 +5,19 @@
  * 边界：不渲染界面，只改 store 与发请求。
  */
 import type {
-  LoginInputPayload,
-  ProxyPayload,
   SessionOptionView,
   ThinkingLevelName,
 } from '../types/protocol';
 import {
   answerConfirmation,
-  cancelLogin,
   cancelRound,
   clearCredential as clearCredentialRequest,
   fetchCatalog,
-  logout,
   selectModel as selectModelRequest,
   selectSession,
   selectThinkingLevel as selectThinkingLevelRequest,
-  startLogin,
   submitCredential,
   submitInput,
-  submitLoginInput,
-  submitProxy,
   rememberSession,
 } from '../utils/api';
 import { helpText } from '../utils/commands';
@@ -109,16 +102,6 @@ export interface Actions {
   pickModel(provider: string, model: string): Promise<void>;
   /** 切换思考强度 */
   pickThinkingLevel(level: ThinkingLevelName, label: string): Promise<void>;
-  /** 切换网络线路 */
-  applyProxy(mode: ProxyPayload['mode'], url?: string): Promise<void>;
-  /** 提交登录输入 */
-  answerLoginInput(payload: LoginInputPayload, done: string): Promise<void>;
-  /** 发起 Bangumi 登录 */
-  startBangumiLogin(email: string, password: string): Promise<void>;
-  /** 中止 Bangumi 登录 */
-  cancelBangumiLogin(): void;
-  /** 退出 Bangumi 登录 */
-  bangumiLogout(): Promise<void>;
   /** 显示提示 */
   notice(text: string): void;
   /** 关闭提示 */
@@ -287,24 +270,6 @@ export function createActions(store: AppStore): Actions {
         dispatch(noticeSet(message(error)));
       }
     },
-    applyProxy: async (mode, url) => {
-      await submitProxy(mode, url);
-      dispatch(noticeSet('网络线路已切换，仅本次运行生效。'));
-    },
-    answerLoginInput: async (payload, done) => {
-      await submitLoginInput(payload);
-      dispatch(noticeSet(done));
-    },
-    startBangumiLogin: async (email, password) => {
-      await startLogin(email, password);
-      dispatch(noticeSet('Bangumi 登录成功。'));
-    },
-    cancelBangumiLogin: () => { void cancelLogin().catch(() => { /* 已结束的登录不必再取消 */ }); },
-    bangumiLogout: async () => {
-      await logout();
-      dispatch(noticeSet('已退出 Bangumi 登录。'));
-    },
-
     notice: text => { dispatch(noticeSet(text)); },
     dismissNotice: () => { dispatch(noticeSet(null)); },
     dismissProblem: () => { dispatch(problemSet(null)); },
