@@ -9,9 +9,9 @@ import {
   type AgentSessionEvent,
   type AgentSessionRuntime,
 } from "@earendil-works/pi-coding-agent";
-import { credentialValues, redact, sessionDisplayName } from '../utils/text/index.js';
+import { credentialValues, redact, sessionDisplayName } from '../text/index.js';
 import { AutoProxyManager, type ProxyPolicy } from '../bangumi/proxy.js';
-import { AppError, assistantErrorDiagnostic, safeError, type ErrorDiagnostic } from '../utils/error/index.js';
+import { AppError, assistantErrorDiagnostic, safeError, type ErrorDiagnostic } from '../error/index.js';
 import { exceptionErrorView } from './error-view.js';
 import {
   blocksFromContent,

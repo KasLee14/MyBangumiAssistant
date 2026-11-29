@@ -6,9 +6,9 @@
  */
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { SESSION_TITLE_LIMIT as TITLE_LIMIT, sessionTitleText } from '../../utils/text/index.js';
+import { SESSION_TITLE_LIMIT as TITLE_LIMIT, sessionTitleText } from '../../text/index.js';
 
-export { sessionDisplayName, sessionTitleText } from '../../utils/text/index.js';
+export { sessionDisplayName, sessionTitleText } from '../../text/index.js';
 
 const SOURCE_LIMIT = 2000;
 const TIMEOUT_MS = 10_000;

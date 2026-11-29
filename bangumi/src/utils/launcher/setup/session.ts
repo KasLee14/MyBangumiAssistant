@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { Args } from "@earendil-works/pi-coding-agent";
-import { AppError } from "../../utils/error/index.js";
+import { AppError } from "../../error/index.js";
 
 /** 四种打开方式全由 Pi 决定；宿主只选择，不参与会话内容。 */
 export function openSession(
