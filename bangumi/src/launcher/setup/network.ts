@@ -1,38 +1,26 @@
-/** 代理线路与 fetch 传输：启动时定一次，运行中可随 Web 设置切换。 */
+/** 代理自动发现与 fetch 传输：全进程共用一个 AutoProxyManager。 */
 import { createPiTransport } from "../../agent/index.js";
-import {
-  discoverProxy,
-  ProxyController,
-  type ProxyMode,
-} from "../../support/proxy-controller.js";
-import type { LauncherOptions } from "../types.js";
+import { AutoProxyManager } from "../../bangumi/proxy.js";
 
 /**
- * 启动时定一次线路，之后可在 Web 终端里运行内切换（只影响本次运行）。
+ * 唯一的自动代理实例。
  *
- * 同时记住用的是哪种配置项，供设置弹窗回显（自动发现 / 直连 / 手动指定）。
+ * 首次取用时创建，之后 Bangumi 客户端与 Pi 模型请求共用：两边各建一份会让代理判定
+ * （环境变量 → Windows 系统代理 + ProxyOverride → 直连）分裂成两套行为。
  */
-export async function openProxy(
-  options: LauncherOptions,
-): Promise<ProxyController> {
-  const mode: ProxyMode =
-    options.proxy === undefined
-      ? "auto"
-      : options.proxy === null
-        ? "direct"
-        : "manual";
-  return new ProxyController(await discoverProxy(options.proxy), mode);
+let manager: AutoProxyManager | undefined;
+
+/** 取共用实例；`createBangumiExtension` 与 `openTransport` 都从这里拿。 */
+export function proxyManager(): AutoProxyManager {
+  manager ??= new AutoProxyManager();
+  return manager;
 }
 
 /**
- * 注入 fetch 并跟随代理变化。
+ * 注入 Pi 的 fetch：每次请求按目标 URL 向同一个 AutoProxyManager 取 dispatcher。
  *
- * 换线路只更新 dispatcher：Pi 侧注入的 fetch 闭包指向同一个函数，无需重建运行时。
+ * 返回的 `close()` 负责关掉代理连接池，由宿主 `close()` 最后调用一次。
  */
-export function openTransport(
-  proxy: ProxyController,
-): ReturnType<typeof createPiTransport> {
-  const transport = createPiTransport(proxy.current);
-  proxy.onChange((candidate) => transport.update(candidate));
-  return transport;
+export function openTransport(): ReturnType<typeof createPiTransport> {
+  return createPiTransport(proxyManager());
 }

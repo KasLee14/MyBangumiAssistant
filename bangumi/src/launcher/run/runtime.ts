@@ -4,20 +4,22 @@ import type {
   ModelRuntime,
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import { createBangumiExtension, createBangumiRuntime } from "../../agent/index.js";
-import type { InteractionChannel } from "../../interaction/index.js";
+import {
+  createBangumiExtension,
+  createBangumiRuntime,
+} from "../../agent/index.js";
 import type { HostContext, LauncherHost } from "../host.js";
+import { proxyManager } from "../setup/index.js";
 
 /**
  * 一套「会话 → 运行时」装配。
  *
- * 首个会话与 web 新建会话只差 sessionManager 与交互通道；`modelRuntime` 由首个运行时
- * 提供、后续会话复用，避免重复读取 auth.json 与 models.json。
+ * 首个会话与 web 新建会话只差 sessionManager；`modelRuntime` 由首个运行时提供、
+ * 后续会话复用，避免重复读取 models.json。扩展与 Pi 传输共用同一个自动代理实例。
  */
 export function runtimeFor(
   ctx: HostContext,
   sessionManager: SessionManager,
-  channel: InteractionChannel,
   modelRuntime?: ModelRuntime,
 ): Promise<AgentSessionRuntime> {
   return createBangumiRuntime({
@@ -27,14 +29,8 @@ export function runtimeFor(
     fetch: ctx.transport.fetch,
     ...(modelRuntime === undefined ? {} : { modelRuntime }),
     extension: createBangumiExtension({
-      authDir: ctx.authDir,
       timeoutMs: ctx.timeoutMs,
-      proxy: ctx.proxy,
-      channel,
-      accountQueue: ctx.accountQueue,
-      writeLimiter: ctx.writeLimiter,
-      writeJournal: ctx.writeJournal,
-      ...(ctx.trace === undefined ? {} : { trace: ctx.trace }),
+      proxyManager: proxyManager(),
     }),
     ...(ctx.args.provider === undefined ? {} : { provider: ctx.args.provider }),
     ...(ctx.args.model === undefined ? {} : { model: ctx.args.model }),
@@ -48,7 +44,7 @@ export function runtimeFor(
 export async function startRuntime(
   host: LauncherHost,
 ): Promise<AgentSessionRuntime> {
-  const runtime = await runtimeFor(host, host.sessionManager, host.channel);
+  const runtime = await runtimeFor(host, host.sessionManager);
   host.useRuntime(runtime);
   if (host.args.name)
     runtime.session.sessionManager.appendSessionInfo(host.args.name);

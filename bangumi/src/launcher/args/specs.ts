@@ -21,16 +21,9 @@ export const PI_PASSTHROUGH_FLAGS = new Set([
   "--model",
   "--thinking",
   "--list-models",
-  "--tui-mode",
   "--use-theme",
   "--verbose",
 ]);
 
 /** 由本应用消费、必须带值的选项。 */
-export const APP_VALUE_FLAGS = [
-  "--data-dir",
-  "--timeout",
-  "--proxy",
-  "--trace",
-  "--trace-dir",
-];
+export const APP_VALUE_FLAGS = ["--data-dir", "--timeout"];

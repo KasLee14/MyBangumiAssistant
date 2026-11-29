@@ -4,7 +4,7 @@ import { runPiEntry } from "./pi.js";
 import { printModels, startRuntime } from "./runtime.js";
 import { runWeb } from "./web.js";
 
-/** 入口分派：建首个运行时，再按入口三选一。 */
+/** 入口分派：建首个运行时，再按入口二选一。 */
 export async function runEntry(host: LauncherHost): Promise<number> {
   /** 建运行时：先装配首个运行时并交给宿主登记所有权，Web 新会话之后复用它。 */
   const runtime = await startRuntime(host);
@@ -16,9 +16,9 @@ export async function runEntry(host: LauncherHost): Promise<number> {
     return 0;
   }
   /** 网页入口：仅 web 子命令：比如node dist/src/main.js web会走到这里。 */
-  if (host.web !== undefined && host.webChannel !== undefined)
+  if (host.web !== undefined)
     /** 网页分派：起回环 HTTP/SSE 与多会话登记，等终端关闭后返回成功。 */
-    return await runWeb(host, runtime, host.web, host.webChannel);
-  /** 原生分派：其余情况交给 Pi 原生入口，由它判定 rpc / 交互 / 单次输出。 */
+    return await runWeb(host, runtime, host.web);
+  /** 原生分派：其余情况交给 Pi 原生入口，由它判定 rpc 还是单次输出。 */
   return await runPiEntry(host, runtime);
 }

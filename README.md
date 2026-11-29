@@ -1,12 +1,14 @@
 # MyBangumiAssistant
 
-MyBangumiAssistant 是一个在本地运行的 Bangumi AI 助手。通过自然语言，你可以查询作品、获取推荐，以及管理自己的收藏、评分、标签、观看进度和目录。
+MyBangumiAssistant 是一个在本地运行的 Bangumi AI 助手。通过自然语言，你可以查询作品、角色、人物、章节、评论与用户的公开收藏。
+
+它**只读、匿名公开**：不需要 Bangumi 账户，不修改任何账户数据，也不读取 NSFW（R18）条目与私密收藏。
 
 例如，你可以直接说：
 
 - “推荐几部我没看过的高分搞笑动画。”
-- “把《某部动画》第 3 集标记为看过。”
-- “创建一个目录，把这些作品加入进去。”
+- “《某部动画》的简介、制作人员和关联作品分别是什么？”
+- “看看这个用户公开收藏里的动画。”
 
 ## 1、部署与启动
 
@@ -42,7 +44,7 @@ node dev.mjs --app
 
 **改 `bangumi/src` 或 `pi/` 不会热更新**：先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。只想以构建产物形态启动（不开热更新）用 `cd bangumi && npm run web`；更新前端产物用 `cd web && npm run build`。
 
-首次使用按下一节配置模型，再从“设置 → 登录状态”登录 Bangumi；人机验证在浏览器中完成。
+首次使用按下一节配置模型，然后直接提问。访问网络不需要手动配代理：宿主按「环境变量 → 系统代理 → 直连」自动发现。
 
 ## 2、配置 API Key
 
@@ -89,7 +91,7 @@ node dev.mjs --app
 
 ## 3、致谢
 
-- [Pi](https://github.com/earendil-works/pi)：提供模型接入、对话循环、会话管理和终端交互能力。
+- [Pi](https://github.com/earendil-works/pi)：提供模型接入、对话循环与会话管理能力。
 - [Bangumi](https://bgm.tv/) 与 [Bangumi API](https://github.com/bangumi/api)：提供作品、章节、人物、目录和收藏相关的数据与服务。
 - 本项目使用的开源依赖及其维护者。
 

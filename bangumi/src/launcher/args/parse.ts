@@ -3,9 +3,12 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "@earendil-works/pi-coding-agent";
 import { AppError } from "../../support/errors.js";
-import { policyFor, type ProxyOptions } from "../../support/proxy.js";
 import type { LauncherOptions } from "../types.js";
-import { APP_VALUE_FLAGS, DEFAULT_WEB_PORT, PI_PASSTHROUGH_FLAGS } from "./specs.js";
+import {
+  APP_VALUE_FLAGS,
+  DEFAULT_WEB_PORT,
+  PI_PASSTHROUGH_FLAGS,
+} from "./specs.js";
 import { isPortNumber, isTimeoutMs } from "./values.js";
 
 /** 只解析本应用自己的参数，其余交给 Pi；web 子命令先摘掉自己的开关。 */
@@ -21,9 +24,6 @@ function parsePiArgs(
       "MyBangumiAssistant-Pi",
     );
   let timeoutMs = 60_000;
-  let proxy: ProxyOptions | undefined;
-  let traceMode = env.BANGUMI_TRACE ?? "local";
-  let traceDirectory = env.BANGUMI_TRACE_DIR;
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]!;
     if (arg === "--") {
@@ -35,9 +35,6 @@ function parsePiArgs(
       if (!value || value.startsWith("-"))
         throw new AppError("INVALID_ARGUMENT", `${arg} 需要一个值。`);
       if (arg === "--data-dir") dataDir = value;
-      else if (arg === "--proxy") proxy = policyFor(value);
-      else if (arg === "--trace") traceMode = value;
-      else if (arg === "--trace-dir") traceDirectory = value;
       else {
         timeoutMs = Number(value);
         if (!isTimeoutMs(timeoutMs))
@@ -48,10 +45,6 @@ function parsePiArgs(
       }
       continue;
     }
-    if (arg === "--direct") {
-      proxy = null;
-      continue;
-    }
     if (arg.startsWith("-") && !PI_PASSTHROUGH_FLAGS.has(arg))
       throw new AppError(
         "INVALID_ARGUMENT",
@@ -59,11 +52,6 @@ function parsePiArgs(
       );
     piArgs.push(arg);
   }
-  if (!["local", "off"].includes(traceMode))
-    throw new AppError(
-      "INVALID_ARGUMENT",
-      "--trace（或 BANGUMI_TRACE）只能是 local 或 off。",
-    );
   const pi = parseArgs(piArgs);
   if (
     pi.diagnostics.some((item) => item.type === "error") ||
@@ -79,14 +67,6 @@ function parsePiArgs(
     pi,
     dataDir: resolve(dataDir),
     timeoutMs,
-    ...(proxy === undefined ? {} : { proxy }),
-    ...(traceMode === "off"
-      ? {}
-      : {
-          trace: {
-            directory: resolve(traceDirectory ?? join(dataDir, "tracelog")),
-          },
-        }),
   };
 }
 

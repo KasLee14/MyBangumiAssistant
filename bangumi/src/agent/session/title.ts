@@ -1,23 +1,18 @@
+/**
+ * 会话标题
+ *
+ * 职责：会话开头用首条用户消息占位命名，首个回答完成后用当前模型生成 20 字内标题。
+ * 边界：只写 Pi 元数据与通知；标题请求不进入主对话，也不提供工具。
+ */
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { credentialValues, redact } from '../../support/errors.js';
-import type { InteractionChannel } from '../../interaction/index.js';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { traceModel, type TraceRecorder } from '../../tracing/recorder.js';
+import { SESSION_TITLE_LIMIT as TITLE_LIMIT, sessionTitleText } from '../../support/session-name.js';
 
-const TITLE_LIMIT = 20;
+export { sessionDisplayName, sessionTitleText } from '../../support/session-name.js';
+
 const SOURCE_LIMIT = 2000;
 const TIMEOUT_MS = 10_000;
 const TITLE_ENTRY = 'bangumi/session-title';
-
-/** 展示前统一脱敏、移除控制字符，按 Unicode 字符截断。 */
-export function sessionTitleText(text: string, limit = TITLE_LIMIT): string {
-  return [...redact(text, credentialValues()).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
-    .replace(/\s+/g, ' ').trim()].slice(0, limit).join('');
-}
-
-export function sessionDisplayName(name: string | undefined, firstMessage: string): string {
-  return sessionTitleText(name ?? '') || (firstMessage === '(no messages)' ? '' : sessionTitleText(firstMessage)) || '新会话';
-}
 
 export interface SessionTitleRequest {
   question: string;
@@ -27,6 +22,7 @@ export interface SessionTitleRequest {
   onPayload?: (payload: unknown) => void;
   onMessage?: (message: AssistantMessage) => void;
 }
+
 /** 可注入离线生成器；生产使用当前 Pi 模型与原生认证/传输。 */
 export type SessionTitleGenerator = (request: SessionTitleRequest, ctx: ExtensionContext) => Promise<string>;
 
@@ -51,9 +47,14 @@ function generatedTitle(text: string): string {
   return sessionTitleText(trimmed);
 }
 
+export type NoticeType = 'info' | 'warning' | 'error';
+
 /** 仅添加 Pi 元数据；标题请求及摘要结果不加入主对话，不提供任何工具。 */
-export function registerSessionTitles(pi: ExtensionAPI, generate: SessionTitleGenerator = generateTitle,
-  notify: InteractionChannel['notify'] = (ctx, message, type) => ctx.ui.notify(message, type), trace?: TraceRecorder): void {
+export function registerSessionTitles(
+  pi: ExtensionAPI,
+  generate: SessionTitleGenerator = generateTitle,
+  notify: (ctx: ExtensionContext, message: string, type?: NoticeType) => void = (ctx, message, type) => ctx.ui.notify(message, type),
+): void {
   let pending: { sessionId: string; question: string; provisional: string; attempted: boolean } | undefined;
   let controller: AbortController | undefined;
   let generation = 0;
@@ -91,8 +92,6 @@ export function registerSessionTitles(pi: ExtensionAPI, generate: SessionTitleGe
     const requestController = new AbortController();
     controller = requestController;
     const signal = AbortSignal.any([requestController.signal, AbortSignal.timeout(TIMEOUT_MS)]);
-    const titleInput = { question: target.question, answer: sessionTitleText(answer, SOURCE_LIMIT), source: 'session_title' };
-    const titleTrace = trace?.auxiliary(ctx, titleInput);
     const titleSession = ctx.sessionManager;
     // 不等待后台摘要，主对话可立即继续。即使供应商不及时响应 abort，也按时结束本地等待。
     const aborted = new Promise<never>((_resolve, reject) => {
@@ -100,22 +99,15 @@ export function registerSessionTitles(pi: ExtensionAPI, generate: SessionTitleGe
     });
     void Promise.race([Promise.resolve().then(() => {
       if (signal.aborted) throw new Error('标题生成已取消');
-      return generate({ question: titleInput.question, answer: titleInput.answer, signal,
-        onContext: messages => titleTrace?.llmStart(messages, traceModel(ctx), 'unspecified'),
-        onPayload: payload => titleTrace?.providerPayload(payload), onMessage: message => titleTrace?.llmEnd(message) }, ctx);
+      return generate({ question: target.question, answer: sessionTitleText(answer, SOURCE_LIMIT), signal }, ctx);
     }), aborted])
       .then(text => {
-        titleTrace?.answer(text);
-        titleTrace?.boundary('completed');
-        if (signal.aborted || generation !== currentGeneration || pending !== target || titleSession.getSessionId() !== target.sessionId || pi.getSessionName() !== target.provisional) {
-          titleTrace?.boundary('aborted'); return;
-        }
+        if (signal.aborted || generation !== currentGeneration || pending !== target || titleSession.getSessionId() !== target.sessionId || pi.getSessionName() !== target.provisional) return;
         const title = generatedTitle(text);
         if (title) { pi.setSessionName(title); pi.appendEntry(TITLE_ENTRY, { stage: 'generated' }); }
       })
-      .catch(() => { titleTrace?.boundary(signal.aborted ? 'aborted' : 'error'); /* 保留临时标题，不重试。 */ })
-      .finally(async () => {
-        await titleTrace?.finish(titleSession.getLeafId());
+      .catch(() => { /* 保留临时标题，不重试。 */ })
+      .finally(() => {
         if (controller === requestController) controller = undefined; requestController.abort();
       });
   });

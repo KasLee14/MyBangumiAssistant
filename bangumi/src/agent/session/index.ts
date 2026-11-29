@@ -12,4 +12,5 @@ export {
 export type {
   SessionTitleGenerator,
   SessionTitleRequest,
+  NoticeType,
 } from './title.js';

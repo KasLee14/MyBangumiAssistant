@@ -6,9 +6,3 @@
  */
 export { createBangumiExtension } from './factory.js';
 export type { BangumiExtensionConfig } from './config.js';
-export {
-  extensionComponentCatalog,
-  extensionReplyAssembler,
-  extensionRequestModelSetter,
-  extensionResourceResolver,
-} from './accessors.js';

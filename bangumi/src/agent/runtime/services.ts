@@ -3,7 +3,7 @@
  *
  * 职责：建隔离的设置，并把扩展工厂接进 Pi 的会话服务。
  * 边界：目录、鉴权与模型运行时由调用方传入；工具可见集在 session.ts；
- * 轮次判定在 turn.ts；这里只负责「服务怎么建起来」。
+ * 这里只负责「服务怎么建起来」。
  */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import {
@@ -11,22 +11,16 @@ import {
   ModelRuntime,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
-import { loadApplicationSkills } from '../../strategies/native-skills.js';
-import type { RecoveryController } from '../../output/recovery/recovery.js';
 import { SYSTEM_PROMPT } from '../extension/prompt.js';
-import type {
-  BangumiRuntimeOptions,
-  SessionServices,
-} from './types.js';
+import type { BangumiRuntimeOptions, SessionServices } from './types.js';
 
-/** 一次会话装配的共享作用域：设置、恢复预算与扩展句柄都从这里取。 */
+/** 一次会话装配的共享作用域：设置、扩展句柄与服务都从这里取。 */
 export interface SessionScope {
   options: BangumiRuntimeOptions;
   cwd: string;
   agentDir: string;
   modelRuntime: ModelRuntime;
   settings: SettingsManager;
-  recovery: RecoveryController;
   services: SessionServices;
   /** 扩展工厂里捕获的 Pi 扩展句柄；扩展未载入时为 undefined。 */
   extension(): ExtensionAPI | undefined;
@@ -35,7 +29,7 @@ export interface SessionScope {
 /** 建 Pi 服务前已就位的依赖；services 与 extension 由 openServices 补上。 */
 export type SessionBase = Pick<
   SessionScope,
-  'cwd' | 'agentDir' | 'modelRuntime' | 'settings' | 'recovery'
+  'cwd' | 'agentDir' | 'modelRuntime' | 'settings'
 >;
 
 /** 隔离目录里的设置；重试交给 Pi 会话层，Provider 层不再叠加。 */
@@ -78,10 +72,9 @@ export async function openServices(
         {
           /* 启动扩展列表与错误信息里显示的名字 */
           name: "bangumi",
-          /* 加载时收到的 ExtensionAPI 句柄：先留作入口，再注册恢复控制器与应用扩展 */
+          /* 加载时收到的 ExtensionAPI 句柄：留作入口，再注册应用扩展 */
           factory: (pi) => {
             extension = pi;
-            base.recovery.register(pi);
             options.extension(pi);
           },
         },
@@ -94,8 +87,8 @@ export async function openServices(
       noPromptTemplates: true,
       /* 不加载 AGENTS.md 等项目上下文文件，避免把用户工作目录的指令注入系统提示词 */
       noContextFiles: true,
-      /* 替换默认 skills 结果：只给应用自带的策略目录（includeDefaults: false），不混入 Pi 全局 skills */
-      skillsOverride: () => loadApplicationSkills(base.cwd, base.agentDir),
+      /* 替换默认 skills 结果：本应用没有策略 skill，一律返回空列表 */
+      skillsOverride: () => ({ skills: [], diagnostics: [] }),
       /* 替换 Pi 默认系统提示词；宿主只用这一份常量，扩展工厂也引用它 */
       systemPrompt: SYSTEM_PROMPT,
     },

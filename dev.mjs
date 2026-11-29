@@ -22,9 +22,8 @@
  * 不带模式参数等同 `--web`（浏览器页面）；`--app` 用 Electron 窗口加载同一个地址，
  * 页面、热更新与 `/api` 反代完全不变，只是把浏览器换成桌面壳。
  *
- * 默认让宿主走 `--direct`（不自动发现 Windows 系统代理）：自动发现要起子进程读注册表，
- * 受限沙箱里会以 spawn EPERM 失败。需要代理时用 `--proxy`，或设置 `BANGUMI_AGENT_PROXY`；
- * 用 `--auto-proxy` 恢复宿主的自动发现。
+ * 宿主自己自动发现代理（环境变量 → Windows 系统代理 → 直连），本脚本不再替它选线路：
+ * 自动发现要起子进程读注册表，受限沙箱里会以 spawn EPERM 失败，那条路已由宿主侧兜底。
  */
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -420,7 +419,6 @@ async function main() {
   // 宿主只打印地址、不自己开浏览器：调试入口是 Vite 那个地址。
   const hostArgs = [hostEntry, 'web', '--no-open', '--port', String(hostPort)];
   if (options.proxy !== undefined) hostArgs.push('--proxy', options.proxy);
-  else if (!options.autoProxy) hostArgs.push('--direct');
   hostArgs.push(...options.passthrough);
 
   progress.begin('启动宿主（加载 Pi 运行时与工具 schema）');

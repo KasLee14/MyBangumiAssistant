@@ -128,8 +128,8 @@ const PORT_ATTEMPTS = 20;
  * 启动本机 Web 终端：静态资源、会话状态事件流与命令接口。
  *
  * 只监听 127.0.0.1，并要求一次性令牌换取的 HttpOnly Cookie；Host 头必须是回环
- * 地址，避免浏览器被其它来源当作跳板。浏览器端只提交命令，授权判定、写入预览
- * 内容与提交前的复核仍在宿主。
+ * 地址，避免浏览器被其它来源当作跳板。浏览器端只提交命令，参数校验、工具调用
+ * 与模型请求都在宿主。
  */
 export async function startWebTerminal(options: WebTerminalOptions): Promise<WebTerminal> {
   const { sessions } = options;
@@ -160,12 +160,11 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     const match = /(?:^|;\s*)bgm_web_token=([0-9a-f]{64})/.exec(req.headers.cookie ?? '');
     return match ? sameToken(match[1]!) : false;
   };
-  /** 断开一个流客户端；幂等，重复调用不会重复减计数。 */
+  /** 断开一个流客户端；幂等，重复调用不会重复清理。 */
   const dropClient = (client: StreamClient): void => {
     if (client.closed) return;
     client.closed = true;
     clients.delete(client);
-    sessions.setClients(clients.size);
   };
   const writeEvent = (client: StreamClient, event: ServerEvent): void => {
     if (client.closed) return;
@@ -177,7 +176,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
    *
    * 两条通道的分工：
    * - `state` 帧是**自愈通道**，携带完整快照。首帧、会话切换、条目新增或原地更新
-   *   （工具结束、确认卡定论都是原地更新，只按编号过滤会让界面永久停在「进行中」）、
+   *   （工具行从「进行中」变为完成就是原地更新，只按编号过滤会让界面永久停在「进行中」）、
    *   以及任何算不出增量的情况都走它；
    * - `stream` 帧是**高频通道**，只带正文与思考的追加部分，省掉每帧重发全部文本的
    *   O(n²) 开销（诊断见 `artifacts/web-streaming-diagnosis-and-plan.md`）。
@@ -300,7 +299,6 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         const client: StreamClient = { res, firstId: null, lastId: 0, count: 0, versions: new Map(), closed: false,
           clientId, sessionId: '', summaries: '', liveContent: null, liveThinking: null };
         clients.add(client);
-        sessions.setClients(clients.size);
         const cleanup = (): void => dropClient(client);
         req.on('close', cleanup);
         res.on('close', cleanup);
@@ -356,7 +354,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   if (boundPort !== options.port) process.stdout.write(`端口 ${options.port} 已被占用，改用 ${boundPort}。\n`);
 
   // 心跳同时承担探活：写失败或连接已结束的客户端要立刻摘掉，否则
-  // 「还有浏览器在等确认」会一直成立，写入便会挂在无人应答的等待上。
+  // 客户端清单会一直留着已经离线的标签页。
   heartbeat = setInterval(() => {
     for (const client of clients) {
       if (client.res.writableEnded || client.res.destroyed) { dropClient(client); continue; }
@@ -375,7 +373,6 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     process.off('SIGTERM', onSignal);
     for (const client of clients) { client.closed = true; try { client.res.end(); } catch { /* 已断开。 */ } }
     clients.clear();
-    sessions.setClients(0);
     // server.close() 只等已有连接结束；半开连接或卡住的请求会让它永不回调，
     // 因此给一个兜底：超时后强制关闭全部连接，进程仍能退出。
     await new Promise<void>(done => {

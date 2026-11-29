@@ -1,7 +1,4 @@
-import { randomUUID } from "node:crypto";
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { assistantErrorDiagnostic, isErrorDiagnostic } from '../support/error-diagnostic.js';
-import { isPresentationSource, PRESENTATION_ENTRY_TYPE, type PresentationSnapshot } from '../output/presentation/reply-assembler.js';
 import type {
   AgentMessage,
   ThinkingLevel,
@@ -9,24 +6,18 @@ import type {
 import {
   SessionManager,
   type AgentSession,
-  type AgentSessionRuntime,
   type AgentSessionEvent,
+  type AgentSessionRuntime,
 } from "@earendil-works/pi-coding-agent";
-import type { InteractionChannel, NoticeType } from "../interaction/index.js";
-import type { WriteConfirmOptions } from "../mcp/tools/write/lib/confirm.js";
-import { login, type AccountSessionStore } from "../login/index.js";
+import { sessionDisplayName } from '../support/session-name.js';
+import { AutoProxyManager, type ProxyPolicy } from '../bangumi/proxy.js';
+import { assistantErrorDiagnostic, type ErrorDiagnostic } from '../support/error-diagnostic.js';
 import {
   AppError,
   credentialValues,
   redact,
   safeError,
 } from "../support/errors.js";
-import { policyFor } from "../support/proxy.js";
-import {
-  discoverProxy,
-  type ProxyController,
-} from "../support/proxy-controller.js";
-import { sessionDisplayName } from "../agent/session/index.js";
 import { exceptionErrorView } from './error-view.js';
 import {
   blocksFromContent,
@@ -36,27 +27,23 @@ import {
   reasoningTextFrom,
   toolCallsFrom,
 } from "./message-blocks.js";
-import { toolAccess, toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
-import type { TaskQueue } from "../support/task-queue.js";
+import { toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
 import type {
   AssistantTimingView,
   CatalogView,
   ChatScalarsView,
   ChatStateView,
   CommandOptionView,
-  ConfirmationView,
   ContextUsageView,
   MessageBlock,
   ModelOptionView,
   ProviderOptionView,
-  ReasoningItemView,
   SessionOptionView,
   ThinkingLevelName,
   ThinkingView,
   TokenUsageView,
   ToolItemView,
   ToolResultView,
-  ToolState,
   TranscriptItemView,
   TurnItemView,
   TurnUsageView,
@@ -69,10 +56,9 @@ import type {
  * `handleEvent` 的 `switch` 有一个可读、可跳转的名字，并给每个事件记一句「本会话
  * 拿它做什么」。枚举成员与字面量联合可以直接比较，因此 `switch` 的收窄不受影响。
  *
- * 这里只列出本会话真正关心的事件。Pi 还会发出 `turn_start`、`turn_end`、
- * `queue_update`、`entry_appended`、`thinking_level_changed`、
- * `summarization_retry_*` 等事件，它们不影响浏览器视图，统一落到 `switch` 的
- * `default` 分支被忽略。
+ * 这里只列出本会话真正关心的事件。Pi 还会发出 `turn_end`、`queue_update`、
+ * `entry_appended`、`thinking_level_changed`、`summarization_retry_*` 等事件，
+ * 它们不影响浏览器视图，统一落到 `switch` 的 `default` 分支被忽略。
  */
 enum AgentSessionEventType {
   /** 一轮 agent 循环开始：置忙、复位取消标记并记录开始时间。 */
@@ -93,13 +79,11 @@ enum AgentSessionEventType {
   MessageEnd = "message_end",
   /** 工具开始执行：新建一条「进行中」的活动条目，并按 toolCallId 登记。 */
   ToolExecutionStart = "tool_execution_start",
-  /** 工具执行中的中间结果：原地更新活动条目并递增版本，让浏览器看到进度。 */
-  ToolExecutionUpdate = "tool_execution_update",
   /** 工具执行结束：补齐最终状态与细节，随后从活动表中移除。 */
   ToolExecutionEnd = "tool_execution_end",
   /** 一轮 agent 结束：解除忙碌状态并重算 token 用量。 */
   AgentEnd = "agent_end",
-  /** 会话彻底静默（重试与压缩都已结束）：复位状态并刷新本机登录元数据。 */
+  /** 会话彻底静默（重试与压缩都已结束）：复位状态。 */
   AgentSettled = "agent_settled",
   /** 开始压缩上下文：手动压缩与自动压缩给出不同提示。 */
   CompactionStart = "compaction_start",
@@ -109,8 +93,6 @@ enum AgentSessionEventType {
   AutoRetryStart = "auto_retry_start",
   /** 自动重试结束：按成败给出对应提示。 */
   AutoRetryEnd = "auto_retry_end",
-  /** 会话名称等元信息变化：条目里已经带上名称，这里无需额外处理。 */
-  SessionInfoChanged = "session_info_changed",
 }
 
 /**
@@ -128,6 +110,47 @@ const THINKING_LABELS: Record<ThinkingLevelName, string> = {
   xhigh: "极高",
   max: "最高",
 };
+
+/**
+ * 登录元数据：本应用只读公开资料，没有登录链路。
+ *
+ * 状态帧里仍保留这三个字段，是因为前端把它们当作「账户行」的输入；值固定为未登录，
+ * 与「匿名公开只读」这条产品口径一致，不是占位符。
+ */
+const LOGIN_TEXT = "Bangumi 未登录；本应用只查询公开资料，不需要登录。";
+
+/** 线路来源的中文名，拼进状态帧的 `proxyLabel`。 */
+const PROXY_SOURCE_LABELS: Record<ProxyPolicy['source'], string> = {
+  env: "环境变量代理",
+  windows: "系统代理",
+  direct: "直连",
+};
+
+/** 一条线路描述：状态帧显示用，不参与任何请求。 */
+interface ProxyView {
+  label: string;
+  address: string;
+}
+
+/**
+ * 线路判定实例。
+ *
+ * 只用来把「环境变量 → 系统代理 → 直连」的判定结果告诉浏览器；请求本身走 launcher
+ * 注入的传输，那里用的是同一个判定规则。这里不取 dispatcher，因此不会建连接池。
+ */
+const proxyDiscovery = new AutoProxyManager();
+
+/** 当前线路：有代理时给出地址，没有时说明是直连。 */
+async function currentProxy(): Promise<ProxyView> {
+  try {
+    const policy = await proxyDiscovery.resolvePolicy();
+    const address = policy.https ?? policy.http ?? "";
+    if (address === "") return { label: PROXY_SOURCE_LABELS[policy.source], address: "" };
+    return { label: `${PROXY_SOURCE_LABELS[policy.source]}：${address}`, address };
+  } catch {
+    return { label: "自动判定失败，按直连处理", address: "" };
+  }
+}
 
 /** 把 Pi 的凭据来源归一到协议里的四态；本机存储与 models.json 内联密钥都算 stored。 */
 function authSourceOf(status: {
@@ -210,70 +233,11 @@ function usageView(usage: unknown): TurnUsageView | undefined {
   return target.total > 0 ? target : undefined;
 }
 
-/**
- * Web 终端的写入确认与登录输入通道。
- *
- * 先创建通道、再创建 Pi 运行时（扩展需要通道），因此这里用后置绑定：
- * `attach` 之前任何确认请求都应被视为「没有人能回答」。
- */
-export class WebInteractionChannel implements InteractionChannel {
-  private session: WebSession | undefined;
-  private clients = 0;
-
-  attach(session: WebSession): void {
-    this.session = session;
-  }
-  /** 浏览器连接数由服务端维护；没有连接时必须拒绝写入与登录。 */
-  setClients(count: number): void {
-    this.clients = count;
-    this.session?.notifyChannelChange();
-  }
-
-  canConfirm(): boolean {
-    return this.clients > 0 && this.session !== undefined;
-  }
-  canLogin(): boolean {
-    return this.clients > 0 && this.session !== undefined;
-  }
-
-  confirm(
-    _ctx: unknown,
-    preview: string,
-    signal: AbortSignal | undefined,
-    options?: WriteConfirmOptions,
-  ): Promise<boolean> {
-    if (!this.session)
-      throw new AppError("WEB_UI_UNAVAILABLE", "Web 终端尚未就绪。");
-    return this.session.requestConfirmation(preview, signal, options);
-  }
-
-  login(
-    _ctx: unknown,
-    kind: "email" | "password",
-    signal: AbortSignal,
-  ): Promise<string> {
-    if (!this.session)
-      throw new AppError("WEB_UI_UNAVAILABLE", "Web 终端尚未就绪。");
-    return this.session.requestLogin(kind, signal);
-  }
-
-  notify(_ctx: unknown, message: string, type: NoticeType): void {
-    // 协议只有普通提示与错误两种条目，warning 与 error 共用醒目的错误样式。
-    this.session?.pushNotice(message, type === "info" ? "notice" : "error");
-  }
-}
-
+/** 会话装配入参：一个 Pi 运行时 + 它落盘所需的两个目录。 */
 export interface WebSessionOptions {
   runtime: AgentSessionRuntime;
-  channel: WebInteractionChannel;
-  store: AccountSessionStore;
   cwd: string;
   sessionDir: string;
-  /** 运行时代理开关；浏览器可以在本次运行内切换线路。 */
-  proxy: ProxyController;
-  /** Bangumi 请求超时（毫秒），与终端版登录共用同一个启动参数。 */
-  timeoutMs: number;
-  accountQueue?: TaskQueue;
 }
 
 /**
@@ -285,19 +249,12 @@ export interface WebSessionOptions {
  */
 export class WebSession {
   private readonly runtime: AgentSessionRuntime;
-  private readonly channel: WebInteractionChannel;
-  private readonly store: AccountSessionStore;
   private readonly cwd: string;
   private readonly sessionDir: string;
-  private readonly proxy: ProxyController;
-  private readonly timeoutMs: number;
-  private readonly accountQueue: TaskQueue | undefined;
 
   private items: TranscriptItemView[] = [];
   private nextItemId = 1;
-  private readonly recoveryReplies = new Map<string, { replyId?: number; errorId?: number }>();
   private readonly hostDiagnosticIds = new Set<string>();
-  private terminalReported = false;
   /** 进行中的工具条目：结束时原地更新同一个对象并递增版本。 */
   private readonly activities = new Map<string, ToolItemView>();
   /**
@@ -323,24 +280,13 @@ export class WebSession {
   private unsubscribe: (() => void) | undefined;
 
   private busy = false;
-  private recoveryPending = false;
   private cancelling = false;
   private startedAt = 0;
   private status = "";
   private liveBlocks: MessageBlock[] = [];
   private liveThinking = "";
-  private loginText = "Bangumi 登录状态未知。";
-  private loginState: "signed-in" | "signed-out" = "signed-out";
-  private loginUsername = "";
-  /** 显式登录（设置弹窗）的进度：只在状态帧里下发，不产生会话条目。 */
-  private loginBusy = false;
-  private loginStatus = "";
-  private loginAbort: AbortController | null = null;
-  /**
-   * `login()` 会按 email → password 顺序各要一次输入；这里在第一次提示时就要到
-   * 两个值并缓存，第二次直接复用，浏览器因此只看到一个凭据弹窗。
-   */
-  private loginDraft: { email: string; password: string } | null = null;
+  /** 当前线路描述；会话启动时判定一次，进程内不变。 */
+  private proxy: ProxyView = { label: "正在判定网络线路", address: "" };
   /**
    * 本会话累计 token 消耗与当前上下文占用的缓存。
    *
@@ -351,47 +297,30 @@ export class WebSession {
   private tokenUsage: TokenUsageView | null = null;
   private contextUsage: ContextUsageView | null = null;
 
-  private pending: {
-    view: ConfirmationView;
-    settle: (accepted: boolean) => void;
-  } | null = null;
-  private login: {
-    id: number;
-    settle: (
-      credentials: { email: string; password: string } | undefined,
-    ) => void;
-    fail: (error: unknown) => void;
-  } | null = null;
-  private nextLoginId = 1;
   /** 本轮输入是否已经回显，用于避免真实 user 消息重复出现。 */
   private echoPending = false;
 
   constructor(options: WebSessionOptions) {
     this.runtime = options.runtime;
-    this.channel = options.channel;
-    this.store = options.store;
     this.cwd = options.cwd;
     this.sessionDir = options.sessionDir;
-    this.proxy = options.proxy;
-    this.timeoutMs = options.timeoutMs;
-    this.accountQueue = options.accountQueue;
   }
 
-  /** 绑定扩展交互、订阅事件并载入当前会话的历史。 */
+  /** 订阅事件、载入当前会话的历史，并判定一次当前线路。 */
   async start(): Promise<void> {
     this.runtime.setRebindSession(async () => {
       this.bind();
     });
     this.bind();
-    await this.refreshLogin();
+    this.proxy = await currentProxy();
+    this.emit();
   }
 
   /**
    * 切换会话后 Pi 会重建 AgentSession，事件订阅必须跟着换。
    *
-   * 这里不重绑扩展的 `uiContext`：本应用的写入确认与登录输入走自己的
-   * `InteractionChannel`，扩展命令的全部提示也经通道下发，因此 Pi 默认的
-   * 无界面绑定已经足够，浏览器不需要伪造一个终端主题。
+   * 这里不重绑扩展的 `uiContext`：扩展只用 Pi 自己的无界面绑定，浏览器不需要伪造
+   * 一个终端主题。
    */
   private bind(): void {
     this.unsubscribe?.();
@@ -406,7 +335,6 @@ export class WebSession {
     this.firstTokenTime = 0;
     this.thinkingStartedAt = 0;
     this.echoPending = false;
-    this.settlePending(false);
     this.rebuild();
     // 切换会话后重新取一次累计：新会话自己的历史也算进来，不残留上一个会话的数字。
     this.recomputeTokenUsage();
@@ -422,20 +350,6 @@ export class WebSession {
 
   private emit(): void {
     for (const listener of this.listeners) listener();
-  }
-
-  notifyChannelChange(): void {
-    if (!this.channel.canConfirm() && this.pending) this.settlePending(false);
-    if (!this.channel.canLogin()) {
-      this.loginDraft = null;
-      this.cancelLogin();
-    }
-    if (!this.channel.canLogin() && this.login) {
-      const request = this.login;
-      this.login = null;
-      request.fail(new AppError("CANCELLED", "登录已取消：浏览器已断开。"));
-      this.emit();
-    }
   }
 
   snapshot(): ChatStateView {
@@ -471,8 +385,6 @@ export class WebSession {
       ).length,
       current: false,
       busy: this.busy,
-      awaitingConfirmation: this.pending !== null,
-      awaitingLogin: this.login !== null || this.loginBusy,
     };
   }
 
@@ -493,20 +405,20 @@ export class WebSession {
       sessionId: session.sessionId,
       sessionName: session.sessionName ?? "",
       thinking: this.thinking(session),
-      loginText: this.loginText,
-      loginState: this.loginState,
-      loginUsername: this.loginUsername,
-      proxyLabel: this.proxy.summary,
-      proxyMode: this.proxy.mode,
-      proxyAddress: this.proxy.addresses,
+      loginText: LOGIN_TEXT,
+      loginState: "signed-out",
+      loginUsername: "",
+      proxyLabel: this.proxy.label,
+      proxyMode: "auto",
+      proxyAddress: this.proxy.address,
       tokenUsage: this.tokenUsage,
       contextUsage: this.contextUsage,
       liveContent: this.liveBlocks,
       liveThinking: this.liveThinking,
-      pending: this.pending?.view ?? null,
-      loginPrompt: this.login ? { id: this.login.id } : null,
-      loginBusy: this.loginBusy,
-      loginStatus: this.loginStatus,
+      pending: null,
+      loginPrompt: null,
+      loginBusy: false,
+      loginStatus: "",
     };
   }
 
@@ -610,7 +522,6 @@ export class WebSession {
     this.currentStep = 0;
     this.turnUsage = emptyUsage();
     this.turnStatus = 'completed';
-    this.terminalReported = false;
     this.stepStartedAt = 0;
     this.firstTokenTime = 0;
     this.thinkingStartedAt = 0;
@@ -693,7 +604,7 @@ export class WebSession {
     };
   }
 
-  /** 追加一条面向用户的提示并立即推送：扩展命令的结果全靠这条路径回到浏览器。 */
+  /** 追加一条面向用户的提示并立即推送：设置类操作的结果走这条路径回到浏览器。 */
   pushNotice(text: string, kind: "notice" | "error" = "notice"): void {
     this.push({ id: this.nextItemId++, kind, text });
     this.emit();
@@ -706,8 +617,6 @@ export class WebSession {
    */
   private rebuild(): void {
     this.items = [];
-    this.presentationReplies.clear();
-    this.recoveryReplies.clear();
     this.hostDiagnosticIds.clear();
     this.turnItems.clear();
     this.currentTurn = 0;
@@ -744,25 +653,11 @@ export class WebSession {
     for (const entry of this.runtime.session.sessionManager.buildContextEntries()) {
       const at = stamp(entry.timestamp);
       if (at > lastTimestamp) lastTimestamp = at;
-      if (entry.type === 'custom' && entry.customType === PRESENTATION_ENTRY_TYPE) {
-        this.updatePresentationReply(entry.data, at, true); continue;
-      }
-      if (entry.type === 'custom' && entry.customType === 'bangumi/recovery') {
-        const data = entry.data as { diagnostic?: unknown } | undefined;
-        if (isErrorDiagnostic(data?.diagnostic)) this.noteHostDiagnostic(data.diagnostic, at);
-        continue;
-      }
       // 扩展注入的结构化内容落盘为 `custom_message` 条目（而不是 `message` 条目），走同一份
       // 映射：会话切换或重启后这些卡片能从历史重建，而不是只在产生它的那一轮可见。
-      // 它现在投影成"只含一个块的助手条目"——旧的顶层内容条目已经退场，但这条通道仍然
-      // 必要，因为落盘格式由 Pi 决定，重建时必须认得出来。
       if (entry.type === "custom_message") {
         const turn = this.currentTurn;
         const step = this.currentStep || 1;
-        if (entry.customType === 'bangumi/recovery-result' && typeof entry.content === 'string') {
-          this.applyRecoveryResult(entry.content);
-          continue;
-        }
         const blocks = customContentBlocks(entry);
         if (blocks)
           this.push({
@@ -820,7 +715,7 @@ export class WebSession {
               ...(argsText === undefined ? {} : { argsText }),
               // 结果还没配上：先标成「进行中」，配对成功或被判定为缺口时才改。
               state: "running",
-              access: toolAccess(call.name),
+              access: "read",
               startedAt: at,
               endedAt: 0,
               durationMs: 0,
@@ -828,11 +723,10 @@ export class WebSession {
           );
           this.noteToolCall();
         }
-        const blocks = isPresentationSource(message) ? [] : blocksFromMessage(message);
+        const blocks = blocksFromMessage(message);
         const usage = usageView(message.usage);
         this.accumulateUsage(message.usage);
-        const recovered = this.updateRecoveryReply(message, blocks, true);
-        if (!recovered && hasRenderableBlock(blocks))
+        if (hasRenderableBlock(blocks))
           this.push({
             id: this.nextItemId++,
             kind: "assistant",
@@ -849,21 +743,18 @@ export class WebSession {
           this.turnStatus = "error";
           this.noteHostFailure(message, at);
         } else if (message.stopReason === "aborted") this.turnStatus = "aborted";
-        else if (this.recoveryChain(message)) this.turnStatus = this.recoveryStatus(message) === 'reported' ? 'error' : 'completed';
         continue;
       }
       if (message.role === "toolResult") {
         const at2 = typeof message.timestamp === "number" ? message.timestamp : at;
         const outcome = toolOutcome(
-          message.toolName,
           { content: message.content, ...(message.details === undefined ? {} : { details: message.details }) },
           message.isError === true,
         );
         const item = calls.get(message.toolCallId);
         if (item !== undefined) {
-          item.state = outcome.state ?? (message.isError ? "error" : "ok");
+          item.state = outcome.state;
           item.result = this.sanitizeResult(outcome.result);
-          if (outcome.showDetail !== undefined) item.showDetail = outcome.showDetail;
           item.endedAt = at2;
           item.durationMs = Math.max(0, at2 - item.startedAt);
           item.version += 1;
@@ -881,13 +772,12 @@ export class WebSession {
             title: toolTitle(message.toolName),
             family: toolFamily(message.toolName),
             summary: "",
-            state: outcome.state ?? (message.isError ? "error" : "ok"),
-            access: toolAccess(message.toolName),
+            state: outcome.state,
+            access: "read",
             startedAt: at2,
             endedAt: at2,
             durationMs: 0,
             result: this.sanitizeResult(outcome.result),
-            ...(outcome.showDetail === undefined ? {} : { showDetail: outcome.showDetail }),
           } as ToolItemView);
         }
         continue;
@@ -913,29 +803,13 @@ export class WebSession {
     if (event.type !== AgentSessionEventType.MessageUpdate) console.log("event", event.type);
 
     switch (event.type) {
-      case 'entry_appended': {
-        if (event.entry.type === 'custom' && event.entry.customType === PRESENTATION_ENTRY_TYPE) {
-          this.updatePresentationReply(event.entry.data); break;
-        }
-        if (event.entry.type === 'custom' && event.entry.customType === 'bangumi/recovery') {
-          const data = event.entry.data as { stage?: string; attempt?: number; maxAttempts?: number } | undefined;
-          if (data && ['scheduled', 'running'].includes(data.stage ?? '')) {
-            this.recoveryPending = true; this.busy = true; this.status = `正在定向恢复（${data.attempt}/${data.maxAttempts}）`;
-          } else if (data && ['stopped', 'cancelled', 'recovered', 'reported', 'checkpoint_conflict', 'tool_recovery_stopped'].includes(data.stage ?? '')) {
-            this.recoveryPending = false;
-            if (['stopped', 'reported', 'checkpoint_conflict', 'tool_recovery_stopped'].includes(data.stage ?? '')) this.turnStatus = 'error';
-            else if (data.stage === 'recovered') this.turnStatus = 'completed';
-          }
-        }
-        break;
-      }
       case AgentSessionEventType.AgentStart:
         this.busy = true;
         this.cancelling = false;
         this.startedAt = Date.now();
         this.status = "正在处理";
         // 一次提交 = 一个用户回合；浏览器按这个回合切分轮次，不再按 user 条目猜。
-        if (!this.recoveryPending) this.openTurn();
+        this.openTurn();
         break;
       case AgentSessionEventType.TurnStart:
         // 一次模型响应开始：步序号递增，并记下本步起点（首 token 延迟的基准）。
@@ -969,10 +843,8 @@ export class WebSession {
         // 这道判断只兜住手写样例与将来的形状漂移，**不做 delta 回退**。（联合里的
         // `done` 成员没有 partial，所以按可选字段取。）
         const partial = (update as { partial?: { content?: unknown } }).partial;
-        if (partial !== undefined && Array.isArray(partial.content) && !(event.message.role === 'assistant' && isPresentationSource(event.message))) {
-          const blocks = blocksFromContent(partial.content, this.liveBlocks);
-          if (event.message.role === 'assistant' && this.updateRecoveryReply(event.message, blocks)) this.liveBlocks = [];
-          else this.liveBlocks = blocks;
+        if (partial !== undefined && Array.isArray(partial.content)) {
+          this.liveBlocks = blocksFromContent(partial.content, this.liveBlocks);
         }
         // 思考不在块序列里（过程区的一条独立行），仍按增量累加；同时记下首 token 与这段思考
         // 的起点——前者算 TTFT，后者算思考条目的起止时间。
@@ -989,9 +861,6 @@ export class WebSession {
         // 由接收侧决定渲染还是丢弃（见 message-blocks.ts）。Pi 对 custom 消息是
         // `message_start` / `message_end` 连发，所以只在 end 处落条目，start 处不处理。
         if (message.role === "custom") {
-          if (message.customType === 'bangumi/recovery-result' && typeof message.content === 'string') {
-            this.applyRecoveryResult(message.content); break;
-          }
           const blocks = customContentBlocks(message);
           if (blocks)
             this.push({
@@ -1005,8 +874,7 @@ export class WebSession {
           break;
         }
         if (message.role === "assistant") {
-          const blocks = isPresentationSource(message) ? [] : blocksFromMessage(message);
-          const recovered = this.updateRecoveryReply(message, blocks, true);
+          const blocks = blocksFromMessage(message);
           const completedTime = Date.now();
           // 思考先落条目：这一帧之后 `liveThinking` 就被清空，不落条目它便只存在于流式期。
           this.flushReasoning(completedTime);
@@ -1017,7 +885,7 @@ export class WebSession {
           };
           const usage = usageView(message.usage);
           this.accumulateUsage(message.usage);
-          if (!recovered && hasRenderableBlock(blocks))
+          if (hasRenderableBlock(blocks))
             this.push({
               id: this.nextItemId++,
               kind: "assistant",
@@ -1028,19 +896,17 @@ export class WebSession {
               ...(usage === undefined ? {} : { usage }),
             });
           this.noteAssistantStep();
-          if (!isPresentationSource(message)) this.liveBlocks = [];
+          this.liveBlocks = [];
           this.liveThinking = "";
           if (message.stopReason === "error") {
             this.turnStatus = "error";
             this.noteHostFailure(message, completedTime);
-          } else if (this.recoveryChain(message) && message.stopReason === 'stop') {
-            this.turnStatus = this.recoveryStatus(message) === 'reported' ? 'error' : 'completed';
           } else if (message.stopReason === "aborted") {
             this.turnStatus = "aborted";
             this.push({
               id: this.nextItemId++,
               kind: "notice",
-              text: "本轮已停止；已发送的变更以回读结果及操作记录为准。",
+              text: "本轮已停止。",
             });
           }
         }
@@ -1060,7 +926,7 @@ export class WebSession {
           summary: toolSummary(event.toolName, event.args),
           ...(argsText === undefined ? {} : { argsText }),
           state: "running",
-          access: toolAccess(event.toolName),
+          access: "read",
           startedAt: Date.now(),
           endedAt: 0,
           durationMs: 0,
@@ -1069,31 +935,12 @@ export class WebSession {
         this.noteToolCall();
         break;
       }
-      case AgentSessionEventType.ToolExecutionUpdate: {
-        const item = this.activities.get(event.toolCallId);
-        if (item === undefined) break;
-        // 只有批量写入的中间回执带可用的业务进展（批次计数、额度等待）；其它工具的
-        // `partialResult` 形状由各工具自己定义，浏览器没有可依据的通用语义，因此沿用最终结果。
-        if (event.toolName !== "execute_write_batch") break;
-        const outcome = toolOutcome(event.toolName, event.partialResult, false, false);
-        if (outcome.state !== undefined) item.state = outcome.state;
-        item.result = this.sanitizeResult(outcome.result);
-        if (outcome.showDetail !== undefined) item.showDetail = outcome.showDetail;
-        // 原地更新必须递增版本，否则增量帧不会再下发这一条，界面会停在「进行中」。
-        item.version += 1;
-        this.status =
-          outcome.state === "waiting"
-            ? "正在等待写入额度"
-            : "正在执行修改计划";
-        break;
-      }
       case AgentSessionEventType.ToolExecutionEnd: {
         const item = this.activities.get(event.toolCallId);
         if (item !== undefined) {
-          const outcome = toolOutcome(event.toolName, event.result, event.isError);
-          item.state = outcome.state ?? (event.isError ? "error" : "ok");
+          const outcome = toolOutcome(event.result, event.isError);
+          item.state = outcome.state;
           item.result = this.sanitizeResult(outcome.result);
-          if (outcome.showDetail !== undefined) item.showDetail = outcome.showDetail;
           item.endedAt = Date.now();
           item.durationMs = Math.max(0, item.endedAt - item.startedAt);
           this.status = "正在处理";
@@ -1103,23 +950,18 @@ export class WebSession {
         break;
       }
       case AgentSessionEventType.AgentEnd:
-        this.busy = this.recoveryPending;
-        if (!this.recoveryPending) this.status = "";
-        // 定向恢复尚未结束时不关回合：它会继续跑，提前关掉会让后续条目落到「第 0 回合」。
-        if (!this.recoveryPending) this.closeTurn(this.turnStatus);
+        this.busy = false;
+        this.status = "";
+        this.closeTurn(this.turnStatus);
         // 本轮的 token 用量此时已经写入会话条目，重算一次让顶栏跟着增长。
         this.recomputeTokenUsage();
         break;
       case AgentSessionEventType.AgentSettled:
-        this.recoveryPending = false;
         this.busy = false;
         this.cancelling = false;
         this.startedAt = 0;
         this.status = "";
-        if (this.turnStatus === 'error' && !this.terminalReported) this.finishIncomplete();
         this.closeTurn(this.turnStatus);
-        // 本轮可能执行过 /bangumi-login 或 /bangumi-logout，结束后刷新本机登录元数据。
-        void this.refreshLogin();
         break;
       case AgentSessionEventType.CompactionStart:
         this.hostProcess(
@@ -1140,322 +982,38 @@ export class WebSession {
       case AgentSessionEventType.AutoRetryEnd:
         this.hostProcess(event.success ? '内部重试已完成。' : '内部重试仍未完成。');
         break;
-      case AgentSessionEventType.SessionInfoChanged:
-        break;
       default:
         break;
     }
     this.emit();
   };
 
-  private recoveryChain(message: AssistantMessage): string | undefined {
-    const value = message.diagnostics?.findLast(item => item.type === 'application_recovery')?.details?.chainId;
-    return typeof value === 'string' ? value : undefined;
-  }
-  private presentationReplies = new Map<string, number>();
-  /** 内部宿主记录投影为既有正文条目；实时和历史使用同一个完整快照。 */
-  private updatePresentationReply(data: unknown, at = Date.now(), history = false): void {
-    if (!data || typeof data !== 'object') return;
-    const snapshot = data as PresentationSnapshot;
-    if (snapshot.version !== 1 || typeof snapshot.replyId !== 'string' || !Array.isArray(snapshot.content)) return;
-    const blocks = blocksFromContent(snapshot.content);
-    if (snapshot.status === 'open' && !history) { this.liveBlocks = blocks; return; }
-    const id = this.presentationReplies.get(snapshot.replyId);
-    const item = id === undefined ? undefined : this.items.find(value => value.id === id);
-    if (item?.kind === 'assistant') {
-      const extendsPrefix = blocks.length >= item.content.length && item.content.every((value, index) => JSON.stringify(value) === JSON.stringify(blocks[index]));
-      if (extendsPrefix && JSON.stringify(item.content) !== JSON.stringify(blocks)) { item.content = blocks; item.version++; }
-    } else if (hasRenderableBlock(blocks)) {
-      this.presentationReplies.set(snapshot.replyId, this.push({ id: this.nextItemId++, kind: 'assistant', content: blocks,
-        turn: this.currentTurn, step: this.currentStep || 1,
-        timing: { stepStartTime: this.stepStartedAt || at, firstTokenTime: this.firstTokenTime || at, completedTime: at },
-      }).id);
-    }
-    if (snapshot.status !== 'open') { this.liveBlocks = []; this.turnStatus = snapshot.status === 'completed' ? 'completed' : snapshot.status; this.terminalReported = true; }
-  }
-  private recoveryStatus(message: AssistantMessage): string | undefined {
-    const value = message.diagnostics?.findLast(item => item.type === 'application_recovery')?.details?.status;
-    return typeof value === 'string' ? value : undefined;
-  }
+  /** 宿主侧的运行提示：压缩、重试这类与模型无关的过程也进过程区，而不是只写日志。 */
   private hostProcess(text: string, at = Date.now()): void {
     this.push({ id: this.nextItemId++, kind: 'reasoning', source: 'host', label: '宿主校验过程',
       turn: this.currentTurn, step: this.currentStep || 1, text: `【宿主校验过程】${text}`,
       state: 'done', startedAt: at, endedAt: at });
   }
+
+  /** 模型响应失败：有结构化诊断就落一条诊断，没有就落一条通用说明。 */
   private noteHostFailure(message: AssistantMessage, at: number): void {
     const diagnostic = assistantErrorDiagnostic(message);
     if (diagnostic) this.noteHostDiagnostic(diagnostic, at);
     else this.hostProcess('当前响应未完成；已完成部分保留。', at);
   }
-  private noteHostDiagnostic(diagnostic: import('../support/error-diagnostic.js').ErrorDiagnostic, at = Date.now()): void {
+
+  /** 同一条诊断只落一次：`message_end` 与重建可能都会遇到它。 */
+  private noteHostDiagnostic(diagnostic: ErrorDiagnostic, at = Date.now()): void {
     if (this.hostDiagnosticIds.has(diagnostic.errorId)) return;
     this.hostDiagnosticIds.add(diagnostic.errorId);
-    this.hostProcess(`${diagnostic.code}：当前响应未通过内部校验；已完成部分保留。${diagnostic.issues.map(issue => `${issue.path}：${issue.message}`).join('；')}`, at);
-  }
-  private finishIncomplete(chainId?: string, content?: MessageBlock[]): void {
-    this.turnStatus = 'error'; this.terminalReported = true;
-    const suffix: MessageBlock = { type: 'text', text: '本次回答未能完整生成，已完成的内容保留。' };
-    const state = chainId ? this.recoveryReplies.get(chainId) : [...this.recoveryReplies.values()].at(-1);
-    const reply = state?.replyId === undefined ? undefined : this.items.find(item => item.id === state.replyId);
-    if (reply?.kind === 'assistant') {
-      const prefix = content && content.length >= reply.content.length ? content : reply.content;
-      reply.content = [...prefix, suffix]; reply.version++;
-    } else {
-      const item = this.push({ id: this.nextItemId++, kind: 'assistant', content: [...(content ?? []), suffix], turn: this.currentTurn, step: this.currentStep || 1 });
-      if (chainId) this.recoveryReplies.set(chainId, { replyId: item.id });
-    }
-  }
-  private applyRecoveryResult(text: string): void {
-    try {
-      const summary = JSON.parse(text) as { completedContent?: unknown; error?: unknown; chainId?: string };
-      if (isErrorDiagnostic(summary.error) && !this.hostDiagnosticIds.has(summary.error.errorId)) {
-        this.noteHostDiagnostic(summary.error);
-      }
-      this.finishIncomplete(summary.chainId, blocksFromContent(summary.completedContent));
-    } catch { this.hostProcess('历史恢复结果无法读取，无法确认回答完整性。'); }
-  }
-  /** 宿主用既有条目ID/version更新同一回答，SSE消费者无需新增前端逻辑。 */
-  private updateRecoveryReply(message: AssistantMessage, blocks: MessageBlock[], final = false): boolean {
-    const chain = this.recoveryChain(message); if (!chain) return false;
-    const state = this.recoveryReplies.get(chain) ?? {}; this.recoveryReplies.set(chain, state);
-    const reply = state.replyId === undefined ? undefined : this.items.find(item => item.id === state.replyId);
-    if (reply?.kind === 'assistant') {
-      // 只有扩展既有完成前缀的快照才进入用户正文，起始/工具帧不能回退已交付内容。
-      const advances = blocks.length >= reply.content.length && reply.content.every((part, index) => JSON.stringify(part) === JSON.stringify(blocks[index]));
-      if (advances && JSON.stringify(reply.content) !== JSON.stringify(blocks)) { reply.content = blocks; reply.version++; }
-    }
-    else if (hasRenderableBlock(blocks)) state.replyId = this.push({
-      id: this.nextItemId++, kind: 'assistant', content: blocks,
-      turn: this.currentTurn, step: this.currentStep || 1,
-    }).id;
-    if (final && this.recoveryStatus(message) === 'reported') this.terminalReported = true;
-    return true;
-  }
-
-  /** 一次完整的写入预览确认；返回 false 表示用户拒绝、取消或没有可用确认方。 */
-  requestConfirmation(
-    preview: string,
-    signal: AbortSignal | undefined,
-    options: WriteConfirmOptions = {},
-  ): Promise<boolean> {
-    if (!this.channel.canConfirm())
-      throw new AppError(
-        "AUTHORIZATION_REQUIRED",
-        "没有已连接的Web终端，未提交修改。",
-      );
-    if (this.pending)
-      throw new AppError(
-        "CONFIRMATION_PENDING",
-        "已有待确认的写入预览，请先在浏览器中处理。",
-      );
-    const id = randomUUID();
-    const view: ConfirmationView = {
-      id,
-      title: options.title ?? "操作授权",
-      confirmLabel: options.confirmLabel ?? "确认授权",
-      preview,
-      state: "pending",
-      hint: "授权仅用于本次列出的操作。",
-    };
-    const item = this.push({
-      id: this.nextItemId++,
-      kind: "confirmation",
-      confirmation: view,
-    });
-    return new Promise<boolean>((resolve, reject) => {
-      const settle = (accepted: boolean): void => {
-        if (this.pending?.view.id !== id) return;
-        this.pending = null;
-        view.state = accepted ? "accepted" : "rejected";
-        // 结论写在同一条目上，靠版本递增让浏览器替换掉「待确认」那张卡。
-        if (item.kind === "confirmation") item.version++;
-        this.pushNotice(
-          accepted ? "已授权，正在执行本次操作。" : "已取消本次修改，未提交。",
-        );
-        this.emit();
-        resolve(accepted);
-      };
-      const onAbort = (): void => settle(false);
-      signal?.addEventListener("abort", onAbort, { once: true });
-      this.pending = {
-        view,
-        settle: (accepted) => {
-          signal?.removeEventListener("abort", onAbort);
-          settle(accepted);
-        },
-      };
-      if (signal?.aborted) {
-        this.settlePending(false);
-        reject(new AppError("CANCELLED", "操作已取消。"));
-        return;
-      }
-      this.emit();
-    });
-  }
-
-  /** 浏览器对写入预览的回应；未匹配的 id 被忽略，避免旧页面误确认新预览。 */
-  resolveConfirmation(id: string, accepted: boolean): void {
-    if (this.pending?.view.id !== id)
-      throw new AppError(
-        "CONFIRMATION_NOT_FOUND",
-        "该预览已失效，请重新发起修改。",
-      );
-    this.pending.settle(accepted);
-  }
-
-  private settlePending(accepted: boolean): void {
-    if (this.pending) this.pending.settle(accepted);
-  }
-
-  /**
-   * 浏览器要一次交出邮箱与密码。
-   *
-   * `login()` 内部按 email → password 顺序各要一次输入；这里第一次提示就同时
-   * 拿到两个值并缓存，第二次直接复用，界面因此只有一个凭据弹窗。
-   */
-  requestLogin(
-    kind: "email" | "password",
-    signal: AbortSignal,
-  ): Promise<string> {
-    if (this.loginDraft) {
-      const draft = this.loginDraft;
-      this.loginDraft = null;
-      return Promise.resolve(kind === "email" ? draft.email : draft.password);
-    }
-    if (!this.channel.canLogin())
-      throw new AppError(
-        "BGM_LOGIN_UI_REQUIRED",
-        "登录需要已连接的 Web 终端或本地交互终端。",
-      );
-    if (this.login)
-      throw new AppError("LOGIN_PENDING", "已有待输入的登录凭据。");
-    const id = this.nextLoginId++;
-    return new Promise<string>((resolve, reject) => {
-      const onAbort = (): void => {
-        this.finishLogin(undefined);
-        reject(new AppError("CANCELLED", "登录已取消。"));
-      };
-      signal.addEventListener("abort", onAbort, { once: true });
-      this.login = {
-        id,
-        settle: (credentials) => {
-          signal.removeEventListener("abort", onAbort);
-          this.login = null;
-          this.emit();
-          if (credentials === undefined)
-            reject(new AppError("CANCELLED", "登录已取消。"));
-          else {
-            this.loginDraft = credentials;
-            resolve(
-              kind === "email" ? credentials.email : credentials.password,
-            );
-          }
-        },
-        fail: (error) => {
-          signal.removeEventListener("abort", onAbort);
-          reject(error);
-        },
-      };
-      if (signal.aborted) {
-        this.finishLogin(undefined);
-        return;
-      }
-      this.emit();
-    });
-  }
-
-  private finishLogin(
-    credentials: { email: string; password: string } | undefined,
-  ): void {
-    if (credentials === undefined) this.loginDraft = null;
-    this.login?.settle(credentials);
-  }
-
-  /** 浏览器提交的登录凭据；`undefined` 表示用户取消。 */
-  resolveLogin(
-    id: number,
-    credentials: { email: string; password: string } | undefined,
-  ): void {
-    if (!this.login || this.login.id !== id)
-      throw new AppError(
-        "LOGIN_NOT_FOUND",
-        "该登录输入已失效，请重新发起登录。",
-      );
-    this.finishLogin(credentials);
-  }
-
-  /**
-   * 设置弹窗里的显式登录：邮箱与密码由浏览器一次提交，宿主直接执行登录流程
-   * （人机验证仍在系统默认浏览器里完成）。
-   *
-   * 进度只写进 `loginStatus` 随状态帧下发，不产生会话条目；无论成败都会重读本机
-   * 登录元数据，设置行因此立刻反映结果——这正是原来漏掉的一步：登录命令不产生
-   * agent 轮次，只在 `agent_settled` 里刷新就永远等不到。
-   */
-  async startLogin(email: string, password: string): Promise<void> {
-    if (!this.channel.canLogin())
-      throw new AppError("BGM_LOGIN_UI_REQUIRED", "登录需要已连接的Web终端。");
-    if (this.loginBusy)
-      throw new AppError("LOGIN_PENDING", "已有一次登录正在进行。");
-    const controller = new AbortController();
-    this.loginAbort = controller;
-    this.loginBusy = true;
-    this.loginStatus = "正在准备登录…";
-    this.emit();
-    try {
-      const performLogin = () =>
-        login(this.store, {
-          signal: controller.signal,
-          // 取当前线路：运行中换过代理后，登录也跟着走新线路。
-          proxy: this.proxy.current,
-          requestTimeoutMs: this.timeoutMs,
-          prompt: async (kind) => (kind === "email" ? email : password),
-          notice: (message) => {
-            this.loginStatus = message;
-            this.emit();
-          },
-        });
-      if (this.accountQueue)
-        await this.accountQueue.run(performLogin, controller.signal);
-      else await performLogin();
-      this.loginStatus = "登录成功，正在保存本机会话…";
-      await this.refreshLogin();
-    } finally {
-      email = "";
-      password = "";
-      this.loginAbort = null;
-      this.loginBusy = false;
-      this.loginStatus = "";
-      this.emit();
-    }
-  }
-
-  /** 中止设置弹窗里进行中的登录；命令路径的登录由它自己的 signal 控制。 */
-  cancelLogin(): void {
-    this.loginAbort?.abort();
-  }
-
-  /**
-   * 设置弹窗里的显式登出：只清除本应用保存的会话，不影响 Bangumi 网站上的登录
-   * 状态；结果只反映在登录元数据里，不产生会话条目。
-   */
-  async logout(): Promise<void> {
-    if (this.accountQueue)
-      await this.accountQueue.run(() => this.store.clear());
-    else await this.store.clear();
-    await this.refreshLogin();
+    this.hostProcess(`${diagnostic.code}：当前响应未完成；已完成部分保留。${diagnostic.issues.map(issue => `${issue.path}：${issue.message}`).join('；')}`, at);
   }
 
   async submit(input: string): Promise<void> {
     const text = input.trim();
     if (!text) throw new AppError("INVALID_INPUT", "输入不能为空。");
-    if (this.pending)
-      throw new AppError(
-        "CONFIRMATION_PENDING",
-        "请先在浏览器中处理待确认的修改预览。",
-      );
     const session = this.runtime.session;
-    // 先回显本轮输入：扩展命令（例如 /bangumi-login-status）不产生 user 消息，
+    // 先回显本轮输入：扩展命令（例如 /session-name）不产生 user 消息，
     // 若不回显，浏览器会一直停在首屏，命令结果也无处显示。
     this.echoPending = true;
     this.push({ id: this.nextItemId++, kind: "user", text });
@@ -1467,7 +1025,6 @@ export class WebSession {
       .prompt(text, options)
       .catch((error) => {
         this.hostProcess(exceptionErrorView(error).text);
-        if (!this.terminalReported) this.finishIncomplete();
         this.closeTurn('error');
         this.emit();
       })
@@ -1541,23 +1098,6 @@ export class WebSession {
         ? `思考强度已是 ${describe(applied)}，已保存为本机默认；重启后保留。`
         : `思考强度已切换为 ${describe(applied)}，并已保存为本机默认；重启后保留。`,
     );
-    this.emit();
-  }
-
-  /** 登录状态只来自本应用保存的会话元数据；不代表在线核实结果。 */
-  async refreshLogin(): Promise<void> {
-    try {
-      const saved = await this.store.load();
-      this.loginState = saved ? "signed-in" : "signed-out";
-      this.loginUsername = saved?.username ?? "";
-      this.loginText = saved
-        ? `Bangumi 账户：${saved.username}（#${saved.accountId}）；${saved.expiresAt > Date.now() ? "本地会话未过期" : "本地会话已过期"}，尚未在线核实。`
-        : "Bangumi 未登录；查询公开资料不需要登录。";
-    } catch (error) {
-      this.loginState = "signed-out";
-      this.loginUsername = "";
-      this.loginText = `Bangumi 登录状态读取失败：${safeError(error).message}`;
-    }
     this.emit();
   }
 
@@ -1731,44 +1271,11 @@ export class WebSession {
     this.emit();
   }
 
-  /**
-   * 切换本机网络线路，只在本次运行内生效。
-   *
-   * `auto` 重新走一遍自动发现（应用环境变量 → 标准环境变量 → Windows 系统代理 →
-   * 直连），`direct` 强制直连，`manual` 用给定地址。切换由 ProxyController 广播给
-   * 所有消费者：Pi 的模型请求换 dispatcher、本地 MCP 子进程重启（线路写在子进程
-   * 环境变量里，改不了已启动的进程）、下次登录走新线路。
-   */
-  async setProxy(
-    mode: "auto" | "direct" | "manual",
-    url?: string,
-  ): Promise<void> {
-    const address = (url ?? "").trim();
-    if (mode === "manual" && address === "")
-      throw new AppError(
-        "INVALID_INPUT",
-        "请填写代理地址，例如 http://127.0.0.1:7890。",
-      );
-    const policy =
-      mode === "direct"
-        ? policyFor(null, "config")
-        : mode === "manual"
-          ? policyFor(address, "config")
-          : await discoverProxy();
-    await this.proxy.set(policy, mode);
-    this.pushNotice(`网络线路已切换为${this.proxy.summary}，仅本次运行生效。`);
-    this.emit();
-  }
-
   async dispose(): Promise<void> {
-    this.cancelLogin();
-    this.loginDraft = null;
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     // 摘掉换会话钩子，避免运行结束后仍指向已释放的会话。
     this.runtime.setRebindSession(undefined);
-    this.settlePending(false);
-    this.finishLogin(undefined);
     this.activities.clear();
     this.busy = false;
     this.cancelling = false;

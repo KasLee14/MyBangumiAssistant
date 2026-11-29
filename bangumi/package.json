@@ -12,15 +12,10 @@
     "bangumi-agent": "dist/src/main.js"
   },
   "scripts": {
-    "build:bench": "tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs",
-    "bench:list": "npm run build:bench && node dist/src/benchmark/cli.js list",
-    "bench:run": "npm run build:bench && node dist/src/benchmark/cli.js run",
-    "bench:compare": "npm run build:bench && node dist/src/benchmark/cli.js compare",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check:pi-imports": "node scripts/check-pi-imports.mjs",
-    "build": "tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs",
-    "web": "node dist/src/main.js web",
-    "tui": "node dist/src/main.js"
+    "build": "tsc -p tsconfig.json",
+    "web": "node dist/src/main.js web"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "file:../pi/packages/agent",
@@ -30,7 +25,8 @@
     "@modelcontextprotocol/sdk": "1.31.0",
     "ajv": "8.20.0",
     "playwright-core": "1.63.0",
-    "undici": "7.30.0"
+    "undici": "7.30.0",
+    "zod": "4.6.5"
   },
   "devDependencies": {
     "@types/node": "24.19.0",

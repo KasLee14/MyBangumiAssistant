@@ -3,11 +3,10 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { SessionManager, type AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 import { AppError } from '../support/errors.js';
 import type { CatalogView, SessionOptionView } from './protocol.js';
-import { WebInteractionChannel, WebSession, type WebSessionOptions } from './session.js';
+import { WebSession, type WebSessionOptions } from './session.js';
 
 interface SessionRecord {
   runtime: AgentSessionRuntime;
-  channel: WebInteractionChannel;
   web: WebSession;
   unsubscribe: () => void;
 }
@@ -17,9 +16,9 @@ function inside(root: string, path: string): boolean {
   return child !== '' && child !== '..' && !child.startsWith('..' + sep) && !isAbsolute(child);
 }
 
-export interface WebSessionManagerOptions extends Omit<WebSessionOptions, 'runtime' | 'channel'> {
-  initial: { runtime: AgentSessionRuntime; channel: WebInteractionChannel };
-  createRuntime(sessionManager: SessionManager, channel: WebInteractionChannel): Promise<AgentSessionRuntime>;
+export interface WebSessionManagerOptions extends Omit<WebSessionOptions, 'runtime'> {
+  initial: { runtime: AgentSessionRuntime };
+  createRuntime(sessionManager: SessionManager): Promise<AgentSessionRuntime>;
 }
 
 /** 执行生命周期属于会话，浏览器仅选择查看对象；同一会话始终复用一个运行时。 */
@@ -31,7 +30,6 @@ export class WebSessionManager {
   private readonly selections = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
   private readonly initialId: string;
-  private clients = 0;
   private closing = false;
   private disposal: Promise<void> | undefined;
   private _revision = 0;
@@ -41,7 +39,7 @@ export class WebSessionManager {
   }
 
   async start(): Promise<void> {
-    await this.add(this.options.initial.runtime, this.options.initial.channel);
+    await this.add(this.options.initial.runtime);
   }
 
   get revision(): number { return this._revision; }
@@ -52,9 +50,8 @@ export class WebSessionManager {
     return () => { this.listeners.delete(listener); };
   }
 
-  private async add(runtime: AgentSessionRuntime, channel: WebInteractionChannel): Promise<WebSession> {
-    const web = new WebSession({ ...this.options, runtime, channel });
-    channel.attach(web);
+  private async add(runtime: AgentSessionRuntime): Promise<WebSession> {
+    const web = new WebSession({ ...this.options, runtime });
     try {
       await web.start();
       if (this.closing) throw new AppError('WEB_CLOSED', 'Web 服务正在关闭。');
@@ -63,9 +60,8 @@ export class WebSessionManager {
       await runtime.dispose();
       throw error;
     }
-    const record = { runtime, channel, web, unsubscribe: web.subscribe(() => this.emit()) };
+    const record = { runtime, web, unsubscribe: web.subscribe(() => this.emit()) };
     this.records.set(web.id, record);
-    channel.setClients(this.clients);
     this.emit();
     return web;
   }
@@ -78,12 +74,6 @@ export class WebSessionManager {
 
   selected(clientId: string): WebSession { return this.get(this.views.get(clientId) ?? this.initialId); }
   hasView(clientId: string): boolean { return this.views.has(clientId); }
-
-  setClients(count: number): void {
-    this.clients = count;
-    // 后台确认仍可由已连接的浏览器处理；切换视图不会关闭交互通道。
-    for (const record of this.records.values()) record.channel.setClients(count);
-  }
 
   forgetClient(clientId: string): void {
     this.views.delete(clientId);
@@ -112,8 +102,7 @@ export class WebSessionManager {
       const sessionManager = this.options.initial.runtime.session.sessionManager.isPersisted()
         ? SessionManager.create(this.options.cwd, this.options.sessionDir)
         : SessionManager.inMemory(this.options.cwd);
-      const channel = new WebInteractionChannel();
-      web = await this.create(sessionManager, channel);
+      web = await this.create(sessionManager);
     } else if (target?.id && this.records.has(target.id)) {
       web = this.get(target.id);
     } else {
@@ -151,15 +140,14 @@ export class WebSessionManager {
     const key = sessionManager.getSessionId();
     const pending = this.opening.get(key);
     if (pending) return pending;
-    const channel = new WebInteractionChannel();
-    const created = this.create(sessionManager, channel);
+    const created = this.create(sessionManager);
     this.opening.set(key, created);
     void created.finally(() => { this.opening.delete(key); }).catch(() => {});
     return created;
   }
 
-  private create(sessionManager: SessionManager, channel: WebInteractionChannel): Promise<WebSession> {
-    const pending = this.options.createRuntime(sessionManager, channel).then(runtime => this.add(runtime, channel));
+  private create(sessionManager: SessionManager): Promise<WebSession> {
+    const pending = this.options.createRuntime(sessionManager).then(runtime => this.add(runtime));
     this.creating.add(pending);
     void pending.finally(() => { this.creating.delete(pending); }).catch(() => {});
     return pending;
@@ -169,10 +157,6 @@ export class WebSessionManager {
     for (const record of this.records.values()) record.web.notifySettingsChange();
   }
 
-  async refreshLogin(): Promise<void> {
-    await Promise.all([...this.records.values()].map(record => record.web.refreshLogin()));
-  }
-
   dispose(): Promise<void> {
     this.disposal ??= this.close();
     return this.disposal;
@@ -180,7 +164,6 @@ export class WebSessionManager {
 
   private async close(): Promise<void> {
     this.closing = true;
-    this.setClients(0);
     await Promise.allSettled([...this.opening.values(), ...this.creating]);
     const results = await Promise.allSettled([...this.records.values()].map(async record => {
       record.unsubscribe();

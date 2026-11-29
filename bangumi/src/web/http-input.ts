@@ -37,12 +37,6 @@ export function textValue(value: unknown, label: string, max: number, allowEmpty
   return value;
 }
 
-/** 取一个正整数；小数、负数与超出安全整数范围都拒绝。 */
-export function positiveIntValue(value: unknown, label: string): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) throw new AppError('INVALID_INPUT', `${label}必须是正整数。`);
-  return value;
-}
-
 /** 取一个布尔值；字符串 "true"/"false" 不隐式转换。 */
 export function booleanValue(value: unknown, label: string): boolean {
   if (typeof value !== 'boolean') throw new AppError('INVALID_INPUT', `${label}必须是布尔值。`);

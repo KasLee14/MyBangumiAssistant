@@ -1,7 +1,7 @@
 /**
  * 运行时装配类型
  *
- * 位置：单独成文件，让 session / turn / bindings 之间共享同一套从 Pi 推导的
+ * 位置：单独成文件，让 session / services / host 之间共享同一套从 Pi 推导的
  * 类型与装配入参，避免每个模块各写一份重复定义，也避免互相 import 实现。
  */
 import type { ThinkingLevel } from '@earendil-works/pi-agent-core';
@@ -14,7 +14,6 @@ import {
   type ModelRuntime,
   type SessionManager,
 } from '@earendil-works/pi-coding-agent';
-import type { ReplyAssembler } from '../../output/presentation/reply-assembler.js';
 
 /** 会话工厂入参由上游定义；这里只做类型提取，不手写重复类型。 */
 export type SessionFactoryInit = Parameters<CreateAgentSessionRuntimeFactory>[0];
@@ -24,7 +23,6 @@ export type SessionServices = Awaited<
 export type CreatedSession = Awaited<
   ReturnType<typeof createAgentSessionFromServices>
 >;
-export type { ReplyAssembler };
 /** 一次轮次终结的入参与结局。 */
 export type Turn = Parameters<
   NonNullable<CreatedSession['session']['agent']['finishTurn']>

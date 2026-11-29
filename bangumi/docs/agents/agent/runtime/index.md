@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-把「一次运行时」与「每次会话」的装配顺序收敛成两个函数（`host.ts` 的 `createBangumiRuntime`），其余文件各管一段：提供方注入、Pi 服务、会话创建与可见工具、轮次收尾判定、请求期绑定、undici 传输。
+把「一次运行时」与「每次会话」的装配顺序收敛成两个函数（`host.ts` 的 `createBangumiRuntime`），其余文件各管一段：提供方注入、Pi 服务、会话创建与可见工具、请求期模型登记、undici 传输。
 
 运行时与扩展的关系是：运行时装 Pi 服务并挂扩展工厂；扩展给的是能力，运行时决定「本轮模型能看到哪些能力」。
 
@@ -12,36 +12,40 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/agent/runtime/host.ts` | `createBangumiRuntime`：两次装配的顺序与所有权 | 改装配顺序 |
-| `bangumi/src/agent/runtime/provider.ts` | `withProviderFetch`：把宿主传输、内容解码、资源解析、脱敏、历史投影包在 Pi 原生 Provider 外 | 改一次模型请求怎么发出、怎么投影 |
-| `bangumi/src/agent/runtime/services.ts` | 建隔离的设置，把扩展工厂接进 Pi 会话服务 | 改服务装配 |
-| `bangumi/src/agent/runtime/session.ts` | 解析模型与思考级别、建会话、收敛初始可见工具 | 改初始可见工具、串行开关 |
-| `bangumi/src/agent/runtime/turn.ts` | 轮次终结判定：整批工具全成功、属本轮、无未结案写入、非取消/排队 | 改「一轮什么时候算完成」 |
-| `bangumi/src/agent/runtime/bindings.ts` | 每次请求前绑定展示装配器、资源解析器、组件目录、实际模型 | 加一个请求期依赖 |
-| `bangumi/src/agent/runtime/transport.ts` | `createPiTransport`：复用代理快照的 undici fetch，支持运行时换线路 | 改传输 |
-| `bangumi/src/agent/runtime/request-model.ts` | 把「本次请求实际使用的模型」记在上下文（WeakMap） | 展示工具要读实际模型时 |
-| `bangumi/src/agent/runtime/types.ts` | 运行时装配类型，避免 session/turn/bindings 各写一份 | 加装配入参 |
+| `bangumi/src/agent/runtime/host.ts` | `createBangumiRuntime`：每次建会话按「模型 → 设置 → 服务 → 会话」重新装配，模型运行时除外 | 改装配顺序 |
+| `bangumi/src/agent/runtime/provider.ts` | `withProviderFetch` / `openModelRuntime`：把宿主 HTTP 传输与终止错误脱敏包在 Pi 原生 Provider 外，重试交给 Pi 会话层（`maxRetries: 0`） | 改一次模型请求怎么发出 |
+| `bangumi/src/agent/runtime/services.ts` | `openSettings` / `openServices`：隔离设置、内联扩展工厂、不加载其它扩展与项目上下文、注入 `SYSTEM_PROMPT` | 改服务装配 |
+| `bangumi/src/agent/runtime/session.ts` | 解析模型与思考级别、建会话、把初始可见工具集收敛成「全部已注册工具」、开串行执行 | 改初始可见工具、串行开关 |
+| `bangumi/src/agent/runtime/transport.ts` | `createPiTransport`：按目标 URL 从共用 `AutoProxyManager` 取 dispatcher 的 fetch | 改传输 |
+| `bangumi/src/agent/runtime/request-model.ts` | 把「本次请求实际使用的模型」记在上下文（WeakMap） | 需要在提供方包装里读实际模型时 |
+| `bangumi/src/agent/runtime/types.ts` | 运行时装配类型：从 Pi 推导的类型别名与 `BangumiRuntimeOptions` | 加装配入参 |
 
 ## 规则
 
-**1. 初始可见工具集不能替代能力白名单。**
+**1. 能力白名单与初始可见集必须同源。**
 
-- **规则**：`createAgentSessionFromServices` 的 `tools` 是**允许能力集合**（全部已注册工具），初始可见集只是其中一小部分；不能用初始可见集去填白名单。
-- **为什么**：`session.ts` 的注释写明「工具能不能用由工具注册表决定（能力白名单 = 全部已注册工具），这里只决定初始对模型可见哪些」。
-- **后果**：白名单写窄了，模型通过 `discover_bangumi_tools` 加载到的工具会被 Pi 永久排除——现象是「加载了但调用不存在」，很难从报错看出原因。
+- **规则**：`createAgentSessionFromServices` 的 `tools` 是**允许能力集合**（全部已注册工具），`installSessionOverrides` 的 `initialActiveTools` 也用同一份清单；不要用初始可见集去填白名单，也不要缩窄可见集。
+- **为什么**：`session.ts` 的边界写明「工具能不能用由工具注册表决定（能力白名单 = 全部已注册工具），这里只决定可见哪些」。
+- **后果**：白名单写窄了，模型调用已注册工具会被 Pi 永久排除——现象是「工具存在但调不到」，很难从报错看出原因。
 
-**2. 会话行为的赋值只在 `pi/session.ts`，判定留在本目录。**
+**2. 模型运行时共享，只注入一次传输。**
 
-- **规则**：`streamFunction`、`finishTurn`、`sequentialTools`、`initialActiveTools` 的赋值统一由 `installSessionOverrides` 完成；「这轮算不算完成」这类判定写在 `turn.ts`。
+- **规则**：首个运行时建 `ModelRuntime`，Web 新会话通过 `runtimeFor(..., modelRuntime)` 复用；`installProviderFetch` 用 `WeakMap` 记录已注入的 fetch，只有换 fetch 才重新注册 provider。
+- **为什么**：重建会重读 `models.json` 与密钥，并丢掉已注入的传输；而 `fetch` 为 `undefined` 时 `get()` 也返回 `undefined`，所以必须带 `has()` 判定。
+- **后果**：重复注册会让同一请求走两套 Provider 包装，诊断重复或传输丢失。
+
+**3. 会话行为的赋值只在 `pi/session.ts`，判定留在本目录。**
+
+- **规则**：`sequentialTools`、`initialActiveTools`、`streamFunction`、`finishTurn` 的赋值统一由 `installSessionOverrides` 完成；「这轮算不算完成」这类判定写在调用方。
 - **为什么**：`pi/session.ts` 要求「赋值动作只在这里发生，业务判定留在调用方」，这样「我们到底改了 Pi 的哪些行为」能一眼回答。
 - **后果**：赋值散落到业务模块后，升级 Pi 无法判断影响面。
 
-**3. 换线路不重建运行时。**
+**4. 代理只有一个实例。**
 
-- **规则**：`transport.ts` 的 `update` 让同一个 dispatchers 闭包换代理，Pi 侧注入的 fetch 不用重建。
-- **为什么**：重建运行时会丢掉会话与缓存，用户在设置里改一次代理等于重开会话。
-- **后果**：重建后正在进行的回合与已发布正文前缀都会丢。
+- **规则**：`launcher/setup/network.ts` 的 `proxyManager()` 是进程级唯一 `AutoProxyManager`；Pi 传输与 `BangumiClient` 共用它。
+- **为什么**：各建一份会让代理判定（环境变量 → Windows 系统代理 → 直连）分裂成两套行为，同一会话里数据域与模型请求走不同线路。
+- **后果**：用户改了系统代理，只有一半请求生效，排障时看不出差异。
 
 ## 边界
 
-不覆盖：对话循环、重试、工具协议解析（归 Pi）、正文发布（[output/presentation](../../output/presentation/index.md)）、恢复预算（[output/recovery](../../output/recovery/index.md)）。
+不覆盖：对话循环、重试、工具协议解析（归 Pi）、工具实现（[bangumi](../../bangumi/index.md)）、Web 帧下发（[web](../../web/index.md)）。

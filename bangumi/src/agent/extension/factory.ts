@@ -1,45 +1,21 @@
 /**
  * Pi 扩展工厂
  *
- * 职责：一次扩展装配的唯一入口：建作用域，然后按固定顺序交给四个注册入口。
- * 边界：这里只表达顺序与选择；工具清单在 tools/index.ts，事件在 events/index.ts，
- * 命令在 commands/index.ts，提示词在 prompt.ts。
- *
- * 顺序约束：session-title 先注册（它依赖首个 input 与 agent_settled 的先后），
- * trace 钩子最后注册（同一事件上业务处理器先于观察者执行）。
+ * 职责：一次扩展装配的唯一入口：建作用域，注册会话标题与 6 个只读工具。
+ * 边界：只表达注册顺序；工具声明在 tools/，提示词在 prompt.ts。
  */
 import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
-import { registerTraceHooks } from '../../tracing/pi-hooks.js';
 import { registerSessionTitles } from '../session/index.js';
-import { registerLoginCommands } from './commands/index.js';
 import type { BangumiExtensionConfig } from './config.js';
-import { registerAgentEvents } from './events/index.js';
 import { createAgentScope } from './scope.js';
 import { registerAgentTools } from './tools/index.js';
 
 export type { BangumiExtensionConfig };
-export {
-  extensionResourceResolver,
-  extensionComponentCatalog,
-  extensionReplyAssembler,
-  extensionRequestModelSetter,
-} from './accessors.js';
 
-/** 注册登录/MCP及受限原生Skill读取；对话、模型、会话和终端全部由Pi拥有。 */
-export function createBangumiExtension(
-  config: BangumiExtensionConfig,
-): ExtensionFactory {
+export function createBangumiExtension(config: BangumiExtensionConfig): ExtensionFactory {
   return (pi) => {
     const scope = createAgentScope(pi, config);
-    registerSessionTitles(
-      pi,
-      config.generateSessionTitle,
-      (ctx, message, type) => scope.channel.notify(ctx, message, type),
-      scope.trace,
-    );
+    registerSessionTitles(pi, config.generateSessionTitle, (ctx, message, type) => ctx.ui.notify(message, type));
     registerAgentTools(scope);
-    registerAgentEvents(scope);
-    registerLoginCommands(scope);
-    if (config.trace) registerTraceHooks(pi, scope.trace);
   };
 }

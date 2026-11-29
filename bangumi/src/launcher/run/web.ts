@@ -1,35 +1,39 @@
 /** Web 入口：多会话登记 + 回环 HTTP/SSE。 */
-import type { AgentSessionRuntime } from "@earendil-works/pi-coding-agent";
-import { AccountSessionStore } from "../../login/index.js";
+import type {
+  AgentSessionRuntime,
+  SessionManager,
+} from "@earendil-works/pi-coding-agent";
 import { startWebTerminal } from "../../web/server.js";
-import { WebInteractionChannel } from "../../web/session.js";
 import { WebSessionManager } from "../../web/session-manager.js";
 import type { HostContext, LauncherHost } from "../host.js";
 import type { WebOptions } from "../types.js";
 import { runtimeFor } from "./runtime.js";
+
+/** Web 会话管理器的装配入参，由 Web 后端定义，launcher 不重复声明。 */
+type SessionsOptions = ConstructorParameters<typeof WebSessionManager>[0];
 
 /** web 子命令：多会话登记 + 回环 HTTP/SSE；会话由调用方统一释放。 */
 export async function startWeb(
   ctx: HostContext,
   runtime: AgentSessionRuntime,
   web: WebOptions,
-  channel: WebInteractionChannel,
 ): Promise<{
   sessions: WebSessionManager;
   terminal: Awaited<ReturnType<typeof startWebTerminal>>;
 }> {
+  /**
+   * 过渡断言：登录存储、代理开关与交互通道都不再由 launcher 提供（Web 后端自己建通道），
+   * 这三项由 T06 重写 `web/session-manager.ts` 时从入参里删掉，届时可直接去掉断言。
+   */
   const sessions = new WebSessionManager({
-    initial: { runtime, channel },
-    store: new AccountSessionStore(ctx.authDir),
+    initial: { runtime },
     cwd: ctx.cwd,
     sessionDir: ctx.sessionDir,
-    proxy: ctx.proxy,
     timeoutMs: ctx.timeoutMs,
-    accountQueue: ctx.accountQueue,
     // 新会话复用首个运行时的 modelRuntime：模型清单与密钥不必重读。
-    createRuntime: (manager, sessionChannel) =>
-      runtimeFor(ctx, manager, sessionChannel, runtime.services.modelRuntime),
-  });
+    createRuntime: (manager: SessionManager) =>
+      runtimeFor(ctx, manager, runtime.services.modelRuntime),
+  } as unknown as SessionsOptions);
   await sessions.start();
   const terminal = await startWebTerminal({
     sessions,
@@ -44,9 +48,8 @@ export async function runWeb(
   host: LauncherHost,
   runtime: AgentSessionRuntime,
   web: WebOptions,
-  channel: WebInteractionChannel,
 ): Promise<number> {
-  const started = await startWeb(host, runtime, web, channel);
+  const started = await startWeb(host, runtime, web);
   host.useWebSessions(started.sessions);
   await started.terminal.closed;
   return 0;

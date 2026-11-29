@@ -3,7 +3,7 @@
  *
  * 职责：解析模型与思考级别，建 Pi 会话，并收敛本轮可见的工具集合。
  * 边界：工具「能不能用」由工具注册表决定（能力白名单 = 全部已注册工具），
- * 这里只决定「初始对模型可见哪些」与串行执行开关。
+ * 初始可见集合与白名单同源；这里只决定「可见哪些」与串行执行开关。
  */
 import {
   createAgentSessionFromServices,
@@ -44,20 +44,11 @@ export function registeredTools(services: SessionServices) {
     .extensions.flatMap((ext) => [...ext.tools.values()]);
 }
 
-/** 初始可见集合：默认活跃且直接暴露的工具，外加一个详情入口。 */
+/** 初始可见集合 = 全部已注册工具（与能力白名单同一份清单）。 */
 function initialToolNames(
   tools: ReturnType<typeof registeredTools>,
 ): string[] {
-  return [
-    ...tools
-      .filter(
-        ({ definition }) =>
-          definition.defaultActive !== false &&
-          ["direct", "model-only"].includes(definition.exposure ?? "direct"),
-      )
-      .map(({ definition }) => definition.name),
-    "get_subject_details",
-  ];
+  return tools.map(({ definition }) => definition.name);
 }
 
 /** 建会话并收敛初始工具集；tools 是能力白名单，可见集合另行设置。 */

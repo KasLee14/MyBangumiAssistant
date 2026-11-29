@@ -1,6 +1,6 @@
 # 启动方式
 
-这份文档只回答一件事：**这个项目怎么启动**。功能说明、模型配置与登录流程见 [README.md](README.md)。
+这份文档只回答一件事：**这个项目怎么启动**。功能说明、模型配置与只读范围见 [README.md](README.md)。
 
 ## 最短路径
 
@@ -21,7 +21,7 @@ node dev.mjs --app
 
 - Node.js `>=24.14.0 <25`（`bootstrap-pi.mjs` 会校验）
 - npm
-- 仅为 Windows 使用场景验证过（登录凭据走 DPAPI），其它平台未验证
+- 仅为 Windows 使用场景验证过，其它平台未验证
 
 ## 命令总表
 
@@ -38,7 +38,6 @@ node dev.mjs --app
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
 | `npm run web` | 起宿主 Web 终端（产物形态） | `bangumi/dist/src` + `web/dist` | 否 |
-| `npm run tui` | 终端交互模式（不开 Web） | `bangumi/dist/src` | 否 |
 | `npm run build` | 只构建宿主 -> `bangumi/dist/src` | 否 | — |
 
 ### `web/`
@@ -88,10 +87,10 @@ node dev.mjs
 | `--web` / `--app` | `--web` | 打开浏览器页面，或把同一页面装进 Electron 窗口 |
 | `--host-port <端口>` | 8787 | 宿主端口，被占用时向后顺延 |
 | `--web-port <端口>` | 5173 | 前端端口，被占用时向后顺延 |
-| `--proxy <地址>` | 不启用 | 宿主走该 HTTP/HTTPS 代理 |
-| `--auto-proxy` | 关闭 | 宿主按系统设置自动发现代理（Windows 要读注册表） |
 | `--no-open` | 关闭 | 只打印地址，不打开浏览器（`--app` 本来就不开浏览器） |
 | `-- <参数...>` | — | 原样传给宿主，例如 `node dev.mjs -- --model deepseek-chat` |
+
+**代理自动发现**：没有手动开关，宿主按「环境变量 → 系统代理 → 直连」自动决定线路，Bangumi 查询与模型请求共用同一个判定。
 
 **它不做的事**：不比较产物新旧、不构建、不热更宿主。缺宿主产物会直接报错并给出 `cd bangumi && npm run build`，不会替你构建。
 
@@ -140,4 +139,4 @@ node bootstrap-pi.mjs
 # 或只补下载：cd desktop && npx install-electron
 ```
 
-**打包成独立安装包（exe）目前没有做**：宿主依赖 Node 24 运行时、`pi/` 的 vendored 包与 Windows DPAPI 凭据存储，把它们塞进 Electron 产物需要另一套打包与验证，现在桌面端与 Web 端共用同一个 Node 环境。需要分发形态时再单独设计。
+**打包成独立安装包（exe）目前没有做**：宿主依赖 Node 24 运行时、`pi/` 的 vendored 包与模型密钥的本地存储，把它们塞进 Electron 产物需要另一套打包与验证，现在桌面端与 Web 端共用同一个 Node 环境。需要分发形态时再单独设计。

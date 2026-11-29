@@ -5,19 +5,10 @@ import type {
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
 import type { createPiTransport } from "../agent/index.js";
-import type { InteractionChannel } from "../interaction/index.js";
-import type { WriteJournal } from "../mcp/tools/write/lib/write-journal.js";
-import type { WriteRateLimiter } from "../mcp/tools/write/lib/write-rate-limit.js";
-import type { ProxyController } from "../support/proxy-controller.js";
-import type { TaskQueue } from "../support/task-queue.js";
-import type { TraceOptions } from "../tracing/schema.js";
-import type { WebInteractionChannel } from "../web/session.js";
 import type { WebSessionManager } from "../web/session-manager.js";
 import { resolveEntry } from "./entry.js";
 import {
   ensureDirs,
-  openFacilities,
-  openProxy,
   openSession,
   openTransport,
   sessionPaths,
@@ -28,30 +19,17 @@ import type { LauncherOptions, WebOptions } from "./types.js";
 export interface HostContext {
   /** 启动参数整轮不变，运行时工厂从中取提供方、模型与思考级别。 */
   args: Args;
-  /** 入口形态：决定 Pi 用交互界面还是单次输出。 */
+  /** 进程是否有终端；只用于给出更具体的启动提示，入口不再据此切换形态。 */
   interactive: boolean;
   /** web 子命令的端口与开关；undefined 表示不是 web 入口。 */
   web: WebOptions | undefined;
   cwd: string;
   agentDir: string;
-  authDir: string;
   sessionDir: string;
   sessionManager: SessionManager;
   timeoutMs: number;
-  /** 当前代理线路，可在 Web 终端里运行中切换 */
-  proxy: ProxyController;
-  /** 注入 Pi 的 fetch 传输，随代理变化更新 */
+  /** 注入 Pi 的 fetch 传输；代理判定在 bangumi/proxy.ts，与数据域共用同一实例 */
   transport: ReturnType<typeof createPiTransport>;
-  channel: InteractionChannel;
-  /** web 入口的交互通道；终端入口为 undefined */
-  webChannel: WebInteractionChannel | undefined;
-  /** 登录与账户变更的串行队列 */
-  accountQueue: TaskQueue;
-  /** 写入额度；启动时从账本重建 */
-  writeLimiter: WriteRateLimiter;
-  /** 追加式写入事实账本 */
-  writeJournal: WriteJournal;
-  trace: TraceOptions | undefined;
 }
 
 /** 启动句柄：装配产物 + 运行时所有权。释放顺序只由 close() 表达。 */
@@ -74,38 +52,30 @@ export async function assembleHost(
 ): Promise<LauncherHost> {
   /** 参数取用：Pi 参数是整轮唯一的启动参数来源，之后谁都不再回头读 argv。 */
   const args = options.pi;
-  /** 入口判定：算出是否交互、trace 该记哪个入口，顺带做非交互时的 TTY 校验。 */
+  /** 入口判定：算出是否具备运行条件，顺带给出缺消息时的提示。 */
   const entry = resolveEntry(options, args);
-  /** 代理定线：启动时发现一次线路，之后 Web 端可在运行中切换（只影响本次运行）。 */
-  const proxy = await openProxy(options);
-  /** 路径推导：纯计算 cwd / agentDir / authDir / sessionDir，不产生任何目录副作用。 */
+  /** 路径推导：纯计算 cwd / agentDir / sessionDir，不产生任何目录副作用。 */
   const dirs = sessionPaths(options, args);
-  /** 目录创建：agent 与 auth 必须在任何 Pi 调用之前就位，否则 Pi 缓存与会话无处落盘。 */
+  /** 目录创建：agent 必须在任何 Pi 调用之前就位，否则 Pi 缓存与会话无处落盘。 */
   ensureDirs(dirs);
-  /** 传输装配：造注入 Pi 的 fetch 并订阅代理变化，换线路只更新 dispatcher，不必重建运行时。 */
-  const transport = openTransport(proxy);
+  /** 传输装配：造注入 Pi 的 fetch；代理按目标地址自动发现，无需启动参数。 */
+  const transport = openTransport();
   /** 句柄成型：把下面各项装进一个对象，close() 是它唯一的释放出口。 */
   const host: LauncherHost = {
     /** 原样带入：运行时工厂要从这里取提供方、模型与思考级别。 */
     args,
-    /** 入口形态：决定 Pi 用交互界面还是单次输出。 */
+    /** 入口提示：只影响缺消息时那句建议，不改变入口形态。 */
     interactive: entry.interactive,
     /** 网页配置：端口与是否自动开浏览器；undefined 表示不是 web 入口。 */
     web: options.web,
-    /** 目录展开：一次带入 cwd / agentDir / authDir / sessionDir 四项。 */
+    /** 目录展开：一次带入 cwd / agentDir / sessionDir 三项。 */
     ...dirs,
     /** 会话打开：四种方式（指定 / 内存 / 最近 / 新建）由 Pi 决定，这里是唯一选择点。 */
     sessionManager: openSession(args, dirs.cwd, dirs.sessionDir),
-    /** 超时设置：Bangumi 请求的毫秒上限，向下游 MCP 工具层透传。 */
+    /** 超时设置：Bangumi 请求的毫秒上限。 */
     timeoutMs: options.timeoutMs,
-    /** 代理控制器：Web 设置弹窗运行中切换线路时读写它。 */
-    proxy,
     /** 网络传输：close() 里必须最后一个关掉的东西。 */
     transport,
-    /** 设施展开：交互通道、账户队列、写入额度与事实账本一次装齐。 */
-    ...openFacilities(options),
-    /** 轨迹选项：undefined 表示本次运行不记录轨迹。 */
-    trace: entry.trace,
     /** 运行时槽位：先留空，等 runEntry 建好首个运行时再由 useRuntime 登记。 */
     runtime: undefined,
     /** 会话槽位：先留空，等 runWeb 建好多会话管理器再由 useWebSessions 登记。 */

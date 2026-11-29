@@ -1,21 +1,26 @@
+/**
+ * Pi 模型请求的 HTTP 传输
+ *
+ * 职责：把自动代理实例适配成 Pi 需要的 fetch：按目标 URL 取对应 dispatcher。
+ * 边界：不解析协议、不改进程环境；代理策略与 dispatcher 缓存都在 bangumi/proxy.ts。
+ */
 import type { FetchFunction } from '@earendil-works/pi-ai';
 import { fetch } from 'undici';
-import { ProxyDispatchers } from '../../support/proxy-dispatcher.js';
-import type { ProxyOptions } from '../../support/proxy.js';
+import type { AutoProxyManager } from '../../bangumi/proxy.js';
 
-/** 复用登录/MCP代理快照，不修改进程环境或 Pi 协议实现。 */
-export function createPiTransport(proxy: ProxyOptions): {
+/** 与数据域共用同一个自动代理实例，避免两套代理行为分裂。 */
+export function createPiTransport(proxyManager: AutoProxyManager): {
   fetch: FetchFunction;
-  /** 运行时换线路：Pi 侧注入的 fetch 闭包持有同一个 dispatchers，无需重建运行时。 */
-  update: (candidate: ProxyOptions) => Promise<void>;
+  /** 释放代理连接池；运行时退出时调用一次。 */
   close: () => Promise<void>;
 } {
-  const dispatchers = new ProxyDispatchers(proxy);
   const proxyFetch: FetchFunction = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    return await fetch(input as Parameters<typeof fetch>[0], {
-      ...init, dispatcher: dispatchers.forUrl(url),
-    } as Parameters<typeof fetch>[1]) as unknown as Response;
+    const { dispatcher } = await proxyManager.getDispatcher(url);
+    return (await fetch(input as unknown as Parameters<typeof fetch>[0], {
+      ...init,
+      ...(dispatcher === undefined ? {} : { dispatcher }),
+    } as Parameters<typeof fetch>[1])) as unknown as Response;
   };
-  return { fetch: proxyFetch, update: candidate => dispatchers.update(candidate), close: () => dispatchers.close() };
+  return { fetch: proxyFetch, close: () => proxyManager.close() };
 }

@@ -10,12 +10,8 @@ if (
   preparePiEnvironment(process.argv.slice(2), process.env);
   // Pi依赖的模块级缓存也必须处于隔离目录，不能提前静态import。
   const { safeError } = await import("./support/errors.js");
-  const argv = process.argv.slice(2);
-  const run =
-    argv[0] === "trace-analyze"
-      ? (await import("./tracing/cli.js")).runTraceAnalyze
-      : (await import("./launcher/index.js")).launcherMain;
-  await run(argv)
+  const { launcherMain } = await import("./launcher/index.js");
+  await launcherMain(process.argv.slice(2))
     .then((code) => {
       process.exitCode = code;
     })

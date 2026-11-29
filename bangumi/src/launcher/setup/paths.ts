@@ -8,7 +8,6 @@ import type { LauncherOptions } from "../types.js";
 export interface SessionPaths {
   cwd: string;
   agentDir: string;
-  authDir: string;
   sessionDir: string;
 }
 
@@ -18,18 +17,14 @@ export function sessionPaths(
   args: Args,
 ): SessionPaths {
   const agentDir = join(options.dataDir, "pi");
-  const authDir = join(options.dataDir, "auth");
   const cwd = process.cwd();
   const sessionDir = args.sessionDir
     ? resolve(args.sessionDir)
     : join(agentDir, "sessions");
-  return { cwd, agentDir, authDir, sessionDir };
+  return { cwd, agentDir, sessionDir };
 }
 
-/** 两个数据目录必须在任何 Pi 调用之前建好：Pi 的缓存与会话都会落在其下。 */
-export function ensureDirs(
-  paths: Pick<SessionPaths, "agentDir" | "authDir">,
-): void {
+/** agent 目录必须在任何 Pi 调用之前建好：Pi 的缓存与会话都会落在其下。 */
+export function ensureDirs(paths: Pick<SessionPaths, "agentDir">): void {
   mkdirSync(paths.agentDir, { recursive: true });
-  mkdirSync(paths.authDir, { recursive: true });
 }

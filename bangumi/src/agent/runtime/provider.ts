@@ -1,10 +1,9 @@
 /**
  * 提供方传输注入
  *
- * 职责：把宿主依赖（HTTP 传输、内容解码、资源解析、错误脱敏、历史投影）
- * 包在 Pi 的原生 Provider 外层。
- * 边界：只处理「一次模型请求如何发出、如何投影」；
- * 重试、工具循环、协议解析都归 Pi；模型选择与思考级别在 session.ts。
+ * 职责：把宿主依赖（HTTP 传输、错误脱敏）包在 Pi 的原生 Provider 外层。
+ * 边界：只处理「一次模型请求如何发出、失败如何脱敏」；协议解析、重试与工具循环
+ * 都归 Pi；模型选择与思考级别在 session.ts。
  */
 import { join } from 'node:path';
 import {
@@ -12,32 +11,20 @@ import {
   type ApiStreamOptions,
   type AssistantMessageEventStream,
   type FetchFunction,
+  type JsonObject,
   type Model,
   type Provider,
   type TranscriptContext,
-  type JsonObject,
 } from '@earendil-works/pi-ai';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { lazyStream } from '../../pi/index.js';
-import {
-  credentialValues,
-  redact,
-  registerCredentials,
-  sanitizeErrorDiagnostic,
-} from '../../support/errors.js';
-import { withContentConstraint } from '../../output/provider/provider-options.js';
-import { decodeProviderOutput } from '../../output/provider/provider-output.js';
+import { credentialValues, redact, registerCredentials, sanitizeErrorDiagnostic } from '../../support/errors.js';
 import {
   assistantErrorDiagnostic,
   classifyProviderFailure,
   rememberErrorDebug,
   withAssistantDiagnostic,
 } from '../../support/error-diagnostic.js';
-import {
-  resourceResolverFor,
-} from '../../output/content/resource-content.js';
-import { projectTranscriptForModel } from '../../output/model/model-context.js';
-import { effectiveToolConstraintModel } from '../../support/provider-tool-arguments.js';
 import { useActualRequestModel } from './request-model.js';
 import type { BangumiRuntimeOptions } from './types.js';
 
@@ -105,72 +92,28 @@ export function withProviderFetch(
       context: TranscriptContext,
       options?: ApiStreamOptions<T>,
     ) => {
-      model = effectiveToolConstraintModel(model);
       useActualRequestModel(context, model);
-      const resolver = resourceResolverFor(context),
-        projected = projectTranscriptForModel(context, resolver);
       return protectProviderErrors(
         model,
         () =>
-          decodeProviderOutput(
-            model,
-            context,
-            options,
-            (observePayload) =>
-              provider.stream(
-                model,
-                projected,
-                withContentConstraint(model, context, {
-                  ...options,
-                  ...(fetch ? { fetch } : {}),
-                  maxRetries: 0,
-                  onPayload: async (payload, callbackModel) => {
-                    const replacement = await options?.onPayload?.(
-                      payload,
-                      callbackModel,
-                    );
-                    observePayload(replacement ?? payload);
-                    return replacement;
-                  },
-                } as ApiStreamOptions<T>),
-              ),
-            resolver,
-          ),
+          provider.stream(model, context, {
+            ...options,
+            ...(fetch ? { fetch } : {}),
+            maxRetries: 0,
+          } as ApiStreamOptions<T>),
         options?.apiKey,
       );
     },
     streamSimple: (model, context, options) => {
-      model = effectiveToolConstraintModel(model);
       useActualRequestModel(context, model);
-      const resolver = resourceResolverFor(context),
-        projected = projectTranscriptForModel(context, resolver);
       return protectProviderErrors(
         model,
         () =>
-          decodeProviderOutput(
-            model,
-            context,
-            options,
-            (observePayload) =>
-              provider.streamSimple(
-                model,
-                projected,
-                withContentConstraint(model, context, {
-                  ...options,
-                  ...(fetch ? { fetch } : {}),
-                  maxRetries: 0,
-                  onPayload: async (payload, callbackModel) => {
-                    const replacement = await options?.onPayload?.(
-                      payload,
-                      callbackModel,
-                    );
-                    observePayload(replacement ?? payload);
-                    return replacement;
-                  },
-                }),
-              ),
-            resolver,
-          ),
+          provider.streamSimple(model, context, {
+            ...options,
+            ...(fetch ? { fetch } : {}),
+            maxRetries: 0,
+          }),
         options?.apiKey,
       );
     },
@@ -213,7 +156,6 @@ function installProviderFetch(
   if (injectedRuntimes.has(runtime) && injectedRuntimes.get(runtime) === fetch)
     return;
   for (const provider of [...runtime.getProviders()]) {
-    // 是否启用依据每次请求的有效系统标记；共享运行时不共享解码器状态。
     runtime.registerNativeProvider(withProviderFetch(provider, fetch));
   }
   injectedRuntimes.set(runtime, fetch);
