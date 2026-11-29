@@ -12,16 +12,16 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/candidate/funnel.ts` | 候选来源合并与筛选漏斗（579 行） | 改候选怎么产生 |
-| `bangumi/src/mcp/tools/candidate/candidate-contract.ts` | 23 个 `CANDIDATE_FIELDS`、筛选 schema、`validateCandidateFilter` | 加候选字段、改筛选 |
-| `bangumi/src/mcp/tools/candidate/candidate-store.ts` | 有界存储：`ref` 化、来源合并、coverage 依赖、`CandidateBinding` | 改集合存储 |
-| `bangumi/src/mcp/tools/candidate/candidate-query.ts` | 候选查询与事实求值（`evaluateCandidateFacts`） | 改查询执行 |
-| `bangumi/src/mcp/tools/candidate/candidate-readers.ts` | 从上游原始响应提取候选事实 | 加上游字段映射 |
-| `bangumi/src/mcp/tools/candidate/candidate-presentation.ts` | 候选 → 表格行（`candidatePresentationSet` / `prepareCandidateTable`） | 改卡片/表格 |
-| `bangumi/src/mcp/tools/candidate/candidate-presentation-contract.ts` | 展示字段与线上字节上限 | 改展示契约 |
-| `bangumi/src/mcp/tools/candidate/candidate-output.ts` | `candidate_output` 的输出装配 | 改输出 |
-| `bangumi/src/mcp/tools/candidate/candidate-output-contract.ts` | 卡片字段与输出 schema | 改输出契约 |
-| `bangumi/src/mcp/tools/candidate/person-candidates.ts` | 人物/角色候选（`AppearanceCoverage`） | 改人物候选 |
+| `bangumi/src/mcp/tools/candidate/lib/funnel.ts` | 候选来源合并与筛选漏斗（579 行） | 改候选怎么产生 |
+| `bangumi/src/mcp/contract/candidate/candidate-contract.ts` | 23 个 `CANDIDATE_FIELDS`、筛选 schema、`validateCandidateFilter` | 加候选字段、改筛选 |
+| `bangumi/src/mcp/contract/candidate/candidate-store.ts` | 有界存储：`ref` 化、来源合并、coverage 依赖、`CandidateBinding` | 改集合存储 |
+| `bangumi/src/mcp/contract/candidate/candidate-query.ts` | 候选查询与事实求值（`evaluateCandidateFacts`） | 改查询执行 |
+| `bangumi/src/mcp/tools/candidate/lib/candidate-readers.ts` | 从上游原始响应提取候选事实 | 加上游字段映射 |
+| `bangumi/src/mcp/tools/candidate/lib/candidate-presentation.ts` | 候选 → 表格行（`candidatePresentationSet` / `prepareCandidateTable`） | 改卡片/表格 |
+| `bangumi/src/mcp/contract/candidate/candidate-presentation-contract.ts` | 展示字段与线上字节上限 | 改展示契约 |
+| `bangumi/src/mcp/tools/candidate/lib/candidate-output.ts` | `candidate_output` 的输出装配 | 改输出 |
+| `bangumi/src/mcp/contract/candidate/candidate-output-contract.ts` | 卡片字段与输出 schema | 改输出契约 |
+| `bangumi/src/mcp/contract/candidate/person-candidates.ts` | 人物/角色候选（`AppearanceCoverage`） | 改人物候选 |
 | `bangumi/src/mcp/tools/candidate/refine-subject-candidates.ts` | `refine_subject_candidates` 入口 | 改二次筛选 |
 | `bangumi/src/mcp/tools/candidate/query-user-collections.ts` | `query_user_collections` 入口 | 改收藏候选 |
 | `bangumi/src/mcp/tools/candidate/continue-subject-query.ts` | `continue_subject_query` 入口 | 改续接 |

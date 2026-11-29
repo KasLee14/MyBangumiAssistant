@@ -5,7 +5,7 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { candidateLineageInputSchema } from '../relation/relation-contract.js';
+import { candidateLineageInputSchema } from '../../contract/relation/relation-contract.js';
 import { readTool } from '../tool-kit.js';
 import { AppError } from '../../../support/errors.js';
 import type { ToolExecute } from '../tool-kit.js';

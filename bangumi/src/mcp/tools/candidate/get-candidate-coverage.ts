@@ -5,10 +5,10 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { candidateCoverageInputSchema } from './candidate-contract.js';
+import { candidateCoverageInputSchema } from '../../contract/candidate/candidate-contract.js';
 import { readTool } from '../tool-kit.js';
 import { AppError } from '../../../support/errors.js';
-import { CandidateQuery } from './candidate-query.js';
+import { CandidateQuery } from '../../contract/candidate/candidate-query.js';
 import type { ToolExecute } from '../tool-kit.js';
 
 export const definition = readTool({

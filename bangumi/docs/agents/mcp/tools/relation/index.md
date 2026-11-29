@@ -12,8 +12,8 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/relation/relation-query.ts` | `RelationQuery`：`RelationSnapshot` / `ParentProgress` / `edges` / `eligibleIds` / `loadFacts` | 改展开顺序与分页 |
-| `bangumi/src/mcp/tools/relation/relation-contract.ts` | `relationInputSchema` / `relationValueSchema` / `checkRelationResponse` | 改关系入参与输出 |
+| `bangumi/src/mcp/tools/relation/lib/relation-query.ts` | `RelationQuery`：`RelationSnapshot` / `ParentProgress` / `edges` / `eligibleIds` / `loadFacts` | 改展开顺序与分页 |
+| `bangumi/src/mcp/contract/relation/relation-contract.ts` | `relationInputSchema` / `relationValueSchema` / `checkRelationResponse` | 改关系入参与输出 |
 | `bangumi/src/mcp/tools/relation/expand-subject-relations.ts` | `expand_subject_relations` 入口 | 改入口 |
 | `bangumi/src/mcp/tools/relation/index.ts` | 子域出口 | 域外引用 |
 

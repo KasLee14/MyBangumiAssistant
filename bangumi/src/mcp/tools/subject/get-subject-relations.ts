@@ -8,8 +8,8 @@
 import { closed, id, relationPage } from '../../catalog/schema-kit.js';
 import { readTool } from '../tool-kit.js';
 import { AppError } from '../../../support/errors.js';
-import { obj, compact } from '../contract/value.js';
-import { browseSourceWindow } from './subject-output.js';
+import { obj, compact } from '../../contract/value.js';
+import { browseSourceWindow } from '../../contract/subject/subject-output.js';
 import { requireBrowseCoverage, searchFilter } from '../../catalog/search-capabilities.js';
 import type { ToolExecute } from '../tool-kit.js';
 

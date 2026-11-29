@@ -5,15 +5,15 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { candidateOutputInputSchema } from './candidate-output-contract.js';
+import { candidateOutputInputSchema } from '../../contract/candidate/candidate-output-contract.js';
 import { readTool } from '../tool-kit.js';
 import { AppError, diagnosedError } from '../../../support/errors.js';
 import { createErrorDiagnostic } from '../../../support/error-diagnostic.js';
-import { candidatePresentationSet } from './candidate-presentation.js';
-import { prepareCandidateOutput } from './candidate-output.js';
-import { effectiveCandidateOutputArgs, type CandidateOutputArgs } from './candidate-output-contract.js';
-import type { CandidateLineageResponse } from '../relation/relation-contract.js';
-import type { CandidateBinding } from './candidate-store.js';
+import { candidatePresentationSet } from './lib/candidate-presentation.js';
+import { prepareCandidateOutput } from './lib/candidate-output.js';
+import { effectiveCandidateOutputArgs, type CandidateOutputArgs } from '../../contract/candidate/candidate-output-contract.js';
+import type { CandidateLineageResponse } from '../../contract/relation/relation-contract.js';
+import type { CandidateBinding } from '../../contract/candidate/candidate-store.js';
 import type { ToolExecute } from '../tool-kit.js';
 
 export const definition = readTool({

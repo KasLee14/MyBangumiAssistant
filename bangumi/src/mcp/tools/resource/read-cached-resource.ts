@@ -5,7 +5,7 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { cachedResourceInputSchema } from './resource-contract.js';
+import { cachedResourceInputSchema } from '../../contract/resource/resource-contract.js';
 import { readTool } from '../tool-kit.js';
 
 export const definition = readTool({

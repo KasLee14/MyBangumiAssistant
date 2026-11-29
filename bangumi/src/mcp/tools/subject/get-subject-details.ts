@@ -6,8 +6,8 @@
  */
 
 import { closed, id } from '../../catalog/schema-kit.js';
-import { SUBJECT_INCLUDES } from './subject-output.js';
-import { canonicalSubject } from './canonical.js';
+import { SUBJECT_INCLUDES } from '../../contract/subject/subject-output.js';
+import { canonicalSubject } from './lib/canonical.js';
 import { readTool, type ToolExecute } from '../tool-kit.js';
 
 /** 入口实现：读取作品详情并规范化为作品摘要。 */

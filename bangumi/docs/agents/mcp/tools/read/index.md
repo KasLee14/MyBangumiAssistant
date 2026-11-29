@@ -10,20 +10,20 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/read/collection-reader.ts` | 收藏窗口：`CollectionReadBinding`、分页与来源合并 | 改「我的收藏」读取 |
-| `bangumi/src/mcp/tools/read/collection-query.ts` | 收藏筛选与日期边界（`fullDate` / `dateMatches` / `DateBounds`） | 改筛选语义 |
-| `bangumi/src/mcp/tools/read/collection-query-input.ts` | 固定纠参反馈（`collectionQueryInputIssue`） | 改「缺少 filter」这类提示 |
-| `bangumi/src/mcp/tools/read/account.ts` | 账户读取：收藏、章节、目录、关联条目的规范化 | 改本人数据读取 |
-| `bangumi/src/mcp/tools/read/account-read.ts` | 账户侧上游读取与 `normalizeSubject` | 改账户来源 |
-| `bangumi/src/mcp/tools/read/browse-date.ts` | 放送/发售日期的类目字段与证据 | 改日期浏览 |
-| `bangumi/src/mcp/tools/read/pages.ts` | 上游分页契约：数量、范围、总数自洽 | 改分页校验 |
-| `bangumi/src/mcp/tools/read/read-routing.ts` | 按固定工具参数规划来源（v0 / p1 / community） | 改来源选择 |
-| `bangumi/src/mcp/tools/read/read-recovery.ts` | 读失败的错误分层与重规划（临时性/能力/认证三类集合） | 改读失败恢复 |
-| `bangumi/src/mcp/tools/read/read-context.ts` | `McpReadContext`（`turnId`，只由宿主给） | 改读上下文 |
-| `bangumi/src/mcp/tools/read/read-helpers.ts` | 13 个只读工具的入口逻辑 | 加入口整形 |
-| `bangumi/src/mcp/tools/read/dispatch.ts` | 读分派：校验参数 → 规划来源 → 执行 | 改读路径 |
-| `bangumi/src/mcp/tools/read/episode-progress.ts` | 章节进度上限与「看到第几集」判定 | 改进度语义 |
-| `bangumi/src/mcp/tools/read/continuation-contract.ts` | `continue_subject_query` 的续接契约 | 改续接 |
+| `bangumi/src/mcp/tools/read/lib/collection-reader.ts` | 收藏窗口：`CollectionReadBinding`、分页与来源合并 | 改「我的收藏」读取 |
+| `bangumi/src/mcp/contract/read/collection-query.ts` | 收藏筛选与日期边界（`fullDate` / `dateMatches` / `DateBounds`） | 改筛选语义 |
+| `bangumi/src/mcp/contract/read/collection-query-input.ts` | 固定纠参反馈（`collectionQueryInputIssue`） | 改「缺少 filter」这类提示 |
+| `bangumi/src/mcp/tools/read/lib/account.ts` | 账户读取：收藏、章节、目录、关联条目的规范化 | 改本人数据读取 |
+| `bangumi/src/mcp/contract/read/account-read.ts` | 账户侧上游读取与 `normalizeSubject` | 改账户来源 |
+| `bangumi/src/mcp/contract/read/browse-date.ts` | 放送/发售日期的类目字段与证据 | 改日期浏览 |
+| `bangumi/src/mcp/tools/read/lib/pages.ts` | 上游分页契约：数量、范围、总数自洽 | 改分页校验 |
+| `bangumi/src/mcp/tools/read/lib/read-routing.ts` | 按固定工具参数规划来源（v0 / p1 / community） | 改来源选择 |
+| `bangumi/src/mcp/contract/read/read-recovery.ts` | 读失败的错误分层与重规划（临时性/能力/认证三类集合） | 改读失败恢复 |
+| `bangumi/src/mcp/contract/read/read-context.ts` | `McpReadContext`（`turnId`，只由宿主给） | 改读上下文 |
+| `bangumi/src/mcp/tools/read/lib/read-helpers.ts` | 13 个只读工具的入口逻辑 | 加入口整形 |
+| `bangumi/src/mcp/tools/read/lib/dispatch.ts` | 读分派：校验参数 → 规划来源 → 执行 | 改读路径 |
+| `bangumi/src/mcp/contract/read/episode-progress.ts` | 章节进度上限与「看到第几集」判定 | 改进度语义 |
+| `bangumi/src/mcp/contract/read/continuation-contract.ts` | `continue_subject_query` 的续接契约 | 改续接 |
 | `bangumi/src/mcp/tools/read/get-*.ts` | 12 个具体只读工具（用户、收藏、目录、头像、单集） | 改单个工具 |
 
 ## 规则

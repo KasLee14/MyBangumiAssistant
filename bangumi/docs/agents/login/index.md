@@ -46,10 +46,10 @@ Bangumi 账户登录与凭据落盘。流程：邮箱 → 密码 → 人机验�
 
 **4. 登录失败的错误要能区分「认证」与「网络」。**
 
-- **规则**：`transport.ts` 产出 `SubmissionRejection` 与结构化诊断；读失败重规划按认证类单独处理（见 `mcp/tools/read/read-recovery.ts`）。
+- **规则**：`transport.ts` 产出 `SubmissionRejection` 与结构化诊断；读失败重规划按认证类单独处理（见 `mcp/tools/read/lib/read-recovery.ts`）。
 - **为什么**：把 401 与超时混在一起，模型会让用户重试一个注定失败的登录。
 - **后果**：用户在网络抖动时被要求重新输密码。
 
 ## 边界
 
-不覆盖：浏览器侧的登录弹窗（`web/src/page/mainPage/components/dialog/`）、命令注册（`agent/extension/commands/login.ts`）、上游请求本身（[upstream](../mcp/tools/upstream/index.md) 复用 `AccountTransport`）。
+不覆盖：浏览器侧的登录弹窗（`web/src/page/mainPage/components/dialog/`）、命令注册（`agent/extension/commands/login.ts`）、上游请求本身（[upstream](../mcp/upstream/index.md) 复用 `AccountTransport`）。

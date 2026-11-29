@@ -7,7 +7,7 @@ import { lazyStream, retryDelayMs } from '../../pi/index.js';
 import { assistantErrorDiagnostic, createErrorDiagnostic, withAssistantDiagnostic, type ErrorDiagnostic } from '../../support/error-diagnostic.js';
 import { safeError, sanitizeErrorDiagnostic } from '../../support/errors.js';
 import { diagnoseReadError } from '../../mcp/tools/read/index.js';
-import { prepareModelToolArguments } from '../../mcp/tools/bridge/index.js';
+import { prepareModelToolArguments } from '../../mcp/bridge/index.js';
 import { TOOL_DEFINITIONS, validateToolArguments, findToolDefinition } from '../../mcp/catalog/index.js';
 import { schemaArguments } from '../../support/tool-schema.js';
 import { outputCheckpoint, attachOutputCheckpoint } from './recovery-checkpoint.js';

@@ -35,10 +35,10 @@
 
 **3. `interaction/` 不得依赖 `agent/`、`launcher/`、`web/`。**
 
-- **规则**：它被这四个方向引用，反向即成环；`mcp/tools/write/confirm.ts` 与 `login/prompt.ts` 留在各自业务目录，`terminal.ts` 只做接线。
+- **规则**：它被这四个方向引用，反向即成环；`mcp/tools/write/lib/confirm.ts` 与 `login/prompt.ts` 留在各自业务目录，`terminal.ts` 只做接线。
 - **为什么**：`check-structure.mjs` 会断言这条边界。
 - **后果**：结构门禁报红；即便强行通过，也会在运行期出现循环初始化。
 
 ## 边界
 
-不覆盖：终端确认组件的分页与默认拒绝（`mcp/tools/write/confirm.ts`）、登录输入组件（`login/prompt.ts`）、Web 侧确认与登录的收发（`bangumi/src/web/session.ts`）。
+不覆盖：终端确认组件的分页与默认拒绝（`mcp/tools/write/lib/confirm.ts`）、登录输入组件（`login/prompt.ts`）、Web 侧确认与登录的收发（`bangumi/src/web/session.ts`）。

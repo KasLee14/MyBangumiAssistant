@@ -41,15 +41,16 @@
 | [mcp](mcp/index.md) | 工具层总览与依赖方向 | `bangumi/docs/agents/mcp/index.md` | 判断一次工具调用穿过哪几层 |
 | [mcp/catalog](mcp/catalog/index.md) | 工具目录、发现与 schema 派生 | `bangumi/docs/agents/mcp/catalog/index.md` | 加一个工具声明、改模型可见 schema |
 | [mcp/service](mcp/service/index.md) | 业务分派、缓存与响应校验 | `bangumi/docs/agents/mcp/service/index.md` | 改 `dispatch`、看缓存与输出校验 |
-| [mcp/tools](mcp/tools/index.md) | 11 个实现域总表 + 跨域契约 | `bangumi/docs/agents/mcp/tools/index.md` | 定位某个工具文件 |
+| [mcp/tools](mcp/tools/index.md) | 8 个实现域总表 | `bangumi/docs/agents/mcp/tools/index.md` | 定位某个工具文件 |
+| [mcp/contract](mcp/contract/index.md) | 跨域契约、输出 schema 与候选投影 | `bangumi/docs/agents/mcp/contract/index.md` | 改共享契约、查某个 schema 归谁 |
 | [mcp/tools/read](mcp/tools/read/index.md) | 账户、收藏、浏览与只读恢复 | `bangumi/docs/agents/mcp/tools/read/index.md` | 改收藏查询、分页、读失败重规划 |
 | [mcp/tools/candidate](mcp/tools/candidate/index.md) | 候选漏斗、稳定投影与封面 | `bangumi/docs/agents/mcp/tools/candidate/index.md` | 改候选字段、筛选、表卡片输出 |
 | [mcp/tools/subject](mcp/tools/subject/index.md) | 作品、章节、人物与角色 | `bangumi/docs/agents/mcp/tools/subject/index.md` | 改实体读取、输出规范化、人物出场 |
 | [mcp/tools/relation](mcp/tools/relation/index.md) | 关系展开与血缘 | `bangumi/docs/agents/mcp/tools/relation/index.md` | 改关系分页状态机 |
 | [mcp/tools/community](mcp/tools/community/index.md) | 社区只读内容 | `bangumi/docs/agents/mcp/tools/community/index.md` | 改吐槽箱、评论、目录、日志读取 |
 | [mcp/tools/resource](mcp/tools/resource/index.md) | 缓存资源、输出 schema 与投影 | `bangumi/docs/agents/mcp/tools/resource/index.md` | 改资源引用、输出契约、图片尺寸 |
-| [mcp/tools/bridge](mcp/tools/bridge/index.md) | 本地 MCP 子进程与 Pi 桥接 | `bangumi/docs/agents/mcp/tools/bridge/index.md` | 改 stdio 服务、client、模型字段投影 |
-| [mcp/tools/upstream](mcp/tools/upstream/index.md) | Bangumi 上游 HTTP | `bangumi/docs/agents/mcp/tools/upstream/index.md` | 改上游路径、超时、取消、四条来源 |
+| [mcp/bridge](mcp/bridge/index.md) | 本地 MCP 子进程与 Pi 桥接 | `bangumi/docs/agents/mcp/bridge/index.md` | 改 stdio 服务、client、模型字段投影 |
+| [mcp/upstream](mcp/upstream/index.md) | Bangumi 上游 HTTP | `bangumi/docs/agents/mcp/upstream/index.md` | 改上游路径、超时、取消、四条来源 |
 | [mcp/tools/write](mcp/tools/write/index.md) | **写入链路与安全边界** | `bangumi/docs/agents/mcp/tools/write/index.md` | 动授权、确认、额度、回读前必读 |
 
 ### 横切文档

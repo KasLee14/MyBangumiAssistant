@@ -6,7 +6,7 @@
 
 本地 MCP 服务的**唯一业务实现**（989 行，不要通读）。三层分派：`call` → `callScoped` → `dispatch`。校验参数后查 `tools/index.ts` 的 `EXECUTORS` / `WRITE_EXECUTORS` 执行，再统一做输出契约校验、完整值投影与轮次缓存。
 
-它是「工具声明」与「真实执行」之间的中间层：声明在 `tools/<域>/<工具>.ts`，上游在 `tools/upstream/transport.ts`，这里只负责串起来并按账户/轮次/NSFW 范围把关。
+它是「工具声明」与「真实执行」之间的中间层：声明在 `tools/<域>/<工具>.ts`，上游在 `upstream/transport.ts`，这里只负责串起来并按账户/轮次/NSFW 范围把关。
 
 ## 索引
 
@@ -43,4 +43,4 @@
 
 ## 边界
 
-不覆盖：工具声明与 schema 派生（[catalog](../catalog/index.md)）、各域实现（[tools](../tools/index.md)）、上游网络（[tools/upstream](../tools/upstream/index.md)）、写入授权（[tools/write](../tools/write/index.md)）。
+不覆盖：工具声明与 schema 派生（[catalog](../catalog/index.md)）、各域实现（[tools](../tools/index.md)）、上游网络（[upstream](../upstream/index.md)）、写入授权（[tools/write](../tools/write/index.md)）。

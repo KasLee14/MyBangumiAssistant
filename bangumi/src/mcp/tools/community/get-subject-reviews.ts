@@ -5,9 +5,9 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { closed, included, integer, pagination } from './community-kit.js';
+import { closed, included, integer, pagination } from './lib/community-kit.js';
 import { readTool, type ToolExecute } from '../tool-kit.js';
-import { communityExecute } from './community-execute.js';
+import { communityExecute } from './lib/community-execute.js';
 
 export const definition = readTool({
   name: 'get_subject_reviews',

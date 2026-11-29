@@ -12,17 +12,17 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/resource/resource-contract.ts` | `CachedResource` / `CachedResourceSelection` / `RESOURCE_REF_PATTERN` / 互斥信封 | 改引用形状 |
-| `bangumi/src/mcp/tools/resource/resource-store.ts` | 内存存储（默认 64 MiB 上限），原始响应单存 | 改容量与淘汰 |
-| `bangumi/src/mcp/tools/resource/cache.ts` | 轮次缓存：清缓存与代际递增的不变量 | 改缓存失效 |
-| `bangumi/src/mcp/tools/resource/resource-schemas.ts` | 输入/输出 schema 的再导出面 | 改输出契约入口 |
-| `bangumi/src/mcp/tools/resource/schemas/defs.ts` | 共享 `$defs`（账户、作品引用、章节、回执、页元） | 改公共子结构 |
-| `bangumi/src/mcp/tools/resource/schemas/inputs.ts` | 固定工具输入 schema | 改输入契约 |
-| `bangumi/src/mcp/tools/resource/schemas/outputs.ts` | 固定工具输出 schema | 改输出契约 |
-| `bangumi/src/mcp/tools/resource/resource-output.ts` | 通用校验与取值（`record` / `positive` / `checkResourceResponse` / `entitySummary`） | 加输出校验 |
-| `bangumi/src/mcp/tools/resource/resource-decode.ts` | 完整现状解码（`collectionRecord` / `entityCollected` / `episodeStateData`） | 写入前核对现状 |
-| `bangumi/src/mcp/tools/resource/resource-policy.ts` | 哪些工具算资源、字段白名单（`assertResourceFields`） | 加工具到资源集合 |
-| `bangumi/src/mcp/tools/resource/resource-images.ts` | 五种图片尺寸与地址 schema | 改图片尺寸 |
+| `bangumi/src/mcp/contract/resource/resource-contract.ts` | `CachedResource` / `CachedResourceSelection` / `RESOURCE_REF_PATTERN` / 互斥信封 | 改引用形状 |
+| `bangumi/src/mcp/tools/resource/lib/resource-store.ts` | 内存存储（默认 64 MiB 上限），原始响应单存 | 改容量与淘汰 |
+| `bangumi/src/mcp/tools/resource/lib/cache.ts` | 轮次缓存：清缓存与代际递增的不变量 | 改缓存失效 |
+| `bangumi/src/mcp/contract/resource/resource-schemas.ts` | 输入/输出 schema 的再导出面 | 改输出契约入口 |
+| `bangumi/src/mcp/contract/resource/schemas/defs.ts` | 共享 `$defs`（账户、作品引用、章节、回执、页元） | 改公共子结构 |
+| `bangumi/src/mcp/contract/resource/schemas/inputs.ts` | 固定工具输入 schema | 改输入契约 |
+| `bangumi/src/mcp/contract/resource/schemas/outputs.ts` | 固定工具输出 schema | 改输出契约 |
+| `bangumi/src/mcp/contract/resource/resource-output.ts` | 通用校验与取值（`record` / `positive` / `checkResourceResponse` / `entitySummary`） | 加输出校验 |
+| `bangumi/src/mcp/tools/resource/lib/resource-decode.ts` | 完整现状解码（`collectionRecord` / `entityCollected` / `episodeStateData`） | 写入前核对现状 |
+| `bangumi/src/mcp/contract/resource/resource-policy.ts` | 哪些工具算资源、字段白名单（`assertResourceFields`） | 加工具到资源集合 |
+| `bangumi/src/mcp/contract/resource/resource-images.ts` | 五种图片尺寸与地址 schema | 改图片尺寸 |
 | `bangumi/src/mcp/tools/resource/read-cached-resource.ts` | `read_cached_resource` 入口 | 改引用读取 |
 
 ## 规则

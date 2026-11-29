@@ -7,7 +7,7 @@
 
 import { closed, id, image } from '../../catalog/schema-kit.js';
 import { readTool } from '../tool-kit.js';
-import { obj, compact } from '../contract/value.js';
+import { obj, compact } from '../../contract/value.js';
 import type { ToolExecute } from '../tool-kit.js';
 
 export const definition = readTool({

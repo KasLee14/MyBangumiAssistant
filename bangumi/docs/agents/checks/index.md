@@ -25,7 +25,7 @@
 | 你改了什么 | 最低验证 |
 |---|---|
 | 任意 `bangumi/src/**/*.ts` | `npm run typecheck` + `npm run build`，再重启（见 `bangumi/AGENTS.md` 首要规则） |
-| 工具 schema（`catalog` / `resource/schemas`） | 上面两条 + `node scripts/sync-mcp-doc.mjs --check`；否则 `mcp.md` 静默过期 |
+| 工具 schema（`catalog` / `resource/lib/schemas`） | 上面两条 + `node scripts/sync-mcp-doc.mjs --check`；否则 `mcp.md` 静默过期 |
 | 工具目录 / 确认政策 / 额度 / 恢复类型登记 | 构建通过还不够——这些是**启动期自检**，必须真实启动一次 `node dist/src/main.js`，`throw` 才会暴露 |
 | 候选漏斗 / 收藏窗口 / 资源投影 | 起 `node ../dev.mjs`，用真实查询走目标场景，逐项核对结果与正文 |
 | 写入链路 | **不要用真实账户试错**；用 `bangumi/benchmarks/` 的离线脚本，改动前后对比 `bangumi/artifacts/` 里的 trace |

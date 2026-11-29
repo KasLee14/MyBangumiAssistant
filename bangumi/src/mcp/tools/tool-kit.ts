@@ -7,17 +7,17 @@
 
 import type { McpToolDefinition } from '../catalog/schema-kit-types.js';
 import type { AsyncLocalStorage } from 'node:async_hooks';
-import type { AccessContext } from './contract/access-context.js';
-import type { BatchPreparation } from './contract/batch-context.js';
-import type { McpWriteGuard } from './contract/write-guard.js';
-import type { ObjectValue } from './contract/value.js';
-import type { SubmissionTracker } from './write/submission.js';
-import type { CandidateBinding, CandidateStore } from './candidate/candidate-store.js';
-import type { CandidateReaders } from './candidate/candidate-readers.js';
-import type { PersonCandidates } from './candidate/person-candidates.js';
-import type { CommunityReader } from './community/community-service.js';
-import type { RelationQuery } from './relation/relation-query.js';
-import type { McpRequestOptions, McpTransport } from './upstream/transport.js';
+import type { AccessContext } from '../contract/access-context.js';
+import type { BatchPreparation } from '../contract/batch-context.js';
+import type { McpWriteGuard } from '../contract/write-guard.js';
+import type { ObjectValue } from '../contract/value.js';
+import type { SubmissionTracker } from '../contract/write/submission.js';
+import type { CandidateBinding, CandidateStore } from '../contract/candidate/candidate-store.js';
+import type { CandidateReaders } from './candidate/lib/candidate-readers.js';
+import type { PersonCandidates } from '../contract/candidate/person-candidates.js';
+import type { CommunityReader } from './community/lib/community-service.js';
+import type { RelationQuery } from './relation/lib/relation-query.js';
+import type { McpRequestOptions, McpTransport } from '../upstream/transport.js';
 
 type Spec = Omit<McpToolDefinition, 'effect' | 'access'>;
 
@@ -64,7 +64,7 @@ export interface ToolContext {
   searchPage(name: 'search_subjects' | 'search_characters' | 'search_persons', args: ObjectValue, body: ObjectValue, context: AccessContext, signal?: AbortSignal): Promise<ObjectValue>;
   selfUser(username: string, signal?: AbortSignal): Promise<{ id: number; username: string } | null>;
   dispatch(name: string, argumentsValue: unknown, context: AccessContext, signal?: AbortSignal): Promise<unknown>;
-  write(name: string, args: ObjectValue, guard: import('./contract/write-guard.js').McpWriteGuard, signal?: AbortSignal): Promise<unknown>;
+  write(name: string, args: ObjectValue, guard: import('../contract/write-guard.js').McpWriteGuard, signal?: AbortSignal): Promise<unknown>;
 }
 
 /** 工具入口：参数已由 catalog 校验，context 是当前读取轮次的访问上下文。 */

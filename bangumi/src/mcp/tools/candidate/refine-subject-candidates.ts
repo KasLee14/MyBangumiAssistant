@@ -5,7 +5,7 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { refineCandidateInputSchema } from './candidate-contract.js';
+import { refineCandidateInputSchema } from '../../contract/candidate/candidate-contract.js';
 import { readTool } from '../tool-kit.js';
 import type { ToolExecute } from '../tool-kit.js';
 

@@ -1,7 +1,7 @@
 import { AppError } from '../../support/errors.js';
-import type { AccessContext } from '../tools/contract/access-context.js';
-import type { NsfwQueryMode, QueryCoverage } from '../tools/contract/search-coverage.js';
-import { compact, obj, type ObjectValue } from '../tools/contract/value.js';
+import type { AccessContext } from '../contract/access-context.js';
+import type { NsfwQueryMode, QueryCoverage } from '../contract/search-coverage.js';
+import { compact, obj, type ObjectValue } from '../contract/value.js';
 import { isDeepStrictEqual } from 'node:util';
 
 export interface SubjectSearchPlan { source: 'p1' | 'v0'; body: Record<string, unknown>; coverage: QueryCoverage }

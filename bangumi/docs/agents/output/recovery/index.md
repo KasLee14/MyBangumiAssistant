@@ -46,4 +46,4 @@
 
 ## 边界
 
-不覆盖：内容解码与容量（[content](../content/index.md)）、组件发布（[presentation](../presentation/index.md)）、轮次完成判定（`agent/runtime/turn.ts`）、读失败重规划（`mcp/tools/read/read-recovery.ts`）。
+不覆盖：内容解码与容量（[content](../content/index.md)）、组件发布（[presentation](../presentation/index.md)）、轮次完成判定（`agent/runtime/turn.ts`）、读失败重规划（`mcp/tools/read/lib/read-recovery.ts`）。

@@ -1,10 +1,12 @@
-# mcp/tools：11 个实现域与跨域契约
+# mcp/tools：8 个实现域
 
 > 覆盖 `bangumi/src/mcp/tools/` ｜ 核对 2026-11-29
 
 ## 功能介绍
 
 71 个工具按域分目录，每个工具一个文件，导出 `definition` 与 `execute`；`bangumi/src/mcp/tools/index.ts` 把 71 个声明收束成 `TOOLS`，并登记 `EXECUTORS` / `WRITE_EXECUTORS`。`tool-kit.ts` 提供声明工厂（`readTool` / `writeTool` / `accountReadTool`）与入口类型，**不含任何具体工具**。
+
+**目录约定**：`<域>/*.ts`（除 `index.ts`）只放工具文件——每个文件都导出 `definition`；只被本域使用的支撑模块（状态机、落盘 IO、工具函数）放 `<域>/lib/`；被两个及以上目录引用的契约与 schema 在 [contract](../contract/index.md)，不留在域内。`bridge/`、`upstream/`、`contract/` 已上提到 `mcp/` 一级，不再是 `tools/` 的子目录。
 
 共享状态机不在这里，而在各域：候选漏斗在 `candidate/`，关系分页在 `relation/`，社区读取在 `community/`，写入边界在 `write/`。
 
@@ -19,24 +21,21 @@
 | `relation/` | 关系展开与血缘（分页状态机） | [relation](relation/index.md) |
 | `community/` | 吐槽箱、评论、目录、日志（只读） | [community](community/index.md) |
 | `resource/` | 缓存资源、输出 schema、图片尺寸、成员策略 | [resource](resource/index.md) |
-| `bridge/` | stdio 服务、client、Pi 桥接、模型字段投影 | [bridge](bridge/index.md) |
-| `upstream/` | Bangumi 上游 HTTP 与四条来源 | [upstream](upstream/index.md) |
 | `write/` | 计划、授权、确认、执行、回读、额度、账本 | [write](write/index.md) |
-| `contract/` | 跨域契约：访问上下文、写入 guard、批次、已核对快照、查询覆盖 | 本文档见下 |
 | `tool-kit.ts` | 声明工厂与 `ToolContext` | 加工具时先看 |
 
-## 跨域契约（`contract/`）
+## 跨域契约
 
-四个文件，被几乎所有域引用：
+契约与输出 schema 现在在 `mcp/contract/`，完整索引与落位规则见 [contract](../contract/index.md)。下面只列最常被查的几项：
 
 | 文件 | 它是什么 |
 |---|---|
-| `bangumi/src/mcp/tools/contract/access-context.ts` | 一次读写在什么账户、什么 NSFW 范围、哪个来源下发生；`withAccessContext` 把访问证据嵌进成功结果 |
-| `bangumi/src/mcp/tools/contract/write-guard.ts` | `McpWriteGuard`：绑定账户、目标基线、已核对快照、批次快照；只由宿主授权链路构造，经 `_meta` 传递 |
-| `bangumi/src/mcp/tools/contract/batch-context.ts` | `McpBatchScope`（prepare / submit / verify / close）与 `batchPreparation` |
-| `bangumi/src/mcp/tools/contract/prepared.ts` | `PreparedBaseline`：宿主在写入前核对的现状快照（收藏、章节状态） |
-| `bangumi/src/mcp/tools/contract/search-coverage.ts` | `NsfwQueryMode` / `QueryCoverage`：全站查询的可见范围与固定限制 |
-| `bangumi/src/mcp/tools/contract/value.ts` | 响应形状助手：必须是对象、必须是正整数 ID、去 `undefined` |
+| `bangumi/src/mcp/contract/access-context.ts` | 一次读写在什么账户、什么 NSFW 范围、哪个来源下发生；`withAccessContext` 把访问证据嵌进成功结果 |
+| `bangumi/src/mcp/contract/write-guard.ts` | `McpWriteGuard`：绑定账户、目标基线、已核对快照、批次快照；只由宿主授权链路构造，经 `_meta` 传递 |
+| `bangumi/src/mcp/contract/batch-context.ts` | `McpBatchScope`（prepare / submit / verify / close）与 `batchPreparation` |
+| `bangumi/src/mcp/contract/prepared.ts` | `PreparedBaseline`：宿主在写入前核对的现状快照（收藏、章节状态） |
+| `bangumi/src/mcp/contract/search-coverage.ts` | `NsfwQueryMode` / `QueryCoverage`：全站查询的可见范围与固定限制 |
+| `bangumi/src/mcp/contract/value.ts` | 响应形状助手：必须是对象、必须是正整数 ID、去 `undefined` |
 
 ## 规则
 

@@ -8,9 +8,9 @@
 import { closed, episodeType, id, int, page } from '../../catalog/schema-kit.js';
 import { accountReadTool } from '../tool-kit.js';
 import { AppError } from '../../../support/errors.js';
-import { obj, compact } from '../contract/value.js';
-import { canonicalCollection, canonicalEpisode, canonicalIndex, canonicalRelated } from '../subject/canonical.js';
-import { publicCall, resolveUsername } from './read-helpers.js';
+import { obj, compact } from '../../contract/value.js';
+import { canonicalCollection, canonicalEpisode, canonicalIndex, canonicalRelated } from '../subject/lib/canonical.js';
+import { publicCall, resolveUsername } from './lib/read-helpers.js';
 import type { ToolExecute } from '../tool-kit.js';
 
 export const definition = accountReadTool({

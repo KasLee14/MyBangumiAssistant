@@ -8,8 +8,8 @@
 import { closed, id, int, text } from '../../catalog/schema-kit.js';
 import { writeTool } from '../tool-kit.js';
 import { AppError } from '../../../support/errors.js';
-import { obj, positive, compact } from '../contract/value.js';
-import { canonicalRelated } from '../subject/canonical.js';
+import { obj, positive, compact } from '../../contract/value.js';
+import { canonicalRelated } from '../subject/lib/canonical.js';
 import type { WriteExecute } from '../tool-kit.js';
 
 export const definition = writeTool({

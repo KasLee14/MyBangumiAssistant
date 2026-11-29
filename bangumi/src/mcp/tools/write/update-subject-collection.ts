@@ -9,9 +9,9 @@ import { boolean, closed, collectionType, counter, id, int, text } from '../../c
 import { writeTool } from '../tool-kit.js';
 import { isDeepStrictEqual } from 'node:util';
 import { AppError } from '../../../support/errors.js';
-import { obj, positive, compact, type ObjectValue } from '../contract/value.js';
-import { isWatchedUntil, watchedUntilIds } from '../read/episode-progress.js';
-import { checkEpisode } from './write-helpers.js';
+import { obj, positive, compact, type ObjectValue } from '../../contract/value.js';
+import { isWatchedUntil, watchedUntilIds } from '../../contract/read/episode-progress.js';
+import { checkEpisode } from './lib/write-helpers.js';
 import type { WriteExecute } from '../tool-kit.js';
 
 export const definition = writeTool({

@@ -5,11 +5,11 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { continueSubjectQueryInputSchema } from '../read/continuation-contract.js';
+import { continueSubjectQueryInputSchema } from '../../contract/read/continuation-contract.js';
 import { readTool } from '../tool-kit.js';
 import { AppError } from '../../../support/errors.js';
-import { obj } from '../contract/value.js';
-import { planRead } from '../read/read-routing.js';
+import { obj } from '../../contract/value.js';
+import { planRead } from '../read/lib/read-routing.js';
 import type { ToolExecute } from '../tool-kit.js';
 
 export const definition = readTool({

@@ -12,11 +12,11 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/community/community-service.ts` | 上游调用、正文切片、快照存储（`StoredRow` / `Stored`） | 改社区读取与正文分页 |
-| `bangumi/src/mcp/tools/community/community-schemas.ts` | 工具声明、`isCommunityTool`、输出 schema、`COMMUNITY_MAX_RESULT_CHARS` | 加社区工具 |
-| `bangumi/src/mcp/tools/community/community-output.ts` | 输出校验（`checkCommunityResponse`） | 改输出契约 |
-| `bangumi/src/mcp/tools/community/community-kit.ts` | 社区 schema 原语与引用格式常量 | 改字段形状 |
-| `bangumi/src/mcp/tools/community/community-execute.ts` | 工具入口：附加访问上下文后调用读取器 | 改入口 |
+| `bangumi/src/mcp/tools/community/lib/community-service.ts` | 上游调用、正文切片、快照存储（`StoredRow` / `Stored`） | 改社区读取与正文分页 |
+| `bangumi/src/mcp/tools/community/lib/community-schemas.ts` | 工具声明、`isCommunityTool`、输出 schema、`COMMUNITY_MAX_RESULT_CHARS` | 加社区工具 |
+| `bangumi/src/mcp/tools/community/lib/community-output.ts` | 输出校验（`checkCommunityResponse`） | 改输出契约 |
+| `bangumi/src/mcp/tools/community/lib/community-kit.ts` | 社区 schema 原语与引用格式常量 | 改字段形状 |
+| `bangumi/src/mcp/tools/community/lib/community-execute.ts` | 工具入口：附加访问上下文后调用读取器 | 改入口 |
 | `bangumi/src/mcp/tools/community/get-subject-comments.ts` | 吐槽箱 | 改吐槽箱读取 |
 | `bangumi/src/mcp/tools/community/get-subject-reviews.ts` | 评论 | 改评论读取 |
 | `bangumi/src/mcp/tools/community/get-subject-topics.ts` | 讨论版主题列表 | 改主题列表 |
@@ -48,4 +48,4 @@
 
 ## 边界
 
-不覆盖：正文的组件化呈现（[output/presentation](../../../output/presentation/index.md)）、上游传输（[upstream](../upstream/index.md)）、缓存资源（[resource](../resource/index.md)）。
+不覆盖：正文的组件化呈现（[output/presentation](../../../output/presentation/index.md)）、上游传输（[upstream](../../upstream/index.md)）、缓存资源（[resource](../resource/index.md)）。

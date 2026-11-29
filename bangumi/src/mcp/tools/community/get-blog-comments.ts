@@ -5,9 +5,9 @@
  * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
  */
 
-import { closed, COMMUNITY_SNAPSHOT_REF_PATTERN, included, integer, pagination, ref } from './community-kit.js';
+import { closed, COMMUNITY_SNAPSHOT_REF_PATTERN, included, integer, pagination, ref } from './lib/community-kit.js';
 import { readTool, type ToolExecute } from '../tool-kit.js';
-import { communityExecute } from './community-execute.js';
+import { communityExecute } from './lib/community-execute.js';
 
 const inputSchema = closed({ blog_id: integer(1), ...pagination(), snapshot_ref: ref(COMMUNITY_SNAPSHOT_REF_PATTERN), include: included(['excerpt', 'content'], true) }, ['blog_id']);
 inputSchema.if = { properties: { offset: integer(1) }, required: ['offset'] };

@@ -14,10 +14,10 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/subject/subject-output.ts` | 输出规范化与校验（451 行）：`subjectSummary` / `subjectDetails` / `subjectPage` / `checkOutput` / `SUBJECT_INCLUDES` | 改作品输出形状 |
-| `bangumi/src/mcp/tools/subject/canonical.ts` | 把 v0 / p1 两套命名收敛成宿主固定 DTO | 改上游字段映射 |
-| `bangumi/src/mcp/tools/subject/subject-facts.ts` | 日期与时长事实（`normalizeCandidateDate` / `durationFacts`） | 改日期精度 |
-| `bangumi/src/mcp/tools/subject/infobox-output.ts` | 信息栏的 `InfoboxPair` / `InfoboxItem` 校验 | 改信息栏 |
+| `bangumi/src/mcp/contract/subject/subject-output.ts` | 输出规范化与校验（451 行）：`subjectSummary` / `subjectDetails` / `subjectPage` / `checkOutput` / `SUBJECT_INCLUDES` | 改作品输出形状 |
+| `bangumi/src/mcp/tools/subject/lib/canonical.ts` | 把 v0 / p1 两套命名收敛成宿主固定 DTO | 改上游字段映射 |
+| `bangumi/src/mcp/contract/subject/subject-facts.ts` | 日期与时长事实（`normalizeCandidateDate` / `durationFacts`） | 改日期精度 |
+| `bangumi/src/mcp/contract/subject/infobox-output.ts` | 信息栏的 `InfoboxPair` / `InfoboxItem` 校验 | 改信息栏 |
 | `bangumi/src/mcp/tools/subject/search-subjects.ts` | `search_subjects` | 改全站搜索参数 |
 | `bangumi/src/mcp/tools/subject/browse-subjects.ts` | `browse_subjects`（分类遍历） | 改浏览 |
 | `bangumi/src/mcp/tools/subject/get-subject-*.ts` | 详情、图片、人物、角色、关联、版本 | 改单个读取 |
@@ -29,7 +29,7 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/person/person-characters.ts` | 人物/角色出场关系（376 行）：`AppearanceMeaning` / `SubjectForm` / 覆盖证据 | 改出场关系 |
+| `bangumi/src/mcp/contract/person/person-characters.ts` | 人物/角色出场关系（376 行）：`AppearanceMeaning` / `SubjectForm` / 覆盖证据 | 改出场关系 |
 | `bangumi/src/mcp/tools/person/get-person-*.ts` | 详情、图片、作品、版本 | 改人物读取 |
 | `bangumi/src/mcp/tools/person/get-character-*.ts` | 详情、图片、人物、作品、版本 | 改角色读取 |
 | `bangumi/src/mcp/tools/person/search-persons.ts` / `search-characters.ts` | 人物/角色搜索 | 改搜索 |

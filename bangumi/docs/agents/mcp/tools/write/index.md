@@ -26,21 +26,21 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/mcp/tools/write/batch-write.ts` | `execute_write_batch` 工具本体与 `BATCH_INPUT_SCHEMA` | 改批量入参形状 |
-| `bangumi/src/mcp/tools/write/write-boundary.ts` | **授权与执行边界**：`prepare` / `bind` / `reconcile` / `assertReady`(698) / `authorize`(705) / `executeApproved` / `beginBatch` / `finishApproved` | 改授权流程 |
-| `bangumi/src/mcp/tools/write/confirmation-policy.ts` | 要不要弹确认：固定写工具集合 + 两条理由 | 改确认政策 |
-| `bangumi/src/mcp/tools/write/write-preview.ts` | 中文业务文案与完整范围（`formatWritePreview` / `formatWriteItem`） | 改确认卡内容 |
-| `bangumi/src/mcp/tools/write/confirm.ts` | 终端确认组件（翻页查看、末页才能确认、Enter 未选中即取消） | 改终端确认交互 |
-| `bangumi/src/mcp/tools/write/write-stages.ts` | 复合操作的阶段拆分与回执合并（`mergeStageSubmission`） | 改多阶段写入 |
-| `bangumi/src/mcp/tools/write/write-recovery.ts` | 旧事实与冲突域（`pendingWriteFact` / `writeConflictKeys` / `allowedWriteSnapshot`） | 改未结案写入的判定 |
-| `bangumi/src/mcp/tools/write/write-verification.ts` | 独立回读口径（`isEpisodeWrite` / `ReadbackVerification`） | 改「生效」的判据 |
-| `bangumi/src/mcp/tools/write/write-rate-limit.ts` | 上游额度规则与等待 | 改限流 |
-| `bangumi/src/mcp/tools/write/write-journal.ts` | 追加式事实账本，拒绝凭据字段 | 改账本 |
-| `bangumi/src/mcp/tools/write/submission.ts` | `SubmissionTracker`：每个网络阶段的真实投递事实 | 改回执分类 |
-| `bangumi/src/mcp/tools/write/batch-policy.ts` | `isBatchFatal`：整批停还是只跳过这一项 | 改失败处理 |
-| `bangumi/src/mcp/tools/write/batch-plan.ts` | 计划内依赖编号（负数目录引用） | 改依赖解析 |
-| `bangumi/src/mcp/tools/write/batch-display.ts` | CLI/TUI 的公开事实摘要 | 改终端显示 |
-| `bangumi/src/mcp/tools/write/service-write.ts` | 单个写工具在 service 侧的执行入口 | 改执行细节 |
+| `bangumi/src/mcp/tools/write/lib/batch-write.ts` | `execute_write_batch` 工具本体与 `BATCH_INPUT_SCHEMA` | 改批量入参形状 |
+| `bangumi/src/mcp/tools/write/lib/write-boundary.ts` | **授权与执行边界**：`prepare` / `bind` / `reconcile` / `assertReady`(698) / `authorize`(705) / `executeApproved` / `beginBatch` / `finishApproved` | 改授权流程 |
+| `bangumi/src/mcp/tools/write/lib/confirmation-policy.ts` | 要不要弹确认：固定写工具集合 + 两条理由 | 改确认政策 |
+| `bangumi/src/mcp/tools/write/lib/write-preview.ts` | 中文业务文案与完整范围（`formatWritePreview` / `formatWriteItem`） | 改确认卡内容 |
+| `bangumi/src/mcp/tools/write/lib/confirm.ts` | 终端确认组件（翻页查看、末页才能确认、Enter 未选中即取消） | 改终端确认交互 |
+| `bangumi/src/mcp/tools/write/lib/write-stages.ts` | 复合操作的阶段拆分与回执合并（`mergeStageSubmission`） | 改多阶段写入 |
+| `bangumi/src/mcp/tools/write/lib/write-recovery.ts` | 旧事实与冲突域（`pendingWriteFact` / `writeConflictKeys` / `allowedWriteSnapshot`） | 改未结案写入的判定 |
+| `bangumi/src/mcp/tools/write/lib/write-verification.ts` | 独立回读口径（`isEpisodeWrite` / `ReadbackVerification`） | 改「生效」的判据 |
+| `bangumi/src/mcp/tools/write/lib/write-rate-limit.ts` | 上游额度规则与等待 | 改限流 |
+| `bangumi/src/mcp/tools/write/lib/write-journal.ts` | 追加式事实账本，拒绝凭据字段 | 改账本 |
+| `bangumi/src/mcp/contract/write/submission.ts` | `SubmissionTracker`：每个网络阶段的真实投递事实 | 改回执分类 |
+| `bangumi/src/mcp/tools/write/lib/batch-policy.ts` | `isBatchFatal`：整批停还是只跳过这一项 | 改失败处理 |
+| `bangumi/src/mcp/tools/write/lib/batch-plan.ts` | 计划内依赖编号（负数目录引用） | 改依赖解析 |
+| `bangumi/src/mcp/tools/write/lib/batch-display.ts` | CLI/TUI 的公开事实摘要 | 改终端显示 |
+| `bangumi/src/mcp/tools/write/lib/service-write.ts` | 单个写工具在 service 侧的执行入口 | 改执行细节 |
 
 ## 规则
 
@@ -106,6 +106,6 @@
 
 ## 边界
 
-不覆盖：确认卡在浏览器里的视觉与交互（`bangumi/src/web/session.ts` 的 `requestConfirmation`）；上游 HTTP 本身（[upstream](../upstream/index.md)）；额度与账本的启动装配（`bangumi/src/launcher/setup/facilities.ts`）。
+不覆盖：确认卡在浏览器里的视觉与交互（`bangumi/src/web/session.ts` 的 `requestConfirmation`）；上游 HTTP 本身（[upstream](../../upstream/index.md)）；额度与账本的启动装配（`bangumi/src/launcher/setup/facilities.ts`）。
 
 **验证口径**：不要用真实账户试错。改完跑 `npm run typecheck && npm run build`，再真实启动一次（启动期自检才会暴露），并用 `bangumi/benchmarks/` 的离线脚本对比 `bangumi/artifacts/` 里的 trace。
