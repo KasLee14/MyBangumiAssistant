@@ -7,12 +7,21 @@ import { AppError, safeError } from '../support/errors.js';
 import { GLOBAL_API_ROUTES, SESSION_API_ROUTES } from './api-routes.js';
 import { readJsonBody, textValue } from './http-input.js';
 import { SECURITY_HEADERS, sendJson, sendText } from './http-response.js';
-import type { ChatStateView, MessageBlock, ServerEvent, StreamDeltaView, TranscriptItemView } from './protocol.js';
+import type {
+  ChatStateView,
+  MessageBlock,
+  ServerEvent,
+  StreamDeltaView,
+  ToolCatalogView,
+  TranscriptItemView,
+} from './protocol.js';
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
 
 export interface WebTerminalOptions {
   sessions: WebSessionManager;
+  /** 工具目录，启动时由注册表生成 */
+  tools: ToolCatalogView;
   /** 仅监听回环地址上的该端口。 */
   port: number;
   /** 启动后用默认浏览器打开带一次性令牌的地址。 */
@@ -282,6 +291,10 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         const id = req.headers['x-bgm-session'];
         sendJson(res, 200, await sessions.catalog(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80),
           id ? textValue(id, '会话 ID', 80) : undefined));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/tools') {
+        sendJson(res, 200, options.tools);
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/events') {

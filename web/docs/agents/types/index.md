@@ -20,7 +20,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '../../../bangumi/src/web/protocol'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`、`ChatScalarsView` / `ChatStateView`、`ServerEvent` 与全部客户端命令载荷；本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、内容块载荷、命令载荷） |
+| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '../../../bangumi/src/web/protocol'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`、`ChatScalarsView` / `ChatStateView`、`ServerEvent`、全部客户端命令载荷与 `ToolCatalogView`；本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、内容块载荷、命令载荷、工具目录） |
 
 ### 轮次与内容块形状
 

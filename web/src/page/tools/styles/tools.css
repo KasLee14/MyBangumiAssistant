@@ -1,0 +1,484 @@
+/* 工具管理整页框架 */
+.toolsFrame {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bgm-bg);
+}
+
+/* 顶栏 */
+.toolsTop {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-12);
+  height: 52px;
+  padding: 0 var(--app-space-24);
+  border-bottom: 1px solid var(--app-hairline);
+  background: var(--bgm-surface);
+}
+
+/* 返回对话 */
+.toolsBack {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-control);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  text-decoration: none;
+}
+
+/* 返回对话悬停 */
+.toolsBack:hover {
+  border-color: var(--bgm-border);
+  color: var(--bgm-text);
+}
+
+/* 返回对话焦点环 */
+.toolsBack:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 顶栏标题 */
+.toolsTopTitle {
+  font: 600 15px/1.2 var(--bgm-font);
+  letter-spacing: var(--app-tracking-title);
+  color: var(--bgm-text-strong);
+}
+
+/* 顶栏数据来源说明 */
+.toolsTopHint {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 顶栏统计 */
+.toolsTopMeta {
+  margin-left: auto;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 左右两栏 */
+.toolsBody {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+/* 左侧工具列表 */
+.toolsSidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--app-space-16) var(--app-space-12);
+  overflow: hidden;
+  border-right: 1px solid var(--app-hairline);
+  background: var(--bgm-surface);
+}
+
+/* 侧栏标题行 */
+.toolsSidebarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--app-space-8) var(--app-space-12);
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+  font-weight: 600;
+}
+
+/* 侧栏工具总数 */
+.toolsSidebarCount {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+  font-weight: 400;
+}
+
+/* 侧栏滚动区 */
+.toolsSidebarScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 一个工具组 */
+.toolsNavGroup {
+  margin-bottom: var(--app-space-16);
+}
+
+/* 工具组标题 */
+.toolsNavGroupTitle {
+  padding: var(--app-space-4) var(--app-space-8);
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 工具组说明 */
+.toolsNavGroupHint {
+  margin: 0;
+  padding: 0 var(--app-space-8) var(--app-space-6);
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  line-height: 1.5;
+}
+
+/* 组内工具列表 */
+.toolsNavList {
+  display: grid;
+  gap: 2px;
+}
+
+/* 一个工具入口 */
+.toolsNavItem {
+  display: flex;
+  align-items: baseline;
+  gap: var(--app-space-8);
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-cell);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 工具入口悬停 */
+.toolsNavItem:hover {
+  background: var(--bgm-surface-alt);
+}
+
+/* 当前工具 */
+.toolsNavItem[data-current='true'] {
+  border-color: var(--bgm-border);
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 工具中文名 */
+.toolsNavName {
+  flex: none;
+  font: var(--app-font-body);
+  font-weight: 600;
+}
+
+/* 工具英文名 */
+.toolsNavCode {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bgm-text-weak);
+  font-family: var(--bgm-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右侧详情区 */
+.toolsStage {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--app-space-24);
+  overflow-y: auto;
+  background: var(--bgm-surface);
+}
+
+/* 详情内容列 */
+.toolsDetail {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+/* 全局路由说明 */
+.toolsInstructions {
+  max-width: 920px;
+  margin: 0 auto var(--app-space-16);
+  padding: var(--app-space-12) var(--app-space-16);
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-panel);
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+}
+
+/* 路由说明标题 */
+.toolsInstructions summary {
+  cursor: pointer;
+  color: var(--bgm-text);
+  font: var(--app-font-note);
+  font-weight: 600;
+}
+
+/* 路由说明正文 */
+.toolsInstructions pre {
+  margin: var(--app-space-10) 0 0;
+  font-family: var(--bgm-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 详情头 */
+.toolsDetailHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-space-16);
+  padding-bottom: var(--app-space-16);
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+
+/* 详情标题与说明 */
+.toolsDetailIntro {
+  min-width: 0;
+}
+
+/* 标题行 */
+.toolsDetailTitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--app-space-10);
+}
+
+/* 工具标题 */
+.toolsDetailTitle h2 {
+  margin: 0;
+  color: var(--bgm-text-strong);
+  font: var(--app-font-md-h2);
+}
+
+/* 工具英文名 */
+.toolsDetailName {
+  padding: 2px 8px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-muted);
+  font-family: var(--bgm-mono);
+  font-size: 12px;
+}
+
+/* 工具说明 */
+.toolsDetailDesc {
+  margin: var(--app-space-10) 0 0;
+  color: var(--bgm-text);
+  font: var(--app-font-body);
+  line-height: 1.7;
+}
+
+/* 标签组 */
+.toolsBadges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-6);
+}
+
+/* 注册配置 */
+.toolsConfig {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--app-space-12);
+  margin: var(--app-space-16) 0 var(--app-space-24);
+  padding: var(--app-space-12) var(--app-space-16);
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface-alt);
+}
+
+/* 配置项 */
+.toolsConfigItem {
+  min-width: 0;
+}
+
+/* 配置名 */
+.toolsConfigItem dt {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 配置值 */
+.toolsConfigItem dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font: var(--app-font-note);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 参数小节 */
+.toolsParams {
+  margin-bottom: var(--app-space-24);
+}
+
+/* 小节标题行 */
+.toolsSectionHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--app-space-8);
+  margin-bottom: var(--app-space-8);
+}
+
+/* 小节标题 */
+.toolsSectionHead h3 {
+  margin: 0;
+  color: var(--bgm-text-strong);
+  font: var(--app-font-md-h4);
+}
+
+/* 小节计数 */
+.toolsSectionCount {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 参数为空 */
+.toolsParamEmpty {
+  margin: 0;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-sub);
+}
+
+/* 参数列表 */
+.toolsParamList {
+  display: grid;
+  gap: var(--app-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 一个参数 */
+.toolsParam {
+  padding: var(--app-space-10) var(--app-space-12);
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface);
+}
+
+/* 参数首行 */
+.toolsParamHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--app-space-8);
+}
+
+/* 参数名 */
+.toolsParamName {
+  color: var(--bgm-text-strong);
+  font-family: var(--bgm-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 参数类型 */
+.toolsParamType {
+  padding: 1px 7px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-sunken);
+  color: var(--bgm-text-muted);
+  font-family: var(--bgm-mono);
+  font-size: 11px;
+}
+
+/* 必填标记 */
+.toolsParamRequired {
+  color: var(--bgm-primary-text);
+  font: var(--app-font-note);
+  font-weight: 600;
+}
+
+/* 默认值 */
+.toolsParamDefault {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 参数说明 */
+.toolsParamDesc {
+  margin: var(--app-space-6) 0 0;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-sub);
+  line-height: 1.65;
+}
+
+/* 原始 JSON */
+.toolsRaw {
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface-alt);
+}
+
+/* 原始 JSON 标题 */
+.toolsRaw summary {
+  padding: var(--app-space-10) var(--app-space-12);
+  color: var(--bgm-text);
+  font: var(--app-font-note);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 原始 JSON 正文 */
+.toolsRaw pre {
+  margin: 0;
+  padding: var(--app-space-12);
+  overflow-x: auto;
+  border-top: 1px solid var(--bgm-border-soft);
+  color: var(--bgm-text-muted);
+  font-family: var(--bgm-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 加载与错误状态 */
+.toolsState {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: var(--app-space-32);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-sub);
+}
+
+/* 错误状态 */
+.toolsStateError {
+  color: var(--bgm-danger);
+}
+
+@media (max-width: 860px) {
+  /* 两栏改为上下排布 */
+  .toolsBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 220px) minmax(0, 1fr);
+  }
+
+  /* 侧栏改底部描边 */
+  .toolsSidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--app-hairline);
+  }
+
+  /* 窄屏配置两列 */
+  .toolsConfig {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 窄屏详情内距 */
+  .toolsStage {
+    padding: var(--app-space-16);
+  }
+}

@@ -15,9 +15,9 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.tsx` | 唯一装配点：模块作用域建 `createBrowserRouter(routes)`，导出 `AppRouter`（`web/src/main.tsx` 只引用它） | `web/src/router/index.tsx` | 改路由实例的创建位置 |
-| `routes.tsx` | 路由表：`/`、`/lab`、`*` 三项，**没有 layout 层**（原 `RootLayout` 只包一层裸 `<Outlet />`，已随文档页删除） | `web/src/router/routes.tsx` | 加一个页面路由；改路由结构 |
+| `routes.tsx` | 路由表：`/`、`/lab`、`/tools`、`*` 四项，**没有 layout 层**（原 `RootLayout` 只包一层裸 `<Outlet />`，已随文档页删除） | `web/src/router/routes.tsx` | 加一个页面路由；改路由结构 |
 | `NotFound.tsx` | 全局未命中页（`*` 分支）：显示出错路径 + 一条明确出口，形态复用 `.appFallbackPage` / `.appEmpty*` / `.button` | `web/src/router/NotFound.tsx` | 改全局未命中页 |
-| `paths.ts`（在 `constants/`，非本层） | `PATH`（`home` / `lab`）：地址字面量的唯一来源 | `web/src/constants/paths.ts` | 改地址（如 `/lab` 换成别的） |
+| `paths.ts`（在 `constants/`，非本层） | `PATH`（`home` / `lab` / `tools`）：地址字面量的唯一来源 | `web/src/constants/paths.ts` | 改地址（如 `/lab` 换成别的） |
 | `server.ts`（在宿主，非本层） | SPA 回落：为无扩展名的未知路径返回 `index.html` | `bangumi/src/web/server.ts` | 深链或刷新 404 时排查 |
 
 ## 规则

@@ -6,6 +6,7 @@ import type {
 import { startWebTerminal } from "../../web/server.js";
 import { WebSessionManager } from "../../web/session-manager.js";
 import type { HostContext, LauncherHost } from "../host.js";
+import { toolCatalogView } from "../tool-catalog.js";
 import type { WebOptions } from "../types.js";
 import { runtimeFor } from "./runtime.js";
 
@@ -37,6 +38,7 @@ export async function startWeb(
   await sessions.start();
   const terminal = await startWebTerminal({
     sessions,
+    tools: toolCatalogView(),
     port: web.port,
     open: web.open,
   });

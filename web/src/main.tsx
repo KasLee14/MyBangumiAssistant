@@ -24,6 +24,7 @@ import './page/mainPage/styles/cards.css';
 import './page/mainPage/styles/modal.css';
 import './styles/content.css';
 import './page/lab/styles/lab.css';
+import './page/tools/styles/tools.css';
 
 /** 挂载容器 */
 const container = document.getElementById('root');

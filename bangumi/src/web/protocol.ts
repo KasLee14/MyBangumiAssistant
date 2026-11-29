@@ -568,6 +568,62 @@ export interface CatalogView {
   canPersistCredentials: boolean;
 }
 
+/* ============================================================
+ * 工具目录：宿主注册事实的只读投影
+ * ------------------------------------------------------------
+ * 页面展示的工具名、说明、参数 JSON Schema 与注册配置都来自宿主注册表，
+ * 浏览器只按这里下发的字段渲染，不维护第二份工具清单。
+ * ============================================================ */
+
+/** 工具参数 JSON Schema */
+export type ToolParametersView = Record<string, unknown>;
+
+/** 工具目录里的一个工具 */
+export interface ToolCatalogEntryView {
+  /** 工具名，模型调用时使用 */
+  name: string;
+  /** 中文标题，与过程区同源 */
+  title: string;
+  /** 工具族，决定过程区图标 */
+  family: ToolFamily;
+  /** 参数摘要字段，按优先级 */
+  summaryKeys: string[];
+  /** 模型可见的工具说明 */
+  description: string;
+  /** 完整参数 JSON Schema */
+  parameters: ToolParametersView;
+  /** 模型可见方式 */
+  exposure: string;
+  /** 注册后是否默认激活 */
+  defaultActive: boolean;
+  /** 执行模式 */
+  executionMode: string;
+  /** 读或写 */
+  access: 'read' | 'write';
+}
+
+/** 工具目录里的一个工具组 */
+export interface ToolCatalogGroupView {
+  /** 工具组标识 */
+  id: string;
+  /** 工具组中文名 */
+  title: string;
+  /** 工具组一句话说明 */
+  summary: string;
+  /** 读或写 */
+  effect: string;
+  /** 组内工具，按注册顺序 */
+  tools: ToolCatalogEntryView[];
+}
+
+/** 宿主工具目录 */
+export interface ToolCatalogView {
+  /** 面向模型的全局路由说明 */
+  instructions: string;
+  /** 全部工具组，按注册顺序 */
+  groups: ToolCatalogGroupView[];
+}
+
 export interface ApiErrorView { code: string; message: string; diagnostic?: ErrorDiagnostic }
 
 /**

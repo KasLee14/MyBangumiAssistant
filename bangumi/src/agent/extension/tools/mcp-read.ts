@@ -8,7 +8,7 @@ import type { AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { JsonValue } from '@earendil-works/pi-ai';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import * as z from 'zod';
-import { BANGUMI_TOOLS, toErrorPayload } from '../../../bangumi/index.js';
+import { BANGUMI_TOOLS, toErrorPayload, type BangumiTool } from '../../../bangumi/index.js';
 import type { AgentScope } from '../scope.js';
 
 /**
@@ -29,8 +29,12 @@ function toolResult(payload: unknown, isError = false): AgentToolResult<unknown>
   };
 }
 
-export function buildBangumiTools(scope: AgentScope): ToolDefinition[] {
-  return BANGUMI_TOOLS.map((tool) => ({
+/** 一个工具在模型侧的注册定义（不含执行） */
+export type BangumiToolBlueprint = Omit<ToolDefinition, 'execute'>;
+
+/** 把工具声明投影成模型可见定义；目录页与真实注册共用它 */
+export function bangumiToolBlueprint(tool: BangumiTool): BangumiToolBlueprint {
+  return {
     name: tool.name,
     label: tool.name,
     description: tool.description,
@@ -39,6 +43,12 @@ export function buildBangumiTools(scope: AgentScope): ToolDefinition[] {
     exposure: 'direct',
     defaultActive: true,
     executionMode: 'sequential',
+  };
+}
+
+export function buildBangumiTools(scope: AgentScope): ToolDefinition[] {
+  return BANGUMI_TOOLS.map((tool) => ({
+    ...bangumiToolBlueprint(tool),
     async execute(_toolCallId: string, rawArgs: unknown, signal?: AbortSignal) {
       try {
         return toolResult({ value: await tool.execute(scope.client, rawArgs, signal) });

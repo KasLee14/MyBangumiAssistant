@@ -7,6 +7,7 @@
 import type { RouteObject } from 'react-router';
 import { LabPage } from '../page/lab';
 import { MainPage } from '../page/mainPage';
+import { ToolsPage } from '../page/tools';
 import { NotFoundPage } from './NotFound';
 import { PATH } from '../constants/paths';
 
@@ -14,5 +15,6 @@ import { PATH } from '../constants/paths';
 export const routes: RouteObject[] = [
   { path: PATH.home, element: <MainPage /> },
   { path: PATH.lab, element: <LabPage /> },
+  { path: PATH.tools, element: <ToolsPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];

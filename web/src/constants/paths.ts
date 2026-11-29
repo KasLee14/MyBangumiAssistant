@@ -8,4 +8,5 @@
 export const PATH = {
   home: '/',
   lab: '/lab',
+  tools: '/tools',
 } as const;

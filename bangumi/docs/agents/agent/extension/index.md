@@ -18,7 +18,7 @@
 | `bangumi/src/agent/extension/prompt.ts` | `SYSTEM_PROMPT`：固定文案 + 数据域的 `BANGUMI_INSTRUCTIONS` | 改系统提示词 |
 | `bangumi/src/agent/extension/tools/registry.ts` | **工具注册表**：唯一的 `bangumi-read` 组（6 个只读工具）、`describeAgentTools`、`registerAgentTools`、表与装配结果的启动期断言 | 加工具、调工具顺序 |
 | `bangumi/src/agent/extension/tools/index.ts` | 工具子域唯一导出面 | 域外取工具清单 |
-| `bangumi/src/agent/extension/tools/mcp-read.ts` | 只读工具装配：zod 契约转 JSON Schema、`exposure: 'direct'`、全量 `defaultActive`、串行执行、错误转 `{ error }` 信封 | 改模型可见的只读工具 |
+| `bangumi/src/agent/extension/tools/mcp-read.ts` | 只读工具装配：`bangumiToolBlueprint`（zod 契约转 JSON Schema、`exposure: 'direct'`、全量 `defaultActive`、串行执行）与 `buildBangumiTools`（加执行、错误转 `{ error }` 信封） | 改模型可见的只读工具 |
 
 ## 规则
 
@@ -43,3 +43,5 @@
 ## 边界
 
 不覆盖：工具实现与业务判定（在 [bangumi](../../bangumi/index.md)）、模型请求与初始可见工具集（在 [agent/runtime](../runtime/index.md)）、Pi 的会话对象替换（在 [pi](../../pi/index.md)）。
+
+工具目录页复用 `bangumiToolBlueprint` 的同一份参数与注册配置，不另写工具投影；改工具声明后目录自动跟随。

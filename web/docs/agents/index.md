@@ -35,6 +35,7 @@
 |---|---|---|---|
 | 主界面 | 会话流 + 外壳 + 输入区 + 弹窗 | `web/docs/agents/page/mainPage/index.md` | 改主界面（会话流、侧栏、输入区、弹窗、首屏） |
 | 卡片实验室 | 逐字段编辑内容块载荷、实时预览 | `web/docs/agents/page/lab/index.md` | 改实验室（字段表单、预览、生成物） |
+| 工具管理 | 宿主注册工具的说明、参数与配置 | `web/docs/agents/page/tools/index.md` | 改工具管理页（列表、详情、参数投影） |
 
 **新增一个页面时**：建 `web/docs/agents/page/<页面>/` 目录并写该页 `index.md`，在 [router](router/index.md)（加路由）与 [constants](constants/index.md)（加地址常量）两处登记，并在本表补一行。
 

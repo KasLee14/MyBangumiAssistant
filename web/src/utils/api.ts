@@ -7,7 +7,7 @@
 import type {
   ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
   LoginInputPayload, ModelPayload, ProxyPayload, ServerEvent, SessionPayload, SubmitPayload,
-  ThinkingPayload,
+  ThinkingPayload, ToolCatalogView,
 } from '../types/protocol';
 import type { StreamHandlers } from '../types/api';
 
@@ -115,6 +115,13 @@ export async function fetchCatalog(): Promise<CatalogView> {
   const response = await fetch('./api/catalog', { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取模型、会话或命令列表（HTTP ${response.status}）。`);
   return await response.json() as CatalogView;
+}
+
+/** 读取宿主工具目录 */
+export async function fetchTools(): Promise<ToolCatalogView> {
+  const response = await fetch('./api/tools', { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取工具目录（HTTP ${response.status}）。`);
+  return await response.json() as ToolCatalogView;
 }
 
 /** 打开事件流，返回关闭函数 */

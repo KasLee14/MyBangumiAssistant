@@ -12,7 +12,7 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/web/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷。纯类型与纯数据，`web/tsconfig.json` 直接 include 它 | 改协议 |
+| `bangumi/src/web/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView`。纯类型与纯数据，`web/tsconfig.json` 直接 include 它 | 改协议 |
 | `bangumi/src/web/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent`（结构化共享的流式投影）/ `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
 | `bangumi/src/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥） | 改条目、历史重建、命令行为 |
 | `bangumi/src/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime` | 改开会话、切会话 |
@@ -20,7 +20,7 @@
 | `bangumi/src/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
-| `bangumi/src/web/server.ts` | 连接、鉴权、帧下发：`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` | 改 SSE 与鉴权 |
+| `bangumi/src/web/server.ts` | 连接、鉴权、帧下发与只读 GET：`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` / `/api/tools` | 改 SSE、鉴权与工具目录接口 |
 | `bangumi/src/web/tool-view.ts` | 工具调用 → 视图：6 个只读工具的中文标题、参数摘要、结果投影；未知工具回落为「工具调用」 | 改过程区显示 |
 | `bangumi/src/web/error-view.ts` | 异常 → 脱敏文本 + 结构化诊断（`exceptionErrorView`） | 改错误呈现 |
 
@@ -34,7 +34,7 @@
 
 **鉴权**：只监听 `127.0.0.1`；启动时生成 32 字节一次性令牌，`GET /?token=…` 换 `HttpOnly; SameSite=Strict` Cookie（或 `x-bgm-token` 头）；`Host` 必须是回环；端口被占用最多向后顺延 20 个（`PORT_ATTEMPTS`）。
 
-**GET 接口**：`/api/state`、`/api/catalog`、`/api/events`，其余 GET 走静态资源与 SPA 兜底。
+**GET 接口**：`/api/state`、`/api/catalog`、`/api/tools`、`/api/events`，其余 GET 走静态资源与 SPA 兜底。
 
 ## 规则
 
@@ -61,6 +61,12 @@
 - **规则**：`tool-view.ts` 的 `EXACT` 表按 `bangumi/src/bangumi/tools.ts` 的 6 个名字写；新增工具时同步加一行，否则显示为通用「工具调用」。
 - **为什么**：宿主持有工具名的唯一来源是数据域；Web 侧再抄一张表就是第二个来源。
 - **后果**：漏改时功能仍可用，但过程区丢失中文标题与参数摘要。
+
+**5. 工具目录由注册表生成，页面不另维护清单。**
+
+- **规则**：`/api/tools` 返回的 `ToolCatalogView` 由 `launcher/tool-catalog.ts` 从 `describeAgentTools`、`bangumiToolBlueprint` 与 `toolSpec` 组装；工具名、说明、参数 JSON Schema、注册配置与中文标题都取自这些既有来源。
+- **为什么**：工具页要展示的是宿主真实的注册结果；在浏览器或第二张表里手写清单，会与 `BANGUMI_TOOLS` 和 `mcp-read.ts` 漂移。
+- **后果**：工具增删或 schema 改动后，页面仍显示旧内容，而且没有任何红灯。
 
 ## 边界
 

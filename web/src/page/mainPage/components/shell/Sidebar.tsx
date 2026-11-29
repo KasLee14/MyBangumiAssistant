@@ -12,7 +12,7 @@ import { PATH } from '../../../../constants/paths';
 import { useActions, useAppSelector } from '../../../../store/hooks';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
-import { EditIcon, GearIcon, PanelIcon } from './icons';
+import { EditIcon, GearIcon, PanelIcon, WrenchIcon } from './icons';
 
 /** 行内菜单的开合目标 */
 type OpenMenu = { kind: 'row'; sessionId: string } | null;
@@ -197,6 +197,15 @@ export function Sidebar(): ReactNode {
         <span className="appSidebarUserName" title={username || '未登录 Bangumi'}>
           {username || '未登录'}
         </span>
+        <button
+          type="button"
+          className="appIconButton"
+          title="工具管理"
+          aria-label="工具管理"
+          onClick={() => { void navigate(PATH.tools); }}
+        >
+          <WrenchIcon />
+        </button>
         <button
           type="button"
           className="appIconButton"

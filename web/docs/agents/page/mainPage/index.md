@@ -17,7 +17,7 @@
 | 要改什么 | 在哪 | 先读哪篇 |
 |---|---|---|
 | 整页装配、五个生命周期订阅 | `web/src/page/mainPage/index.tsx` | 本页「规则」第 1 条 |
-| 侧栏（品牌 / 连接状态 / 会话列表 / 用户行）、两列骨架、收起态气泡、外壳图标 | `web/src/page/mainPage/components/shell/` | [components](components/index.md) |
+| 侧栏（品牌 / 连接状态 / 会话列表 / 用户行 / 工具管理入口）、两列骨架、收起态气泡、外壳图标 | `web/src/page/mainPage/components/shell/` | [components](components/index.md) |
 | 输入卡、命令候选、发送与停止、思考强度 | `web/src/page/mainPage/components/composer/` | [components](components/index.md) |
 | 设置 / 模型 / 模型选择 / 代理 / 登录 / 历史会话弹窗 | `web/src/page/mainPage/components/dialog/` | [components](components/index.md) |
 | 弹窗挂载与卸载、一次性提示 | `web/src/page/mainPage/components/overlays/` | [components](components/index.md) |

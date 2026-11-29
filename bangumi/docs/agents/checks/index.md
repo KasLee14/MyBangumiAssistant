@@ -25,7 +25,7 @@
 | 任意 `bangumi/src/` 下的 `.ts` | `npm run typecheck` + `npm run build`，再重启（见 `bangumi/AGENTS.md` 首要规则） |
 | 工具声明（`bangumi/tools.ts`）或工具注册表 | 上面两条 + 真实启动一次 `node dist/src/main.js web`；「表 = 装配结果」是**启动期断言**，只编译不启动不会暴露 |
 | 数据域字段投影 / handler | 起 `node ../dev.mjs`，用真实查询走目标场景，逐项核对返回字段与分页 |
-| Web 协议 / 帧下发 | `npm run typecheck` + `npm run build`，再 `cd ../web && npm run typecheck && npm run build`，在浏览器里过一遍 |
+| Web 协议 / 帧下发 / 工具目录 | `npm run typecheck` + `npm run build`，再 `cd ../web && npm run build`，在浏览器里过一遍（含 `/tools`） |
 | 前端 `web/**` | `cd web && npm run typecheck && npm run build`，再在浏览器里过一遍 |
 | `bootstrap-pi.mjs` | 手工 `node bootstrap-pi.mjs --catalog-only`，确认退出码 0 且 stdout 含 `Generated model data is valid` |
 

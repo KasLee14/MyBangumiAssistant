@@ -17,3 +17,5 @@ export type {
   AgentToolRegistration,
   RegistrableTool,
 } from './registry.js';
+export { bangumiToolBlueprint } from './mcp-read.js';
+export type { BangumiToolBlueprint } from './mcp-read.js';

@@ -17,6 +17,7 @@
 | `bangumi/src/main.ts` | 唯一 bin 入口，`package.json` 的 `bin` 指向 `dist/src/main.js` | 改进程入口、异常输出 |
 | `bangumi/src/launcher/index.ts` | 五步编排与释放 | 改启动顺序 |
 | `bangumi/src/launcher/host.ts` | `HostContext` / `LauncherHost`：进程级产物一次装齐与释放顺序（`close()` 先会话/运行时、最后关传输） | 改设施所有权 |
+| `bangumi/src/launcher/tool-catalog.ts` | 工具目录：注册表 + 工具蓝图 + 过程区视图 → `/api/tools` 的只读数据 | 改工具页展示字段 |
 | `bangumi/src/launcher/entry.ts` | `reportInfo`（`--help` / `--version`）与入口条件判定（缺消息时 `MESSAGE_REQUIRED`） | 判断某参数会让进程走哪条入口 |
 | `bangumi/src/launcher/types.ts` | `LauncherOptions` / `WebOptions` | 加启动参数的类型 |
 | `bangumi/src/launcher/args/specs.ts` | 选项清单、默认端口 8787、透传给 Pi 的名单、本应用消费的两个带值选项（`--data-dir`、`--timeout`） | 加一个选项的第一步 |
@@ -31,7 +32,7 @@
 | `bangumi/src/launcher/run/index.ts` | 建首个运行时，再按入口分派 | 加一个新子命令 |
 | `bangumi/src/launcher/run/runtime.ts` | `runtimeFor` / `startRuntime` / `printModels`：首会话与 Web 新建会话共用的唯一工厂 | 改运行时构造差异 |
 | `bangumi/src/launcher/run/pi.ts` | Pi 原生入口：rpc 与单次输出（text / json） | 改 Pi 侧启动 |
-| `bangumi/src/launcher/run/web.ts` | Web 入口：多会话登记 + 回环 HTTP/SSE | 改 Web 启动 |
+| `bangumi/src/launcher/run/web.ts` | Web 入口：多会话登记 + 回环 HTTP/SSE；起终端前生成工具目录 | 改 Web 启动 |
 
 ## 规则
 
