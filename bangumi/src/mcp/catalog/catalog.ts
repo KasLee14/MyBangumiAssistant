@@ -26,20 +26,20 @@ import { Schema, text, int, enumeration, id, counter, boolean, subjectType, coll
 import type { McpToolDefinition } from './schema-kit-types.js';
 export type { McpToolDefinition } from './schema-kit-types.js';
 import { registerToolDefinitions } from './definitions.js';
-
-const definitions: McpToolDefinition[] = [];
-function tool(definition: McpToolDefinition): McpToolDefinition {
-  definitions.push(definition);
-  return definition;
-}
-registerToolDefinitions(tool);
-applyCandidateQuery(definitions);
 import { attachOutputSchemas } from './derivation/output.js';
 import { projectModelSchemas } from './derivation/model.js';
 
-// 派生顺序固定：先装配输出契约，再投影模型可见 schema；两者都逐个工具遍历。
-attachOutputSchemas(definitions);
-projectModelSchemas(definitions);
+/** 运行期工具目录：装配一次后只读，调用点不再各自持有可变定义数组。 */
+export interface ToolCatalog {
+  /** 目录顺序即 tools/index.ts 的书写顺序；加载期已编译并完成派生。 */
+  readonly tools: readonly McpToolDefinition[];
+  /** 按名取定义；未登记的工具直接失败，调用点不各自处理 undefined。 */
+  find(name: string): McpToolDefinition;
+  /** 校验并规整单次工具调用参数。 */
+  validateArguments(name: string, value: unknown): Record<string, unknown>;
+  /** 远端只可提供已登记的字段路径和规则；消息、hint及allowed均重新从本地schema生成。 */
+  remoteInputError(name: string, args: Record<string, unknown>, value: unknown): SchemaInputError | null;
+}
 
 /** 4 个查询工具的共享候选字段：注册后统一注入，避免每个工具文件重复同一组字段。 */
 function applyCandidateQuery(definitions: McpToolDefinition[]): void {
@@ -86,19 +86,16 @@ function applyCandidateQuery(definitions: McpToolDefinition[]): void {
   if (definitions.length !== 71) throw new Error(`Bangumi MCP 工具数量错误：${definitions.length}`);
 }
 
-export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = definitions;
-export function findToolDefinition(name: string): McpToolDefinition {
-  const definition = TOOL_DEFINITIONS.find(item => item.name === name);
-  if (!definition) throw new AppError('UNKNOWN_TOOL', '未登记的 Bangumi MCP 工具。');
-  return definition;
+/** 在启动时编译固定目录，schema写错立即失败；不依赖模型或SDK自动验证。 */
+function compileDefinitions(definitions: readonly McpToolDefinition[]): void {
+  for (const definition of definitions) {
+    compileSchema(definition.inputSchema);
+    for (const branch of definition.inputSchema.oneOf as JsonSchema[] ?? []) compileSchema(branch);
+  }
 }
-// 在启动时编译固定目录，schema写错立即失败；不依赖模型或SDK自动验证。
-for (const definition of definitions) {
-  compileSchema(definition.inputSchema);
-  for (const branch of definition.inputSchema.oneOf as JsonSchema[] ?? []) compileSchema(branch);
-}
-export function validateToolArguments(name: string, value: unknown): Record<string, unknown> {
-  const definition = findToolDefinition(name);
+
+function validateArguments(find: (name: string) => McpToolDefinition, name: string, value: unknown): Record<string, unknown> {
+  const definition = find(name);
   const output = schemaArguments(definition.inputSchema, value);
   const active = selectedSchema(definition.inputSchema, output);
   if (output.result_mode !== 'candidates' && Array.isArray(output.fields)) {
@@ -167,10 +164,10 @@ const aliases:Record<string,string>=name==='get_person_characters'?{subjectFacts
     throw new AppError('INVALID_INPUT', '出演字段投影与作品候选引用须使用result_mode=candidates。');
   return output;
 }
-/** 远端只可提供已登记的字段路径和规则；消息、hint及allowed均重新从本地schema生成。 */
-export function remoteInputError(name: string, args: Record<string, unknown>, value: unknown): SchemaInputError | null {
+
+function validateRemoteInputError(find: (name: string) => McpToolDefinition, name: string, args: Record<string, unknown>, value: unknown): SchemaInputError | null {
   if (!Array.isArray(value) || value.length > 8) return null;
-  const schema = selectedSchema(findToolDefinition(name).inputSchema, args);
+  const schema = selectedSchema(find(name).inputSchema, args);
   const issues: InputIssue[] = [];
   for (const raw of value) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -182,4 +179,45 @@ export function remoteInputError(name: string, args: Record<string, unknown>, va
     issues.push(issue);
   }
   return issues.length ? new SchemaInputError(issues) : null;
+}
+
+/**
+ * 装配工具目录：注册声明、注入候选字段、派生输出与模型 schema、编译输入 schema，返回只读目录。
+ * 装配是有序的副作用；调用方只在单例处调用一次，测试可另建独立目录。
+ */
+export function createCatalog(): ToolCatalog {
+  const definitions: McpToolDefinition[] = [];
+  registerToolDefinitions(definition => { definitions.push(definition); });
+  applyCandidateQuery(definitions);
+  // 派生顺序固定：先装配输出契约，再投影模型可见 schema；两者都逐个工具遍历。
+  attachOutputSchemas(definitions);
+  projectModelSchemas(definitions);
+  compileDefinitions(definitions);
+  const tools: readonly McpToolDefinition[] = definitions;
+  const find = (name: string): McpToolDefinition => {
+    const definition = tools.find(item => item.name === name);
+    if (!definition) throw new AppError('UNKNOWN_TOOL', '未登记的 Bangumi MCP 工具。');
+    return definition;
+  };
+  return {
+    tools, find,
+    validateArguments: (name, value) => validateArguments(find, name, value),
+    remoteInputError: (name, args, value) => validateRemoteInputError(find, name, args, value),
+  };
+}
+
+/**
+ * 进程内共享目录：加载即装配一次，重复名、总数与 schema 错误都在加载期抛出。
+ * 具名导出保留给既有调用点，全部指向这份单例。
+ */
+export const catalog: ToolCatalog = createCatalog();
+export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = catalog.tools;
+export function findToolDefinition(name: string): McpToolDefinition {
+  return catalog.find(name);
+}
+export function validateToolArguments(name: string, value: unknown): Record<string, unknown> {
+  return catalog.validateArguments(name, value);
+}
+export function remoteInputError(name: string, args: Record<string, unknown>, value: unknown): SchemaInputError | null {
+  return catalog.remoteInputError(name, args, value);
 }

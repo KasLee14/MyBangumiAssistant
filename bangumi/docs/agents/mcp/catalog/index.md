@@ -6,7 +6,7 @@
 
 回答三个问题：**有哪些工具**、**模型看到什么 schema**、**怎么按用途发现**。
 
-- 目录装配不再逐个登记工具，只做 `applyCandidateQuery`、输出/模型派生与 `TOOL_DEFINITIONS` 导出；工具声明在 `tools/<域>/<工具>.ts`。
+- 目录由 `createCatalog()` 工厂装配：注册声明、注入候选字段、派生输出/模型 schema、编译输入 schema，返回只读的 `ToolCatalog`；模块底部导出 `catalog` 单例，`TOOL_DEFINITIONS`、`findToolDefinition` 等具名导出都指向它。工具声明在 `tools/<域>/<工具>.ts`。
 - 每个工具声明带 `effect`（`read` / `write`），`agent/extension/tools/registry.ts` 与确认政策都按它自动跟随。
 - 发现走 `discover_bangumi_tools`：中文用途、分类、可遍历索引；加载后只在**下一次请求**的真实工具声明里出现完整 schema。
 
@@ -15,7 +15,7 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/mcp/catalog/index.ts` | 子域唯一出口（catalog / search-capabilities / tool-discovery） | 域外引用 |
-| `bangumi/src/mcp/catalog/catalog.ts` | 目录装配：注册器、`TOOL_DEFINITIONS`、`validateToolArguments`、`findToolDefinition`、`BROWSE_CATEGORIES` | 改目录或参数校验 |
+| `bangumi/src/mcp/catalog/catalog.ts` | 目录装配：`createCatalog()` 工厂、`catalog` 单例、`TOOL_DEFINITIONS`、`validateToolArguments`、`findToolDefinition`、`BROWSE_CATEGORIES` | 改目录或参数校验 |
 | `bangumi/src/mcp/catalog/definitions.ts` | 把 `tools/index.ts` 收束的对象逐项交给注册器；重复名与总数在启动期失败 | 改注册遍历 |
 | `bangumi/src/mcp/catalog/schema-kit.ts` | 字段构造器与共享常量（分页、媒体类型、用户名、图片尺寸） | 给工具加字段 |
 | `bangumi/src/mcp/catalog/schema-kit-types.ts` | `McpToolDefinition` 形状（纯类型） | 改声明形状 |
