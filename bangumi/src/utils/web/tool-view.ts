@@ -1,25 +1,12 @@
-import type { AgentToolResult } from '@earendil-works/pi-agent-core';
-import type { ToolFamily, ToolResultView } from './protocol.js';
-
 /**
  * 工具视图：把一次只读工具调用投影成浏览器要显示的结构
  *
- * 职责：6 个工具的标题/族/摘要字段表，以及工具结果到文本视图的投影。
- * 边界：只认工具名、参数与 Pi 的工具结果形状；不含写入回执与展示组件。
+ * 职责：工具名到呈现规格的查询，以及工具结果到文本视图的投影。
+ * 边界：呈现规格不在这里定义，装配期由工具目录注入；本文件只管投影与裁剪。
  */
-
-/**
- * 一个工具的呈现规格。
- *
- * `summaryKeys` 按优先级排列，取第一个可用值——它回答「这次查的是什么」，
- * 动词由 `title` 承担，因此每个工具只列最说明查询对象的字段。
- */
-export interface ToolViewSpec {
-  family: ToolFamily;
-  /** 中文标题；浏览器直接显示，不做映射。 */
-  title: string;
-  summaryKeys: readonly string[];
-}
+import type { AgentToolResult } from '@earendil-works/pi-agent-core';
+import type { ToolCatalog, ToolFamily, ToolPresentation } from '../contract/tool.js';
+import type { ToolResultView } from './protocol.js';
 
 /** 参数摘要上限：一个流水行的宽度决定它不该更长（对齐 DSH 的 160 grapheme 量级）。 */
 const SUMMARY_LIMIT = 160;
@@ -29,23 +16,37 @@ const ARGS_LIMIT = 4096;
 const TEXT_LIMIT = 8192;
 const TEXT_LINE_LIMIT = 200;
 
-const spec = (
-  family: ToolFamily,
-  title: string,
-  summaryKeys: readonly string[],
-): ToolViewSpec => ({ family, title, summaryKeys });
+const FALLBACK: ToolPresentation = { title: '工具调用', family: 'tools', summaryKeys: [] };
 
-/** 6 个只读工具，名字与 `bangumi/src/bangumi/tools.ts` 的声明逐字一致。 */
-const EXACT: Readonly<Record<string, ToolViewSpec>> = {
-  search: spec('search', '搜索', ['keyword', 'target']),
-  browse: spec('calendar', '浏览', ['mode']),
-  get_details: spec('detail', '读取详情', ['entity']),
-  get_relations: spec('list', '读取关联', ['kind']),
-  get_subject_comments: spec('tools', '读取评论', ['subject_id']),
-  get_user_collections: spec('list', '读取收藏', ['username']),
-};
+/**
+ * 工具名 → 呈现规格。
+ *
+ * 唯一来源是工具面的目录：装配期注入一次，之后只读。未知工具回落为通用「工具调用」，
+ * 保证目录与注册表短暂不一致时过程区仍可渲染。
+ */
+let lookup: (name: string) => ToolPresentation = () => FALLBACK;
 
-const FALLBACK: ToolViewSpec = spec('tools', '工具调用', []);
+/** 装配期注入：用工具目录建立名字到呈现规格的映射。 */
+export function installToolCatalog(catalog: ToolCatalog): void {
+  const byName = new Map<string, ToolPresentation>();
+  for (const group of catalog) for (const tool of group.tools) byName.set(tool.name, tool.presentation);
+  lookup = (name) => byName.get(name) ?? FALLBACK;
+}
+
+/** 找一个工具对应的呈现规格。 */
+export function toolSpec(name: string): ToolPresentation {
+  return lookup(name);
+}
+
+/** 中文标题；未知工具回落为「工具调用」。 */
+export function toolTitle(name: string): string {
+  return toolSpec(name).title;
+}
+
+/** 过程组标题里的活动分类。 */
+export function toolFamily(name: string): ToolFamily {
+  return toolSpec(name).family;
+}
 
 /**
  * Pi 的工具结果信封。
@@ -81,21 +82,6 @@ function pick(source: Record<string, unknown>, path: string): unknown {
 function clamp(value: string, limit = SUMMARY_LIMIT): string {
   const flat = value.replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ').replace(/\s+/gu, ' ').trim();
   return flat.length > limit ? `${flat.slice(0, limit)}…` : flat;
-}
-
-/** 找一个工具对应的视图规格。 */
-export function toolSpec(name: string): ToolViewSpec {
-  return EXACT[name] ?? FALLBACK;
-}
-
-/** 中文标题；未知工具回落为「工具调用」。 */
-export function toolTitle(name: string): string {
-  return toolSpec(name).title;
-}
-
-/** 过程组标题里的活动分类。 */
-export function toolFamily(name: string): ToolFamily {
-  return toolSpec(name).family;
 }
 
 /**

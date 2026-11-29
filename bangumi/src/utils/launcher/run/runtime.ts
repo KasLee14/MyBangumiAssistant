@@ -27,10 +27,12 @@ export function runtimeFor(
     agentDir: ctx.agentDir,
     sessionManager,
     fetch: ctx.transport.fetch,
+    instructions: ctx.capability.instructions,
     ...(modelRuntime === undefined ? {} : { modelRuntime }),
     extension: createBangumiExtension({
       timeoutMs: ctx.timeoutMs,
       proxyManager: proxyManager(),
+      installTools: ctx.capability.installTools,
     }),
     ...(ctx.args.provider === undefined ? {} : { provider: ctx.args.provider }),
     ...(ctx.args.model === undefined ? {} : { model: ctx.args.model }),

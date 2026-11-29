@@ -1,5 +1,8 @@
 // 浏览器经 web/src/types/protocol.ts 只引用类型，不能换成 error/index.js（会拉入 Ajv）。
 import type { ErrorDiagnostic } from '../error/diagnostic-types.js';
+import type { ToolFamily } from '../contract/tool.js';
+
+export type { ToolFamily };
 
 /**
  * Web 终端与宿主之间的共享协议。
@@ -55,22 +58,11 @@ export interface ToolResultView {
 export type ToolState = 'running' | 'waiting' | 'ok' | 'partial' | 'unknown' | 'error';
 
 /**
- * 工具族：由宿主按工具名判定的粗分类。
+ * 工具族：由工具面按工具名声明的粗分类。
  *
- * 它只服务呈现（浏览器据此选图标，并给过程组的活动分类），不参与任何业务判定——
- * 因此放在协议里下发，而不是让浏览器再维护一张工具名表（那是同一个事实的第二个来源）。
+ * 它只服务呈现（浏览器据此选图标，并给过程组的活动分类），不参与任何业务判定；
+ * 词汇定义在 utils/contract，与工具面同源，因此浏览器不必再维护一张工具名表。
  */
-export type ToolFamily =
-  | 'calendar'
-  | 'search'
-  | 'candidate'
-  | 'detail'
-  | 'image'
-  | 'list'
-  | 'single'
-  | 'write'
-  | 'batch'
-  | 'tools';
 
 /** 工具调用条目：一次工具调用的开始、进行与结束。 */
 export interface ToolItemView extends TranscriptItemBase {

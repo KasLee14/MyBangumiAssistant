@@ -5,6 +5,7 @@ import type {
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
 import type { createPiTransport } from "../agent/index.js";
+import type { HostCapability } from "../contract/tool.js";
 import type { WebSessionManager } from "../web/session-manager.js";
 import { resolveEntry } from "./entry.js";
 import {
@@ -30,6 +31,8 @@ export interface HostContext {
   timeoutMs: number;
   /** 注入 Pi 的 fetch 传输；代理判定在 bangumi/proxy.ts，与数据域共用同一实例 */
   transport: ReturnType<typeof createPiTransport>;
+  /** 入口注入的工具面事实；装配与分派只透传，不认识具体工具 */
+  capability: HostCapability;
 }
 
 /** 启动句柄：装配产物 + 运行时所有权。释放顺序只由 close() 表达。 */
@@ -49,6 +52,7 @@ export interface LauncherHost extends HostContext {
 /** 阶段 1：进程级产物一次装齐；此时还没有 Pi 运行时。 */
 export async function assembleHost(
   options: LauncherOptions,
+  capability: HostCapability,
 ): Promise<LauncherHost> {
   /** 参数取用：Pi 参数是整轮唯一的启动参数来源，之后谁都不再回头读 argv。 */
   const args = options.pi;
@@ -76,6 +80,8 @@ export async function assembleHost(
     timeoutMs: options.timeoutMs,
     /** 网络传输：close() 里必须最后一个关掉的东西。 */
     transport,
+    /** 工具面：入口注入的事实，运行时工厂与目录页都从这里取。 */
+    capability,
     /** 运行时槽位：先留空，等 runEntry 建好首个运行时再由 useRuntime 登记。 */
     runtime: undefined,
     /** 会话槽位：先留空，等 runWeb 建好多会话管理器再由 useWebSessions 登记。 */
