@@ -611,8 +611,8 @@ export interface ToolCatalogGroupView {
 
 /** 宿主工具目录 */
 export interface ToolCatalogView {
-  /** 面向模型的全局路由说明 */
-  instructions: string;
+  /** 模型实际收到的系统提示词正文 */
+  systemPrompt: string;
   /** 全部工具组，按注册顺序 */
   groups: ToolCatalogGroupView[];
 }

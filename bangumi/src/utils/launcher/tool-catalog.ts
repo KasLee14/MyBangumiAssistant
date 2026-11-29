@@ -1,13 +1,36 @@
 /**
  * 工具目录组装
  *
- * 职责：把注入的工具目录投影成浏览器可展示的视图。
- * 边界：只读目录事实，不执行工具，不持有运行时。
+ * 职责：把注入的工具清单投影成目录与浏览器可展示的视图。
+ * 边界：只读声明事实，不执行工具，不持有运行时；清单本身由入口注入。
  */
-import type { ToolCatalog, ToolCatalogEntry } from '../contract/tool.js';
+import { toolBlueprint } from '../agent/index.js';
+import type { BangumiTool, ToolCatalog, ToolCatalogEntry } from '../contract/tool.js';
 import type { ToolCatalogEntryView, ToolCatalogGroupView, ToolCatalogView } from '../web/protocol.js';
 
-/** 一个目录项：注册事实与呈现规格同源投影 */
+/** 目录分组：本应用只暴露一组只读工具，组文案是固定呈现，不随工具增减变化 */
+const SINGLE_GROUP = {
+  id: 'bangumi-read',
+  title: 'Bangumi 只读工具',
+  summary: '作品、角色、人物、章节、评论与公开收藏的聚合查询。',
+  effect: 'read',
+} as const;
+
+/** 一个工具声明 → 目录项：注册形状取自 blueprint，呈现规格取自声明 */
+function catalogEntry(tool: BangumiTool): ToolCatalogEntry {
+  const blueprint = toolBlueprint(tool);
+  return {
+    name: blueprint.name,
+    description: blueprint.description,
+    parameters: blueprint.parameters,
+    exposure: blueprint.exposure ?? 'direct',
+    defaultActive: blueprint.defaultActive ?? true,
+    executionMode: blueprint.executionMode ?? 'default',
+    presentation: tool.presentation,
+  };
+}
+
+/** 一个目录项 → 浏览器视图；读写性质取自所属分组 */
 function entryView(tool: ToolCatalogEntry, effect: 'read' | 'write'): ToolCatalogEntryView {
   return {
     name: tool.name,
@@ -23,8 +46,13 @@ function entryView(tool: ToolCatalogEntry, effect: 'read' | 'write'): ToolCatalo
   };
 }
 
-/** 组装宿主工具目录；顺序与工具清单一致 */
-export function toolCatalogView(catalog: ToolCatalog, instructions: string): ToolCatalogView {
+/** 声明清单 → 工具目录：顺序即声明顺序，分组固定 */
+export function buildToolCatalog(tools: readonly BangumiTool[]): ToolCatalog {
+  return [{ ...SINGLE_GROUP, tools: tools.map(catalogEntry) }];
+}
+
+/** 组装宿主工具目录视图；顺序与工具清单一致 */
+export function toolCatalogView(catalog: ToolCatalog, systemPrompt: string): ToolCatalogView {
   const groups: ToolCatalogGroupView[] = catalog.map((group) => ({
     id: group.id,
     title: group.title,
@@ -32,5 +60,5 @@ export function toolCatalogView(catalog: ToolCatalog, instructions: string): Too
     effect: group.effect,
     tools: group.tools.map((tool) => entryView(tool, group.effect)),
   }));
-  return { instructions, groups };
+  return { systemPrompt, groups };
 }

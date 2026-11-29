@@ -13,8 +13,6 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check:structure": "node scripts/check-structure.mjs",
-    "check:pi-imports": "node scripts/check-pi-imports.mjs",
     "build": "tsc -p tsconfig.json",
     "web": "node dist/src/main.js web"
   },

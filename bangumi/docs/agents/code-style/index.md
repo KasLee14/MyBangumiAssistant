@@ -10,10 +10,10 @@
 
 ```ts
 /**
- * 工具清单与分组
+ * 工具清单
  *
- * 职责：一张清单回答「有哪些工具、按什么顺序声明、归到哪一组」。
- * 边界：只建立标识到实现的对应，不写任何工具内部逻辑与注册动作。
+ * 职责：一张清单回答「有哪些工具、按什么顺序声明」；注册、目录与呈现都只从它投影。
+ * 边界：只建立顺序，不写任何工具内部逻辑、分组文案与注册动作。
  */
 ```
 
@@ -29,7 +29,7 @@
 
 **2. 类型字段写自解释的复合名词，函数写动词短语。**
 
-- **规则**：`BangumiTool` / `ToolPresentation` / `ToolCatalogEntry` 这类名字自带语境（谁 + 什么）；函数名用动词开头（`registerBangumiTools` / `formatSubjectDetails` / `toolOutcome`）。
+- **规则**：`BangumiTool` / `ToolPresentation` / `ToolCatalogEntry` 这类名字自带语境（谁 + 什么）；函数名用动词开头（`toolDefinition` / `formatSubjectDetails` / `toolOutcome`）。
 - **为什么**：宿主里同名概念很多（`scope` 在扩展装配与工具作用域两处都有），复合名词是这个仓库消歧的主要手段。
 - **后果**：只有 `data` / `value` / `info` 这类名字时，调用方必须回到定义处才能判断。
 

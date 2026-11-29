@@ -6,7 +6,7 @@
 
 把「一次运行时」与「每次会话」的装配顺序收敛成两个函数（`host.ts` 的 `createBangumiRuntime`），其余文件各管一段：提供方注入、Pi 服务、会话创建与可见工具、请求期模型登记、undici 传输。
 
-运行时与扩展的关系是：运行时装 Pi 服务并挂扩展工厂；扩展给的是能力，运行时决定「本轮模型能看到哪些能力」。工具路由文案（`instructions`）由入口注入并随运行时入参下传，`services.ts` 用 `systemPrompt(instructions)` 拼出系统提示词——运行时同样不认识具体工具。
+运行时与扩展的关系是：运行时装 Pi 服务并挂扩展工厂；扩展给的是能力，运行时决定「本轮模型能看到哪些能力」。整段系统提示词由入口在 `src/prompt/` 拼好注入，随运行时入参下传，`services.ts` 只把它原样交给 Pi——运行时同样不认识具体工具。
 
 ## 索引
 
@@ -14,11 +14,11 @@
 |---|---|---|
 | `bangumi/src/utils/agent/runtime/host.ts` | `createBangumiRuntime`：每次建会话按「模型 → 设置 → 服务 → 会话」重新装配，模型运行时除外 | 改装配顺序 |
 | `bangumi/src/utils/agent/runtime/provider.ts` | `withProviderFetch` / `openModelRuntime`：把宿主 HTTP 传输与终止错误脱敏包在 Pi 原生 Provider 外，重试交给 Pi 会话层（`maxRetries: 0`） | 改一次模型请求怎么发出 |
-| `bangumi/src/utils/agent/runtime/services.ts` | `openSettings` / `openServices`：隔离设置、内联扩展工厂、不加载其它扩展与项目上下文、用 `systemPrompt(instructions)` 注入系统提示词 | 改服务装配 |
+| `bangumi/src/utils/agent/runtime/services.ts` | `openSettings` / `openServices`：隔离设置、内联扩展工厂、不加载其它扩展与项目上下文、把入口拼好的 `systemPrompt` 原样注入 Pi | 改服务装配 |
 | `bangumi/src/utils/agent/runtime/session.ts` | 解析模型与思考级别、建会话、把初始可见工具集收敛成「全部已注册工具」、开串行执行 | 改初始可见工具、串行开关 |
 | `bangumi/src/utils/agent/runtime/transport.ts` | `createPiTransport`：按目标 URL 从共用 `AutoProxyManager` 取 dispatcher 的 fetch | 改传输 |
 | `bangumi/src/utils/agent/runtime/request-model.ts` | 把「本次请求实际使用的模型」记在上下文（WeakMap） | 需要在提供方包装里读实际模型时 |
-| `bangumi/src/utils/agent/runtime/types.ts` | 运行时装配类型：从 Pi 推导的类型别名与 `BangumiRuntimeOptions`（含入口注入的 `instructions`） | 加装配入参 |
+| `bangumi/src/utils/agent/runtime/types.ts` | 运行时装配类型：从 Pi 推导的类型别名与 `BangumiRuntimeOptions`（含入口注入的 `systemPrompt`） | 加装配入参 |
 
 ## 规则
 

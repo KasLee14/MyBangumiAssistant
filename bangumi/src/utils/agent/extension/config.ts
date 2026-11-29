@@ -2,18 +2,18 @@
  * 扩展配置契约
  *
  * 位置：只描述扩展装配需要的输入，避免装配、工具与运行时之间出现类型环。
- * 边界：不持有实现；默认值由创建方决定，工具注册由调用方注入。
+ * 边界：不持有实现；默认值由创建方决定，工具清单由调用方注入。
  */
 import type { BangumiClient } from '../../bangumi/index.js';
 import type { AutoProxyManager } from '../../bangumi/proxy.js';
-import type { ToolInstaller } from '../../contract/tool.js';
+import type { BangumiTool } from '../../contract/tool.js';
 import type { SessionTitleGenerator } from '../session/index.js';
 
 export interface BangumiExtensionConfig {
   /** 单次上游请求超时。 */
   timeoutMs: number;
-  /** 工具注册：由入口注入，扩展不认识具体工具。 */
-  installTools: ToolInstaller;
+  /** 工具声明清单：由入口注入，扩展只负责把它们装进 Pi。 */
+  tools: readonly BangumiTool[];
   /** 离线测试可注入标题生成器，不请求真实模型。 */
   generateSessionTitle?: SessionTitleGenerator;
   /** 仅用于集成测试，不创建真实网络客户端。 */

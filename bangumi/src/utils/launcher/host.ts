@@ -5,7 +5,7 @@ import type {
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
 import type { createPiTransport } from "../agent/index.js";
-import type { HostCapability } from "../contract/tool.js";
+import type { HostCapability, ToolCatalog } from "../contract/tool.js";
 import type { WebSessionManager } from "../web/session-manager.js";
 import { resolveEntry } from "./entry.js";
 import {
@@ -33,6 +33,8 @@ export interface HostContext {
   transport: ReturnType<typeof createPiTransport>;
   /** 入口注入的工具面事实；装配与分派只透传，不认识具体工具 */
   capability: HostCapability;
+  /** 由注入清单投影的工具目录；装配期算一次，呈现与工具页共用 */
+  catalog: ToolCatalog;
 }
 
 /** 启动句柄：装配产物 + 运行时所有权。释放顺序只由 close() 表达。 */
@@ -53,6 +55,7 @@ export interface LauncherHost extends HostContext {
 export async function assembleHost(
   options: LauncherOptions,
   capability: HostCapability,
+  catalog: ToolCatalog,
 ): Promise<LauncherHost> {
   /** 参数取用：Pi 参数是整轮唯一的启动参数来源，之后谁都不再回头读 argv。 */
   const args = options.pi;
@@ -82,6 +85,8 @@ export async function assembleHost(
     transport,
     /** 工具面：入口注入的事实，运行时工厂与目录页都从这里取。 */
     capability,
+    /** 工具目录：清单的投影结果，工具页直接用这一份。 */
+    catalog,
     /** 运行时槽位：先留空，等 runEntry 建好首个运行时再由 useRuntime 登记。 */
     runtime: undefined,
     /** 会话槽位：先留空，等 runWeb 建好多会话管理器再由 useWebSessions 登记。 */

@@ -64,7 +64,7 @@
 
 **5. 工具目录由注入的清单投影，页面不另维护清单。**
 
-- **规则**：`/api/tools` 返回的 `ToolCatalogView` 由 `utils/launcher/tool-catalog.ts` 从 `capability.catalog` 与 `capability.instructions` 投影；工具名、说明、参数 JSON Schema、呈现规格都取自工具面。
+- **规则**：`/api/tools` 返回的 `ToolCatalogView` 由 `utils/launcher/tool-catalog.ts` 从注入的声明清单投影（`HostContext.catalog`）与 `capability.systemPrompt` 组装；工具名、说明、参数 JSON Schema、呈现规格都取自工具面，`systemPrompt` 是模型实际收到的那一段，页面只原样展示。
 - **为什么**：工具页要展示的是宿主真实的注册结果；在浏览器或第二张表里手写清单，会与 `src/tools/` 漂移。
 - **后果**：工具增删或 schema 改动后，页面仍显示旧内容，而且没有任何红灯。
 

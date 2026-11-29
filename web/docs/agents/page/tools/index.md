@@ -4,9 +4,9 @@
 
 ## 功能介绍
 
-`/tools` 是**宿主工具目录的只读页面**：左侧 280px 按工具组列出全部工具，右侧展示当前工具的中文标题、工具名、说明、注册配置、参数表与「原始 JSON」折叠块。顶部另有「全局路由说明（模型可见）」折叠块，内容来自宿主的 `BANGUMI_INSTRUCTIONS`。
+`/tools` 是**宿主工具目录的只读页面**：左侧 280px 按工具组列出全部工具，右侧展示当前工具的中文标题、工具名、说明、注册配置、参数表与「原始 JSON」折叠块。顶部另有「系统提示词（模型可见）」折叠块，内容来自宿主的 `BANGUMI_SYSTEM_PROMPT`（`src/prompt/` 拼好的整段提示词）。
 
-页面数据只有一处来源：`GET /api/tools` 返回的 `ToolCatalogView`。宿主的 `launcher/tool-catalog.ts` 从 `describeAgentTools`、`bangumiToolBlueprint` 与 `toolView` 组装它；浏览器不写工具名、说明、参数或注册配置的第二份。
+页面数据只有一处来源：`GET /api/tools` 返回的 `ToolCatalogView`。宿主的 `launcher/tool-catalog.ts` 由注入的工具清单（`BANGUMI_TOOLS`）投影出目录、再转成视图：注册形状来自 `agent/extension/blueprint.ts` 的 `toolBlueprint`，中文标题与摘要字段来自各工具声明的 `presentation`；浏览器不写工具名、说明、参数或注册配置的第二份。
 
 ## 索引
 

@@ -12,7 +12,7 @@
 | `utils/agent/` | Pi 会话装配：扩展、运行时、会话标题 | 改模型请求、注册时机 |
 | `utils/web/` | 浏览器服务端：协议、投影、SSE、会话视图 | 改 HTTP 命令、帧、工具视图 |
 | `utils/bangumi/` | 只读数据域：客户端、代理、错误、归一与实体投影 | 改上游请求、错误码、字段投影 |
-| `utils/contract/` | 跨域纯类型：工具目录、呈现规格、注入契约 | 工具面与 Web 都需要同一种形状时 |
+| `utils/contract/` | 跨域纯类型：工具声明、工具目录、呈现规格、注入契约 | 工具面与 Web 都需要同一种形状时 |
 | `utils/error/` | 错误形状与结构化诊断 | 加错误码、改诊断字段 |
 | `utils/text/` | 文本出口：凭据脱敏、会话展示名 | 加脱敏规则、改会话名显示 |
 
@@ -20,7 +20,7 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/utils/contract/tool.ts` | `ToolFamily` / `ToolPresentation` / `ToolCatalog` / `ToolInstaller` / `HostCapability`：工具面、装配与 Web 三方共用的纯类型 | 加跨域工具契约 |
+| `bangumi/src/utils/contract/tool.ts` | `ToolFamily` / `ToolPresentation` / `BangumiTool` / `ToolCatalog` / `HostCapability`：工具声明、目录与注入契约，工具面、装配与 Web 三方共用 | 加跨域工具契约 |
 | `bangumi/src/utils/error/index.ts` | 组入口：再导出 `errors.ts` 与 `diagnostic.ts` | 外部引用错误契约与诊断 |
 | `bangumi/src/utils/error/errors.ts` | `AppError` / `SafeError` / `safeError`、`sanitizeErrorDiagnostic` | 加错误码、改对外错误形状 |
 | `bangumi/src/utils/error/diagnostic.ts` | 结构化诊断：`ERROR_DIAGNOSTIC_SCHEMA`、`createErrorDiagnostic`、`isErrorDiagnostic`、`errorCauses`、`fallbackErrorDiagnostic`、`rememberErrorDebug` / `takeErrorDebug`、`assistantErrorDiagnostic` / `classifyProviderFailure` / `withAssistantDiagnostic`、`correlateDiagnostic` / `correlatedDiagnostic` | 改诊断字段、给某类失败补诊断 |
@@ -41,7 +41,7 @@
 
 **2. 依赖单向，叶子不反向。**
 
-- **规则**：`launcher → {agent, web, contract, error, text}`；`agent → {bangumi, contract, error, text}`；`web → {bangumi, contract, error, text, agent/runtime}`；`bangumi → {contract, error, text}`；`error → text`；`text` 与 `contract` 不依赖业务域。断言在 `bangumi/scripts/check-structure.mjs`。
+- **规则**：`launcher → {agent, web, contract, error, text}`；`agent → {bangumi, contract, error, text}`；`web → {bangumi, contract, error, text, agent/runtime}`；`bangumi → {contract, error, text}`；`error → text`；`text` 与 `contract` 不依赖业务域。
 - **为什么**：这条链是装配顺序的镜像；反向即成环，环上模块初始化顺序不确定。
 - **后果**：症状随机、`tsc` 未必报错，排障要读初始化顺序。
 
@@ -55,8 +55,8 @@
 
 - **规则**：`utils/` 下不 import `src/tools`；需要工具事实时写成注入契约（`utils/contract/tool.ts`），由 `src/launcherMain.ts` 传进来。
 - **为什么**：工具面是维护入口，底层持有工具就等于把工具重新埋回深链。
-- **后果**：`check-structure.mjs` 直接判红。
+- **后果**：底层持有工具后，工具面重新被底层发现，改工具又要在深链里找。
 
 ## 边界
 
-不覆盖：工具契约、实现与呈现（[tools](../tools/index.md)）、Pi 的对话循环与工具协议（归 Pi）、前端（`web/src/**`）、Pi 的导入门禁（`bangumi/scripts/check-pi-imports.mjs`）。
+不覆盖：工具契约、实现与呈现（[tools](../tools/index.md)）、Pi 的对话循环与工具协议（归 Pi）、前端（`web/src/**`）。

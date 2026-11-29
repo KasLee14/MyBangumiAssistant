@@ -6,3 +6,4 @@
  */
 export { createBangumiExtension } from './factory.js';
 export type { BangumiExtensionConfig } from './config.js';
+export { toolBlueprint, toolDefinition, type ToolBlueprint } from './blueprint.js';

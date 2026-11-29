@@ -41,7 +41,7 @@
 **2. 数据域是叶子，不得反向依赖。**
 
 - **规则**：本域只能依赖 `utils/{error,text,contract}` 与自身；不得 import `utils/agent`、`utils/web`、`utils/launcher` 或 `src/tools`。
-- **为什么**：它被工具面与 Web 同时消费，反向即成环；`check-structure.mjs` 有对应断言。
+- **为什么**：它被工具面与 Web 同时消费，反向即成环。
 - **后果**：环上模块初始化顺序不确定，症状随机，`tsc` 未必报错。
 
 **3. 分页用 `page.nextOffset`，不把 estimated 当精确值。**

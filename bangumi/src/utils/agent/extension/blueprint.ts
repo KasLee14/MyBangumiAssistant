@@ -1,17 +1,22 @@
 /**
- * 工具投影：把工具面投影成 Pi 的工具定义与目录项
+ * 工具投影：把工具声明投影成 Pi 的工具定义
  *
  * 职责：zod 输入转 JSON Schema、固定曝光与执行模式、把执行结果包成 Pi 信封。
- * 边界：只做形状转换，不知道有哪些工具；工具清单在 catalog，注册顺序在 register。
+ * 边界：只做形状转换，不知道有哪些工具；清单由入口注入，注册顺序在 factory。
  */
 import type { AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { JsonValue } from '@earendil-works/pi-ai';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import * as z from 'zod';
-import type { ToolCatalogEntry } from '../../utils/contract/tool.js';
-import type { BangumiClient } from '../../utils/bangumi/client.js';
-import { toErrorPayload } from '../../utils/bangumi/index.js';
-import { parseArgs, type BangumiTool } from './contract.js';
+import {
+  BangumiError,
+  toErrorPayload,
+  type BangumiClient,
+} from '../../bangumi/index.js';
+import type { BangumiTool } from '../../contract/tool.js';
+
+/** 一个工具在模型侧的注册定义（不含执行）。 */
+export type ToolBlueprint = Omit<ToolDefinition, 'execute'>;
 
 /**
  * 用 input 语义生成 JSON Schema：`.default()` 的参数在模型侧可省略，
@@ -31,11 +36,17 @@ function toolResult(payload: unknown, isError = false): AgentToolResult<unknown>
   };
 }
 
-/** 一个工具在模型侧的注册定义（不含执行）。 */
-export type BangumiToolBlueprint = Omit<ToolDefinition, 'execute'>;
+/** 按声明校验参数；失败转成统一的输入错误，不回显原始值。 */
+function parseArgs(shape: z.ZodRawShape, raw: unknown): unknown {
+  const parsed = z.object(shape).safeParse(raw ?? {});
+  if (parsed.success) return parsed.data;
+  const issue = parsed.error.issues[0];
+  const path = issue === undefined ? '' : issue.path.join('.');
+  throw new BangumiError('INVALID_INPUT', `参数${path ? ` ${path} ` : ''}无效：${issue?.message ?? '不符合契约'}。`);
+}
 
 /** 工具声明 → 模型可见定义；目录页与真实注册共用它。 */
-export function bangumiToolBlueprint(tool: BangumiTool): BangumiToolBlueprint {
+export function toolBlueprint(tool: BangumiTool): ToolBlueprint {
   return {
     name: tool.name,
     label: tool.name,
@@ -51,7 +62,7 @@ export function bangumiToolBlueprint(tool: BangumiTool): BangumiToolBlueprint {
 /** 工具声明 → 可注册给 Pi 的定义：补上执行、校验与错误信封。 */
 export function toolDefinition(tool: BangumiTool, client: BangumiClient): ToolDefinition {
   return {
-    ...bangumiToolBlueprint(tool),
+    ...toolBlueprint(tool),
     async execute(_toolCallId: string, rawArgs: unknown, signal?: AbortSignal) {
       try {
         return toolResult({ value: await tool.execute(client, parseArgs(tool.input, rawArgs), signal) });
@@ -59,19 +70,5 @@ export function toolDefinition(tool: BangumiTool, client: BangumiClient): ToolDe
         return toolResult(toErrorPayload(error), true);
       }
     },
-  };
-}
-
-/** 工具声明 → 目录页条目；注册事实与呈现规格同源。 */
-export function catalogEntry(tool: BangumiTool): ToolCatalogEntry {
-  const blueprint = bangumiToolBlueprint(tool);
-  return {
-    name: blueprint.name,
-    description: blueprint.description,
-    parameters: blueprint.parameters,
-    exposure: blueprint.exposure ?? 'direct',
-    defaultActive: blueprint.defaultActive ?? true,
-    executionMode: blueprint.executionMode ?? 'default',
-    presentation: tool.presentation,
   };
 }

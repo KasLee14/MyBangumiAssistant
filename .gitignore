@@ -10,7 +10,6 @@
 /scripts/
 /.github/
 bangumi/tests/
-bangumi/scripts/
 bangumi/benchmarks/
 !bangumi/benchmarks/
 bangumi/benchmarks/*
@@ -19,11 +18,6 @@ bangumi/benchmarks/*
 bangumi/artifacts/benchmarks/component-tools-*
 bangumi/artifacts/benchmarks/presentation-*
 bangumi/artifacts/prepare-deepseek-responses.ps1
-!bangumi/scripts/
-bangumi/scripts/*
-!bangumi/scripts/check-pi-imports.mjs
-!bangumi/scripts/check-structure.mjs
-!bangumi/scripts/verify-weekly-broadcast.mjs
 **/source-manifest.json
 **/test-source-manifest.json
 *.log

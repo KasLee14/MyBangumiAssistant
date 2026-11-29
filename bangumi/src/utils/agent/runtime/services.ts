@@ -11,7 +11,6 @@ import {
   ModelRuntime,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
-import { systemPrompt } from '../extension/prompt.js';
 import type { BangumiRuntimeOptions, SessionServices } from './types.js';
 
 /** 一次会话装配的共享作用域：设置、扩展句柄与服务都从这里取。 */
@@ -89,8 +88,8 @@ export async function openServices(
       noContextFiles: true,
       /* 替换默认 skills 结果：本应用没有策略 skill，一律返回空列表 */
       skillsOverride: () => ({ skills: [], diagnostics: [] }),
-      /* 替换 Pi 默认系统提示词；固定文案 + 入口注入的工具路由 */
-      systemPrompt: systemPrompt(options.instructions),
+      /* 整段替换 Pi 默认系统提示词：内容与拼装都在入口，这里只透传 */
+      systemPrompt: options.systemPrompt,
     },
   });
   const errors = services.resourceLoader.getExtensions().errors;

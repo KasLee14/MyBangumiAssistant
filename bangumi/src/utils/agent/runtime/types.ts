@@ -43,8 +43,8 @@ export interface BangumiRuntimeOptions {
   agentDir: string;
   /** 扩展工厂；由 launcher 注入工具与命令 */
   extension: ExtensionFactory;
-  /** 工具路由文案；由入口注入，拼进系统提示词 */
-  instructions: string;
+  /** 完整系统提示词；由入口拼好注入，这里原样交给 Pi */
+  systemPrompt: string;
   /** 已有会话；省略则新建 */
   sessionManager?: SessionManager;
   /** 覆盖提供方；省略用默认 */

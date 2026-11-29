@@ -10,6 +10,7 @@ import { parseLauncherArgs } from "./args/index.js";
 import { reportInfo } from "./entry.js";
 import { assembleHost } from "./host.js";
 import { runEntry } from "./run/index.js";
+import { buildToolCatalog } from "./tool-catalog.js";
 import type { LauncherOptions } from "./types.js";
 
 /** 宿主编排：装配、分派并在结束时释放 */
@@ -22,10 +23,12 @@ export async function runHost(
   /** --help / --version分支 */
   const early = reportInfo(options.pi);
   if (early !== undefined) return early;
+  /** 目录投影：由注入的清单算一次，呈现装配与 /api/tools 共用同一份。 */
+  const catalog = buildToolCatalog(capability.tools);
   /** 呈现装配：工具目录是过程区投影的唯一数据源，先注入再建会话。 */
-  installToolCatalog(capability.catalog);
+  installToolCatalog(catalog);
   /** 宿主装配：目录、隔离、会话与代理等全部副作用都集中在这一步。 */
-  const host = await assembleHost(options, capability);
+  const host = await assembleHost(options, capability, catalog);
   try {
     /** 运行分派：await 让 finally 等到运行结束，而不是在 promise 未完成时就 close 宿主。 */
     return await runEntry(host); // 建运行时 + 选入口

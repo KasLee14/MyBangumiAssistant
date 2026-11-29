@@ -51,8 +51,8 @@ export function ToolsPage(): ReactNode {
           <ToolSidebar groups={catalog.groups} selected={current?.name ?? ''} onSelect={setSelected} />
           <main className="toolsStage">
             <details className="toolsInstructions">
-              <summary>全局路由说明（模型可见）</summary>
-              <pre>{catalog.instructions}</pre>
+              <summary>系统提示词（模型可见）</summary>
+              <pre>{catalog.systemPrompt}</pre>
             </details>
             {current === undefined
               ? <div className="toolsState">宿主没有注册任何工具。</div>

@@ -4,9 +4,9 @@
 
 ## 功能介绍
 
-进程启动分成两层。`bangumi/src/main.ts` 只做引导：先静态引入 `preparePiEnvironment` 定住 Pi 的模块级缓存目录，之后才动态 import 入口（不能提前，`bangumi/scripts/check-structure.mjs` 禁止 `isolation.ts` import 任何 Pi 模块）。`bangumi/src/launcherMain.ts` 是唯一注入点，把工具面交给 `utils/launcher/` 的 `runHost`。
+进程启动分成两层。`bangumi/src/main.ts` 只做引导：先静态引入 `preparePiEnvironment` 定住 Pi 的模块级缓存目录，之后才动态 import 入口（不能提前，`isolation.ts` 不得 import 任何 Pi 模块）。`bangumi/src/launcherMain.ts` 是唯一注入点，把工具清单与整段系统提示词交给 `utils/launcher/` 的 `runHost`。
 
-`runHost` 只留五步：`parseLauncherArgs` → `reportInfo` → `installToolCatalog` → `assembleHost` → `runEntry`（`finally` 里 `close`）。
+`runHost` 只留六步：`parseLauncherArgs` → `reportInfo` → `buildToolCatalog` → `installToolCatalog` → `assembleHost` → `runEntry`（`finally` 里 `close`）。`buildToolCatalog` 把注入的清单投影成目录，只算一次，过程区呈现与 `/api/tools` 共用同一份。
 
 真正跑对话循环的是 Pi；入口只剩三种：`web` 子命令、Pi 原生单次输出（`--print` / `--mode json`）与 RPC（`--mode rpc`）；`--list-models` 打完清单就结束。终端交互模式（TUI）已经移除。
 
@@ -17,10 +17,10 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/main.ts` | 进程入口：环境隔离 + 动态 import 入口；`package.json` 的 `bin` 指向 `dist/src/main.js` | 改进程引导、隔离时机 |
-| `bangumi/src/launcherMain.ts` | **唯一注入点**：把 `installTools`、`instructions` 与 `catalog` 交给 `runHost` | 换工具集、改注入内容 |
-| `bangumi/src/utils/launcher/index.ts` | `runHost`：五步编排与释放 | 改启动顺序 |
-| `bangumi/src/utils/launcher/host.ts` | `HostContext` / `LauncherHost`：进程级产物一次装齐（含注入的 `capability`）与释放顺序 | 改设施所有权 |
-| `bangumi/src/utils/launcher/tool-catalog.ts` | 工具目录投影：注入的 `ToolCatalog` → `/api/tools` 的只读数据 | 改工具页展示字段 |
+| `bangumi/src/launcherMain.ts` | **唯一注入点**：签名是 `launcherMain(argv, systemPrompt = BANGUMI_SYSTEM_PROMPT)`，把 `tools`（`BANGUMI_TOOLS`）与整段 `systemPrompt` 交给 `runHost`；注册定义与工具目录都由清单投影 | 换工具集、换系统提示词、改注入内容 |
+| `bangumi/src/utils/launcher/index.ts` | `runHost`：六步编排与释放 | 改启动顺序 |
+| `bangumi/src/utils/launcher/host.ts` | `HostContext` / `LauncherHost`：进程级产物一次装齐（含注入的 `capability` 与投影出的 `catalog`）与释放顺序 | 改设施所有权 |
+| `bangumi/src/utils/launcher/tool-catalog.ts` | 工具目录投影：`buildToolCatalog` 把注入的声明清单投影成 `ToolCatalog`（单一固定分组），`toolCatalogView` 再转成 `/api/tools` 的只读视图 | 改工具页展示字段 |
 | `bangumi/src/utils/launcher/entry.ts` | `reportInfo`（`--help` / `--version`）与入口条件判定（缺消息时 `MESSAGE_REQUIRED`） | 判断某参数会让进程走哪条入口 |
 | `bangumi/src/utils/launcher/types.ts` | `LauncherOptions` / `WebOptions` | 加启动参数的类型 |
 | `bangumi/src/utils/launcher/args/specs.ts` | 选项清单、默认端口 8787、透传给 Pi 的名单、本应用消费的两个带值选项（`--data-dir`、`--timeout`） | 加一个选项的第一步 |
@@ -33,17 +33,17 @@
 | `bangumi/src/utils/launcher/setup/network.ts` | `proxyManager()`：进程级唯一 `AutoProxyManager`；`openTransport()`：注入 Pi 的 fetch | 改代理发现、传输装配 |
 | `bangumi/src/utils/launcher/setup/index.ts` | 装配子目录出口 | 域外取装配函数 |
 | `bangumi/src/utils/launcher/run/index.ts` | 建首个运行时，再按入口分派 | 加一个新子命令 |
-| `bangumi/src/utils/launcher/run/runtime.ts` | `runtimeFor` / `startRuntime` / `printModels`：首会话与 Web 新建会话共用的唯一工厂；把 `capability` 转成扩展配置与运行时入参 | 改运行时构造差异 |
+| `bangumi/src/utils/launcher/run/runtime.ts` | `runtimeFor` / `startRuntime` / `printModels`：首会话与 Web 新建会话共用的唯一工厂；把 `capability.tools` 转成扩展配置与运行时入参 | 改运行时构造差异 |
 | `bangumi/src/utils/launcher/run/pi.ts` | Pi 原生入口：rpc 与单次输出（text / json） | 改 Pi 侧启动 |
-| `bangumi/src/utils/launcher/run/web.ts` | Web 入口：多会话登记 + 回环 HTTP/SSE；起终端前用 `capability.catalog` 生成工具目录 | 改 Web 启动 |
+| `bangumi/src/utils/launcher/run/web.ts` | Web 入口：多会话登记 + 回环 HTTP/SSE；起终端前用 `ctx.catalog` 生成工具目录 | 改 Web 启动 |
 
 ## 规则
 
 **1. 工具只从 `launcherMain` 注入，编排层只透传。**
 
-- **规则**：`runHost(argv, capability)` 的 `capability` 由入口构造，一路放进 `HostContext`、扩展配置与工具目录投影；`utils/launcher/` 不 import `src/tools`，也不判断「有哪些工具」。
-- **为什么**：入口是唯一读起来像「这个应用有什么能力」的地方；编排层一旦自己知道工具，注入就退化成发现。
-- **后果**：`check-structure.mjs` 会判定 `utils/` 反向依赖工具面。
+- **规则**：`runHost(argv, capability)` 的 `capability` 只有两项——`tools`（声明清单）与 `systemPrompt`（完整系统提示词），由入口构造，一路放进 `HostContext`、扩展配置、运行时入参与工具目录投影；`utils/launcher/` 不 import `src/tools` 与 `src/prompt`，也不判断「有哪些工具」「提示词是什么」。目录的唯一分组文案固定在 `tool-catalog.ts`，不随工具增减变化。
+- **为什么**：入口是唯一读起来像「这个应用有什么能力」的地方；编排层一旦自己知道工具，注入就退化成发现。目录若再要入口传一份，就等于维护两处清单，改工具要看两个文件。
+- **后果**：`utils/` 反向依赖工具面后，注入退化成发现，环也回到编排层；目录再手写一份则两处必然漂移。
 
 **2. 新增一个启动选项要三处同时改。**
 

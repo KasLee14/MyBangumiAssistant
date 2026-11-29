@@ -38,7 +38,7 @@ export async function startWeb(
   await sessions.start();
   const terminal = await startWebTerminal({
     sessions,
-    tools: toolCatalogView(ctx.capability.catalog, ctx.capability.instructions),
+    tools: toolCatalogView(ctx.catalog, ctx.capability.systemPrompt),
     port: web.port,
     open: web.open,
   });

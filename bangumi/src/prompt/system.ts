@@ -1,10 +1,10 @@
 /**
- * 宿主提示词
+ * 系统提示词模板
  *
- * 职责：系统提示词模板的唯一来源，把工具面注入的路由文案拼进固定文案。
- * 边界：只放文案；工具路由来自注入的 instructions，不在此重复维护。
+ * 职责：固定文案（人设、回答方式）的唯一来源，把路由说明拼进固定文案。
+ * 边界：只放文案；路由说明在同目录 instructions.ts，拼装在 index.ts。
  */
-export function systemPrompt(instructions: string): string {
+export function composeSystemPrompt(instructions: string): string {
   return `你是 MyBangumiAssistant，一个本地的中文 Bangumi 助手。直接用中文回答，依据工具返回的事实说话，不编造作品 ID、人物或数据。
 
 ${instructions}
