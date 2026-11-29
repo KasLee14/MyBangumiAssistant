@@ -62,20 +62,29 @@ tool('get_subject_details', '读取作品基本资料；默认include=[summary]�
   include: { type: 'array', maxItems: 4, uniqueItems: true, items: { type: 'string', enum: [...SUBJECT_INCLUDES] }, default: ['summary'] },
 }, ['subject_id']);
 tool('get_subject_image', '取得作品图片地址。', { subject_id: id, image_type: enumeration(['large', 'common', 'medium', 'small', 'grid'], 'string', { default: 'large' }) }, ['subject_id']);
-for (const [suffix, desc] of [['persons', '制作人员'], ['characters', '角色'], ['relations', '关联作品及关系']] as const) tool(`get_subject_${suffix}`, `分页查询作品的${desc}，返回本页和真实总数。`, { subject_id: id, ...relationPage }, ['subject_id']);
+tool('get_subject_persons', '分页查询作品的制作人员，返回本页和真实总数。', { subject_id: id, ...relationPage }, ['subject_id']);
+tool('get_subject_characters', '分页查询作品的角色，返回本页和真实总数。', { subject_id: id, ...relationPage }, ['subject_id']);
+tool('get_subject_relations', '分页查询作品的关联作品及关系，返回本页和真实总数。', { subject_id: id, ...relationPage }, ['subject_id']);
 tool('get_episodes', '分页读取公开章节；放送日期不表示个人观看状态。', { subject_id: id, episode_type: episodeType, ...page, limit: int(1, 100, { default: 100 }) }, ['subject_id']);
 tool('get_episode_details', '获取公开章节详情和所属作品。', { episode_id: id }, ['episode_id']);
 tool('search_characters', '搜索角色，返回结构化分页结果。', { keyword: text(300, 1), ...page, nsfw_filter: boolean }, ['keyword']);
 tool('search_persons', '搜索人物或组织，支持职业筛选。', { keyword: text(300, 1), ...page, career_filter: { type: 'array', minItems: 1, maxItems: 7, uniqueItems: true, items: enumeration(['producer', 'mangaka', 'artist', 'seiyu', 'writer', 'illustrator', 'actor'], 'string') } }, ['keyword']);
-for (const [entity, plural, relationships] of [['character', 'characters', ['subjects', 'persons']], ['person', 'persons', ['subjects', 'characters']]] as const) {
-  tool(`get_${entity}_details`, `获取${entity === 'character' ? '角色' : '人物'}详情。`, { [`${entity}_id`]: id }, [`${entity}_id`]);
-  tool(`get_${entity}_image`, '获取图片地址。', { [`${entity}_id`]: id, image_type: image }, [`${entity}_id`]);
-  for (const relation of relationships) tool(`get_${entity}_${relation}`, '分页查询结构化关联资料，返回本页和真实总数。', { [`${entity}_id`]: id, ...relationPage }, [`${entity}_id`]);
-  for (const verb of ['collect', 'uncollect']) tool(`${verb}_${entity}`, `${verb === 'collect' ? '新增' : '删除'}当前账户的${entity === 'character' ? '角色' : '人物'}收藏；宿主授权和独立回读必需。`, { [`${entity}_id`]: id }, [`${entity}_id`], 'write', 'account');
-  tool(`get_user_${entity}_collections`, `读取用户${entity === 'character' ? '角色' : '人物'}收藏；本人按完整分页读取并核实账户。`, { username, ...page }, ['username']);
-  tool(`get_user_${entity}_collection`, '查询指定收藏，未收藏返回 null。', { username, [`${entity}_id`]: id }, ['username', `${entity}_id`]);
-  void plural;
-}
+tool('get_character_details', '获取角色详情。', { character_id: id }, ['character_id']);
+tool('get_character_image', '获取图片地址。', { character_id: id, image_type: image }, ['character_id']);
+tool('get_character_subjects', '分页查询结构化关联资料，返回本页和真实总数。', { character_id: id, ...relationPage }, ['character_id']);
+tool('get_character_persons', '分页查询结构化关联资料，返回本页和真实总数。', { character_id: id, ...relationPage }, ['character_id']);
+tool('collect_character', '新增当前账户的角色收藏；宿主授权和独立回读必需。', { character_id: id }, ['character_id'], 'write', 'account');
+tool('uncollect_character', '删除当前账户的角色收藏；宿主授权和独立回读必需。', { character_id: id }, ['character_id'], 'write', 'account');
+tool('get_user_character_collections', '读取用户角色收藏；本人按完整分页读取并核实账户。', { username, ...page }, ['username']);
+tool('get_user_character_collection', '查询指定收藏，未收藏返回 null。', { username, character_id: id }, ['username', 'character_id']);
+tool('get_person_details', '获取人物详情。', { person_id: id }, ['person_id']);
+tool('get_person_image', '获取图片地址。', { person_id: id, image_type: image }, ['person_id']);
+tool('get_person_subjects', '分页查询结构化关联资料，返回本页和真实总数。', { person_id: id, ...relationPage }, ['person_id']);
+tool('get_person_characters', '分页查询结构化关联资料，返回本页和真实总数。', { person_id: id, ...relationPage }, ['person_id']);
+tool('collect_person', '新增当前账户的人物收藏；宿主授权和独立回读必需。', { person_id: id }, ['person_id'], 'write', 'account');
+tool('uncollect_person', '删除当前账户的人物收藏；宿主授权和独立回读必需。', { person_id: id }, ['person_id'], 'write', 'account');
+tool('get_user_person_collections', '读取用户人物收藏；本人按完整分页读取并核实账户。', { username, ...page }, ['username']);
+tool('get_user_person_collection', '查询指定收藏，未收藏返回 null。', { username, person_id: id }, ['username', 'person_id']);
 tool('get_user_info', '获取用户公开资料，- 为本应用当前账户。', { username }, ['username']);
 tool('get_user_avatar', '取得用户头像地址。', { username, avatar_type: enumeration(['large', 'medium', 'small'], 'string', { default: 'large' }) }, ['username']);
 tool('get_current_user', '在线核实当前账户；check_nsfw默认false，仅用户明确要求检查NSFW状态时设true核实显示偏好和实际权限。accessContext.nsfw.state为enabled/disabled/unknown/not_checked，preference与allowed分别报告，不能由条目标签或404猜测开关。', { check_nsfw: { ...boolean, default: false } }, [], 'read', 'account');
@@ -100,10 +109,14 @@ definitions.at(-1)!.inputSchema = {
     { type: 'object', properties: { episode_id: id, batch: { type: 'boolean', const: true, description: '官方看到此集；自动补齐前序正篇。' } }, required: ['episode_id', 'batch'], additionalProperties: false },
   ]
 };
-for (const entity of ['person', 'character', 'subject', 'episode']) {
-  tool(`get_${entity}_revisions`, '分页查询公开编辑历史。', { [`${entity}_id`]: id, ...page }, [`${entity}_id`]);
-  tool(`get_${entity}_revision`, '获取一条公开编辑历史详情。', { revision_id: id }, ['revision_id']);
-}
+tool('get_person_revisions', '分页查询公开编辑历史。', { person_id: id, ...page }, ['person_id']);
+tool('get_person_revision', '获取一条公开编辑历史详情。', { revision_id: id }, ['revision_id']);
+tool('get_character_revisions', '分页查询公开编辑历史。', { character_id: id, ...page }, ['character_id']);
+tool('get_character_revision', '获取一条公开编辑历史详情。', { revision_id: id }, ['revision_id']);
+tool('get_subject_revisions', '分页查询公开编辑历史。', { subject_id: id, ...page }, ['subject_id']);
+tool('get_subject_revision', '获取一条公开编辑历史详情。', { revision_id: id }, ['revision_id']);
+tool('get_episode_revisions', '分页查询公开编辑历史。', { episode_id: id, ...page }, ['episode_id']);
+tool('get_episode_revision', '获取一条公开编辑历史详情。', { revision_id: id }, ['revision_id']);
 tool('create_index', '创建本账户目录，返回新目录ID；超时不会重发。', { title: text(80, 1), description: text(10000), private: boolean }, ['title', 'description'], 'write', 'account');
 tool('get_index', '读取目录详情；own=true 包含本人可见完整字段及是否收藏。', { index_id: id, own }, ['index_id']);
 tool('update_index', '修改本账户拥有的目录指定字段，保留未请求字段。', { index_id: id, title: text(80, 1), description: text(10000), private: boolean }, ['index_id'], 'write', 'account');
