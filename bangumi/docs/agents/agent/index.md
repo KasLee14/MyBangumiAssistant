@@ -22,7 +22,7 @@
 | `bangumi/src/agent/session/title.ts` | 会话标题：首条消息占位、20 字上限、10s 超时、不阻塞主对话；注册 `/session-name` | 改标题生成、改会话名显示 |
 | `bangumi/src/agent/session/index.ts` | 子域入口：`registerSessionTitles` 与标题函数的再导出 | 注册标题能力 |
 
-会话展示名（`sessionTitleText` / `sessionDisplayName`）的实现在 `bangumi/src/support/session-name.ts`：它只做脱敏与截断，Pi 侧标题与 Web 侧会话列表共用，放在 `support/` 让两侧都只依赖叶子域。
+会话展示名（`sessionTitleText` / `sessionDisplayName`）的实现在 `bangumi/src/utils/text/session-name.ts`：它只做脱敏与截断，Pi 侧标题与 Web 侧会话列表共用，放在 `utils/text/` 让两侧都只依赖叶子域。
 
 ## 规则
 
@@ -46,4 +46,4 @@
 
 ## 边界
 
-不覆盖：Pi 的对话循环、工具协议、历史压缩与落盘。借用 Pi 内部符号的入口在 [pi](../pi/index.md)；工具实现与业务判定在 [bangumi](../bangumi/index.md)。
+不覆盖：Pi 的对话循环、工具协议、历史压缩与落盘。工具实现与业务判定在 [bangumi](../bangumi/index.md)；Pi 的运行时导入约束见 [checks](../checks/index.md)。

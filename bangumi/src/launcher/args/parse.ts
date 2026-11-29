@@ -2,7 +2,7 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "@earendil-works/pi-coding-agent";
-import { AppError } from "../../support/errors.js";
+import { AppError } from "../../utils/error/index.js";
 import type { LauncherOptions } from "../types.js";
 import {
   APP_VALUE_FLAGS,

@@ -34,10 +34,10 @@
 - **为什么**：重建会重读 `models.json` 与密钥，并丢掉已注入的传输；而 `fetch` 为 `undefined` 时 `get()` 也返回 `undefined`，所以必须带 `has()` 判定。
 - **后果**：重复注册会让同一请求走两套 Provider 包装，诊断重复或传输丢失。
 
-**3. 会话行为的赋值只在 `pi/session.ts`，判定留在本目录。**
+**3. 会话行为的赋值只在 `session.ts` 的 `installSessionOverrides`，判定留在本目录。**
 
-- **规则**：`sequentialTools`、`initialActiveTools`、`streamFunction`、`finishTurn` 的赋值统一由 `installSessionOverrides` 完成；「这轮算不算完成」这类判定写在调用方。
-- **为什么**：`pi/session.ts` 要求「赋值动作只在这里发生，业务判定留在调用方」，这样「我们到底改了 Pi 的哪些行为」能一眼回答。
+- **规则**：`sequentialTools`、`initialActiveTools`、`streamFunction`、`finishTurn` 的赋值统一由 `session.ts` 的 `installSessionOverrides` 完成；「这轮算不算完成」这类判定写在调用方。
+- **为什么**：赋值集中在一处，「我们到底改了 Pi 的哪些行为」才能一眼回答；分散赋值会让最终生效者取决于 import 顺序。
 - **后果**：赋值散落到业务模块后，升级 Pi 无法判断影响面。
 
 **4. 代理只有一个实例。**

@@ -7,7 +7,7 @@
  */
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { safeError } from "../support/errors.js";
+import { safeError } from "../utils/error/index.js";
 import { parseLauncherArgs } from "./args/index.js";
 import { reportInfo } from "./entry.js";
 import { assembleHost } from "./host.js";

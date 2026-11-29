@@ -15,16 +15,17 @@ import {
   type Model,
   type Provider,
   type TranscriptContext,
+  lazyStream,
 } from '@earendil-works/pi-ai';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
-import { lazyStream } from '../../pi/index.js';
-import { credentialValues, redact, registerCredentials, sanitizeErrorDiagnostic } from '../../support/errors.js';
+import { credentialValues, redact, registerCredentials } from '../../utils/text/index.js';
 import {
   assistantErrorDiagnostic,
   classifyProviderFailure,
   rememberErrorDebug,
+  sanitizeErrorDiagnostic,
   withAssistantDiagnostic,
-} from '../../support/error-diagnostic.js';
+} from '../../utils/error/index.js';
 import { useActualRequestModel } from './request-model.js';
 import type { BangumiRuntimeOptions } from './types.js';
 

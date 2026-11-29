@@ -42,6 +42,6 @@
 
 ## 边界
 
-不覆盖：工具实现与业务判定（在 [bangumi](../../bangumi/index.md)）、模型请求与初始可见工具集（在 [agent/runtime](../runtime/index.md)）、Pi 的会话对象替换（在 [pi](../../pi/index.md)）。
+不覆盖：工具实现与业务判定（在 [bangumi](../../bangumi/index.md)）、模型请求与初始可见工具集（在 [agent/runtime](../runtime/index.md)）、Pi 的会话对象替换（在 [agent/runtime/session.ts](../runtime/index.md)）。
 
 工具目录页复用 `bangumiToolBlueprint` 的同一份参数与注册配置，不另写工具投影；改工具声明后目录自动跟随。

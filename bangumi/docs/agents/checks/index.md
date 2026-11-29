@@ -11,7 +11,7 @@
 | 命令 | 它做什么 | 覆盖什么 / 不覆盖什么 |
 |---|---|---|
 | `npm run typecheck` | `tsc -p tsconfig.json --noEmit` | 覆盖 `bangumi/src/` 下的全部 `.ts`（`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`）；不覆盖 `bangumi/scripts/` 下的 `.mjs`，也不覆盖前端 |
-| `npm run check:pi-imports` | `node scripts/check-pi-imports.mjs` | 覆盖 `bangumi/src/` 下的 `.ts` 对 `@earendil-works/pi-*` 的**运行时**导入；不覆盖 `import type` 与动态导入 |
+| `npm run check:pi-imports` | `node scripts/check-pi-imports.mjs` | 覆盖 `bangumi/src/` 下的 `.ts` 对 `@earendil-works/pi-*` 的**运行时**导入，只拦 `pi-ai/api/*` 与 `pi-ai/utils/*` 子路径；不覆盖 `import type` 与动态导入 |
 | `npm run build` | `tsc -p tsconfig.json` | 只出宿主产物 `dist/src`；前端产物在 `web/` |
 | `npm run web` | `node dist/src/main.js web` | **只读产物、自己不构建**，产物过期也不会报错 |
 | `node ../dev.mjs` | 仓库根启动入口：起宿主 + Vite dev server | 前端 HMR 生效；宿主不热更、**不检查产物、也不构建** |

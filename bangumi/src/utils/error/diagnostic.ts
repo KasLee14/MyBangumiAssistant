@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Ajv } from 'ajv';
 import type { AssistantMessage, JsonObject } from '@earendil-works/pi-ai';
-import { ERROR_ORIGINS, ERROR_STAGES, ERROR_RECOVERIES, type DiagnosticCause, type ErrorDiagnostic } from './error-diagnostic-types.js';
-export { ERROR_ORIGINS, ERROR_STAGES, ERROR_RECOVERIES } from './error-diagnostic-types.js';
-export type { DiagnosticIssue, DiagnosticCause, ErrorDiagnostic } from './error-diagnostic-types.js';
+import { ERROR_ORIGINS, ERROR_STAGES, ERROR_RECOVERIES, type DiagnosticCause, type ErrorDiagnostic } from './diagnostic-types.js';
+export { ERROR_ORIGINS, ERROR_STAGES, ERROR_RECOVERIES } from './diagnostic-types.js';
+export type { DiagnosticIssue, DiagnosticCause, ErrorDiagnostic } from './diagnostic-types.js';
 const evidenceKeys = ['provider', 'model', 'api', 'providerCode', 'responseId', 'rawStopReason', 'requestMaxTokens', 'configuredMaxTokens',
   'outputTokens', 'reasoningTokens', 'inputTokens', 'contextWindow', 'contextClamped', 'requestBelowConfigured', 'bytes', 'byteLimit', 'partCount',
   'partLimit', 'completedParts', 'completedComponents', 'pendingComponents', 'subjectCount', 'jsonComplete',

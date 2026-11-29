@@ -5,11 +5,11 @@ import { SessionManager } from '@earendil-works/pi-coding-agent';
 import { createBangumiRuntime } from '../dist/src/agent/runtime/host.js';
 import { createBangumiExtension } from '../dist/src/agent/extension/factory.js';
 import { createPiTransport } from '../dist/src/pi-transport.js';
-import { policyFor } from '../dist/src/support/proxy.js';
+import { policyFor } from '../dist/src/bangumi/proxy.js';
 import { TOOL_DEFINITIONS } from '../dist/src/mcp/catalog/catalog.js';
 import { validateMixedContent } from '../dist/src/output/content-schema.js';
 import { normalizeProviderContent } from '../dist/src/output/provider-content.js';
-import { redact, credentialValues } from '../dist/src/support/errors.js';
+import { redact, credentialValues } from '../dist/src/utils/text/redact.js';
 
 const prompt = '帮我整理一下我在看的本季度新番的播出时间，整理成一个表格，展现周一到周日每天有哪些动画更新。同一天更新的动画放到同一行';
 const dataDir = resolve(process.env.BANGUMI_PI_HOME ?? join(process.env.LOCALAPPDATA, 'MyBangumiAssistant-Pi'));

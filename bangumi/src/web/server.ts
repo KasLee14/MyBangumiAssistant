@@ -3,7 +3,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AppError, safeError } from '../support/errors.js';
+import { AppError, safeError } from '../utils/error/index.js';
 import { GLOBAL_API_ROUTES, SESSION_API_ROUTES } from './api-routes.js';
 import { readJsonBody, textValue } from './http-input.js';
 import { SECURITY_HEADERS, sendJson, sendText } from './http-response.js';

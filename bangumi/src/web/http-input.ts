@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { AppError } from '../support/errors.js';
+import { AppError } from '../utils/error/index.js';
 
 /** 请求体上限；超限直接断开连接，不为超大请求分配内存。 */
 export const MAX_BODY_BYTES = 64 * 1024;

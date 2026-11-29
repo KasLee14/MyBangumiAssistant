@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { AppError } from '../support/errors.js';
+import { AppError } from '../utils/error/index.js';
 import { booleanValue, objectValue, textValue } from './http-input.js';
 import type { ServerEvent, ThinkingLevelName } from './protocol.js';
 import type { WebSession } from './session.js';

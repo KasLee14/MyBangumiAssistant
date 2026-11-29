@@ -1,7 +1,7 @@
 /** 入口判定：本应用只留 Web 与 Pi 原生单次输出（print / json / rpc）。 */
 import { VERSION } from "@earendil-works/pi-coding-agent";
 import type { Args } from "@earendil-works/pi-coding-agent";
-import { AppError } from "../support/errors.js";
+import { AppError } from "../utils/error/index.js";
 import { help } from "./args/index.js";
 import type { LauncherOptions } from "./types.js";
 

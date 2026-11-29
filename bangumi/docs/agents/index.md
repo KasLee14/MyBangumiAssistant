@@ -29,8 +29,7 @@
 | [agent/extension](agent/extension/index.md) | Pi 扩展：作用域、提示词与工具注册 | `bangumi/docs/agents/agent/extension/index.md` | 加注册工具、改系统提示词 |
 | [agent/runtime](agent/runtime/index.md) | 运行时装配：提供方、服务、会话、传输 | `bangumi/docs/agents/agent/runtime/index.md` | 改模型请求、初始可见工具、传输 |
 | [web](web/index.md) | 浏览器服务端：协议、投影、SSE、会话视图 | `bangumi/docs/agents/web/index.md` | 改 HTTP 命令、帧下发、工具视图、历史重建 |
-| [support](support/index.md) | 无业务基础设施：错误、诊断、会话展示名 | `bangumi/docs/agents/support/index.md` | 改错误码、诊断字段、脱敏 |
-| [pi](pi/index.md) | Pi 运行时代入面 | `bangumi/docs/agents/pi/index.md` | 借用 Pi 内部符号、升级 Pi |
+| [utils](utils/index.md) | 无业务基础设施：错误诊断、脱敏与会话展示名 | `bangumi/docs/agents/utils/index.md` | 改错误码、诊断字段、脱敏 |
 
 ### 横切文档
 

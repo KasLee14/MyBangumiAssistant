@@ -1,5 +1,4 @@
-import { correlatedDiagnostic, type ErrorDiagnostic } from '../support/error-diagnostic.js';
-import { sanitizeErrorDiagnostic, safeError } from '../support/errors.js';
+import { correlatedDiagnostic, sanitizeErrorDiagnostic, safeError, type ErrorDiagnostic } from '../utils/error/index.js';
 
 /**
  * 错误视图

@@ -8,7 +8,7 @@
 
 **1. 依赖方向不得反向。**
 
-- **规则**：真实 DAG 是 `bangumi ← agent ← launcher`（箭头指向被依赖方）。`bangumi/`（数据域）不依赖 `agent/`、`web/`、`launcher/`；`agent/` 不依赖 `launcher/`；`web/` 只允许依赖 `bangumi/`、`support/` 与 `agent/runtime` 的公开面（当前实际只导入 `bangumi/proxy.ts` 与 `support/*`）；`launcher/` 是唯一依赖 `web/` 的目录——`launcher/run/web.ts` 起 `web/server`，`launcher/host.ts` 只取 `web/session-manager` 的类型。边界断言在 `bangumi/scripts/check-structure.mjs`。
+- **规则**：真实 DAG 是 `bangumi ← agent ← launcher`（箭头指向被依赖方）。`bangumi/`（数据域）不依赖 `agent/`、`web/`、`launcher/`；`agent/` 不依赖 `launcher/`；`web/` 只允许依赖 `bangumi/`、`utils/` 与 `agent/runtime` 的公开面（当前实际只导入 `bangumi/proxy.ts` 与 `utils/*`）；`launcher/` 是唯一依赖 `web/` 的目录——`launcher/run/web.ts` 起 `web/server`，`launcher/host.ts` 只取 `web/session-manager` 的类型。边界断言在 `bangumi/scripts/check-structure.mjs`。
 - **为什么**：数据域是叶子，被 Pi 宿主与 Web 同时消费，反向即成环；`web/` 若进入 `agent/extension` 内部，会话视图会被工具注册表拖住。
 - **后果**：环上模块的初始化顺序不确定，症状随机，`tsc` 未必报错。
 

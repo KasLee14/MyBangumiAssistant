@@ -1,4 +1,5 @@
-import type { ErrorDiagnostic } from '../support/error-diagnostic-types.js';
+// 浏览器经 web/src/types/protocol.ts 只引用类型，不能换成 error/index.js（会拉入 Ajv）。
+import type { ErrorDiagnostic } from '../utils/error/diagnostic-types.js';
 
 /**
  * Web 终端与宿主之间的共享协议。
