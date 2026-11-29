@@ -4,16 +4,10 @@
  * 职责：沿作品或人物查关联列表；契约、kind 与源类型的互斥校验、分派都在这里。
  * 边界：HTTP 与字段投影在 utils/bangumi；这里只决定读哪类关联。
  */
+import type { JsonRecord, BangumiClient } from '../../utils/bangumi/index.js';
+import { BangumiError } from '../../utils/bangumi/index.js';
+import { asArray, asRecord, buildPageMeta, SUBJECT_TYPE_LABELS, formatSubjectSummary, formatEpisode, formatPersonSummary } from '../../utils/bangumi/index.js';
 import * as z from 'zod';
-import { BangumiError } from '../../utils/bangumi/errors.js';
-import {
-  handleGetEpisodes,
-  handleGetPersonCharacters,
-  handleGetPersonSubjects,
-  handleGetSubjectCharacters,
-  handleGetSubjectPersons,
-  handleGetSubjectRelations,
-} from '../../utils/bangumi/handlers.js';
 import { defineTool, rejectUnexpectedFields, SUBJECT_TYPE } from '../lib/contract.js';
 
 const schema = {
@@ -109,3 +103,216 @@ export const relationsTool = defineTool({
         );
   },
 });
+
+export async function handleGetSubjectRelations(
+  client: BangumiClient,
+  args: { subject_id: number; relation?: string | undefined; limit: number; offset: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asArray(await client.v0(`/v0/subjects/${args.subject_id}/subjects`, { signal }));
+  let items = raw.map((item) => formatSubjectSummary(item));
+  if (args.relation) {
+    const needle = args.relation.trim();
+    items = items.filter((item) => typeof item.relation === 'string' && item.relation.includes(needle));
+  }
+  const total = items.length;
+  const pageData = items.slice(args.offset, args.offset + args.limit);
+  return {
+    kind: 'subject_relations',
+    subjectId: args.subject_id,
+    data: pageData,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: pageData.length,
+      totalKind: 'exact',
+    }),
+  };
+}
+
+export async function handleGetSubjectCharacters(
+  client: BangumiClient,
+  args: { subject_id: number; relation?: string | undefined; limit: number; offset: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asArray(await client.v0(`/v0/subjects/${args.subject_id}/characters`, { signal }));
+  let items = raw.map((entry) => {
+    const row = asRecord(entry);
+    const id = typeof row.id === 'number' ? row.id : null;
+    const actors = asArray(row.actors).map((actor) => formatPersonSummary(actor));
+    return {
+      id,
+      name: typeof row.name === 'string' ? row.name : '',
+      type: typeof row.type === 'number' ? row.type : null,
+      relation: typeof row.relation === 'string' ? row.relation : null,
+      actors,
+      url: id !== null ? `https://bgm.tv/character/${id}` : null,
+    };
+  });
+  if (args.relation) {
+    const needle = args.relation.trim();
+    items = items.filter((item) => typeof item.relation === 'string' && item.relation.includes(needle));
+  }
+  const total = items.length;
+  const pageData = items.slice(args.offset, args.offset + args.limit);
+  return {
+    kind: 'subject_characters',
+    subjectId: args.subject_id,
+    data: pageData,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: pageData.length,
+      totalKind: 'exact',
+    }),
+  };
+}
+
+export async function handleGetSubjectPersons(
+  client: BangumiClient,
+  args: { subject_id: number; relation?: string | undefined; limit: number; offset: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asArray(await client.v0(`/v0/subjects/${args.subject_id}/persons`, { signal }));
+  let items: JsonRecord[] = raw.map((entry) => {
+    const row = asRecord(entry);
+    return {
+      ...formatPersonSummary(row),
+      ...(typeof row.eps === 'string' && row.eps ? { eps: row.eps } : {}),
+    };
+  });
+  if (args.relation) {
+    const needle = args.relation.trim();
+    items = items.filter((item) => typeof item.relation === 'string' && item.relation.includes(needle));
+  }
+  const total = items.length;
+  const pageData = items.slice(args.offset, args.offset + args.limit);
+  return {
+    kind: 'subject_persons',
+    subjectId: args.subject_id,
+    data: pageData,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: pageData.length,
+      totalKind: 'exact',
+    }),
+  };
+}
+
+export async function handleGetEpisodes(
+  client: BangumiClient,
+  args: { subject_id: number; episode_type?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined; limit: number; offset: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asRecord(
+    await client.v0('/v0/episodes', {
+      query: {
+        subject_id: args.subject_id,
+        type: args.episode_type,
+        limit: args.limit,
+        offset: args.offset,
+      },
+      signal,
+    }),
+  );
+  const data = asArray(raw.data).map((item) => formatEpisode(item));
+  const total = typeof raw.total === 'number' ? raw.total : null;
+  return {
+    kind: 'episodes',
+    subjectId: args.subject_id,
+    data,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: data.length,
+      totalKind: total !== null ? 'exact' : 'unknown',
+    }),
+  };
+}
+
+export async function handleGetPersonSubjects(
+  client: BangumiClient,
+  args: { person_id: number; subject_type?: 1 | 2 | 3 | 4 | 6 | undefined; staff?: string | undefined; limit: number; offset: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asArray(await client.v0(`/v0/persons/${args.person_id}/subjects`, { signal }));
+  let items = raw.map((entry) => formatSubjectSummary(entry));
+  if (args.subject_type !== undefined) {
+    items = items.filter((item) => item.type === args.subject_type);
+  }
+  if (args.staff) {
+    const needle = args.staff.trim();
+    items = items.filter((item) => typeof item.staff === 'string' && item.staff.includes(needle));
+  }
+  const total = items.length;
+  const pageData = items.slice(args.offset, args.offset + args.limit);
+  return {
+    kind: 'person_subjects',
+    personId: args.person_id,
+    data: pageData,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: pageData.length,
+      totalKind: 'exact',
+    }),
+  };
+}
+
+export async function handleGetPersonCharacters(
+  client: BangumiClient,
+  args: { person_id: number; subject_type?: 1 | 2 | 3 | 4 | 6 | undefined; staff?: string | undefined; limit: number; offset: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asArray(await client.v0(`/v0/persons/${args.person_id}/characters`, { signal }));
+  let items = raw.map((entry) => {
+    const row = asRecord(entry);
+    const charId = typeof row.id === 'number' ? row.id : null;
+    const subjectId = typeof row.subject_id === 'number' ? row.subject_id : null;
+    const subjectType = typeof row.subject_type === 'number' ? row.subject_type : null;
+    return {
+      character: {
+        id: charId,
+        name: typeof row.name === 'string' ? row.name : '',
+        type: typeof row.type === 'number' ? row.type : null,
+        url: charId !== null ? `https://bgm.tv/character/${charId}` : null,
+      },
+      subject: {
+        id: subjectId,
+        type: subjectType,
+        typeLabel: subjectType !== null ? (SUBJECT_TYPE_LABELS[subjectType] ?? null) : null,
+        name: typeof row.subject_name === 'string' ? row.subject_name : '',
+        nameCn: typeof row.subject_name_cn === 'string' && row.subject_name_cn ? row.subject_name_cn : null,
+        url: subjectId !== null ? `https://bgm.tv/subject/${subjectId}` : null,
+      },
+      staff: typeof row.staff === 'string' && row.staff ? row.staff : null,
+    };
+  });
+  if (args.subject_type !== undefined) {
+    items = items.filter((item) => item.subject.type === args.subject_type);
+  }
+  if (args.staff) {
+    const needle = args.staff.trim();
+    items = items.filter((item) => typeof item.staff === 'string' && item.staff.includes(needle));
+  }
+  const total = items.length;
+  const pageData = items.slice(args.offset, args.offset + args.limit);
+  return {
+    kind: 'person_characters',
+    personId: args.person_id,
+    data: pageData,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: pageData.length,
+      totalKind: 'exact',
+    }),
+  };
+}

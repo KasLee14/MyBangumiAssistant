@@ -4,9 +4,9 @@
  * 职责：无关键词发现（每日放送表 / 分类年月排行）；契约、模式互斥与分派都在这里。
  * 边界：HTTP 与字段投影在 utils/bangumi；这里只决定查哪个上游。
  */
+import type { JsonRecord, BangumiClient } from '../../utils/bangumi/index.js';
+import { BangumiError, asArray, asRecord, buildPageMeta, formatSubjectSummary } from '../../utils/bangumi/index.js';
 import * as z from 'zod';
-import { BangumiError } from '../../utils/bangumi/errors.js';
-import { handleBrowseSubjects, handleGetCalendar } from '../../utils/bangumi/handlers.js';
 import { defineTool, rejectUnexpectedFields, SUBJECT_TYPE } from '../lib/contract.js';
 
 const schema = {
@@ -74,3 +74,85 @@ export const browseTool = defineTool({
     );
   },
 });
+
+export async function handleGetCalendar(
+  client: BangumiClient,
+  args: { weekday?: number | undefined; limit_per_day: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asArray(await client.v0('/calendar', { signal }));
+  const days = raw
+    .map((entry) => {
+      const row = asRecord(entry);
+      const weekday = asRecord(row.weekday);
+      const allItems = asArray(row.items);
+      const sliced = allItems.slice(0, args.limit_per_day).map((item) => formatSubjectSummary(item));
+      return {
+        weekday: {
+          id: weekday.id ?? null,
+          cn: weekday.cn ?? null,
+          ja: weekday.ja ?? null,
+          en: weekday.en ?? null,
+        },
+        total: allItems.length,
+        returnedCount: sliced.length,
+        truncated: allItems.length > sliced.length,
+        subjects: sliced,
+      };
+    })
+    .filter((day) => args.weekday === undefined || day.weekday.id === args.weekday);
+
+  return { kind: 'calendar', days };
+}
+
+export async function handleBrowseSubjects(
+  client: BangumiClient,
+  args: {
+    subject_type: 1 | 2 | 3 | 4 | 6;
+    cat?: number | undefined;
+    series?: boolean | undefined;
+    platform?: string | undefined;
+    sort: 'date' | 'rank';
+    year?: number | undefined;
+    month?: number | undefined;
+    limit: number;
+    offset: number;
+  },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  if (args.month !== undefined && args.year === undefined) {
+    throw new BangumiError('INVALID_INPUT', '指定 month 时必须同时提供 year。');
+  }
+  const raw = asRecord(
+    await client.v0('/v0/subjects', {
+      query: {
+        type: args.subject_type,
+        cat: args.cat,
+        series: args.series,
+        platform: args.platform,
+        sort: args.sort,
+        year: args.year,
+        month: args.month,
+        limit: args.limit,
+        offset: args.offset,
+      },
+      signal,
+    }),
+  );
+
+  const data = asArray(raw.data).map((item) => formatSubjectSummary(item));
+  const total = typeof raw.total === 'number' ? raw.total : null;
+
+  return {
+    kind: 'subject_browse',
+    visibility: 'public_sfw',
+    data,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: data.length,
+      totalKind: total !== null ? 'exact' : 'unknown',
+    }),
+  };
+}

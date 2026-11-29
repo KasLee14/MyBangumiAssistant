@@ -4,8 +4,9 @@
  * 职责：读作品公开吐槽/短评；契约、分页与分派都在这里。
  * 边界：BBCode 清洗与字段投影在 utils/bangumi。
  */
+import type { JsonRecord, BangumiClient } from '../../utils/bangumi/index.js';
+import { asArray, asRecord, buildPageMeta, formatSubjectComment } from '../../utils/bangumi/index.js';
 import * as z from 'zod';
-import { handleGetSubjectComments } from '../../utils/bangumi/handlers.js';
 import { defineTool } from '../lib/contract.js';
 
 const schema = {
@@ -24,3 +25,33 @@ export const commentsTool = defineTool({
     return handleGetSubjectComments(client, args, signal);
   },
 });
+
+export async function handleGetSubjectComments(
+  client: BangumiClient,
+  args: { subject_id: number; limit: number; offset: number; max_comment_chars: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = asRecord(
+    await client.p1(`/p1/subjects/${args.subject_id}/comments`, {
+      query: { limit: args.limit, offset: args.offset },
+      signal,
+    }),
+  );
+  const data = asArray(raw.data).map((item) =>
+    formatSubjectComment(item, args.subject_id, args.max_comment_chars),
+  );
+  const total = typeof raw.total === 'number' ? raw.total : null;
+  return {
+    kind: 'subject_comments',
+    source: 'next.bgm.tv/p1',
+    subjectId: args.subject_id,
+    data,
+    page: buildPageMeta({
+      total,
+      limit: args.limit,
+      offset: args.offset,
+      returnedCount: data.length,
+      totalKind: total !== null ? 'exact' : 'unknown',
+    }),
+  };
+}

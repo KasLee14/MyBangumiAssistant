@@ -4,14 +4,10 @@
  * 职责：按实体与 ID 读详情；契约、include 校验与分派都在这里。
  * 边界：HTTP 与字段投影在 utils/bangumi；这里只决定读哪个实体。
  */
+import type { JsonRecord, BangumiClient } from '../../utils/bangumi/index.js';
+import { BangumiError } from '../../utils/bangumi/index.js';
+import { formatSubjectDetails, formatEpisode, formatPersonDetails, formatCharacterDetails } from '../../utils/bangumi/index.js';
 import * as z from 'zod';
-import { BangumiError } from '../../utils/bangumi/errors.js';
-import {
-  handleGetCharacter,
-  handleGetEpisode,
-  handleGetPerson,
-  handleGetSubject,
-} from '../../utils/bangumi/handlers.js';
 import { defineTool } from '../lib/contract.js';
 
 const schema = {
@@ -70,3 +66,78 @@ export const detailsTool = defineTool({
     );
   },
 });
+
+export async function handleGetSubject(
+  client: BangumiClient,
+  args: {
+    subject_id: number;
+    include: ('summary' | 'infobox' | 'tagStats' | 'ratingDistribution')[];
+    max_summary_chars: number;
+  },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = await client.v0(`/v0/subjects/${args.subject_id}`, { signal });
+  const includeSet = new Set(args.include);
+  return {
+    kind: 'subject_details',
+    included: [...includeSet],
+    data: formatSubjectDetails(raw, {
+      includeSummary: includeSet.has('summary'),
+      includeInfobox: includeSet.has('infobox'),
+      includeTagStats: includeSet.has('tagStats'),
+      includeRatingDistribution: includeSet.has('ratingDistribution'),
+      maxSummaryChars: args.max_summary_chars,
+    }),
+  };
+}
+
+export async function handleGetPerson(
+  client: BangumiClient,
+  args: { person_id: number; include: ('summary' | 'infobox')[]; max_summary_chars: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = await client.v0(`/v0/persons/${args.person_id}`, { signal });
+  const includeSet = new Set(args.include);
+  return {
+    kind: 'person_details',
+    included: [...includeSet],
+    data: formatPersonDetails(raw, {
+      includeSummary: includeSet.has('summary'),
+      includeInfobox: includeSet.has('infobox'),
+      maxSummaryChars: args.max_summary_chars,
+    }),
+  };
+}
+
+export async function handleGetCharacter(
+  client: BangumiClient,
+  args: { character_id: number; include: ('summary' | 'infobox')[]; max_summary_chars: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = await client.v0(`/v0/characters/${args.character_id}`, { signal });
+  const includeSet = new Set(args.include);
+  return {
+    kind: 'character_details',
+    included: [...includeSet],
+    data: formatCharacterDetails(raw, {
+      includeSummary: includeSet.has('summary'),
+      includeInfobox: includeSet.has('infobox'),
+      maxSummaryChars: args.max_summary_chars,
+    }),
+  };
+}
+
+export async function handleGetEpisode(
+  client: BangumiClient,
+  args: { episode_id: number; include_description: boolean; max_description_chars: number },
+  signal?: AbortSignal,
+): Promise<JsonRecord> {
+  const raw = await client.v0(`/v0/episodes/${args.episode_id}`, { signal });
+  return {
+    kind: 'episode_details',
+    data: formatEpisode(raw, {
+      includeDescription: args.include_description,
+      maxDescChars: args.max_description_chars,
+    }),
+  };
+}
