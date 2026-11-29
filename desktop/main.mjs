@@ -10,7 +10,8 @@ import { failurePage } from './shell/failure.mjs';
 import { guardContents } from './shell/guard.mjs';
 import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK, desktopError, desktopLog } from './shell/log.mjs';
 import { readTarget } from './shell/target.mjs';
-import { TITLEBAR_HEIGHT, windowOptions } from './shell/window.mjs';
+import { installTitlebar, registerWindowControls, watchMaximized } from './shell/titlebar.mjs';
+import { windowOptions } from './shell/window.mjs';
 
 /**
  * 把 Chromium 的用户数据目录放到仓库内的可写位置。
@@ -38,36 +39,12 @@ async function load(contents, url) {
   }
 }
 
-/**
- * 注入顶部导航栏的留白与拖拽区。
- *
- * 系统标题栏已隐藏，窗口按钮由覆盖层画在右上角；页面整体下移 TITLEBAR_HEIGHT
- * （`html` 的 padding 随 `height: 100%` 链生效），顶部这条空白处可拖动窗口。
- * 用 insertCSS / executeJavaScript 注入，不改 web/ 源码，也不进 React 树。
- */
-function installTitlebar(contents) {
-  if (process.platform !== 'win32') return;
-  if (!contents.getURL().startsWith('http://')) return;
-  void contents.insertCSS(`
-    html { padding-top: ${TITLEBAR_HEIGHT}px !important; }
-    #bgm-desktop-dragbar {
-      position: fixed; top: 0; left: 0; right: 0; height: ${TITLEBAR_HEIGHT}px;
-      -webkit-app-region: drag; z-index: 2147483647;
-    }
-  `);
-  void contents.executeJavaScript(`(() => {
-    if (document.getElementById('bgm-desktop-dragbar')) return;
-    const bar = document.createElement('div');
-    bar.id = 'bgm-desktop-dragbar';
-    document.body.appendChild(bar);
-  })()`).catch(() => { /* 页面卸载或加载错误页时忽略。 */ });
-}
-
 /** 建窗口并加载地址；返回窗口以便第二实例聚焦。 */
 function createWindow(url) {
   const window = new BrowserWindow(windowOptions());
   const { webContents } = window;
   guardContents(webContents, new URL(url).origin);
+  watchMaximized(window);
   webContents.on('dom-ready', () => installTitlebar(webContents));
   window.once('ready-to-show', () => window.show());
   webContents.on('render-process-gone', (_event, details) => {
@@ -88,6 +65,7 @@ async function start() {
   }
   await app.whenReady();
   Menu.setApplicationMenu(null);
+  registerWindowControls();
   mainWindow = createWindow(url);
 }
 

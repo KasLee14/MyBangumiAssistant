@@ -116,7 +116,9 @@ node dev.mjs
 node dev.mjs --app
 ```
 
-**它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里只有两个文件：`main.cjs`（窗口、外链、加载失败页）与 `package.json`（electron 依赖）。
+**它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里是主进程入口 `main.mjs`、`shell/`（窗口外观、无边框标题栏、外链与加载失败页）、`preload.cjs`（窗口按钮与页面之间的桥）与 `package.json`（electron 依赖）。
+
+**窗口外观（Windows）**：没有系统标题栏（`frame: false`），页面铺满整个窗口；窗口边框保持系统默认（强调色）。最小化、最大化/还原与关闭按钮由 `shell/titlebar.mjs` 注入到页面右上角。按住窗口最顶部一条窄带（约 12px）、主区顶部约 36px 或侧栏顶行的空白处拖动窗口（`-webkit-app-region: drag`，即系统原生窗口拖动）；主区顶部那条拖拽区在消息滚动后收窄到 14px，不会挡住内容。
 
 **边界**：
 
