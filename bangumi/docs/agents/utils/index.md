@@ -1,64 +1,62 @@
-# utils：无业务基础设施
+# utils：宿主底层总览
 
-> 覆盖 `bangumi/src/utils/` ｜ 核对 2026-11-29
+> 覆盖 `bangumi/src/utils/` ｜ 核对 2026-11-30
 
 ## 功能介绍
 
-不含 Bangumi 业务的基础设施，分两组：
+工具面以外的全部宿主实现，按功能域分组：**每个域一个目录、一个 `index.ts`**，跨域只认入口。工具面在 `bangumi/src/tools/`，不在这一层——它由 `src/launcherMain.ts` 注入，`utils/` 任何文件都不得反向 import 它。
 
-- **error/**：统一错误形状与结构化诊断——一次失败是什么码、落在哪个阶段、能不能归因。
-- **text/**：离开进程或展示给用户的文本先过一遍——凭据脱敏、会话展示名截断。
-
-这一层被 Pi 侧、Web 侧与数据域同时引用，所以它**不能反过来依赖任何业务目录**（已由 `scripts/check-structure.mjs` 第 7 项断言）。两组各自只有一个入口 `index.ts`：外部只认 `utils/error/index.js` 与 `utils/text/index.js`，唯一的例外是浏览器侧按类型直引 `error/diagnostic-types.js`（走入口会把 Ajv 带进 bundle）。
+| 域 | 它是什么 | 什么时候进去 |
+|---|---|---|
+| `utils/launcher/` | 宿主编排：参数、数据目录、入口分派与释放 | 改启动参数、子命令、装配顺序 |
+| `utils/agent/` | Pi 会话装配：扩展、运行时、会话标题 | 改模型请求、注册时机 |
+| `utils/web/` | 浏览器服务端：协议、投影、SSE、会话视图 | 改 HTTP 命令、帧、工具视图 |
+| `utils/bangumi/` | 只读数据域：客户端、代理、错误、归一与实体投影 | 改上游请求、错误码、字段投影 |
+| `utils/contract/` | 跨域纯类型：工具目录、呈现规格、注入契约 | 工具面与 Web 都需要同一种形状时 |
+| `utils/error/` | 错误形状与结构化诊断 | 加错误码、改诊断字段 |
+| `utils/text/` | 文本出口：凭据脱敏、会话展示名 | 加脱敏规则、改会话名显示 |
 
 ## 索引
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
+| `bangumi/src/utils/contract/tool.ts` | `ToolFamily` / `ToolPresentation` / `ToolCatalog` / `ToolInstaller` / `HostCapability`：工具面、装配与 Web 三方共用的纯类型 | 加跨域工具契约 |
 | `bangumi/src/utils/error/index.ts` | 组入口：再导出 `errors.ts` 与 `diagnostic.ts` | 外部引用错误契约与诊断 |
 | `bangumi/src/utils/error/errors.ts` | `AppError` / `SafeError` / `safeError`、`sanitizeErrorDiagnostic` | 加错误码、改对外错误形状 |
 | `bangumi/src/utils/error/diagnostic.ts` | 结构化诊断：`ERROR_DIAGNOSTIC_SCHEMA`、`createErrorDiagnostic`、`isErrorDiagnostic`、`errorCauses`、`fallbackErrorDiagnostic`、`rememberErrorDebug` / `takeErrorDebug`、`assistantErrorDiagnostic` / `classifyProviderFailure` / `withAssistantDiagnostic`、`correlateDiagnostic` / `correlatedDiagnostic` | 改诊断字段、给某类失败补诊断 |
-| `bangumi/src/utils/error/diagnostic-types.ts` | 纯数据契约：`ERROR_ORIGINS` / `ERROR_STAGES` / `ERROR_RECOVERIES` / `ErrorDiagnostic` | 浏览器只引用类型时（`web/protocol.ts`） |
+| `bangumi/src/utils/error/diagnostic-types.ts` | 纯数据契约：`ERROR_ORIGINS` / `ERROR_STAGES` / `ERROR_RECOVERIES` / `ErrorDiagnostic` | 浏览器只引用类型时（`utils/web/protocol.ts`） |
 | `bangumi/src/utils/text/index.ts` | 组入口：再导出 `redact.ts` 与 `session-name.ts` | 外部引用脱敏与展示名 |
 | `bangumi/src/utils/text/redact.ts` | `redact` / `credentialValues` / `registerCredentials`、`StreamingRedactor` | 加脱敏规则、登记本地凭据 |
 | `bangumi/src/utils/text/session-name.ts` | 会话展示名：脱敏、控制字符清理、20 字截断（`sessionTitleText` / `sessionDisplayName`） | 改会话名显示 |
 
+各业务域的详细索引在各自篇目：[launcher](../launcher/index.md)、[agent](../agent/index.md)、[web](../web/index.md)、[bangumi](../bangumi/index.md)。
+
 ## 规则
 
-**1. 错误码是契约，改它等于改协议。**
+**1. 跨域只认 `index.ts`，域内文件互相直接引用。**
 
-- **规则**：`AppError` 只携带对外稳定的 `code` 与 `message`；`safeError` 把未知异常归成 `INTERNAL_ERROR`、把 `AbortError` 归成 `CANCELLED`。新增错误码时同步 `diagnostic.ts` 的默认映射（origin / stage / recovery）。
-- **为什么**：Web 端按码给中文摘要，前端也按码决定提示文案；诊断三要素决定一次失败能不能被归因。
-- **后果**：改码不更新映射，用户会看到「内部执行失败」而不知道错在哪。
+- **规则**：`utils/launcher/run/runtime.ts` 要用 agent 就 import `utils/agent/index.js`；不要在域外写 `../../agent/runtime/session.js`。
+- **为什么**：域入口是这个域「对外承诺什么」的唯一表达；直达内部文件会让内部重构变成跨域改动。
+- **后果**：改名内部文件时，报错会散落在别的域里。
 
-**2. 脱敏在出口做，不要指望调用方。**
+**2. 依赖单向，叶子不反向。**
 
-- **规则**：`redact` / `credentialValues` 在写日志、写 SSE、构造诊断时统一调用；模型密钥通过 `registerCredentials` 登记后参与脱敏；流式输出用 `StreamingRedactor` 保留跨片段的凭据尾部。
-- **为什么**：凭据可能出现在上游错误正文里；只在某一个调用点脱敏，换个入口就漏。
-- **后果**：API Key 进入诊断、终端输出或前端。
+- **规则**：`launcher → {agent, web, contract, error, text}`；`agent → {bangumi, contract, error, text}`；`web → {bangumi, contract, error, text, agent/runtime}`；`bangumi → {contract, error, text}`；`error → text`；`text` 与 `contract` 不依赖业务域。断言在 `bangumi/scripts/check-structure.mjs`。
+- **为什么**：这条链是装配顺序的镜像；反向即成环，环上模块初始化顺序不确定。
+- **后果**：症状随机、`tsc` 未必报错，排障要读初始化顺序。
 
-**3. 诊断必须是固定 schema。**
+**3. 新功能要么进已有域，要么新开一个带 `index.ts` 的域。**
 
-- **规则**：`createErrorDiagnostic` 造出的对象先用 Ajv 校验 `ERROR_DIAGNOSTIC_SCHEMA` 再返回；`sanitizeErrorDiagnostic` 负责把诊断裁到安全字段。
-- **为什么**：诊断同时进模型、日志与浏览器，形状一旦漂移，三处消费方都要跟着改。
-- **后果**：不校验时，一个多余字段就能让前端诊断面板渲染失败。
+- **规则**：不在 `utils/` 根平铺文件；新域必须有入口且有明确的一句话职责。
+- **为什么**：`utils/` 已经装了七个域，根目录再散文件就退化成杂物袋，「底层不认识工具」这条边界也就没人守了。
+- **后果**：平铺文件会被各处跨域直引，重构时无法收敛。
 
-**4. 展示名只做字符串处理。**
+**4. 工具面不得出现在这一层。**
 
-- **规则**：`session-name.ts` 不读文件、不持有状态，只做脱敏、控制字符清理与按 Unicode 字符截断。
-- **为什么**：Pi 侧标题与 Web 侧会话列表共用同一份实现；放进任一业务域都会让另一侧反向依赖。
-- **后果**：两份实现会漂移成两种截断规则，同一会话在两个地方显示不同名字。
-
-## 分层与依赖
-
-```
-error/errors.ts ──► text/index.ts（redact）
-error/diagnostic.ts ──► error/diagnostic-types.ts
-text/session-name.ts ──► text/redact.ts
-```
-
-`error` 依赖 `text` 是单向的（诊断正文要脱敏），`text` 不依赖 `error`；两组都不依赖 `agent/`、`bangumi/`、`web/`、`launcher/`、`pi/`。
+- **规则**：`utils/` 下不 import `src/tools`；需要工具事实时写成注入契约（`utils/contract/tool.ts`），由 `src/launcherMain.ts` 传进来。
+- **为什么**：工具面是维护入口，底层持有工具就等于把工具重新埋回深链。
+- **后果**：`check-structure.mjs` 直接判红。
 
 ## 边界
 
-不覆盖：业务错误分类（数据域在 [bangumi](../bangumi/index.md)）、代理发现（`bangumi/src/bangumi/proxy.ts`）、Pi 的导入门禁（`bangumi/scripts/check-pi-imports.mjs`）。
+不覆盖：工具契约、实现与呈现（[tools](../tools/index.md)）、Pi 的对话循环与工具协议（归 Pi）、前端（`web/src/**`）、Pi 的导入门禁（`bangumi/scripts/check-pi-imports.mjs`）。

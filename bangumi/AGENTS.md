@@ -8,9 +8,9 @@
 
 **1. 依赖方向不得反向。**
 
-- **规则**：真实 DAG 是 `bangumi ← agent ← launcher`（箭头指向被依赖方）。`bangumi/`（数据域）不依赖 `agent/`、`web/`、`launcher/`；`agent/` 不依赖 `launcher/`；`web/` 只允许依赖 `bangumi/`、`utils/` 与 `agent/runtime` 的公开面（当前实际只导入 `bangumi/proxy.ts` 与 `utils/*`）；`launcher/` 是唯一依赖 `web/` 的目录——`launcher/run/web.ts` 起 `web/server`，`launcher/host.ts` 只取 `web/session-manager` 的类型。边界断言在 `bangumi/scripts/check-structure.mjs`。
-- **为什么**：数据域是叶子，被 Pi 宿主与 Web 同时消费，反向即成环；`web/` 若进入 `agent/extension` 内部，会话视图会被工具注册表拖住。
-- **后果**：环上模块的初始化顺序不确定，症状随机，`tsc` 未必报错。
+- **规则**：`src` 根只有两个文件：`main.ts`（进程引导、环境隔离）与 `launcherMain.ts`（唯一注入点）。工具只能从 `launcherMain` 注入，`utils/` 下任何文件不得 import `src/tools/`；`src/tools/` 只能依赖 `utils/bangumi` 与 `utils/contract`；`utils/bangumi` 是叶子，不依赖 agent、web、launcher；`utils/agent` 不依赖 `utils/launcher`；`utils/web` 只依赖 `utils/{bangumi,contract,error,text}` 与 `utils/agent/runtime`；`utils/{error,text}` 不依赖任何业务域。边界断言在 `bangumi/scripts/check-structure.mjs`。
+- **为什么**：工具面是维护入口，被注入而不是被发现——底层一旦 import 工具，工具就重新埋回深链；其余方向是既有的叶子与装配次序，反向即成环。
+- **后果**：环上模块的初始化顺序不确定，症状随机，`tsc` 未必报错；工具面被底层引用后，「改工具只需要看 `src/tools/`」不再成立。
 
 **2. 不动产物与 vendored 依赖。**
 
@@ -28,7 +28,7 @@
 
 **2. 只读 6 工具是产品边界。**
 
-- **规则**：模型只看得到 `search`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 六个聚合工具；不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。工具声明只在 `bangumi/src/bangumi/tools.ts`，注册只在 `agent/extension/tools/registry.ts`。
+- **规则**：模型只看得到 `search`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 六个聚合工具；不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。工具声明与实现在 `bangumi/src/tools/impl/<工具>.ts`，清单在 `src/tools/lib/catalog.ts`，注册在 `src/tools/lib/register.ts`。
 - **为什么**：匿名公开只读是既定产品口径；多一个入口就多一条没有确认链路兜底的路径。
 - **后果**：任何修改能力或账户访问一旦回归，产品承诺与文档会同时失真，而且模型侧没有任何边界可依。
 

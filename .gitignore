@@ -21,8 +21,8 @@ bangumi/artifacts/benchmarks/presentation-*
 bangumi/artifacts/prepare-deepseek-responses.ps1
 !bangumi/scripts/
 bangumi/scripts/*
-!bangumi/scripts/copy-strategy-skills.mjs
-!bangumi/scripts/sync-mcp-doc.mjs
+!bangumi/scripts/check-pi-imports.mjs
+!bangumi/scripts/check-structure.mjs
 !bangumi/scripts/verify-weekly-broadcast.mjs
 **/source-manifest.json
 **/test-source-manifest.json

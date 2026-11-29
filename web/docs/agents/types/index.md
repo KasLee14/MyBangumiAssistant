@@ -6,7 +6,7 @@
 
 `web/src/types/` 放**跨模块**的类型定义，是叶子层：谁都可以引用，它自己不引业务模块（只引其它 `types/` 或宿主的协议文件）。内容分两类：
 
-- **跨端协议的中转**：`web/src/types/protocol.ts` 只做 `export type *` 转发，真正的定义在 `bangumi/src/web/protocol.ts`；
+- **跨端协议的中转**：`web/src/types/protocol.ts` 只做 `export type *` 转发，真正的定义在 `bangumi/src/utils/web/protocol.ts`；
 - **前端内部的跨模块形状**：轮次分组、过程汇总、内容块 kind、命令候选、事件流回调、工具展开体；
 - **实验室生成物的镜像**：`web/src/types/lab.ts`，只服务 `/lab`（页面私有，属本目录的例外，见下）。
 
@@ -20,7 +20,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '../../../bangumi/src/web/protocol'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`、`ChatScalarsView` / `ChatStateView`、`ServerEvent`、全部客户端命令载荷与 `ToolCatalogView`；本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、内容块载荷、命令载荷、工具目录） |
+| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '../../../bangumi/src/utils/web/protocol'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`、`ChatScalarsView` / `ChatStateView`、`ServerEvent`、全部客户端命令载荷与 `ToolCatalogView`；本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、内容块载荷、命令载荷、工具目录） |
 
 ### 轮次与内容块形状
 
@@ -60,7 +60,7 @@
 
 **2. 跨端类型只有一份，在宿主侧。**
 
-- **规则**：协议类型不在这里定义，`web/src/types/protocol.ts` 只做 `export type *` 转发；消费点统一 `import type … from 'types/protocol'`，不写指向 `bangumi/src/web/protocol.ts` 的深路径，也不复制定义。
+- **规则**：协议类型不在这里定义，`web/src/types/protocol.ts` 只做 `export type *` 转发；消费点统一 `import type … from 'types/protocol'`，不写指向 `bangumi/src/utils/web/protocol.ts` 的深路径，也不复制定义。
 - **为什么**：两端各自「类型正确」但字段对不上，是这类项目最难查的一类事故；转发层同时把「协议文件换位置」的深度变化收敛到一行。
 - **后果**：一旦出现第二份定义，协议改动后前端静默不同步——编译不报错，运行时字段落空。
 

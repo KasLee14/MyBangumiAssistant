@@ -32,7 +32,7 @@
 **2. 参数表由 JSON Schema 现推，不写字段名。**
 
 - **规则**：`utils/schemaParams.ts` 只读 `properties`、`required` 与 `default`，按属性顺序生成参数行；参数类型、必填与说明也从 schema 取，不在页面为某个工具写特例。
-- **为什么**：6 个工具的字段各不相同，手写字段表会与 `bangumi/src/bangumi/tools.ts` 的 zod 声明形成两份事实。
+- **为什么**：6 个工具的字段各不相同，手写字段表会与 `bangumi/src/tools/impl/` 里各工具的 zod 声明形成两份事实。
 - **后果**：改工具 schema 后参数表缺项或显示旧说明，而页面不会报错。
 
 ### 状态归属

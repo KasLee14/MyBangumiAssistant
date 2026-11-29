@@ -25,7 +25,7 @@ node tools/gen-content-cards.mjs --check # 等价
 |---|---|
 | 扫描范围 | `web/src/components/content/` 下的 `*.tsx`，跳过分发器、注册表、原语、兜底块等非内容块文件（`index.tsx`、`registry.tsx`、`payload.ts`、`ContentRaw.tsx`、`ContentErrorBoundary.tsx`、`ContentSkeleton.tsx`、`MessageBlocks.tsx`、`markdown.tsx`） |
 | props interface | 文件名即 kind，必须能找到 `<Kind>Props`；载荷是数组根时另需 `<Kind>ItemProps` |
-| 字段元数据 | 字段名、可选性、字符串字面量联合（进下拉）、数组元素形状（进结构化列表）、跨文件的字面量别名（从 `bangumi/src/web/protocol.ts` 读）、JSDoc 里的 `说明（例：值）` |
+| 字段元数据 | 字段名、可选性、字符串字面量联合（进下拉）、数组元素形状（进结构化列表）、跨文件的字面量别名（从 `bangumi/src/utils/web/protocol.ts` 读）、JSDoc 里的 `说明（例：值）` |
 | 双向校验 | 组件目录里的每个 kind 必须在注册表 `CONTENT_TITLES` 有对应条目，反之亦然——加了组件没登记、登记了没组件，都会失败 |
 | 顺序与中文名 | 取自 `web/src/components/content/registry.tsx` 的 `CONTENT_TITLES`：键序就是实验室左列的顺序 |
 

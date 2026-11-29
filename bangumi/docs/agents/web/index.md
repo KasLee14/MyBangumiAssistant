@@ -1,6 +1,6 @@
 # web：浏览器服务端
 
-> 覆盖 `bangumi/src/web/` ｜ 核对 2026-11-29
+> 覆盖 `bangumi/src/utils/web/` ｜ 核对 2026-11-30
 
 ## 功能介绍
 
@@ -12,17 +12,17 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/web/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView`。纯类型与纯数据，`web/tsconfig.json` 直接 include 它 | 改协议 |
-| `bangumi/src/web/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent`（结构化共享的流式投影）/ `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
-| `bangumi/src/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥） | 改条目、历史重建、命令行为 |
-| `bangumi/src/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime` | 改开会话、切会话 |
-| `bangumi/src/web/api-routes.ts` | **POST 命令表**：`GLOBAL_API_ROUTES` 只有 `/api/session`，`SESSION_API_ROUTES` 6 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear`） | 加命令、改字段上限 |
-| `bangumi/src/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `booleanValue` | 改请求体解析与字段校验 |
-| `bangumi/src/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
-| `bangumi/src/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
-| `bangumi/src/web/server.ts` | 连接、鉴权、帧下发与只读 GET：`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` / `/api/tools` | 改 SSE、鉴权与工具目录接口 |
-| `bangumi/src/web/tool-view.ts` | 工具调用 → 视图：6 个只读工具的中文标题、参数摘要、结果投影；未知工具回落为「工具调用」 | 改过程区显示 |
-| `bangumi/src/web/error-view.ts` | 异常 → 脱敏文本 + 结构化诊断（`exceptionErrorView`） | 改错误呈现 |
+| `bangumi/src/utils/web/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView`；`ToolFamily` 从 `utils/contract` 再导出。纯类型与纯数据，被前端以 `export type *` 转发 | 改协议 |
+| `bangumi/src/utils/web/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent`（结构化共享的流式投影）/ `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
+| `bangumi/src/utils/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥） | 改条目、历史重建、命令行为 |
+| `bangumi/src/utils/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime` | 改开会话、切会话 |
+| `bangumi/src/utils/web/api-routes.ts` | **POST 命令表**：`GLOBAL_API_ROUTES` 只有 `/api/session`，`SESSION_API_ROUTES` 6 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear`） | 加命令、改字段上限 |
+| `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `booleanValue` | 改请求体解析与字段校验 |
+| `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
+| `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
+| `bangumi/src/utils/web/server.ts` | 连接、鉴权、帧下发与只读 GET：`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` / `/api/tools` | 改 SSE、鉴权与工具目录接口 |
+| `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：按注入的工具目录取中文标题与摘要字段，未知工具回落「工具调用」 | 改过程区显示 |
+| `bangumi/src/utils/web/error-view.ts` | 异常 → 脱敏文本 + 结构化诊断（`exceptionErrorView`） | 改错误呈现 |
 
 ## 帧与安全
 
@@ -56,18 +56,18 @@
 - **为什么**：某个 HTML 入口若落进 `max-age=3600`，改完前端刷新还是旧 HTML + 旧 assets。
 - **后果**：实测踩过——文档页长时间显示旧示例数据，排查时以为是渲染 bug。
 
-**4. 工具视图只认 6 个只读工具。**
+**4. 工具视图不保存第二张工具名表。**
 
-- **规则**：`tool-view.ts` 的 `EXACT` 表按 `bangumi/src/bangumi/tools.ts` 的 6 个名字写；新增工具时同步加一行，否则显示为通用「工具调用」。
-- **为什么**：宿主持有工具名的唯一来源是数据域；Web 侧再抄一张表就是第二个来源。
-- **后果**：漏改时功能仍可用，但过程区丢失中文标题与参数摘要。
+- **规则**：`tool-view.ts` 的中文标题、工具族与摘要字段来自 `installToolCatalog(catalog)` 注入的目录（由 `runHost` 在装配前调用）；本文件只保留回退规格「工具调用」与结果投影。
+- **为什么**：工具名、呈现规格的唯一来源是 `src/tools/`；Web 侧再抄一张表就是第二个来源（改造前 `EXACT` 表就是这样，漏改无红灯）。
+- **后果**：注入缺失时功能仍可用，但过程区统一退化成「工具调用」——这是有意的可观察降级。
 
-**5. 工具目录由注册表生成，页面不另维护清单。**
+**5. 工具目录由注入的清单投影，页面不另维护清单。**
 
-- **规则**：`/api/tools` 返回的 `ToolCatalogView` 由 `launcher/tool-catalog.ts` 从 `describeAgentTools`、`bangumiToolBlueprint` 与 `toolSpec` 组装；工具名、说明、参数 JSON Schema、注册配置与中文标题都取自这些既有来源。
-- **为什么**：工具页要展示的是宿主真实的注册结果；在浏览器或第二张表里手写清单，会与 `BANGUMI_TOOLS` 和 `mcp-read.ts` 漂移。
+- **规则**：`/api/tools` 返回的 `ToolCatalogView` 由 `utils/launcher/tool-catalog.ts` 从 `capability.catalog` 与 `capability.instructions` 投影；工具名、说明、参数 JSON Schema、呈现规格都取自工具面。
+- **为什么**：工具页要展示的是宿主真实的注册结果；在浏览器或第二张表里手写清单，会与 `src/tools/` 漂移。
 - **后果**：工具增删或 schema 改动后，页面仍显示旧内容，而且没有任何红灯。
 
 ## 边界
 
-不覆盖：前端渲染与样式（`web/src/**`，前端知识库在 `web/docs/agents/`）、工具实现（[bangumi](../bangumi/index.md)）、模型请求与运行时装配（[agent/runtime](../agent/runtime/index.md)）。
+不覆盖：前端渲染与样式（`web/src/**`，前端知识库在 `web/docs/agents/`）、工具实现（[tools](../tools/index.md)）、模型请求与运行时装配（[agent/runtime](../agent/runtime/index.md)）。

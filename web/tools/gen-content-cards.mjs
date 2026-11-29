@@ -16,7 +16,7 @@ const HERE = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(HERE, '..', '..');
 const CONTENT_DIR = join(ROOT, 'web', 'src', 'components', 'content');
 /** 协议里的字符串字面量别名（`SubjectKind` 这类）在被跨文件引用时要能解析成下拉选项。 */
-const PROTOCOL_FILE = join(ROOT, 'bangumi', 'src', 'web', 'protocol.ts');
+const PROTOCOL_FILE = join(ROOT, 'bangumi', 'src', 'utils', 'web', 'protocol.ts');
 /** 名字 → 字符串字面量联合的成员；由 `readAliases()` 填。 */
 let ALIASES = new Map();
 
