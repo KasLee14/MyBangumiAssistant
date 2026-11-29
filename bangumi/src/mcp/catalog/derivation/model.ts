@@ -1,31 +1,30 @@
 import { AppError, SchemaInputError, type InputIssue } from '../../../support/errors.js';
 import { compileSchema, inputIssue, schemaArguments, selectedSchema, type JsonSchema } from '../../../support/tool-schema.js';
-import { SUBJECT_INCLUDES, subjectOutputSchema } from '../../subject/subject-output.js';
-import { RESOURCE_INPUT_SCHEMAS, resourceOutputSchema } from '../../resource/resource-schemas.js';
-import { collectionQuerySchema } from '../../read/collection-query.js';
-import { collectionQueryInputIssue } from '../../read/collection-query-input.js';
-import { withAccessContext } from '../../contract/access-context.js';
-import { COMMUNITY_TOOL_DEFINITIONS, communityOutputSchema } from '../../community/community-schemas.js';
+import { SUBJECT_INCLUDES, subjectOutputSchema } from '../../tools/subject/subject-output.js';
+import { RESOURCE_INPUT_SCHEMAS, resourceOutputSchema } from '../../tools/resource/resource-schemas.js';
+import { collectionQuerySchema } from '../../tools/read/collection-query.js';
+import { collectionQueryInputIssue } from '../../tools/read/collection-query-input.js';
+import { withAccessContext } from '../../tools/contract/access-context.js';
+import { communityOutputSchema } from '../../tools/community/community-schemas.js';
 import {
   candidateFieldsSchema, candidateFilterSchema, candidateValueSchema,
   candidateOutputSchema, refineCandidateInputSchema, validateCandidateFilter, PERSONAL_CANDIDATE_FIELDS, type CandidateFilter,
   candidateCoverageInputSchema, candidateCoverageOutputSchema, candidateResponseViewSchema
-} from '../../candidate/candidate-contract.js';
+} from '../../tools/candidate/candidate-contract.js';
 import {
   relationInputSchema, relationOutputSchema, validateRelationArguments, type RelationQueryArgs,
   candidateLineageInputSchema, candidateLineageOutputSchema
-} from '../../relation/relation-contract.js';
-import { continueSubjectQueryInputSchema, continueSubjectQueryOutputSchema } from '../../read/continuation-contract.js';
-import { candidateOutputInputSchema, candidateOutputOutputSchema } from '../../candidate/candidate-output-contract.js';
-import { personCandidateValueSchema } from '../../candidate/person-candidates.js';
-import { cachedResourceInputSchema, cachedResourceOutputSchema, RESOURCE_REF_PATTERN } from '../../resource/resource-contract.js';
-import { identityProjectionKeys, statusProjectionKeys } from '../../bridge/model-projection.js';
-import { registerResourcePolicy } from '../../resource/resource-policy.js';
+} from '../../tools/relation/relation-contract.js';
+import { continueSubjectQueryInputSchema, continueSubjectQueryOutputSchema } from '../../tools/read/continuation-contract.js';
+import { candidateOutputInputSchema, candidateOutputOutputSchema } from '../../tools/candidate/candidate-output-contract.js';
+import { personCandidateValueSchema } from '../../tools/candidate/person-candidates.js';
+import { cachedResourceInputSchema, cachedResourceOutputSchema, RESOURCE_REF_PATTERN } from '../../tools/resource/resource-contract.js';
+import { identityProjectionKeys, statusProjectionKeys } from '../../tools/bridge/model-projection.js';
+import { registerResourcePolicy } from '../../tools/resource/resource-policy.js';
 /** 保留原55项固定工具，另登记收藏范围查询及社区只读能力；输入输出由双端锁定。 */
 import { Schema, text, int, enumeration, id, counter, boolean, subjectType, collectionType, episodeType, episodeCollection, page, relationPage, username, image, own, nsfwScope, range, tags, dateRange, BROWSE_CATEGORIES, categoryDescriptions, browseCommon, candidateMode } from '../schema-kit.js';
 import type { McpToolDefinition } from '../schema-kit-types.js';
 export type { McpToolDefinition } from '../schema-kit-types.js';
-import { registerToolDefinitions } from '../definitions.js';
 
 /**
  * 模型可见 schema 投影

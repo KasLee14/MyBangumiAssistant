@@ -1,4 +1,4 @@
-import type { AccessContext } from '../mcp/contract/access-context.js';
+import type { AccessContext } from '../mcp/tools/contract/access-context.js';
 import { createErrorDiagnostic, fallbackErrorDiagnostic, isErrorDiagnostic, rememberErrorDebug, type ErrorDiagnostic } from './error-diagnostic.js';
 export const DIAGNOSIS_CATEGORIES = ['input', 'authentication', 'capability', 'transient', 'not_found', 'incomplete', 'cancelled', 'contract', 'other'] as const;
 export const DIAGNOSIS_STAGES = ['input', 'access', 'fetch', 'response_contract', 'execution'] as const;

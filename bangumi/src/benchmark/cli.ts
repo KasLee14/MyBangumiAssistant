@@ -153,7 +153,7 @@ async function run(values: Record<string, string>, offline: boolean): Promise<vo
   const output = resolve(values.out ?? join(PROJECT_ROOT, 'bangumi/artifacts/benchmarks', new Date().toISOString().replaceAll(':', '-') + '-' + randomUUID().slice(0, 8)));
   if (existsSync(join(output, 'results.json')) || existsSync(join(output, 'manifest.json'))) throw new Error('输出目录已有评测，请选择新目录。');
   for (const runtimeRoot of [root, ...(controlRoot ? [controlRoot] : [])]) {
-    if (!existsSync(join(runtimeRoot, 'bangumi/dist/src/agent/runtime/host.js')) || !existsSync(join(runtimeRoot, 'bangumi/dist/src/mcp/bridge/server.js'))) throw new Error('待测版本缺少构建产物，请先在其bangumi目录构建。');
+    if (!existsSync(join(runtimeRoot, 'bangumi/dist/src/agent/runtime/host.js')) || !existsSync(join(runtimeRoot, 'bangumi/dist/src/mcp/tools/bridge/server.js'))) throw new Error('待测版本缺少构建产物，请先在其bangumi目录构建。');
   }
   const versions = { candidate: versionFingerprint(root), ...(controlRoot ? { control: versionFingerprint(controlRoot) } : {}) };
   const fixtures = Object.fromEntries([...new Set(catalog.map(test => test.fixture))].map(id => [id, fixtureDefinition(id)]));

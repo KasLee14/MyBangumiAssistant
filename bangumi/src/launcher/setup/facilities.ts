@@ -4,8 +4,8 @@ import { createTerminalChannel, type InteractionChannel } from "../../interactio
 import {
   restoreWriteRateLimits,
   WriteRateLimiter,
-} from "../../mcp/write/write-rate-limit.js";
-import { WriteJournal } from "../../mcp/write/write-journal.js";
+} from "../../mcp/tools/write/write-rate-limit.js";
+import { WriteJournal } from "../../mcp/tools/write/write-journal.js";
 import { TaskQueue } from "../../support/task-queue.js";
 import { WebInteractionChannel } from "../../web/session.js";
 import type { LauncherOptions } from "../types.js";

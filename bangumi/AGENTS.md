@@ -27,7 +27,7 @@
 **0. 改完 `bangumi/src` 必须重建宿主产物，否则跑的还是旧代码——而且不报错。** 宿主存在两条「读产物、不读源码」的路径：
 
 - **Web 终端服务端**：`npm run web` 起的宿主进程读的是 `dist/src/main.js`；仓库根的 [dev.mjs](../dev.mjs) 同样只读产物，**不检查产物、也不构建**。
-- **本地 MCP 子进程**：[mcp/client.ts](src/mcp/bridge/client.ts) 的 `LocalMcpClient` 默认以 `process.execPath` + `new URL('./server.js', import.meta.url)` 起子进程（即 `dist/src/mcp/bridge/server.js`），所以**改 `src/mcp/**` 也必须 `tsc` 重建**，否则模型手里的工具还是旧实现。
+- **本地 MCP 子进程**：[mcp/client.ts](src/mcp/tools/bridge/client.ts) 的 `LocalMcpClient` 默认以 `process.execPath` + `new URL('./server.js', import.meta.url)` 起子进程（即 `dist/src/mcp/tools/bridge/server.js`），所以**改 `src/mcp/**` 也必须 `tsc` 重建**，否则模型手里的工具还是旧实现。
 
 **违反后果**：前端有 HMR 会立刻生效，宿主不会——于是整条链路上只有一半更新了，症状看起来像前端 bug（实测记录：界面里没有任何过程控制行，因为宿主还是旧的投影；见 [../web/AGENTS.md](../web/AGENTS.md) §现状）。**处理**：`cd bangumi && npm run build`（宿主 `tsc` + 复制策略 Skills），然后重跑仓库根的 `node dev.mjs`；前端产物另有 `cd web && npm run build`。
 
@@ -80,26 +80,26 @@ launcher/              启动器：index.ts 只留编排；args/ 参数、setup/
   ▼
 agent/extension/       Pi 扩展：工具注册表（tools/index.ts 是工具唯一入口）、事件、命令与提示词；子域入口 index.ts
   ▼
-mcp/bridge/client.ts   LocalMcpClient：以 stdio 起下面这个子进程（所以它跑的是 dist 产物）
+mcp/tools/bridge/client.ts   LocalMcpClient：以 stdio 起下面这个子进程（所以它跑的是 dist 产物）
   ▼
-mcp/bridge/server.ts   本地 MCP 服务（stdio 子进程）：71 个底层工具；写工具必须带宿主 guard，否则拒
+mcp/tools/bridge/server.ts   本地 MCP 服务（stdio 子进程）：71 个底层工具；写工具必须带宿主 guard，否则拒
   ▼
-mcp/service.ts         业务实现：只读分派、候选漏斗、收藏窗口、写入
+mcp/service.ts         业务分派：校验后查 tools/index 的 EXECUTORS / WRITE_EXECUTORS 执行
   ▼
-mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四个来源）
+mcp/tools/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四个来源）
 ```
 
 `src/` 根只允许 `main.ts`；其余一级目录按职责固定：`launcher/`（进程启动）、`agent/`（Pi 会话装配：`extension/` 扩展与工具、`runtime/` 运行时装配、`session/` 会话标题）、`interaction/`（交互通道契约）、`mcp/`（工具层）、`output/`（正文与组件）、`web/`（浏览器服务）、`login/`、`tracing/`、`strategies/`、`support/`、`benchmark/`、`pi/`。结构约束由 `node scripts/check-structure.mjs` 断言。
 
 **子目录入口约定**：`agent/` 下每个目录都有 `index.ts` 作为该层唯一导出面——`agent/index.ts`（域入口）、`agent/extension/index.ts`、`agent/extension/tools/index.ts`、`agent/extension/events/index.ts`、`agent/extension/commands/index.ts`、`agent/runtime/index.ts`、`agent/session/index.ts`。域外引用优先走 `agent/index.ts`；只需单个子域能力时（例如 `web/session.ts` 只要标题函数）走子域入口，避免把整个扩展装配拖进只读依赖。
 
-依赖方向**不得反向**：`agent/extension/` 依赖 `mcp/`、`login/`、`tracing/`、`support/`、`strategies/`、`interaction/` 与 `agent/session/`；`agent/runtime/` 依赖 `output/`、`pi/`、`support/`，只从 `agent/extension/` 取能力登记（`accessors.ts`）与提示词常量；`agent/session/` 只依赖 `support/`、`interaction/`、`tracing/`；`web/` 依赖 `mcp/`（只取 `WriteConfirmOptions` 类型）、`login/`、`support/`、`agent/session/index.ts`（标题函数）与 `web/` 内部；`mcp/` 依赖 `support/`、`login/`（`upstream/transport.ts` 复用 `AccountTransport` 与凭据存储）与 `interaction/`（默认通道），只从 `tracing/` 取类型（`TraceHost`）。**`mcp/service.ts`、`mcp/bridge/server.ts` 与 `mcp/catalog/catalog.ts` 都不引用 `web/`**；全仓唯一一处「非 web → web」的引用是 [output/content/content-types.ts](src/output/content/content-types.ts) 第 1 行的 `import type { ContentBlockView } from '../../web/protocol.js'`——那是刻意的：12 种组件名与载荷形状只有一份定义。
+依赖方向**不得反向**：`agent/extension/` 依赖 `mcp/`、`login/`、`tracing/`、`support/`、`strategies/`、`interaction/` 与 `agent/session/`；`agent/runtime/` 依赖 `output/`、`pi/`、`support/`，只从 `agent/extension/` 取能力登记（`accessors.ts`）与提示词常量；`agent/session/` 只依赖 `support/`、`interaction/`、`tracing/`；`web/` 依赖 `mcp/`（只取 `WriteConfirmOptions` 类型）、`login/`、`support/`、`agent/session/index.ts`（标题函数）与 `web/` 内部；`mcp/` 依赖 `support/`、`login/`（`upstream/transport.ts` 复用 `AccountTransport` 与凭据存储）与 `interaction/`（默认通道），只从 `tracing/` 取类型（`TraceHost`）。**`mcp/service.ts`、`mcp/tools/bridge/server.ts` 与 `mcp/catalog/catalog.ts` 都不引用 `web/`**；全仓唯一一处「非 web → web」的引用是 [output/content/content-types.ts](src/output/content/content-types.ts) 第 1 行的 `import type { ContentBlockView } from '../../web/protocol.js'`——那是刻意的：12 种组件名与载荷形状只有一份定义。
 
 三条不可越过的目录边界（`check-structure.mjs` 会断言）：
 
 1. **`src/pi/` 不能移动或改名**：`scripts/check-pi-imports.mjs` 把它写死成唯一豁免目录，位移等于让借用符号门禁整体失效；它只放借入面（`index` / `request` / `session`），装配代码在 `agent/`。
 2. **`launcher/setup/isolation.ts` 不得 import 任何 Pi 模块**：`main.ts` 在动态 import 启动器之前静态引入它，用来定住 `PI_CODING_AGENT_DIR`。
-3. **`interaction/` 不得依赖 `agent/`、`launcher/`、`web/`**：它被这四个方向引用，反向就会成环；`mcp/write/confirm.ts` 与 `login/prompt.ts` 留在各自业务目录，`interaction/terminal.ts` 只做接线。Web 侧实现留在 `web/session.ts`（与 `WebSession` 状态机一体）。
+3. **`interaction/` 不得依赖 `agent/`、`launcher/`、`web/`**：它被这四个方向引用，反向就会成环；`mcp/tools/write/confirm.ts` 与 `login/prompt.ts` 留在各自业务目录，`interaction/terminal.ts` 只做接线。Web 侧实现留在 `web/session.ts`（与 `WebSession` 状态机一体）。
 
 | 层 | 职责（读自文件头注释与代码） |
 |---|---|
@@ -116,7 +116,7 @@ mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四�
 | `launcher/setup/isolation.ts` | `preparePiEnvironment`：解析 `--data-dir`（`BANGUMI_PI_HOME` 可覆盖），写 `PI_CODING_AGENT_DIR` 与 `PI_OFFLINE`；必须在加载 Pi 之前调用（`check-structure.mjs` 禁止本文件 import Pi） |
 | `src/pi/` | **Pi 运行时代入面**：宿主其余代码一律从 [pi/index.ts](src/pi/index.ts) 导入，不再直接写 Pi 运行时导入。`index.ts` 再导出 `lazyStream` / `retryDelayMs`（顶层 API）与 `transformMessages` / `makeStrictJsonSchema`（只能走 `pi-ai/api/*` 子路径——Pi 顶层未 `export *` 它们，且通配导出无稳定性承诺）。请求期隐式状态的四个原始函数**不再导出**，改由 [request.ts](src/pi/request.ts) 给三个宿主语义名：`activeSystemPrompt(context)`（系统提示词全文，无 system 消息为空串）、`declaredTools(messages)`（**已发出态**工具声明，区别于 `pi.getActiveTools()` 的登记态）、`toolArgumentSource(toolCall)`（WeakMap 里的原始参数证据，含 `raw` 与 `state`）。会话行为替换由 [session.ts](src/pi/session.ts) 的 `installSessionOverrides` 统一登记：`sequentialTools`、`initialActiveTools`、`finishTurn`（工厂包装，原实现可为空）、`streamFunction`（工厂包装）——**赋值动作只在 session.ts 发生，业务判定留在 `agent/runtime/turn.ts`**。**例外**：[benchmark/worker.ts](src/benchmark/worker.ts) 按 `runtimeRoot` 用 `import.meta.resolve` 动态加载 Pi，目的是评测任意版本，不走本目录，静态门禁也不检查动态导入。**不含**装配入口（`createAgentSession*` / `SessionManager` / 原生模式，留在 `agent/runtime/host.ts` / `launcher/`）与 `pi-tui` 终端组件。门禁：`npm run check:pi-imports` |
 | `src/web/` | 见下一节（跨端协议、投影、SSE 服务、会话视图） |
-| `src/mcp/` | 本地 MCP 工具层，按域分 11 个二级目录：`catalog/`（工具目录与发现）、`bridge/`（stdio 服务、client、Pi 桥接、字段投影）、`upstream/`（上游 HTTP）、`read/`（读取与查询）、`candidate/`（候选漏斗）、`subject/`、`person/`、`relation/`、`community/`、`resource/`（缓存资源契约）、`write/`（写入全链路，出口 `write/index.ts`）；`service.ts` 与 `access-context.ts` 留在根上 |
+| `src/mcp/` | 本地 MCP 工具层，根只留 `service.ts`（业务分派：校验后查 `tools/index.ts` 的 `EXECUTORS` / `WRITE_EXECUTORS`）。`catalog/` 是工具目录、契约与派生：`catalog.ts` 只装配与派生、`definitions.ts` 遍历注册、`derivation/` 输出契约与模型投影。`tools/` 收束 11 个实现域：`bridge/`（stdio 服务、client、Pi 桥接、字段投影）、`upstream/`（上游 HTTP）、`contract/`（跨域契约）、`read/`、`candidate/`、`subject/`、`person/`、`relation/`、`community/`、`resource/`、`write/`；每个工具一个文件导出 `definition` 与 `execute`，`tools/index.ts` 把 71 个定义收束成单一对象 |
 | `src/output/` | 原生文字与按需组件发布，分 5 个二级目录：`content/`（内容块解码与投影）、`provider/`（提供方请求与输出）、`presentation/`（组件准备、正文发布、历史投影）、`model/`（模型侧历史与 Responses 回放）、`recovery/`（宿主定向恢复）。12 种类型仍来自 `web/protocol.ts`，严格 128 KiB/16 块上限及旧 JSON 标记兼容路径保持 |
 | `src/login/` | 账户登录与凭据：`login.ts`（仅 Windows，邮箱→密码→人机验证→`/p1/me` 核实→保存）、`account-session.ts`（`account-session.dpapi`，DPAPI 加密 + 文件锁 + 临时文件 rename；**只留会话白名单，邮箱/密码/验证码不入库**）、`transport.ts`（`AccountTransport` 与统一的超时/取消边界）、`verification.ts`（回环随机端口 + 一次性路径的 Turnstile 回调）、`prompt.ts`（独立的 `LoginInputComponent`）、`browser.ts`、`protected-credentials.ts`（`windowsProtector`）、`index.ts`（唯一导出面） |
 | `src/support/` | 无业务的基础设施：`errors.ts`（`AppError` 家族 + `safeError` + `redact` / `credentialValues` / `sanitizeErrorDiagnostic`）、`error-diagnostic.ts`、`tool-schema.ts`（Ajv：`compileSchema` / `schemaArguments` / `outputIssues`）、`bangumi.ts`、`proxy.ts`（`ProxyPolicy` / `policyFor` / `environmentProxy` / `windowsProxy`）、`proxy-controller.ts`（`discoverProxy` / `ProxyController` / `ProxyMode`）、`proxy-dispatcher.ts`、`task-queue.ts`（账户变更串行） |
@@ -157,17 +157,17 @@ mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四�
 **唯一入口**：所有写入都必须经 `execute_write_batch` 提交**完整计划**——单项也提交一条 `operation`。链路是：
 
 ```
-模型 → execute_write_batch（mcp/write/batch-write.ts）
-  → createWriteBoundary（mcp/write/write-boundary.ts）
+模型 → execute_write_batch（mcp/tools/write/batch-write.ts）
+  → createWriteBoundary（mcp/tools/write/write-boundary.ts）
       prepare/bind  冻结每个对象：before（原值）+ after（目标）+ guard（账户/对象基线）
       reconcile     先核实「同一范围是否还有未结案的旧写入」，有则阻塞相关步骤
       assertReady   ① 输入未变 ② channel.canConfirm ③ 有 Pi 事实记录 ④ 当前账户一致
       authorize     按 confirmation-policy.ts 决定是否弹确认；确认期间用深拷贝冻结授权范围
                     通过后发一个 permit（token → 冻结计划），模型拿不到 permit
       executeApproved  逐项执行，每项步骤提交前**再次** canConfirm + 重新核对输入
-  → mcp/bridge/server.ts（stdio 子进程）writeGuard 校验 _meta 里的宿主 guard
-  → mcp/service.ts → mcp/upstream/transport.ts（真实 HTTP）
-  → 独立回读（mcp/write/write-verification.ts）→ status/actual/verification
+  → mcp/tools/bridge/server.ts（stdio 子进程）writeGuard 校验 _meta 里的宿主 guard
+  → mcp/service.ts → mcp/tools/upstream/transport.ts（真实 HTTP）
+  → 独立回读（mcp/tools/write/write-verification.ts）→ status/actual/verification
 ```
 
 **不可绕过的约束**（每条都有来源）：
@@ -189,7 +189,7 @@ mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四�
 
 1. **`dist/` 与 `node_modules/`**：`.gitignore` 用 `**/dist/`、`**/node_modules/` 忽略，它们是产物。改源码不改产物（见首要规则 0）。
 2. **`node_modules` 里残留的 `antd` 系列包**：`bangumi/node_modules/antd` 仍然在，但 `package.json` 的 `dependencies` / `devDependencies` 里**没有任何 antd**——UI 重构已把 antd 全量移除，这只是没清干净的残留。**不要**因为看到它就以为项目还在用 antd，也不要把它写回 `package.json`；更不要 `npm ci` 之外的清理动作去动 `node_modules`。
-3. **[mcp.md](mcp.md)（392,092 字节 / 5504 行）不要手改。** 它是**生成物**：[scripts/sync-mcp-doc.mjs](scripts/sync-mcp-doc.mjs) 从编译产物 `dist/src/mcp/catalog/catalog.js` 的 `TOOL_DEFINITIONS` 与 `dist/src/mcp/write/batch-write.js` 的 `BATCH_INPUT_SCHEMA` 渲染出全部字段表（当前首行写明「70 个底层工具及宿主工具 execute_write_batch」），并带 `--check` 模式。它**不**由 `npm run build` 自动运行。**注意**：原先由 `test/mcp-document.test.mjs` 用同一渲染函数比对 SHA-256 兜底，该测试已随 `test/` 删除，**现在没有任何东西会自动发现 mcp.md 过期**。**所以**：改了工具 schema 之后必须主动 `npm run build` 再 `node scripts/sync-mcp-doc.mjs`（或 `--check` 自查），**不要**手工编辑 mcp.md。
+3. **[mcp.md](mcp.md)（392,092 字节 / 5504 行）不要手改。** 它是**生成物**：[scripts/sync-mcp-doc.mjs](scripts/sync-mcp-doc.mjs) 从编译产物 `dist/src/mcp/catalog/catalog.js` 的 `TOOL_DEFINITIONS` 与 `dist/src/mcp/tools/write/batch-write.js` 的 `BATCH_INPUT_SCHEMA` 渲染出全部字段表（当前首行写明「70 个底层工具及宿主工具 execute_write_batch」），并带 `--check` 模式。它**不**由 `npm run build` 自动运行。**注意**：原先由 `test/mcp-document.test.mjs` 用同一渲染函数比对 SHA-256 兜底，该测试已随 `test/` 删除，**现在没有任何东西会自动发现 mcp.md 过期**。**所以**：改了工具 schema 之后必须主动 `npm run build` 再 `node scripts/sync-mcp-doc.mjs`（或 `--check` 自查），**不要**手工编辑 mcp.md。
 4. **`pi/`**：vendored 上游，只读（见 [../pi/AGENTS.md](../pi/AGENTS.md)）。`bangumi/package.json` 里的 `@earendil-works/pi-*` 是指向 `pi/packages/*` 的 file: 依赖。
 5. **`web/`**：前端源码，改动规矩在 [../web/AGENTS.md](../web/AGENTS.md)；宿主只通过 `protocol.ts` / `message-blocks.ts` 与它交界。
 
@@ -199,17 +199,17 @@ mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四�
 
 | 你要做的事 | 去哪 |
 |---|---|
-| 加/改一个底层 MCP 工具（名称、schema、读写属性） | [mcp/catalog.ts](src/mcp/catalog/catalog.ts)（`tool(...)` 登记）+ [mcp/resource-schemas.ts](src/mcp/resource/resource-schemas.ts)（输入/输出 schema）；改完跑 `sync-mcp-doc.mjs` |
-| 实现或改一个工具的读取逻辑 | [mcp/service.ts](src/mcp/service.ts) 的 `dispatch` / `callScoped` |
-| 改 Bangumi 上游请求（路径、分页、超时、取消） | [mcp/transport.ts](src/mcp/upstream/transport.ts)、[login/transport.ts](src/login/transport.ts) |
-| 加写入能力、改写入顺序与依赖 | [mcp/batch-write.ts](src/mcp/write/batch-write.ts) + [mcp/write-boundary.ts](src/mcp/write/write-boundary.ts) + [mcp/batch-plan.ts](src/mcp/write/batch-plan.ts) |
-| 改「要不要弹确认」的政策 | [mcp/confirmation-policy.ts](src/mcp/write/confirmation-policy.ts) |
-| 改确认卡里给用户看的文案/范围 | [mcp/write-preview.ts](src/mcp/write/write-preview.ts)（业务文案）+ [web/session.ts](src/web/session.ts) 的 `requestConfirmation` |
-| 改终端确认交互 | [mcp/confirm.ts](src/mcp/write/confirm.ts) |
-| 改额度（限流）规则或等待行为 | [mcp/write-rate-limit.ts](src/mcp/write/write-rate-limit.ts) |
-| 改写入事实账本 / 恢复判定 | [mcp/write-journal.ts](src/mcp/write/write-journal.ts)、[mcp/write-recovery.ts](src/mcp/write/write-recovery.ts) |
-| 改独立回读的核对口径 | [mcp/write-verification.ts](src/mcp/write/write-verification.ts) |
-| 加/改一条 Pi 工具（只读桥接） | [mcp/pi-tools.ts](src/mcp/bridge/pi-tools.ts)（+ [mcp/model-projection.ts](src/mcp/bridge/model-projection.ts) 决定模型能看到哪些字段） |
+| 加/改一个底层 MCP 工具（名称、schema、读写属性） | 在 `mcp/tools/<域>/<工具>.ts` 建一个文件，导出 `definition = readTool({...})` 与 `execute`；再到 [tools/index.ts](src/mcp/tools/index.ts) 的 import、`all` 数组和 `EXECUTORS`（写工具用 `WRITE_EXECUTORS`）各登记一行。输出契约仍在 [resource-schemas.ts](src/mcp/tools/resource/resource-schemas.ts) 与 [subject-output.ts](src/mcp/tools/subject/subject-output.ts)；改完跑 `sync-mcp-doc.mjs` |
+| 实现或改一个工具的读取逻辑 | 该工具文件内的 `execute`（例如 [get-subject-details.ts](src/mcp/tools/subject/get-subject-details.ts)）；共享状态机在 `candidate/`、`relation/`、`community/` 的域类；[service.ts](src/mcp/service.ts) 只做校验、缓存与后处理 |
+| 改 Bangumi 上游请求（路径、分页、超时、取消） | [mcp/transport.ts](src/mcp/tools/upstream/transport.ts)、[login/transport.ts](src/login/transport.ts) |
+| 加写入能力、改写入顺序与依赖 | [mcp/batch-write.ts](src/mcp/tools/write/batch-write.ts) + [mcp/write-boundary.ts](src/mcp/tools/write/write-boundary.ts) + [mcp/batch-plan.ts](src/mcp/tools/write/batch-plan.ts) |
+| 改「要不要弹确认」的政策 | [mcp/confirmation-policy.ts](src/mcp/tools/write/confirmation-policy.ts) |
+| 改确认卡里给用户看的文案/范围 | [mcp/write-preview.ts](src/mcp/tools/write/write-preview.ts)（业务文案）+ [web/session.ts](src/web/session.ts) 的 `requestConfirmation` |
+| 改终端确认交互 | [mcp/confirm.ts](src/mcp/tools/write/confirm.ts) |
+| 改额度（限流）规则或等待行为 | [mcp/write-rate-limit.ts](src/mcp/tools/write/write-rate-limit.ts) |
+| 改写入事实账本 / 恢复判定 | [mcp/write-journal.ts](src/mcp/tools/write/write-journal.ts)、[mcp/write-recovery.ts](src/mcp/tools/write/write-recovery.ts) |
+| 改独立回读的核对口径 | [mcp/write-verification.ts](src/mcp/tools/write/write-verification.ts) |
+| 加/改一条 Pi 工具（只读桥接） | [mcp/pi-tools.ts](src/mcp/tools/bridge/pi-tools.ts)（+ [mcp/model-projection.ts](src/mcp/tools/bridge/model-projection.ts) 决定模型能看到哪些字段） |
 | 加/改一个宿主工具（清单与装配） | [agent/extension/tools/registry.ts](src/agent/extension/tools/registry.ts)（唯一的表）+ 同目录装配文件；`describeAgentTools()` 不构造运行时即可给可视化页面用 |
 | 注册扩展、命令、系统提示词 | [agent/extension/factory.ts](src/agent/extension/factory.ts)、[commands/](src/agent/extension/commands/login.ts)、[prompt.ts](src/agent/extension/prompt.ts) |
 | 改模型/会话/重试/压缩行为 | [agent/runtime/](src/agent/runtime/host.ts)（`provider.ts` / `services.ts` / `session.ts`）、[output/recovery.ts](src/output/recovery/recovery.ts) |
@@ -218,8 +218,8 @@ mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四�
 | 改新展示定义/参数错误的有限原生纠参 | [output/recovery.ts](src/output/recovery/recovery.ts)、[agent/extension/presentation.ts](src/agent/extension/presentation.ts)；索引/加载与展示错误共享Pi剩余预算，保持index→加载→render，业务/权限/未知写入保护不放宽；改完按 §运行与验证命令 手工回归 |
 | 改业务恢复与宿主展示的能力分域、顶层/嵌套执行政策 | [output/recovery-loadout.ts](src/output/recovery/recovery-loadout.ts)、[output/recovery.ts](src/output/recovery/recovery.ts)；使用实际注册角色与最新active集合，恢复不能回写旧组件集合，metadata加载不扩大业务授权；改完按 §运行与验证命令 手工回归 |
 | 改展示内容错误的参数/Schema/容量分类 | [output/presentation-tools.ts](src/output/presentation/presentation-tools.ts)、[output/resource-content.ts](src/output/content/resource-content.ts)、[output/presentation-store.ts](src/output/presentation/presentation-store.ts)；成员守卫及fields/columns互斥仍拒绝，精确参数路径不回显值，已有权限/业务diagnostic/cause优先；改完按 §运行与验证命令 手工回归 |
-| 改缓存 RPC、成员选择和业务错误透传 | [mcp/resource-contract.ts](src/mcp/resource/resource-contract.ts)、[mcp/client.ts](src/mcp/bridge/client.ts)、[mcp/server.ts](src/mcp/bridge/server.ts)、[mcp/service.ts](src/mcp/service.ts) |
-| 改候选资格、稳定字段投影、封面快照和引用展开 | [mcp/candidate-query.ts](src/mcp/candidate/candidate-query.ts)、[mcp/candidate-presentation.ts](src/mcp/candidate/candidate-presentation.ts)、[mcp/candidate-output.ts](src/mcp/candidate/candidate-output.ts)、[output/resource-content.ts](src/output/content/resource-content.ts) |
+| 改缓存 RPC、成员选择和业务错误透传 | [mcp/resource-contract.ts](src/mcp/tools/resource/resource-contract.ts)、[mcp/client.ts](src/mcp/tools/bridge/client.ts)、[mcp/server.ts](src/mcp/tools/bridge/server.ts)、[mcp/service.ts](src/mcp/service.ts) |
+| 改候选资格、稳定字段投影、封面快照和引用展开 | [mcp/candidate-query.ts](src/mcp/tools/candidate/candidate-query.ts)、[mcp/candidate-presentation.ts](src/mcp/tools/candidate/candidate-presentation.ts)、[mcp/candidate-output.ts](src/mcp/tools/candidate/candidate-output.ts)、[output/resource-content.ts](src/output/content/resource-content.ts) |
 | 改把网页内容变成 12 种内容块 | [output/content-schema.ts](src/output/content/content-schema.ts)、[output/content-decoder.ts](src/output/content/content-decoder.ts)、[output/provider-content.ts](src/output/provider/provider-content.ts)、[output/component-selection.ts](src/output/presentation/component-selection.ts) |
 | 改组件准备、发布、完整正文、流式及历史回放 | [output/presentation-contract.ts](src/output/presentation/presentation-contract.ts)、[output/presentation-tools.ts](src/output/presentation/presentation-tools.ts)、[output/presentation-store.ts](src/output/presentation/presentation-store.ts)、[output/reply-assembler.ts](src/output/presentation/reply-assembler.ts)、[output/presentation-output.ts](src/output/presentation/presentation-output.ts)、[web/session.ts](src/web/session.ts)；改完按 §运行与验证命令 手工回归 |
 | 改模型历史展示归并、签名保留与压缩来源校验 | [output/model-context.ts](src/output/model/model-context.ts)、[output/presentation-history.ts](src/output/model/presentation-history.ts)；精确注册工具角色与原分支来源按请求绑定，成对归并不改变业务工具证据；改完按 §运行与验证命令 手工回归 |
@@ -246,18 +246,18 @@ mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四�
 
 | 文件 | 规模 | 它是什么 | 想找 X 该 grep 什么 |
 |---|---|---|---|
-| [mcp/resource-schemas.ts](src/mcp/resource/resource-schemas.ts) | 139,813 字节 / 216 行 | **单一文件里最危险的一个**：固定 MCP 输出 JSON Schema 的声明表。`definitions` 里一个 `$defs` 条目一行，单行可达数万字符，`read` 一次就可能爆上下文 | `RESOURCE_INPUT_SCHEMAS`（第 58 行，各工具输入）、`resourceOutputSchema`（第 201 行，按工具名取输出）、`"Receipt_create_index"` / `"Receipt_update_subject_collection"`（写回执）、`withAccessContext`、`submissionRejectionSchema` |
+| [mcp/resource-schemas.ts](src/mcp/tools/resource/resource-schemas.ts) | 139,813 字节 / 216 行 | **单一文件里最危险的一个**：固定 MCP 输出 JSON Schema 的声明表。`definitions` 里一个 `$defs` 条目一行，单行可达数万字符，`read` 一次就可能爆上下文 | `RESOURCE_INPUT_SCHEMAS`（第 58 行，各工具输入）、`resourceOutputSchema`（第 201 行，按工具名取输出）、`"Receipt_create_index"` / `"Receipt_update_subject_collection"`（写回执）、`withAccessContext`、`submissionRejectionSchema` |
 | [mcp/service.ts](src/mcp/service.ts) | 119,808 字节 / 1423 行 | 本地 MCP 服务的**唯一业务实现**：`call`(390) → `callScoped`(414) → `dispatch`(608) 三层分派；候选漏斗、收藏窗口、写入各占一段 | `private async dispatch`、`callScoped`、`executeCandidates`、`refineCandidates`、`recallCandidates`、`queryCollectionCandidates`、`private async write(`、`writePrepared`、`gateNsfw`、`candidateBinding` |
-| [mcp/write-boundary.ts](src/mcp/write/write-boundary.ts) | 93,983 字节 / 1159 行 | 写入的**授权与执行边界**（§规则 第「写入链路」节） | `createWriteBoundary`(128)、`async function bind`(271)、`prepare`(427)、`reconcile`(560)、`assertReady`(698)、`authorize`(705)、`executeApproved`(786)、`beginBatch`(1002)、`finishApproved`(1034)；日常检索用 `canConfirm` / `permit` / `advanceWriteView` / `PREVIOUS_WRITE_UNKNOWN` |
+| [mcp/write-boundary.ts](src/mcp/tools/write/write-boundary.ts) | 93,983 字节 / 1159 行 | 写入的**授权与执行边界**（§规则 第「写入链路」节） | `createWriteBoundary`(128)、`async function bind`(271)、`prepare`(427)、`reconcile`(560)、`assertReady`(698)、`authorize`(705)、`executeApproved`(786)、`beginBatch`(1002)、`finishApproved`(1034)；日常检索用 `canConfirm` / `permit` / `advanceWriteView` / `PREVIOUS_WRITE_UNKNOWN` |
 | [web/session.ts](src/web/session.ts) | 68,863 字节 / 1708 行 | 一个会话的视图状态机 + 交互通道 | 分区定位：`enum AgentSessionEventType`(76)、`class WebInteractionChannel`(218)、`class WebSession`(285)、`snapshot`(438)、`scalars`(480)、`rebuild`(703)、`handleEvent`(905)、`requestConfirmation`(1169)、`requestLogin`(1249)、`submit`(1382)、`cancel`(1411)、`catalog`(1495)。`handleEvent` 内部按 `case AgentSessionEventType.X` 跳转 |
-| [mcp/candidate-store.ts](src/mcp/candidate/candidate-store.ts) | 49,318 字节 / 573 行 | 候选集合的**有界存储**：`CandidateSet` 的 ref 化、来源合并与去重、coverage 依赖、`CandidateBinding` | `class CandidateStore`、`mergeCandidateSources`、`mergeCandidateFacts`、`candidateRow`、`coverageRef`、`refRole` |
-| [mcp/relation-query.ts](src/mcp/relation/relation-query.ts) | 42,522 字节 / 476 行 | 关系展开（`expand_subject_relations`、`get_candidate_lineage`）的**分页状态机** | `class RelationQuery`、`interface RelationSnapshot`、`ParentProgress`、`edges`、`eligibleIds`、`loadFacts` |
-| [mcp/candidate-contract.ts](src/mcp/candidate/candidate-contract.ts) | 39,813 字节 / 401 行 | 候选的**字段与筛选契约**：23 个 `CANDIDATE_FIELDS`、`CANDIDATE_INCLUDES`、各类 JSON Schema 与 `validateCandidateFilter` | `CANDIDATE_FIELDS`、`PERSONAL_CANDIDATE_FIELDS`、`candidateSourceRef`、`validateCandidateFilter`、`candidateCoverage` |
-| [mcp/resource-output.ts](src/mcp/resource/resource-output.ts) | 42,758 字节 / 420 行 | 只读结果的通用校验与取值工具（`record` / `positive` / `checkResourceResponse` / `resourceResult` 等，被大量模块 import） | `export function record`、`checkResourceResponse`、`resourceResult` |
-| [mcp/catalog.ts](src/mcp/catalog/catalog.ts) | 36,015 字节 / 290 行 | **工具目录的唯一事实源**：`tool(...)` 逐个登记 70 个底层工具；`McpToolDefinition`、`validateToolArguments`、`findToolDefinition`、`BROWSE_CATEGORIES` | `tool('`（数工具）、`validateToolArguments`、`effect: 'write'`、`BROWSE_CATEGORIES` |
-| [mcp/subject-output.ts](src/mcp/subject/subject-output.ts) | 34,003 字节 / 390 行 | 作品/章节输出的规范化与校验（`subjectSummary` / `subjectDetails` / `subjectPage` / `browseSubjectPage` / `collectionPage` / `indexSubjectPage` / `checkOutput` / `checkSubjectResponse` / `checkPageMetadata` / `SUBJECT_INCLUDES`） | `checkOutput`、`checkSubjectResponse`、`subjectSummarySchema`、`SUBJECT_INCLUDES`、`subjectOutputSchema` |
+| [mcp/candidate-store.ts](src/mcp/tools/candidate/candidate-store.ts) | 49,318 字节 / 573 行 | 候选集合的**有界存储**：`CandidateSet` 的 ref 化、来源合并与去重、coverage 依赖、`CandidateBinding` | `class CandidateStore`、`mergeCandidateSources`、`mergeCandidateFacts`、`candidateRow`、`coverageRef`、`refRole` |
+| [mcp/relation-query.ts](src/mcp/tools/relation/relation-query.ts) | 42,522 字节 / 476 行 | 关系展开（`expand_subject_relations`、`get_candidate_lineage`）的**分页状态机** | `class RelationQuery`、`interface RelationSnapshot`、`ParentProgress`、`edges`、`eligibleIds`、`loadFacts` |
+| [mcp/candidate-contract.ts](src/mcp/tools/candidate/candidate-contract.ts) | 39,813 字节 / 401 行 | 候选的**字段与筛选契约**：23 个 `CANDIDATE_FIELDS`、`CANDIDATE_INCLUDES`、各类 JSON Schema 与 `validateCandidateFilter` | `CANDIDATE_FIELDS`、`PERSONAL_CANDIDATE_FIELDS`、`candidateSourceRef`、`validateCandidateFilter`、`candidateCoverage` |
+| [mcp/resource-output.ts](src/mcp/tools/resource/resource-output.ts) | 42,758 字节 / 420 行 | 只读结果的通用校验与取值工具（`record` / `positive` / `checkResourceResponse` / `resourceResult` 等，被大量模块 import） | `export function record`、`checkResourceResponse`、`resourceResult` |
+| [mcp/catalog.ts](src/mcp/catalog/catalog.ts) | 36,015 字节 / 290 行 | **目录装配**：不再逐个登记工具，只做 `applyCandidateQuery`、输出/模型派生与 `TOOL_DEFINITIONS` 导出；工具声明在 `mcp/tools/<域>/<工具>.ts` | `tool(`、`applyCandidateQuery`、`validateToolArguments`、`findToolDefinition`、`BROWSE_CATEGORIES` |
+| [mcp/subject-output.ts](src/mcp/tools/subject/subject-output.ts) | 34,003 字节 / 390 行 | 作品/章节输出的规范化与校验（`subjectSummary` / `subjectDetails` / `subjectPage` / `browseSubjectPage` / `collectionPage` / `indexSubjectPage` / `checkOutput` / `checkSubjectResponse` / `checkPageMetadata` / `SUBJECT_INCLUDES`） | `checkOutput`、`checkSubjectResponse`、`subjectSummarySchema`、`SUBJECT_INCLUDES`、`subjectOutputSchema` |
 
-其余 20 KB 以上的文件（同样建议 grep，不必通读）：[mcp/transport.ts](src/mcp/upstream/transport.ts)（456 行）、[mcp/pi-tools.ts](src/mcp/bridge/pi-tools.ts)（80 行，短但重要）、[mcp/person-characters.ts](src/mcp/person/person-characters.ts)、[mcp/candidate-query.ts](src/mcp/candidate/candidate-query.ts)、[mcp/batch-write.ts](src/mcp/write/batch-write.ts)（273 行）、[mcp/client.ts](src/mcp/bridge/client.ts)（278 行）、[tracing/recorder.ts](src/tracing/recorder.ts)（436 行）、[output/recovery.ts](src/output/recovery/recovery.ts)（254 行）、[output/content-decoder.ts](src/output/content/content-decoder.ts)（401 行）、[mcp/community-service.ts](src/mcp/community/community-service.ts)、[login/transport.ts](src/login/transport.ts)（168 行）、[support/errors.ts](src/support/errors.ts)（184 行）。
+其余 20 KB 以上的文件（同样建议 grep，不必通读）：[mcp/transport.ts](src/mcp/tools/upstream/transport.ts)（456 行）、[mcp/pi-tools.ts](src/mcp/tools/bridge/pi-tools.ts)（80 行，短但重要）、[mcp/person-characters.ts](src/mcp/tools/person/person-characters.ts)、[mcp/candidate-query.ts](src/mcp/tools/candidate/candidate-query.ts)、[mcp/batch-write.ts](src/mcp/tools/write/batch-write.ts)（273 行）、[mcp/client.ts](src/mcp/tools/bridge/client.ts)（278 行）、[tracing/recorder.ts](src/tracing/recorder.ts)（436 行）、[output/recovery.ts](src/output/recovery/recovery.ts)（254 行）、[output/content-decoder.ts](src/output/content/content-decoder.ts)（401 行）、[mcp/community-service.ts](src/mcp/tools/community/community-service.ts)、[login/transport.ts](src/login/transport.ts)（168 行）、[support/errors.ts](src/support/errors.ts)（184 行）。
 
 ### 运行与验证命令
 
@@ -304,6 +304,6 @@ mcp/upstream/transport.ts  Bangumi 上游 HTTP（v0 / p1 / web / community 四�
 ## 规则补充：代码风格与本地约定（读源码得出）
 
 - **中文注释解释「为什么」，不解释「是什么」。** 几乎所有关键决策都有注释写明取舍与实测数据（例：`server.ts` 的 `FLUSH_MS = 16` 注释带实测每帧字符数；`session.ts` 的 `rebuild` 注释写了「不能用 `Date.now()`，否则 3 天前的会话会显示用时 86 小时」）。新增代码要跟上这个密度。
-- **错误一律走 `AppError(code, message)` + `safeError`**，不要抛裸 `Error` 到边界外（`main.ts` / `launcher/index.ts` / `web/server.ts` 都靠 `safeError` 输出 `code：message`）。稳定错误码是**契约**：`mcp/write/batch-policy.ts` 的 `fatalCodes`、`mcp/bridge/client.ts` 的 `TOOL_ERROR_MESSAGES`、`mcp/read/read-recovery.ts` 的分类表都按错误码分支，新增错误码要同时看这三处。
+- **错误一律走 `AppError(code, message)` + `safeError`**，不要抛裸 `Error` 到边界外（`main.ts` / `launcher/index.ts` / `web/server.ts` 都靠 `safeError` 输出 `code：message`）。稳定错误码是**契约**：`mcp/tools/write/batch-policy.ts` 的 `fatalCodes`、`mcp/tools/bridge/client.ts` 的 `TOOL_ERROR_MESSAGES`、`mcp/tools/read/read-recovery.ts` 的分类表都按错误码分支，新增错误码要同时看这三处。
 - **表驱动优于分支**：新增工具改 `catalog.ts` + `tool-view.ts` 的表 + `resource-schemas.ts` 的 schema；新增写工具还要同时登记 `confirmation-policy.ts`、`write-recovery.ts`、`write-rate-limit.ts`——这三处都有**启动期自检**（`foreach ... throw new Error('固定写工具必须全部登记确认政策。')` 之类），漏登记会在启动时炸，而不会静默放过。
 - **不要给宿主加「第二个真相」**：文书文案在宿主生成（`tool-view.ts` / `write-preview.ts` / `write-activity.ts` / `session.ts` 的 `THINKING_LABELS`），前端只渲染；能算的都不在前端算。

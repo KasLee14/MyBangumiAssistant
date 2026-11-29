@@ -16,7 +16,7 @@
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { TOOL_DEFINITIONS } from '../../../mcp/catalog/index.js';
 import { BANGUMI_TOOL_DISCOVERY_NAME } from '../../../mcp/catalog/index.js';
-import { BATCH_TOOL_NAME } from '../../../mcp/write/batch-write.js';
+import { BATCH_TOOL_NAME } from '../../../mcp/tools/write/batch-write.js';
 import { COMPONENT_READ_TOOL_NAMES } from '../../../output/presentation/component-tools.js';
 import { PRESENTATION_TOOL_NAMES } from '../../../output/presentation/presentation-contract.js';
 import type { AgentScope } from '../scope.js';

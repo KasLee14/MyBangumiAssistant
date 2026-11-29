@@ -6,6 +6,8 @@
  * 边界：只描述字段形状与中文说明，不登记任何工具，也不参与目录派生。
  */
 
+import type { McpToolDefinition } from './schema-kit-types.js';
+
 export type Schema = Record<string, unknown>;
 export const int = (minimum: number, maximum = Number.MAX_SAFE_INTEGER, extra: Schema = {}): Schema => ({ type: 'integer', minimum, maximum, ...extra });
 export const text = (maxLength: number, minLength = 0, extra: Schema = {}): Schema => ({ type: 'string', minLength, maxLength, ...extra });
@@ -47,5 +49,9 @@ export const browseCommon = { sort: enumeration(['date', 'rank'], 'string'), yea
 
 export const candidateMode: Schema = { type: 'string', enum: ['legacy', 'candidates'], description: 'candidates启用召回与筛选漏斗，返回精简字段及候选集合引用；省略保持旧契约。' };
 
-/** 注册器：声明式登记一个工具，由 catalog.ts 提供实现。 */
-export type ToolRegistrar = (name: string, description: string, properties?: Record<string, Schema>, required?: string[], effect?: 'read' | 'write', access?: 'public' | 'account') => void;
+/** 注册器：注入一个完整工具定义对象；默认值与形状由工具文件与 catalog 统一负责。 */
+export type ToolRegistrar = (definition: McpToolDefinition) => void;
+
+/** 闭合对象 schema：输入契约的唯一构造函数，required 默认空，与原 tool() 的默认一致。 */
+export const closed = (properties: Record<string, Schema>, required: readonly string[] = []): Schema =>
+  ({ type: 'object', properties, required, additionalProperties: false });

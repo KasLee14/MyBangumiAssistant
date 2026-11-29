@@ -1,0 +1,29 @@
+/**
+ * collect_person 的声明与实现
+ *
+ * 职责：本工具的身份、输入契约与入口实现。
+ * 边界：共享状态机仍由域模块提供，本文件只做入口与专属算法。
+ */
+
+import { closed, id } from '../../catalog/schema-kit.js';
+import { writeTool } from '../tool-kit.js';
+import { AppError } from '../../../support/errors.js';
+import { obj, positive, compact } from '../contract/value.js';
+import type { WriteExecute } from '../tool-kit.js';
+
+export const definition = writeTool({
+  name: 'collect_person',
+  description: "新增当前账户的人物收藏；宿主授权和独立回读必需。",
+  inputSchema: closed({ person_id: id }, ["person_id"]),
+});
+
+
+export const execute: WriteExecute = async (ctx, args, invocation) => {
+  const { guard, prepared, submit } = invocation;
+  if (prepared) {
+    const id = positive(args.person_id);
+    if (prepared.target.id !== id || prepared.target.kind !== 'person') throw new AppError('STALE_PREVIEW', '收藏实体与冻结计划不一致。');
+    await submit(`/p1/collections/persons/${id}`, 'PUT'); return { id };
+  }
+  await submit(`/p1/collections/persons/${args.person_id}`, 'PUT'); return { submitted: true, id: args.person_id };
+};

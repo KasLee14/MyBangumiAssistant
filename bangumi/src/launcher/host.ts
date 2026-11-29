@@ -6,8 +6,8 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { createPiTransport } from "../agent/index.js";
 import type { InteractionChannel } from "../interaction/index.js";
-import type { WriteJournal } from "../mcp/write/write-journal.js";
-import type { WriteRateLimiter } from "../mcp/write/write-rate-limit.js";
+import type { WriteJournal } from "../mcp/tools/write/write-journal.js";
+import type { WriteRateLimiter } from "../mcp/tools/write/write-rate-limit.js";
 import type { ProxyController } from "../support/proxy-controller.js";
 import type { TaskQueue } from "../support/task-queue.js";
 import type { TraceOptions } from "../tracing/schema.js";

@@ -207,7 +207,7 @@ export async function syncMcpDocument(checking = false) {
     if (build.mtimeMs < (await stat(source)).mtimeMs) throw Error(`构建产物过期：${relative(appRoot, compiled)}；请先统一构建。`);
   }
   const { TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/catalog/catalog.js')).href);
-  const { BATCH_INPUT_SCHEMA } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/write/batch-write.js')).href);
+  const { BATCH_INPUT_SCHEMA } = await import(pathToFileURL(join(appRoot, 'dist/src/mcp/tools/write/batch-write.js')).href);
   const { PRESENTATION_TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/output/presentation/presentation-contract.js')).href);
   const { COMPONENT_READ_TOOL_DEFINITIONS } = await import(pathToFileURL(join(appRoot, 'dist/src/output/presentation/component-tools.js')).href);
   const rendered = renderMcpDocument(TOOL_DEFINITIONS, BATCH_INPUT_SCHEMA, [...COMPONENT_READ_TOOL_DEFINITIONS, ...PRESENTATION_TOOL_DEFINITIONS]);

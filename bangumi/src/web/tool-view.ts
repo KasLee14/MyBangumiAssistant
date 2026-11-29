@@ -48,7 +48,7 @@ const spec = (
 /**
  * 精确匹配表。
  *
- * 覆盖 `bangumi/src/mcp/catalog.ts` 里全部具名工具；动态生成的名字（`get_${entity}_*`）
+ * 覆盖 `bangumi/src/mcp/catalog/catalog.ts` 里全部具名工具；动态生成的名字（`get_${entity}_*`）
  * 由下面的 `RULES` 兜住。
  */
 const EXACT: Readonly<Record<string, ToolViewSpec>> = {

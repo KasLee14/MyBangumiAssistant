@@ -1,6 +1,6 @@
 /** 交互通道契约：这两类交互是真人在场才能做的事。 */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
-import type { WriteConfirmOptions } from '../mcp/write/index.js';
+import type { WriteConfirmOptions } from '../mcp/tools/write/index.js';
 
 export type NoticeType = 'info' | 'warning' | 'error';
 

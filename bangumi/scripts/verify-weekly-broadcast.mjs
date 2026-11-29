@@ -6,7 +6,7 @@ import { createBangumiRuntime } from '../dist/src/agent/runtime/host.js';
 import { createBangumiExtension } from '../dist/src/agent/extension/factory.js';
 import { createPiTransport } from '../dist/src/pi-transport.js';
 import { policyFor } from '../dist/src/support/proxy.js';
-import { TOOL_DEFINITIONS } from '../dist/src/mcp/catalog.js';
+import { TOOL_DEFINITIONS } from '../dist/src/mcp/catalog/catalog.js';
 import { validateMixedContent } from '../dist/src/output/content-schema.js';
 import { normalizeProviderContent } from '../dist/src/output/provider-content.js';
 import { redact, credentialValues } from '../dist/src/support/errors.js';

@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { TOOL_DEFINITIONS, type McpToolDefinition } from './catalog.js';
-import { isCommunityTool } from '../community/community-schemas.js';
+import { isCommunityTool } from '../tools/community/community-schemas.js';
 import { schemaArguments, type JsonSchema } from '../../support/tool-schema.js';
 import { AppError } from '../../support/errors.js';
 import { normalizeStrictOptionalNulls, toolConstraintState, type ToolProviderModel } from '../../support/provider-tool-arguments.js';

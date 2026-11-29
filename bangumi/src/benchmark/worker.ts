@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rename
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
-import type { McpCallClient } from '../mcp/bridge/index.js';
+import type { McpCallClient } from '../mcp/tools/bridge/index.js';
 import type { InteractionChannel } from '../interaction/index.js';
 import { createPiTransport } from '../agent/index.js';
 import { traceHash, traceRedact } from '../tracing/redact.js';
@@ -58,7 +58,7 @@ export async function executeCase(config: WorkerConfig): Promise<RunObservation>
   try {
     const [{ createBangumiRuntime }, { createBangumiExtension }, { LocalMcpClient }, { TOOL_DEFINITIONS },
       { validateMixedContent }, pi] = await Promise.all([
-      sourceModule('agent/runtime/host'), sourceModule('agent/extension/factory'), sourceModule('mcp/bridge/client'),
+      sourceModule('agent/runtime/host'), sourceModule('agent/extension/factory'), sourceModule('mcp/tools/bridge/client'),
       sourceModule('mcp/catalog/catalog'), sourceModule('output/content/content-schema'), dependency('@earendil-works/pi-coding-agent'),
     ]);
     if (nativePresentation) {

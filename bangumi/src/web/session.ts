@@ -13,7 +13,7 @@ import {
   type AgentSessionEvent,
 } from "@earendil-works/pi-coding-agent";
 import type { InteractionChannel, NoticeType } from "../interaction/index.js";
-import type { WriteConfirmOptions } from "../mcp/write/confirm.js";
+import type { WriteConfirmOptions } from "../mcp/tools/write/confirm.js";
 import { login, type AccountSessionStore } from "../login/index.js";
 import {
   AppError,

@@ -1,26 +1,26 @@
 import { AppError, SchemaInputError, type InputIssue } from '../../support/errors.js';
 import { compileSchema, inputIssue, schemaArguments, selectedSchema, type JsonSchema } from '../../support/tool-schema.js';
-import { SUBJECT_INCLUDES, subjectOutputSchema } from '../subject/subject-output.js';
-import { RESOURCE_INPUT_SCHEMAS, resourceOutputSchema } from '../resource/resource-schemas.js';
-import { collectionQuerySchema } from '../read/collection-query.js';
-import { collectionQueryInputIssue } from '../read/collection-query-input.js';
-import { withAccessContext } from '../contract/access-context.js';
-import { COMMUNITY_TOOL_DEFINITIONS, communityOutputSchema } from '../community/community-schemas.js';
+import { SUBJECT_INCLUDES, subjectOutputSchema } from '../tools/subject/subject-output.js';
+import { RESOURCE_INPUT_SCHEMAS, resourceOutputSchema } from '../tools/resource/resource-schemas.js';
+import { collectionQuerySchema } from '../tools/read/collection-query.js';
+import { collectionQueryInputIssue } from '../tools/read/collection-query-input.js';
+import { withAccessContext } from '../tools/contract/access-context.js';
+import { communityOutputSchema } from '../tools/community/community-schemas.js';
 import {
   candidateFieldsSchema, candidateFilterSchema, candidateValueSchema,
   candidateOutputSchema, refineCandidateInputSchema, validateCandidateFilter, PERSONAL_CANDIDATE_FIELDS, type CandidateFilter,
   candidateCoverageInputSchema, candidateCoverageOutputSchema, candidateResponseViewSchema
-} from '../candidate/candidate-contract.js';
+} from '../tools/candidate/candidate-contract.js';
 import {
   relationInputSchema, relationOutputSchema, validateRelationArguments, type RelationQueryArgs,
   candidateLineageInputSchema, candidateLineageOutputSchema
-} from '../relation/relation-contract.js';
-import { continueSubjectQueryInputSchema, continueSubjectQueryOutputSchema } from '../read/continuation-contract.js';
-import { candidateOutputInputSchema, candidateOutputOutputSchema } from '../candidate/candidate-output-contract.js';
-import { personCandidateValueSchema } from '../candidate/person-candidates.js';
-import { cachedResourceInputSchema, cachedResourceOutputSchema, RESOURCE_REF_PATTERN } from '../resource/resource-contract.js';
-import { identityProjectionKeys, statusProjectionKeys } from '../bridge/model-projection.js';
-import { registerResourcePolicy } from '../resource/resource-policy.js';
+} from '../tools/relation/relation-contract.js';
+import { continueSubjectQueryInputSchema, continueSubjectQueryOutputSchema } from '../tools/read/continuation-contract.js';
+import { candidateOutputInputSchema, candidateOutputOutputSchema } from '../tools/candidate/candidate-output-contract.js';
+import { personCandidateValueSchema } from '../tools/candidate/person-candidates.js';
+import { cachedResourceInputSchema, cachedResourceOutputSchema, RESOURCE_REF_PATTERN } from '../tools/resource/resource-contract.js';
+import { identityProjectionKeys, statusProjectionKeys } from '../tools/bridge/model-projection.js';
+import { registerResourcePolicy } from '../tools/resource/resource-policy.js';
 /** 保留原55项固定工具，另登记收藏范围查询及社区只读能力；输入输出由双端锁定。 */
 import { Schema, text, int, enumeration, id, counter, boolean, subjectType, collectionType, episodeType, episodeCollection, page, relationPage, username, image, own, nsfwScope, range, tags, dateRange, BROWSE_CATEGORIES, categoryDescriptions, browseCommon, candidateMode } from './schema-kit.js';
 import type { McpToolDefinition } from './schema-kit-types.js';
@@ -28,16 +28,63 @@ export type { McpToolDefinition } from './schema-kit-types.js';
 import { registerToolDefinitions } from './definitions.js';
 
 const definitions: McpToolDefinition[] = [];
-function tool(name: string, description: string, properties: Record<string, Schema> = {}, required: string[] = [], effect: 'read' | 'write' = 'read', access: 'public' | 'account' = 'public'): void {
-  definitions.push({ name, description, inputSchema: { type: 'object', properties, required, additionalProperties: false }, effect, access });
+function tool(definition: McpToolDefinition): McpToolDefinition {
+  definitions.push(definition);
+  return definition;
 }
-registerToolDefinitions(tool, definitions);
+registerToolDefinitions(tool);
+applyCandidateQuery(definitions);
 import { attachOutputSchemas } from './derivation/output.js';
 import { projectModelSchemas } from './derivation/model.js';
 
 // 派生顺序固定：先装配输出契约，再投影模型可见 schema；两者都逐个工具遍历。
 attachOutputSchemas(definitions);
 projectModelSchemas(definitions);
+
+/** 4 个查询工具的共享候选字段：注册后统一注入，避免每个工具文件重复同一组字段。 */
+function applyCandidateQuery(definitions: McpToolDefinition[]): void {
+  for (const definition of definitions.filter(item => ['search_subjects', 'browse_subjects', 'get_user_collections', 'query_user_collections'].includes(item.name))) {
+    if (RESOURCE_INPUT_SCHEMAS[definition.name]) definition.inputSchema = structuredClone(RESOURCE_INPUT_SCHEMAS[definition.name]!);
+    const properties = definition.inputSchema.properties as Record<string, Schema>;
+    properties.result_mode = candidateMode;
+    const { default: _fieldsDefault, ...projectionFields } = candidateFieldsSchema;
+    const { default: _responseDefault, ...responseView } = candidateResponseViewSchema;
+    properties.response_view = responseView;
+    properties.fields = projectionFields;
+    properties.fields.description = '仅候选模式可提供；省略为id/name/nameCn/subjectType，只投影已取得字段；缺失字段后续refine补取。';
+    if (['search_subjects', 'browse_subjects'].includes(definition.name)) {
+      properties.fields.items = {
+        ...(properties.fields.items as Schema),
+        enum: ((properties.fields.items as Schema).enum as string[]).filter(field => !PERSONAL_CANDIDATE_FIELDS.includes(field as never)),
+      };
+    }
+    if (definition.name === 'get_user_collections') properties.offset = int(0, Number.MAX_SAFE_INTEGER, { default: 0 });
+    if (['search_subjects', 'browse_subjects', 'get_user_collections'].includes(definition.name)) properties.merge_ref = text(100, 1, { description: '同读取任务中已有候选集合；分支合并按作品ID去重并复用事实。' });
+    if (definition.name === 'query_user_collections') {
+      properties.filter = { ...candidateFilterSchema, description: '本层明确筛选。收藏引用上次查询有筛选时，续读须重复提供filter或air_date；明确取消筛选传空对象。' };
+      properties.source_limit = int(1, 10000, { description: '候选模式省略100；本次宿主扫描的来源条数预算，按100条整页读取，可续读累计超过一万条；不是匹配数或候选总量限制。' });
+      properties.collection_ref = text(100, 1, { description: '续读或重新筛选已取得的同账户同范围收藏快照；本读取轮次同账户、媒体及来源状态范围已有快照时必填，不能重复建立同范围来源。' });
+      properties.sort = enumeration(['source', 'date_desc', 'date_asc'], 'string', { description: '候选模式省略保持来源顺序；日期排序仅针对当前已读来源范围。旧日期模式默认date_desc。' });
+      properties.limit = int(1, 100, { default: 30 });
+      definition.inputSchema.required = ['username', 'subject_type'];
+      definition.inputSchema.allOf = [{
+        if: { properties: { result_mode: { const: 'candidates' } }, required: ['result_mode'] },
+        then: {},
+        else: { properties: { air_date: dateRange }, required: ['air_date'] },
+      }];
+    }
+    if (definition.name === 'browse_subjects') {
+      for (const branch of (definition.inputSchema.oneOf as Schema[]) ?? []) {
+        branch.properties = {
+          ...(branch.properties as Record<string, Schema>),
+          ...Object.fromEntries(['result_mode', 'response_view', 'fields', 'merge_ref'].map(key => [key, properties[key]])),
+        };
+      }
+    }
+    definition.description += '。推荐与组合检索使用result_mode=candidates，fields只返回必要字段，后续用refine_subject_candidates按已有ID筛选并补缺，不把原始列表搬入模型。';
+  }
+  if (definitions.length !== 71) throw new Error(`Bangumi MCP 工具数量错误：${definitions.length}`);
+}
 
 export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = definitions;
 export function findToolDefinition(name: string): McpToolDefinition {

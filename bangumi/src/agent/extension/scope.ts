@@ -20,7 +20,7 @@ import {
   createWriteBoundary,
   type WriteBoundary,
   type WriteInput,
-} from '../../mcp/write/write-boundary.js';
+} from '../../mcp/tools/write/write-boundary.js';
 import { PRESENTATION_TOOL_NAMES } from '../../output/presentation/presentation-contract.js';
 import { resetBangumiToolLoadout } from '../../mcp/catalog/index.js';
 import type { ResourceContentResolver } from '../../output/content/resource-content.js';

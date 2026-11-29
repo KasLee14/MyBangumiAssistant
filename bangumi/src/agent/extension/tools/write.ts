@@ -7,7 +7,7 @@
  */
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { AppError } from '../../../support/errors.js';
-import { createBatchWriteTool } from '../../../mcp/write/batch-write.js';
+import { createBatchWriteTool } from '../../../mcp/tools/write/batch-write.js';
 import type { AgentScope } from '../scope.js';
 
 export function buildWriteTools(scope: AgentScope): ToolDefinition[] {

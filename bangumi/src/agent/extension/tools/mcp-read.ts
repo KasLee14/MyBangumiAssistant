@@ -6,7 +6,7 @@
  * 这里只交出本轮查询状态与当前模型两个宿主能力。
  */
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { createReadTools } from '../../../mcp/bridge/index.js';
+import { createReadTools } from '../../../mcp/tools/bridge/index.js';
 import type { AgentScope } from '../scope.js';
 
 export function buildMcpReadTools(scope: AgentScope): ToolDefinition[] {

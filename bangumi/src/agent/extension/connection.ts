@@ -9,8 +9,8 @@
 import { AppError } from '../../support/errors.js';
 import type { ProxyController } from '../../support/proxy-controller.js';
 import { TOOL_DEFINITIONS } from '../../mcp/catalog/index.js';
-import { LocalMcpClient, type McpCallClient } from '../../mcp/bridge/index.js';
-import { clearReadRecoveryScope } from '../../mcp/read/index.js';
+import { LocalMcpClient, type McpCallClient } from '../../mcp/tools/bridge/index.js';
+import { clearReadRecoveryScope } from '../../mcp/tools/read/index.js';
 import type { TraceRecorder } from '../../tracing/recorder.js';
 import type { BangumiExtensionConfig } from './config.js';
 import type { PresentationState } from './presentation.js';
