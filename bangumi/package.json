@@ -4,9 +4,6 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
-  "engines": {
-    "node": ">=24.14.0 <25"
-  },
   "bin": {
     "my-bangumi-assistant": "dist/src/main.js",
     "bangumi-agent": "dist/src/main.js"
@@ -25,24 +22,5 @@
     "playwright-core": "1.63.0",
     "undici": "7.30.0",
     "zod": "4.6.5"
-  },
-  "devDependencies": {
-    "@types/node": "24.19.0",
-    "typescript": "5.9.3"
-  },
-  "overrides": {
-    "@earendil-works/pi-agent-core": "1.0.0",
-    "@earendil-works/pi-ai": "1.0.0",
-    "@earendil-works/pi-coding-agent": "1.0.0",
-    "@earendil-works/pi-tui": "1.0.0",
-    "@earendil-works/pi-telemetry": "1.0.0",
-    "@earendil-works/chord": "1.0.0",
-    "@earendil-works/pi-codemode": "1.0.0",
-    "@earendil-works/pi-mcp": "1.0.0",
-    "@earendil-works/pi-client": "1.0.0",
-    "@earendil-works/pi-protocol": "1.0.0",
-    "@earendil-works/pi-server": "1.0.0",
-    "@earendil-works/pi-durable": "1.0.0",
-    "@earendil-works/pi-evals": "1.0.0"
   }
 }

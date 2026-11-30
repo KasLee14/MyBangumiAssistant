@@ -1,6 +1,14 @@
 #!/usr/bin/env node
+/**
+ * 仓库根的一次性初始化：装全部 workspace 依赖、跑生成器、构建三端产物。
+ *
+ * 职责：按固定顺序执行构建步骤，任一失败即停；不启动任何常驻进程。
+ * 边界：依赖安装与 electron 二进制下载都在这里，`dev.mjs` 只消费产物。
+ */
 import { spawnSync } from 'node:child_process';
-import { delimiter, dirname, existsSync, join } from 'node:path';
+import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 function run(command, args, cwd, env) {
@@ -20,6 +28,29 @@ function findNpmCli() {
   return found;
 }
 
+/**
+ * 读根 package.json 的 `engines.node`，把它当作版本要求的唯一声明处。
+ *
+ * 支持 `>=x.y.z <N` 这种本项目实际使用的写法；解析不出来就直接报错，
+ * 不退回硬编码——两处版本数字必然会漂移。
+ */
+function readNodeRange(rootDir) {
+  const text = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8')).engines?.node;
+  const min = />=(\d+)\.(\d+)\.(\d+)/.exec(text ?? '');
+  const max = /<(\d+)/.exec(text ?? '');
+  if (min === null || max === null) throw new Error('根 package.json 的 engines.node 应为 ">=x.y.z <N" 形式。');
+  return { text, min: min.slice(1).map(Number), maxMajor: Number(max[1]) };
+}
+
+/** 当前 Node 是否落在 `engines.node` 区间内。 */
+function nodeAllowed([minMajor, minMinor, minPatch], maxMajor) {
+  const [major, minor, patch] = process.versions.node.split('.').map(Number);
+  if (major >= maxMajor) return false;
+  if (major !== minMajor) return major > minMajor;
+  if (minor !== minMinor) return minor > minMinor;
+  return patch >= minPatch;
+}
+
 export function bootstrap(argv = process.argv.slice(2)) {
   let proxy;
   for (let index = 0; index < argv.length; index++) {
@@ -36,31 +67,26 @@ export function bootstrap(argv = process.argv.slice(2)) {
     }
     throw new Error('用法：node bootstrap-pi.mjs [--proxy http://127.0.0.1:7890]');
   }
-  const [major, minor] = process.versions.node.split('.').map(Number);
-  if (major !== 24 || minor < 14) throw new Error('本工程需要 Node.js >=24.14.0 <25。');
   const rootDir = dirname(fileURLToPath(import.meta.url));
-  const appDir = join(rootDir, 'bangumi');
-  /** 前端是独立 npm 项目：自己的依赖与产物都在 `web/` 下，初始化必须一并处理。 */
-  const webDir = join(rootDir, 'web');
-  /** 桌面壳：electron 是它唯一的依赖，界面仍来自 `web/`。 */
-  const desktopDir = join(rootDir, 'desktop');
-  if (!existsSync(join(appDir, 'package.json'))) {
+  const { text: nodeRange, min, maxMajor } = readNodeRange(rootDir);
+  if (!nodeAllowed(min, maxMajor)) throw new Error(`本工程需要 Node.js ${nodeRange}。`);
+  if (!existsSync(join(rootDir, 'bangumi', 'package.json'))) {
     throw new Error('仓库缺少 Bangumi 宿主（bangumi/package.json），请获取完整的 MyBangumiAssistant 仓库。');
   }
   const npmCli = findNpmCli();
   const installArgs = ['ci', '--ignore-scripts', '--no-audit', '--no-fund', ...(proxy ? [`--proxy=${proxy}`] : [])];
-  // Pi 以 npm 包形式随宿主的依赖一起安装，不再单独构建。
-  run(process.execPath, [npmCli, ...installArgs], appDir);
-  run(process.execPath, [npmCli, 'run', 'typecheck'], appDir);
-  run(process.execPath, [npmCli, 'run', 'build'], appDir);
-  // `--ignore-scripts` 会跳过 web 的 `prepare`（husky 钩子）；那只影响提交流程，
-  // 不影响运行与构建，保持与本脚本其它安装步骤一致。
-  run(process.execPath, [npmCli, ...installArgs], webDir);
-  run(process.execPath, [npmCli, 'run', 'build'], webDir);
-  // 桌面壳只装 electron；它没有 postinstall，二进制由包里的 install.js 下载
-  //（@electron/get：代理与国内镜像分别读 ELECTRON_GET_USE_PROXY / ELECTRON_MIRROR）。
-  run(process.execPath, [npmCli, 'ci', '--no-audit', '--no-fund', ...(proxy ? [`--proxy=${proxy}`] : [])], desktopDir);
-  run(process.execPath, [join(desktopDir, 'node_modules', 'electron', 'install.js')], desktopDir,
+  // 三个 workspace 共用根 node_modules 与一份 lockfile：一次 ci 装齐宿主、前端与桌面壳的依赖。
+  run(process.execPath, [npmCli, ...installArgs], rootDir);
+  // 内容契约由前端组件 Props 生成；先跑生成，宿主的 typecheck/build 才有输入。
+  run(process.execPath, [join(rootDir, 'tools', 'gen-content.mjs')], rootDir);
+  run(process.execPath, [npmCli, 'run', 'typecheck', '--workspace', 'bangumi'], rootDir);
+  run(process.execPath, [npmCli, 'run', 'build', '--workspace', 'bangumi'], rootDir);
+  run(process.execPath, [npmCli, 'run', 'build', '--workspace', 'web'], rootDir);
+  // 桌面壳只装 electron；`--ignore-scripts` 跳过了它的 postinstall，二进制由包里的
+  // install.js 下载（@electron/get：代理与国内镜像分别读 ELECTRON_GET_USE_PROXY / ELECTRON_MIRROR）。
+  const desktopRequire = createRequire(join(rootDir, 'desktop', 'package.json'));
+  const electronInstall = desktopRequire.resolve('electron/install.js');
+  run(process.execPath, [electronInstall], dirname(electronInstall),
     proxy ? { ELECTRON_GET_USE_PROXY: '1', GLOBAL_AGENT_HTTP_PROXY: proxy, GLOBAL_AGENT_HTTPS_PROXY: proxy } : undefined);
   console.log('Bangumi 应用、前端与桌面壳构建完成。');
 }

@@ -5,13 +5,17 @@
  * 规则见 web/AGENTS.md 的「注释风格」一节；用法：node tools/check-comments.mjs [子路径]
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(HERE, '..', '..');
 const SRC_DIR = join(ROOT, 'web', 'src');
-const TS_PATH = join(ROOT, 'web', 'node_modules', 'typescript', 'lib', 'typescript.js');
+/** 用根 node_modules 里的 TypeScript：monorepo 只装一份，脚本不猜子包的安装位置。 */
+let TS_PATH;
+try { TS_PATH = createRequire(import.meta.url).resolve('typescript'); }
+catch { console.error('找不到 TypeScript，请先在仓库根执行 npm install。'); process.exit(1); }
 
 /** 各类注释的字数上限（不含空白与注释符号）。 */
 const LIMIT = { headerTitle: 20, headerLine: 40, field: 20, fn: 30, constant: 30 };

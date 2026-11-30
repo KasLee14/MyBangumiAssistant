@@ -1,0 +1,50 @@
+{
+  "name": "bgm-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Bangumi AI 助手 monorepo：宿主（bangumi/）、前端（web/）、桌面壳（desktop/）三端共用一套依赖与入口。",
+  "engines": {
+    "node": ">=24.14.0 <25"
+  },
+  "workspaces": [
+    "bangumi",
+    "web",
+    "desktop"
+  ],
+  "scripts": {
+    "setup": "node bootstrap-pi.mjs",
+    "dev": "node dev.mjs",
+    "dev:app": "node dev.mjs --app",
+    "start": "node dev.mjs --no-open",
+    "gen:content": "node tools/gen-content.mjs",
+    "check:content": "node tools/gen-content.mjs --check",
+    "typecheck": "npm run typecheck --workspace bangumi && npm run typecheck --workspace web",
+    "build": "npm run build --workspace bangumi && npm run build --workspace web",
+    "build:host": "npm run build --workspace bangumi",
+    "build:web": "npm run build --workspace web",
+    "lint": "npm run lint --workspace web",
+    "check": "npm run typecheck --workspace bangumi && npm run check --workspace web",
+    "web": "npm run web --workspace bangumi"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@earendil-works/pi-agent-core": "1.0.0",
+    "@earendil-works/pi-ai": "1.0.0",
+    "@earendil-works/pi-coding-agent": "1.0.0",
+    "@earendil-works/pi-tui": "1.0.0",
+    "@earendil-works/pi-telemetry": "1.0.0",
+    "@earendil-works/chord": "1.0.0",
+    "@earendil-works/pi-codemode": "1.0.0",
+    "@earendil-works/pi-mcp": "1.0.0",
+    "@earendil-works/pi-client": "1.0.0",
+    "@earendil-works/pi-protocol": "1.0.0",
+    "@earendil-works/pi-server": "1.0.0",
+    "@earendil-works/pi-durable": "1.0.0",
+    "@earendil-works/pi-evals": "1.0.0"
+  }
+}

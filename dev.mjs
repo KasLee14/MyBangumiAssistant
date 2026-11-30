@@ -2,14 +2,16 @@
 /**
  * 仓库根的唯一启动入口：宿主进程 + 前端热更新，一条命令起完整调试环境。
  *
- * 分层职责（本脚本只做编排，不构建）：
- *   - `bangumi/` 只产出宿主产物 `bangumi/dist/src`，启动命令 `npm run web`；
- *   - `web/`     只产出前端产物 `web/dist`，启动命令 `npm run dev`；
+ * 三个 workspace 的分工（本脚本只做编排，不构建）：
+ *   - `bangumi/` 只产出宿主产物 `bangumi/dist/src`，产物启动命令 `npm run web`；
+ *   - `web/`     只产出前端产物 `web/dist`，开发服务器命令 `npm run dev`（在 web/ 下）；
  *   - `desktop/` 只是 Electron 壳，加载上面前端地址，不另做界面与接口；
  *   - 本脚本把进程拉起来，并把宿主的令牌转交给 Vite 做 `/api` 反代。
  *
+ * 根的 `npm run dev` / `npm run dev:app` 只是本文件的薄封装，参数原样透传。
+ *
  * **不检查产物是否最新、也不构建**：只断言宿主产物存在。改 `bangumi/src`
- * 之后跑的是旧宿主而且不报错——必须自己先 `cd bangumi && npm run build` 再重跑本命令。
+ * 之后跑的是旧宿主而且不报错——必须自己先 `npm run build:host` 再重跑本命令。
  * 前端不需要产物（Vite 直接从 `web/src` 服务），改前端即时热更新。
  *
  * **退出**：底下按模式有 2～3 个子进程（宿主、Vite、`--app` 时的桌面壳），任一个先退出
@@ -17,6 +19,7 @@
  * （Ctrl+C 与「子进程先退出」共用），先打一行理由、停完再打一行结果。
  *
  * 用法（仓库根）：
+ *   npm run dev [-- --app --host-port 8787 --web-port 5173 ...]
  *   node dev.mjs --web|--app [--host-port 8787] [--web-port 5173] [--proxy <地址>|--auto-proxy] [--no-open] [-- 宿主参数...]
  *
  * 不带模式参数等同 `--web`（浏览器页面）；`--app` 用 Electron 窗口加载同一个地址，
@@ -27,6 +30,7 @@
  */
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,10 +40,18 @@ const root = dirname(fileURLToPath(import.meta.url));
 /** 宿主项目：产物在 `bangumi/dist/src`，入口 `main.js`。 */
 const appDir = join(root, 'bangumi');
 const hostEntry = join(appDir, 'dist', 'src', 'main.js');
-/** 前端项目：自己的依赖与 Vite 入口；产物在 `web/dist`，由 `npm run build` 生成。 */
+/** 前端项目：Vite 入口；产物在 `web/dist`，由根 `npm run build:web` 生成。 */
 const webDir = join(root, 'web');
 /** 桌面壳：只有主进程入口与 electron 依赖，界面仍来自 web/。 */
 const desktopDir = join(root, 'desktop');
+/**
+ * 按各包自己的 package.json 位置解析依赖。
+ *
+ * monorepo 的依赖由根 node_modules 统一提升，`web/node_modules/vite` 这类写死的子路径
+ * 在提升后会消失；用 Node 的解析算法问「这个包会解析到哪个文件」，布局怎么变都不会断。
+ */
+const webRequire = createRequire(join(webDir, 'package.json'));
+const desktopRequire = createRequire(join(desktopDir, 'package.json'));
 /** 宿主启动地址里的令牌；格式由 src/web/server.ts 固定为 64 位十六进制。 */
 const TOKEN_PATTERN = /[?&]token=([0-9a-f]{64})/;
 /** 单个端口最多向后顺延的次数，与宿主的 PORT_ATTEMPTS 保持一致。 */
@@ -80,7 +92,7 @@ const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
   --no-open            只打印地址，不自动打开浏览器（仅 --web 用得上）
   -h, --help           显示本帮助
 
-改 bangumi/src 不会热更新：先 cd bangumi && npm run build，再重跑本命令。
+改 bangumi/src 不会热更新：先 npm run build:host，再重跑本命令。
 `;
 
 function parseOptions(argv) {
@@ -157,9 +169,12 @@ async function pickPort(start) {
  * 结果 dev server 会变成孤儿继续占着端口。
  */
 function viteEntry() {
-  const js = join(webDir, 'node_modules', 'vite', 'bin', 'vite.js');
-  if (existsSync(js)) return js;
-  return join(webDir, 'node_modules', 'vite', 'bin', 'vite.mjs');
+  try {
+    // 只用 package.json 定位：`vite` 的 exports 不暴露 `bin/`，不能直接解析入口文件。
+    return join(dirname(webRequire.resolve('vite/package.json')), 'bin', 'vite.js');
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -170,7 +185,12 @@ function viteEntry() {
  * 二进制没就绪时返回 `null`，由调用方提示安装，而不是 spawn 一个不存在的路径。
  */
 function electronBinary() {
-  const packageDir = join(desktopDir, 'node_modules', 'electron');
+  let packageDir;
+  try {
+    packageDir = dirname(desktopRequire.resolve('electron/package.json'));
+  } catch {
+    return null;
+  }
   const pathFile = join(packageDir, 'path.txt');
   if (!existsSync(pathFile)) return null;
   const binary = join(packageDir, 'dist', readFileSync(pathFile, 'utf8').trim());
@@ -393,19 +413,19 @@ async function main() {
 
   progress.begin(desktopMode ? '检查宿主产物、前端依赖与桌面壳' : '检查宿主产物与前端依赖');
   if (!existsSync(hostEntry)) {
-    progress.fail(`缺少宿主构建产物 ${hostEntry}；请先执行：cd bangumi && npm run build`);
+    progress.fail(`缺少宿主构建产物 ${hostEntry}；请先执行：npm run build:host`);
     return 1;
   }
   const entry = viteEntry();
-  if (!existsSync(entry)) {
-    progress.fail(`缺少前端依赖 ${entry}；请先执行：cd web && npm ci`);
+  if (entry === undefined || !existsSync(entry)) {
+    progress.fail('找不到前端依赖 vite；请先在仓库根执行 npm install（或 npm run setup）');
     return 1;
   }
   let electron;
   if (desktopMode) {
     electron = electronBinary();
     if (electron === null) {
-      progress.fail(`缺少桌面壳的 Electron 运行时（${join(desktopDir, 'node_modules', 'electron')}）；请先执行：node bootstrap-pi.mjs（或 cd desktop && npm install && npx install-electron）`);
+      progress.fail('缺少桌面壳的 Electron 运行时（electron 包未下载二进制）；请先执行：npm run setup');
       return 1;
     }
   }
@@ -448,7 +468,7 @@ async function main() {
   if (!token) {
     const limit = Math.round(options.readyTimeoutMs / 1000);
     progress.fail(timedOut
-      ? `宿主 ${limit} 秒内未打印访问地址（可用 --ready-timeout 放宽）；确认端口未被占用、产物已用 cd bangumi && npm run build 重建`
+      ? `宿主 ${limit} 秒内未打印访问地址（可用 --ready-timeout 放宽）；确认端口未被占用、产物已用 npm run build:host 重建`
       : '宿主未能启动，未取得访问令牌');
     // 失败那一刻最需要知道的是「宿主到底有没有输出、停在哪一步」：把它打出来，
     // 否则只剩一句「未打印地址」，既分不清启动慢还是启动崩，也看不出是哪个阶段。
@@ -506,7 +526,7 @@ async function main() {
   if (desktopMode) process.stdout.write(`\n桌面窗口：${debugUrl}（关闭窗口即结束本次运行）\n`);
   else process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
   process.stdout.write(`宿主地址：http://127.0.0.1:${hostPort}/（构建产物形态，调试不用它）\n`);
-  process.stdout.write('改 bangumi/src 不会热更新：先 cd bangumi && npm run build，再重跑本命令。\n');
+  process.stdout.write('改 bangumi/src 不会热更新：先 npm run build:host，再重跑本命令。\n');
   process.stdout.write(desktopMode ? '停止：关闭桌面窗口，或在本终端按 Ctrl+C。\n\n' : '停止：在本终端按 Ctrl+C。\n\n');
   if (options.open && !desktopMode) openBrowser(debugUrl);
 
