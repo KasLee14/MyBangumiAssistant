@@ -8,7 +8,7 @@
 
 拼接发生在入口之后、装配之前，下游（`utils/launcher` → `utils/agent/runtime`）只透传完整字符串，不再认识「人设」与「路由」的区别。Pi 会在末尾追加自己的 `<cwd>` 段，那是框架行为，不归这里管。
 
-它与 `src/tools/` 的关系是「文案 vs 契约」：路由说明点名了 6 个查询工具与 12 个展示工具，工具的 zod 参数仍在 `src/tools/impl/read/` 与 `src/tools/impl/content/`；展示工具的路由表不是手写，而是 `instructions.ts` 调 `contentGuidance()` 从宿主 content 契约生成。改工具参数时路由说法要一起改，但不放在同一层，避免工具面同时维护两套措辞。
+它与 `src/tools/` 的关系是「文案 vs 契约」：路由说明点名了 6 个查询工具与 12 个展示工具，工具的 zod 参数仍在 `src/tools/impl/read/<工具>/schema.ts` 与 `src/tools/impl/content/`；展示工具的路由表不是手写，而是 `instructions.ts` 调 `contentGuidance()` 从宿主 content 契约生成。改工具参数时路由说法要一起改，但不放在同一层，避免工具面同时维护两套措辞。
 
 ## 索引
 
@@ -28,7 +28,7 @@
 
 **2. 文案里不写工具名与参数的第二种说法。**
 
-- **规则**：路由说明只写「怎么选工具、序号规则」，参数名与枚举逐字对齐 `src/tools/impl/read/` 的 zod 声明；展示工具的 kind 与字段说明来自 `contentGuidance()`（宿主 content 契约），不在提示词里复述 JSON Schema。
+- **规则**：路由说明只写「怎么选工具、序号规则」，参数名与枚举逐字对齐 `src/tools/impl/read/<工具>/schema.ts` 的 zod 声明；展示工具的 kind 与字段说明来自 `contentGuidance()`（宿主 content 契约），不在提示词里复述 JSON Schema。
 - **为什么**：schema 已经是模型可见的事实，提示词再抄一遍，改参数时就会留下一句过期说明。
 - **后果**：模型照旧路由调用，收到 `INVALID_INPUT`，且报错位置与提示词对不上。
 

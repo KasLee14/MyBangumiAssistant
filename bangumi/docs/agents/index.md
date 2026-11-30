@@ -10,7 +10,7 @@
 
 宿主现在有三个一级目录，加两个根文件：
 
-- **`bangumi/src/tools/`**：工具面，**日常迭代只碰这里**。模型看到 6 个查询工具 + 12 个展示工具：查询工具一个文件（`impl/read/`），展示工具由 `impl/content/index.ts` 从 content 契约生成；工具清单是唯一维护面，注册定义与工具目录都由 `utils/` 从它投影。
+- **`bangumi/src/tools/`**：工具面，**日常迭代只碰这里**。模型看到 6 个查询工具 + 12 个展示工具：查询工具一个文件夹（`impl/read/<工具>/`，声明 / 契约 / 执行三文件），展示工具由 `impl/content/index.ts` 从 content 契约生成；工具清单是唯一维护面，注册定义与工具目录都由 `utils/` 从它投影。
 - **`bangumi/src/prompt/`**：系统提示词。固定文案、路由说明与两段的拼接都在这一层，入口只从这里取一个字符串。
 - **`bangumi/src/utils/`**：宿主底层，按功能域分组（launcher / agent / web / bangumi / contract / error / text）。工具面以外的实现都在这里，工具作者通常不需要进来。
 - **`bangumi/src/launcherMain.ts`**：唯一注入点。工具清单（`BANGUMI_TOOLS`）与系统提示词（`BANGUMI_SYSTEM_PROMPT`）从这里交给宿主，往下的参数解析、装配、目录投影与分派都在 `utils/launcher/` 与 `utils/agent/`。

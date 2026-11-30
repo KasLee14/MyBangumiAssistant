@@ -52,7 +52,7 @@
 
 **4. 跨工具共用的投影放这里，单工具专有的投影放工具文件。**
 
-- **规则**：`entities.ts` 只放被两个及以上工具使用的投影；只有一个工具用的字段裁剪写在 `tools/impl/read/<工具>.ts`。
+- **规则**：`entities.ts` 只放被两个及以上工具使用的投影；只有一个工具用的字段裁剪写在 `tools/impl/read/<工具>/execute.ts`。
 - **为什么**：`formatSubjectSummary` 同时被 search、browse、relations、collections 使用；反过来把单工具投影上提，会让数据域跟着单个工具的迭代节奏走。
 - **后果**：投影下沉过深时，改一个工具的输出字段要进数据域，工具作者被迫读底层。
 

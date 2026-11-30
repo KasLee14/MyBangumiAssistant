@@ -28,7 +28,7 @@
 
 **2. 6 个只读查询工具 + 12 个展示工具是产品边界。**
 
-- **规则**：模型能看到 `search`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 六个查询工具，以及 `render_subject_cards` 等 12 个展示工具（每种内容卡片一个）；不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。查询工具在 `bangumi/src/tools/impl/read/<工具>.ts`，展示工具由 `bangumi/src/tools/impl/content/index.ts` 从 `@bgm/contract/content` 生成；清单在 `src/tools/lib/catalog.ts`，声明到 Pi 的投影在 `src/utils/agent/extension/blueprint.ts`。
+- **规则**：模型能看到 `search`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 六个查询工具，以及 `render_subject_cards` 等 12 个展示工具（每种内容卡片一个）；不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。查询工具在 `bangumi/src/tools/impl/read/<工具>/`（`index.ts` 声明、`schema.ts` 契约、`execute.ts` 逻辑），展示工具由 `bangumi/src/tools/impl/content/index.ts` 从 `@bgm/contract/content` 生成；清单在 `src/tools/lib/catalog.ts`，声明到 Pi 的投影在 `src/utils/agent/extension/blueprint.ts`。
 - **为什么**：匿名公开只读是既定产品口径；展示工具只呈现查询结果，不访问额外数据，也不产生写入。
 - **后果**：任何修改能力或账户访问一旦回归，产品承诺与文档会同时失真，而且模型侧没有任何边界可依。
 

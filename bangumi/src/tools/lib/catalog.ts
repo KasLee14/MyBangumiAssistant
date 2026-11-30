@@ -5,12 +5,12 @@
  * 边界：只建立顺序，不写任何工具内部逻辑、分组文案与注册动作。
  */
 import type { BangumiTool } from '../../utils/contract/tool.js';
-import { browseTool } from '../impl/read/browse.js';
-import { collectionsTool } from '../impl/read/collections.js';
-import { commentsTool } from '../impl/read/comments.js';
-import { detailsTool } from '../impl/read/details.js';
-import { relationsTool } from '../impl/read/relations.js';
-import { searchTool } from '../impl/read/search.js';
+import { browseTool } from '../impl/read/browse/index.js';
+import { collectionsTool } from '../impl/read/collections/index.js';
+import { commentsTool } from '../impl/read/comments/index.js';
+import { detailsTool } from '../impl/read/details/index.js';
+import { relationsTool } from '../impl/read/relations/index.js';
+import { searchTool } from '../impl/read/search/index.js';
 import { CONTENT_TOOLS } from '../impl/content/index.js';
 
 /** 目录顺序即模型看到的声明顺序：先查询，再展示。 */
