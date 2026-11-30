@@ -80,17 +80,20 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Turn.tsx` | 一个轮次：用户气泡 → 过程区 → 主体（正文/通知/错误/确认卡）→ 轮尾操作 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 过程 / 主体 / 轮尾） |
-| `Streaming.tsx` | 流式区：正文、思考块、运行状态行、流式光标（光标单独一行，挂在块序列末尾） | `web/src/components/conversation/Streaming.tsx` | 改流式区（正文、思考块、状态行、光标） |
+| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 主体（正文/通知/错误/确认卡）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 主体 / 状态 / 轮尾） |
+| `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `MessageBlocks`，末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
+| `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
 | `ConfirmationCard.tsx` | 写入确认卡：待授权 / 已授权 / 已取消；`answering` 只用于防重复提交，不是宿主 `busy` | `web/src/components/conversation/ConfirmationCard.tsx` | 改写入确认卡 |
-| `TurnActions.tsx` | 轮尾操作行：复制本轮回答正文 + 每轮用量 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」与每轮用量 |
+| `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口与时刻 |
+| `TurnUsage.tsx` | 本轮用量：胶囊（数据库图标 + `用量 57.8k tok`）与明细浮层（缓存命中 / 未缓存输入 / 缓存读取 / 缓存写入 / 输出，有费用时补一行） | `web/src/components/conversation/TurnUsage.tsx` | 改用量胶囊或浮层的字段与排版 |
+| `ActionIcons.tsx` | 轮尾与用量图标：复制、完成、用量三枚描边图标 | `web/src/components/conversation/ActionIcons.tsx` | 改轮尾图标形状或尺寸 |
 
 #### 过程区
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `ProcessGroup.tsx` | 过程区：轮首控制行（状态 / 耗时 / 步骤计数）+ 过程行列表；一级折叠，`hidden="until-found"` | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区控制行、折叠、耗时与步骤计数 |
+| `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`；流式思考以合成行挂在列表末尾 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时 |
 | `ProcessRows.tsx` | 过程区原子行：思考行与工具行；含 `useUntilFound`（维护 `hidden="until-found"`） | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
 | `ProcessIcons.tsx` | 过程区图标：14px 自绘 SVG，按工具族区分（与侧栏图标不是一套） | `web/src/components/conversation/ProcessIcons.tsx` | 改过程区图标 |
 
@@ -104,7 +107,7 @@
 | `StatNumber.tsx` | 统计主数字逐位滚动到目标值 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动（现用于 `StatsCard`） |
 | `CalloutAura.tsx` | 提示卡背后的两条反向流光，纯装饰 | `web/src/components/motion/CalloutAura.tsx` | 改提示卡外观（现用于 `Callout`） |
 | `HoverSheen.tsx` | 悬停掠光，移开不扫回 | `web/src/components/motion/HoverSheen.tsx` | 改标签云悬停反馈（现用于 `TagCloud`） |
-| `StreamingCursor.tsx` | 流式正文末尾的闪烁光标 | `web/src/components/motion/StreamingCursor.tsx` | 改流式光标（现用于 `Streaming`） |
+| `StreamingCursor.tsx` | 流式正文末尾的闪烁光标 | `web/src/components/motion/StreamingCursor.tsx` | 改流式光标（现用于 `LiveBody`） |
 
 ## 规则
 
@@ -112,7 +115,7 @@
 
 **1. 状态由调用方传入，组件不读 store。**
 
-- **规则**：`Stage` / `Turn` / `Streaming` / `ProcessRows` 一律 props 驱动，展开状态、开合状态由上层传入；本层组件内不做 `useSelector`。
+- **规则**：`Stage` / `Turn` / `LiveBody` / `RunStatus` / `ProcessRows` 一律 props 驱动，展开状态、开合状态由上层传入；本层组件内不做 `useSelector`。
 - **为什么**：宿主每 40ms 合并下发一帧，重渲染范围必须能按 props 收窄；卡片实验室也要用同一批组件渲染同一份数据。
 - **后果**：组件一旦绑死全局 store，实验室无法复用，流式期会出现整树重渲染。
 
@@ -120,7 +123,7 @@
 
 **2. 助手正文只走 `MessageBlocks`。**
 
-- **规则**：流式区与历史条目的助手正文都渲染 `<MessageBlocks>`，不在别处直接遍历 `content` 数组。
+- **规则**：流式正文与历史条目的助手正文都渲染 `<MessageBlocks>`，不在别处直接遍历 `content` 数组。
 - **为什么**：文本块与内容块的顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；流式期的块级 `memo` 比较也挂在这里。
 - **后果**：绕开它会立刻出现两条渲染路径，随后任何正文形态调整都要改两处并逐渐漂移。
 

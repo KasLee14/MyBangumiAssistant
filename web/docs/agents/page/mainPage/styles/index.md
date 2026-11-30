@@ -14,8 +14,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `frame.css` | 页面框架与会话区：`.appFrame` 网格与两列骨架、侧栏各行、会话头与滚动体、轮次与气泡、过程折叠块、turn 导轨、空会话首屏；末尾含 `prefers-reduced-motion` 降级段 | `web/src/page/mainPage/styles/frame.css` | 改两列骨架、侧栏、会话流或首屏形态 |
-| `composer.css` | 输入区与浮层：输入卡与 `.appGlow` 玻璃填充、发送键、命令弹窗、思考强度菜单、读数浮层 | `web/src/page/mainPage/styles/composer.css` | 改输入卡形态或它的浮层 |
+| `frame.css` | 页面框架与会话区：`.appFrame` 网格与两列骨架、侧栏各行、会话头与滚动体、轮次与气泡、轮首头行（`.procHead*`）与过程折叠块、运行状态行（`.runStatus*`）、轮尾（`.turnFoot*` 与用量浮层）、turn 导轨、空会话首屏；末尾含 `prefers-reduced-motion` 降级段 | `web/src/page/mainPage/styles/frame.css` | 改两列骨架、侧栏、会话流、轮次 chrome 或首屏形态 |
+| `composer.css` | 输入区与浮层：输入卡与 `.appGlow` 玻璃填充、上沿点阵猫娘、发送键、命令弹窗、思考强度菜单、读数浮层 | `web/src/page/mainPage/styles/composer.css` | 改输入卡形态或它的浮层 |
 | `cards.css` | 接管输入区的确认卡与会话内提示 | `web/src/page/mainPage/styles/cards.css` | 改确认卡或提示行形态 |
 | `modal.css` | 弹窗：`.modalOverlay` + `.modalSurface` 共享表面、`modalIn` 入场（关闭立即卸载，没有退场动画）、`.dlg*` 内容骨架 | `web/src/page/mainPage/styles/modal.css` | 改弹窗表面、入场或表单骨架 |
 

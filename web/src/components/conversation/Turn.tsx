@@ -1,22 +1,38 @@
 /**
  * 轮次
  *
- * 职责：把一轮按气泡、过程区、主体、轮尾排开。
+ * 职责：把一轮按气泡、头行、过程、正文、状态排开。
  * 边界：不做分组，分组在 turns 工具。
  */
 import { memo, type ReactNode } from 'react';
-import type { TranscriptItemView } from '../../types/protocol';
+import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { turnProcessKey } from '../../utils/process';
 import { MessageBlocks } from '../content/MessageBlocks';
 import { isBaseTranscriptKind } from '../content/registry';
 import { ConfirmationCard } from './ConfirmationCard';
+import { LiveBody } from './LiveBody';
 import { ErrorRow, NoticeRow, SessionBanner, UserBubble } from './MessageParts';
 import { ProcessGroup, TurnProcessBar } from './ProcessGroup';
+import { RunStatus } from './RunStatus';
 import { TurnActions } from './TurnActions';
 
 /** 已告警的未知条目 kind */
 const warnedKinds = new Set<string>();
+
+/** 正在跑的那一轮的流式数据 */
+export interface LiveTurn {
+  /** 显示的正文块 */
+  content: MessageBlock[];
+  /** 思考正文 */
+  thinking: string;
+  /** 宿主状态文案 */
+  status: string;
+  /** 是否正在停止 */
+  cancelling: boolean;
+  /** 本轮起始时刻 */
+  startedAt: number;
+}
 
 /** 按条目类型渲染正文行 */
 function BodyItem({ item, animate, onConfirm, onReject }: {
@@ -52,16 +68,27 @@ function BodyItem({ item, animate, onConfirm, onReject }: {
   return null;
 }
 
+/** 去掉最后一条助手正文，收尾播放期用 */
+function withoutLastAssistant(items: TranscriptItemView[]): TranscriptItemView[] {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    if (items[index]?.kind !== 'assistant') continue;
+    return [...items.slice(0, index), ...items.slice(index + 1)];
+  }
+  return items;
+}
+
 /** 一个轮次 */
 export const Turn = memo(function Turn({
-  turn, running, reveal, hideAssistant = false, animate = true,
+  turn, running, reveal, pacedTail = false, live = null, animate = true,
   openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
 }: {
   turn: TurnGroup;
   running: boolean;
   reveal: number;
-  /** 收尾播放期间隐藏助手正文 */
-  hideAssistant?: boolean;
+  /** 是否处于收尾播放 */
+  pacedTail?: boolean;
+  /** 正在跑的那一轮才有 */
+  live?: LiveTurn | null;
   /** 是否挂入场动画 */
   animate?: boolean;
   /** 过程区展开状态表 */
@@ -71,38 +98,55 @@ export const Turn = memo(function Turn({
   onConfirm(id: string): void;
   onReject(id: string): void;
 }): ReactNode {
-  const body = hideAssistant ? turn.body.filter(item => item.kind !== 'assistant') : turn.body;
   const key = turnProcessKey(turn.turn);
-  const recorded = openMap[key];
-  const processOpen = recorded === undefined ? running : recorded;
+  const open = openMap[key] === true;
+  const body = pacedTail ? withoutLastAssistant(turn.body) : turn.body;
+  const thinking = live?.thinking ?? '';
+  const expandable = turn.process.length > 0 || (running && thinking !== '');
+  const showHead = turn.meta !== null || running;
+  const hasBody = body.length > 0 || (live !== null && live.content.length > 0);
+  const since = live !== null && live.startedAt > 0
+    ? live.startedAt
+    : turn.meta?.startedAt ?? Date.now();
   return (
-    <section className="appTurn" id={`turn-${turn.id}`} data-turn={turn.id} data-turn-index={turn.turn}>
+    <section className="appTurn" id={`turn-${turn.id}`} data-turn={turn.turn} data-turn-index={turn.turn}>
       <div className="appTurnStack">
         {turn.user ? <div className="appRow"><UserBubble text={turn.user.text} /></div> : null}
-        {turn.process.length > 0 ? (
+        {showHead ? (
           <div className="appRow processRow">
             <TurnProcessBar
               items={turn.process}
               meta={turn.meta}
               running={running}
-              open={processOpen}
+              cancelling={live?.cancelling === true}
+              open={open}
               onToggle={next => onToggleProcess(key, next)}
               reveal={reveal}
+              thinking={thinking}
+              status={live?.status ?? ''}
             />
-            <ProcessGroup
-              turn={turn.turn}
-              items={turn.process}
-              open={processOpen}
-              openMap={openMap}
-              onToggle={next => onToggleProcess(key, next)}
-              onToggleRow={onToggleRow}
-            />
+            {expandable ? (
+              <ProcessGroup
+                turn={turn.turn}
+                items={turn.process}
+                open={open}
+                openMap={openMap}
+                onToggle={next => onToggleProcess(key, next)}
+                onToggleRow={onToggleRow}
+                thinking={thinking}
+              />
+            ) : null}
           </div>
         ) : null}
         {body.map(item => (
           <BodyItem key={item.id} item={item} animate={animate} onConfirm={onConfirm} onReject={onReject} />
         ))}
-        {hideAssistant ? null : <TurnActions turn={turn} />}
+        {live !== null && live.content.length > 0 ? (
+          <LiveBody blocks={live.content} cursor={running && !pacedTail} />
+        ) : null}
+        {running
+          ? <RunStatus since={since} divided={hasBody || expandable} />
+          : <TurnActions turn={turn} />}
       </div>
     </section>
   );

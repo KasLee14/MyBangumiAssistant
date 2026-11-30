@@ -6,14 +6,17 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
+import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
-import { Streaming } from './Streaming';
 import { Turn } from './Turn';
 
 /** 首屏渲染的轮次数 */
 const FIRST_WINDOW = 8;
 /** 每次「加载更早」补的轮次数 */
 const EARLIER_STEP = 8;
+
+/** 无条目时流式区的占位轮次 */
+const EMPTY_TURN: TurnGroup = { id: 0, turn: 0, meta: null, user: null, process: [], body: [] };
 
 /** 会话容器入参 */
 export interface StageProps {
@@ -199,14 +202,16 @@ export function Stage({
                   </button>
                 ) : null}
                 {visibleTurns.map((turn, index) => {
-                  const live = hiddenTurns + index === turns.length - 1;
+                  const current = hiddenTurns + index === turns.length - 1;
+                  const active = current && (busy || pacedTail);
                   return (
                     <Turn
                       key={turn.id}
                       turn={turn}
-                      running={busy && live}
-                      animate={busy && live}
-                      hideAssistant={pacedTail && live}
+                      running={active}
+                      pacedTail={current && pacedTail}
+                      live={active ? { content: liveContent, thinking: liveThinking, status, cancelling, startedAt } : null}
+                      animate={busy && current}
                       reveal={reveal}
                       openMap={openMap}
                       onToggleProcess={onToggleProcess}
@@ -217,14 +222,21 @@ export function Stage({
                   );
                 })}
                 {pendingEcho}
-                <Streaming
-                  liveContent={liveContent}
-                  liveThinking={liveThinking}
-                  busy={busy}
-                  status={status}
-                  cancelling={cancelling}
-                  startedAt={startedAt}
-                />
+                {turns.length === 0 && (busy || pacedTail) ? (
+                  <Turn
+                    turn={EMPTY_TURN}
+                    running
+                    pacedTail={pacedTail}
+                    live={{ content: liveContent, thinking: liveThinking, status, cancelling, startedAt }}
+                    animate
+                    reveal={reveal}
+                    openMap={openMap}
+                    onToggleProcess={onToggleProcess}
+                    onToggleRow={onToggleRow}
+                    onConfirm={onConfirm}
+                    onReject={onReject}
+                  />
+                ) : null}
               </div>
             </div>
           )}

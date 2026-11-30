@@ -83,6 +83,14 @@ export function liveProcessTitle(summary: ProcessSummary): string {
   return detail ? `${head} · ${detail}` : head;
 }
 
+/** 运行中头行标题：活跃工具优先，其次思考 */
+export function liveHeadTitle(summary: ProcessSummary, thinking: string, fallback: string): string {
+  if (summary.active !== null) return liveProcessTitle(summary);
+  const line = firstLine(thinking, 40);
+  if (line) return `正在思考 · ${line}`;
+  return firstLine(fallback, 40) || '正在处理';
+}
+
 /** 结束态标题，最多两族 */
 export function settledProcessTitle(summary: ProcessSummary): string {
   if (summary.counts.length === 0) return '处理过程';

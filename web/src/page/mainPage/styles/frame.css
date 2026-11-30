@@ -65,16 +65,9 @@ body {
   line-height: var(--app-line-base);
 }
 
-@keyframes dsh-shimmer {
-  0% {
-    -webkit-mask-position: 100% 0;
-    mask-position: 100% 0;
-  }
-
-  100% {
-    -webkit-mask-position: -100% 0;
-    mask-position: -100% 0;
-  }
+@keyframes shimmerSweep {
+  from { background-position: 100% 50%; }
+  to { background-position: 0% 50%; }
 }
 
 /* 提示与错误行 */
@@ -120,80 +113,189 @@ body {
 }
 
 /* 运行状态行 */
-.running {
+.runStatus {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-control);
-  background: var(--bgm-surface-alt);
-  color: var(--bgm-text-muted);
-  font-size: 12px;
-  line-height: 20px;
-  font-variant-numeric: tabular-nums;
+  flex-direction: column;
+  gap: 10px;
 }
 
-/* 过程区控制行 */
-.processBar {
-  display: flex;
-}
-
-/* 控制行按钮 */
-.processBarTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* 状态行上方的分隔线 */
+.runStatusDivider {
   width: 100%;
-  padding: var(--app-space-6) var(--app-space-10);
+  height: 1px;
+  background: var(--app-hairline);
+}
+
+/* 状态行 */
+.runStatusLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--bgm-primary-text);
+  font: var(--app-font-note);
+}
+
+/* 状态行图标 */
+.runStatusIcon {
+  flex: none;
+  color: currentColor;
+  animation: runBreathe 2.4s var(--app-ease-in-out) infinite;
+}
+
+/* 状态行文字 */
+.runStatusText {
+  --shimmer-lo: var(--bgm-primary-text);
+  --shimmer-hi: color-mix(in srgb, var(--bgm-primary) 52%, #fff);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  background-image: linear-gradient(90deg, var(--shimmer-lo) 0% 38%, var(--shimmer-hi) 50%, var(--shimmer-lo) 62% 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmerSweep 2.6s linear infinite;
+}
+
+@keyframes runBreathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+
+/* 轮首头行 */
+.procHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
   border: 0;
-  border-left: 2px solid color-mix(in srgb, var(--bgm-primary) 45%, transparent);
-  border-radius: 0 var(--app-radius-control) var(--app-radius-control) 0;
-  background: color-mix(in srgb, var(--bgm-primary) 6%, var(--app-surface));
+  border-bottom: 1px solid transparent;
+  background: none;
   color: var(--bgm-text-muted);
-  font: var(--app-font-sub);
+  font: var(--app-font-body);
   text-align: left;
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out), color var(--app-dur-fast) var(--app-ease-out);
+  transition: color var(--app-dur-instant) var(--app-ease-out);
 }
 
-/* 控制行按钮悬停 */
-.processBarTitle:hover {
-  background: color-mix(in srgb, var(--bgm-primary) 11%, var(--app-surface));
+/* 头行悬停 */
+.procHead:hover {
   color: var(--bgm-text);
 }
 
-/* 控制行标题文字 */
-.processBarText {
-  flex: none;
-  color: var(--bgm-text);
+/* 头行不可展开 */
+.procHead:disabled {
+  cursor: default;
 }
 
-/* 进行中着色 */
-.processBar[data-state='running'] .processBarText {
-  color: var(--bgm-primary-text);
+/* 已落定头行 */
+.procHead[data-state='settled'],
+.procHead[data-state='aborted'],
+.procHead[data-state='error'] {
+  padding-bottom: 10px;
+  border-bottom-color: var(--app-hairline);
 }
 
 /* 失败着色 */
-.processBar[data-state='error'] .processBarText {
+.procHead[data-state='error'] {
   color: var(--bgm-danger);
 }
 
-/* 控制行汇总 */
-.processBarSummary {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--bgm-text-weak);
+/* 头行图标位 */
+.procHeadIcon {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bgm-primary-text);
 }
 
-/* 步数 */
-.processBarCount {
+/* 头行图标尺寸 */
+.procHeadIcon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 头行图标 */
+.procHeadGlyph {
+  display: inline-flex;
+  transition: opacity var(--app-dur-instant) var(--app-ease-out);
+}
+
+/* 悬停箭头叠在图标上 */
+.procHeadHover {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--app-dur-instant) var(--app-ease-out);
+}
+
+/* 悬停箭头不吃外边距 */
+.procHeadHover .procHeadChevron {
+  margin-left: 0;
+}
+
+/* 头行箭头 */
+.procHeadChevron {
   flex: none;
-  margin-left: auto;
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
   color: var(--bgm-text-weak);
-  font: var(--app-font-note);
+  transition: transform var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 展开时箭头朝下 */
+.procHead[aria-expanded='true'] .procHeadChevron {
+  transform: rotate(90deg);
+}
+
+/* 运行中悬停时图标让位 */
+.procHead[data-live]:hover .procHeadGlyph,
+.procHead[data-live]:focus-visible .procHeadGlyph,
+.procHead[data-live][aria-expanded='true'] .procHeadGlyph {
+  opacity: 0;
+}
+
+/* 悬停时显示箭头 */
+.procHead:hover .procHeadHover,
+.procHead:focus-visible .procHeadHover,
+.procHead[aria-expanded='true'] .procHeadHover {
+  opacity: 1;
+}
+
+/* 头行文字 */
+.procHeadText {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 运行中文字扫光 */
+.procHead[data-live] .procHeadText {
+  --shimmer-lo: var(--bgm-text-muted);
+  --shimmer-hi: color-mix(in srgb, var(--bgm-text-muted) 28%, #fff);
+  background-image: linear-gradient(90deg, var(--shimmer-lo) 0% 38%, var(--shimmer-hi) 50%, var(--shimmer-lo) 62% 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmerSweep 2.6s linear infinite;
 }
 
 /* 过程行容器 */
@@ -304,7 +406,6 @@ body {
 }
 
 /* 展开态箭头旋转 */
-.processBar[data-open='true'] .processChevron,
 .reasoningRow[data-open='true'] .processChevron,
 .toolRow[data-open='true'] .processChevron {
   transform: rotate(90deg);
@@ -400,83 +501,153 @@ body {
 }
 
 /* 轮尾操作行 */
-.turnActions {
+.turnFoot {
   display: flex;
   align-items: center;
-  gap: var(--app-space-8);
-  margin-left: auto;
-  opacity: 0;
-  transition: opacity var(--app-dur-fast) var(--app-ease-out);
+  gap: 8px;
+  padding-left: 6px;
+  color: var(--bgm-text-weak);
 }
 
-/* 操作行显示条件 */
-.appTurn:hover .turnActions,
-.turnActions:focus-within,
-.turnActions[data-actions-reveal='always'] {
-  opacity: 1;
+/* 轮尾图标按钮 */
+.turnFootIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-cell);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--app-dur-instant) var(--app-ease-out), color var(--app-dur-instant) var(--app-ease-out);
 }
 
-/* 操作按钮 */
-.turnAction {
-  padding: 2px var(--app-space-8);
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--bgm-r-pill);
+/* 轮尾图标按钮悬停 */
+.turnFootIcon:hover {
   background: var(--bgm-surface-alt);
   color: var(--bgm-text-muted);
-  font: var(--app-font-note);
-  cursor: pointer;
-  transition: color var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out);
 }
 
-/* 操作按钮悬停 */
-.turnAction:hover {
-  border-color: var(--bgm-border);
-  color: var(--bgm-text);
-}
-
-/* 操作按钮焦点环 */
-.turnAction:focus-visible {
+/* 轮尾图标按钮焦点环 */
+.turnFootIcon:focus-visible {
   outline: none;
   box-shadow: var(--bgm-focus);
+}
+
+/* 轮尾图标尺寸 */
+.turnFootIcon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* 轮尾信息簇 */
+.turnFootMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 轮尾时刻 */
+.turnFootTime {
+  font: var(--app-font-note);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* 用量入口 */
 .turnUsage {
   position: relative;
+  display: inline-flex;
+}
+
+/* 用量胶囊 */
+.turnUsagePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--app-radius-cell);
+  background: none;
+  color: inherit;
+  font: var(--app-font-note);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--app-dur-instant) var(--app-ease-out), color var(--app-dur-instant) var(--app-ease-out);
+}
+
+/* 用量胶囊悬停 */
+.turnUsagePill:hover,
+.turnUsagePill[aria-expanded='true'] {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-muted);
+}
+
+/* 用量胶囊图标尺寸 */
+.turnUsagePill svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
 }
 
 /* 用量浮层 */
-.usagePanel {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 6px);
-  z-index: 4;
-  min-width: 200px;
-  padding: var(--app-space-10) var(--app-space-12);
-  transform-origin: bottom right;
+.turnUsageCard {
+  position: fixed;
+  z-index: 30;
+  min-width: 218px;
+  padding: 12px 14px;
 }
 
-/* 用量列表 */
-.usageList {
+/* 浮层标题行 */
+.turnUsageHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+}
+
+/* 浮层标题数值 */
+.turnUsageHead b {
+  color: var(--bgm-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 浮层分隔线 */
+.turnUsageRule {
+  height: 1px;
+  margin: 8px 0;
+  background: var(--app-hairline);
+}
+
+/* 浮层明细 */
+.turnUsageList {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px var(--app-space-12);
+  gap: 4px 14px;
   margin: 0;
 }
 
-/* 用量一行 */
-.usageRow {
+/* 明细一行 */
+.turnUsageRow {
   display: contents;
 }
 
-/* 用量名称 */
-.usageRow dt {
+/* 明细名称 */
+.turnUsageRow dt {
   color: var(--bgm-text-weak);
   font: var(--app-font-note);
 }
 
-/* 用量数值 */
-.usageRow dd {
+/* 明细数值 */
+.turnUsageRow dd {
   margin: 0;
   text-align: right;
   color: var(--bgm-text);
@@ -484,15 +655,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* 用量附注 */
-.usageHint {
+/* 明细附注 */
+.turnUsageHint {
+  display: block;
   color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
 }
 
-/* 费用 */
-.usageCost {
-  margin-top: var(--app-space-6);
-  padding-top: var(--app-space-6);
+/* 费用行 */
+.turnUsageCost {
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--bgm-border-soft);
   color: var(--bgm-text-weak);
   font: var(--app-font-note);
@@ -1299,27 +1472,15 @@ body {
 }
 
 /* 过程行焦点环 */
-.processBarTitle:focus-visible,
+.procHead:focus-visible,
 .processRowTitle:focus-visible {
   outline: none;
   box-shadow: var(--bgm-focus);
 }
 
-/* 流式区 */
-.appStreaming {
+/* 流式光标行 */
+.liveCursorRow {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* 流式正文 */
-.appStreamingBody {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  color: var(--bgm-text);
-  font: var(--app-font-body);
-  line-height: 1.75;
 }
 
 @keyframes app-cursor-breathe {
