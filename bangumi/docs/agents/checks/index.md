@@ -26,7 +26,7 @@
 | 跨域类型或注入契约（`utils/contract/`） | 上面两条 + `cd ../web && npm run typecheck`（前端经 `export type *` 转发协议） |
 | Web 协议 / 帧下发 / 工具目录 | `npm run typecheck` + `npm run build`，再 `cd ../web && npm run build`，在浏览器里过一遍（含 `/tools`） |
 | 前端 `web/**` | `cd web && npm run typecheck && npm run build`，再在浏览器里过一遍 |
-| `bootstrap-pi.mjs` | 手工 `node bootstrap-pi.mjs --catalog-only`，确认退出码 0 且 stdout 含 `Generated model data is valid` |
+| `bootstrap-pi.mjs` | 手工 `node bootstrap-pi.mjs`，确认退出码 0 且能装完依赖并构建宿主与前端 |
 
 ## 规则
 

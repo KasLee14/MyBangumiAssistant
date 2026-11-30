@@ -37,7 +37,7 @@
 - **手动**：`npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。
 - **单步**：`npm run lint` / `typecheck` / `check:docs` / `check:cards` / `check:comments` / `build`，改哪一层跑哪一步。
 - **绕开 npm**：`node tools/check-docs.mjs`、`node tools/check-comments.mjs [子路径]`、`node tools/gen-content-cards.mjs [--check]` 可直接跑。
-- **没有自动触发**：仓库无 CI 工作流、无 git hook、也无 husky / lint-staged。仓库根的 `dev.mjs` 只起进程不跑检查，`bootstrap-pi.mjs` 只跑 `web` 的 `npm run build`。
+- **没有自动触发**：仓库无 CI 工作流、无 git hook、也无 husky / lint-staged。仓库根的 `dev.mjs` 只起进程不跑检查，`bootstrap-pi.mjs` 负责安装依赖并构建宿主与前端。
 
 ## 边界
 

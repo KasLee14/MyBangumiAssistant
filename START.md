@@ -56,21 +56,18 @@ node dev.mjs --app
 node bootstrap-pi.mjs
 ```
 
-按顺序做五件事：`npm ci` 装 `pi/` 依赖 → hydrate 并校验内置模型目录 → 构建 Pi 产物 → 装并构建 `bangumi/` 与 `web/` → 装 `desktop/` 的 Electron 并下载运行时。
+按顺序做四件事：装 `bangumi/` 依赖并做类型检查、构建宿主 → 装并构建 `web/` → 装 `desktop/` 的 Electron 并下载运行时。
 
 参数：
 
 | 参数 | 作用 |
 |---|---|
 | `--proxy <http(s)://...>` | 安装阶段走代理（不写进配置） |
-| `--catalog-only` | 只校验并填充模型目录，不装依赖、不构建 |
 
 产物落点：
 
 | 层 | 路径 | 由谁生成 |
 |---|---|---|
-| Pi 上游 | `pi/packages/<包>/dist` | `bootstrap-pi.mjs`（`build:offline`） |
-| Pi 模型数据 | `pi/packages/ai/src/providers/data` | `bootstrap-pi.mjs`（hydrate） |
 | 宿主 | `bangumi/dist/src` | `cd bangumi && npm run build` |
 | 前端 | `web/dist` | `cd web && npm run build` |
 
@@ -106,7 +103,7 @@ node dev.mjs
 **热更新边界**：
 
 - 改 `web/src/**`：立即生效，不用重启。
-- 改 `bangumi/src/**` 或 `pi/**`：**不生效也不报错**，跑的是旧产物。先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。
+- 改 `bangumi/src/**`：**不生效也不报错**，跑的是旧产物。先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。
 - 改 `web/` 的构建配置（`vite.config.ts`）：Vite 会自己重启 dev server，看终端提示。
 
 ## 3. 桌面应用端
@@ -139,4 +136,4 @@ node bootstrap-pi.mjs
 # 或只补下载：cd desktop && npx install-electron
 ```
 
-**打包成独立安装包（exe）目前没有做**：宿主依赖 Node 24 运行时、`pi/` 的 vendored 包与模型密钥的本地存储，把它们塞进 Electron 产物需要另一套打包与验证，现在桌面端与 Web 端共用同一个 Node 环境。需要分发形态时再单独设计。
+**打包成独立安装包（exe）目前没有做**：宿主依赖 Node 24 运行时、npm 形式的 Pi 包与模型密钥的本地存储，把它们塞进 Electron 产物需要另一套打包与验证，现在桌面端与 Web 端共用同一个 Node 环境。需要分发形态时再单独设计。

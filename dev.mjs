@@ -8,7 +8,7 @@
  *   - `desktop/` 只是 Electron 壳，加载上面前端地址，不另做界面与接口；
  *   - 本脚本把进程拉起来，并把宿主的令牌转交给 Vite 做 `/api` 反代。
  *
- * **不检查产物是否最新、也不构建**：只断言宿主产物存在。改 `bangumi/src` 或 `pi/`
+ * **不检查产物是否最新、也不构建**：只断言宿主产物存在。改 `bangumi/src`
  * 之后跑的是旧宿主而且不报错——必须自己先 `cd bangumi && npm run build` 再重跑本命令。
  * 前端不需要产物（Vite 直接从 `web/src` 服务），改前端即时热更新。
  *
@@ -80,7 +80,7 @@ const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
   --no-open            只打印地址，不自动打开浏览器（仅 --web 用得上）
   -h, --help           显示本帮助
 
-改 bangumi/src 或 pi/ 不会热更新：先 cd bangumi && npm run build，再重跑本命令。
+改 bangumi/src 不会热更新：先 cd bangumi && npm run build，再重跑本命令。
 `;
 
 function parseOptions(argv) {
@@ -506,7 +506,7 @@ async function main() {
   if (desktopMode) process.stdout.write(`\n桌面窗口：${debugUrl}（关闭窗口即结束本次运行）\n`);
   else process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
   process.stdout.write(`宿主地址：http://127.0.0.1:${hostPort}/（构建产物形态，调试不用它）\n`);
-  process.stdout.write('改 bangumi/src 或 pi/ 不会热更新：先 cd bangumi && npm run build，再重跑本命令。\n');
+  process.stdout.write('改 bangumi/src 不会热更新：先 cd bangumi && npm run build，再重跑本命令。\n');
   process.stdout.write(desktopMode ? '停止：关闭桌面窗口，或在本终端按 Ctrl+C。\n\n' : '停止：在本终端按 Ctrl+C。\n\n');
   if (options.open && !desktopMode) openBrowser(debugUrl);
 

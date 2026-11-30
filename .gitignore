@@ -26,7 +26,6 @@ bangumi/artifacts/prepare-deepseek-responses.ps1
 .env.*
 *.dpapi
 *.jsonl
-!/pi/packages/coding-agent/test/fixtures/*.jsonl
 **/auth.json
 **/models.json
 **/settings.json

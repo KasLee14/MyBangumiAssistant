@@ -224,7 +224,7 @@ export function ModelDialog(): ReactNode {
       {providers.length === 0 ? (
         <ol className="modalSteps">
           <li>检查数据目录里的 <code>pi/models.json</code> 是否存在且格式正确。</li>
-          <li>确认已运行项目初始化，生成并构建内置的 Pi 模型目录（<code>node bootstrap-pi.mjs</code>）。</li>
+          <li>确认已运行项目初始化（<code>node bootstrap-pi.mjs</code>），Pi 以 npm 包形式随宿主依赖安装。</li>
           <li>重启 <code>npm start -- web</code> 后回到这里。</li>
         </ol>
       ) : (

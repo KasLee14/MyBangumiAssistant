@@ -42,7 +42,7 @@ node dev.mjs --app
 
 同一个前端页面被装进 Electron 窗口，热更新、接口与鉴权行为完全不变；关闭窗口即退出整个运行。`node dev.mjs` 与 `node dev.mjs --web` 仍是浏览器形态，桌面端首次需要下载 Electron 运行时，见 [START.md](START.md) 的桌面应用端一节。
 
-**改 `bangumi/src` 或 `pi/` 不会热更新**：先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。只想以构建产物形态启动（不开热更新）用 `cd bangumi && npm run web`；更新前端产物用 `cd web && npm run build`。
+**改 `bangumi/src` 不会热更新**：先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。只想以构建产物形态启动（不开热更新）用 `cd bangumi && npm run web`；更新前端产物用 `cd web && npm run build`。
 
 首次使用按下一节配置模型，然后直接提问。访问网络不需要手动配代理：宿主按「环境变量 → 系统代理 → 直连」自动发现。
 
@@ -95,4 +95,4 @@ node dev.mjs --app
 - [Bangumi](https://bgm.tv/) 与 [Bangumi API](https://github.com/bangumi/api)：提供作品、章节、人物、目录和收藏相关的数据与服务。
 - 本项目使用的开源依赖及其维护者。
 
-Pi 使用 MIT 许可证；本项目 Bangumi 应用源码使用 AGPL-3.0-only 许可证，详见 `pi/LICENSE` 与 `bangumi/LICENSE`。
+Pi 通过 npm 包引入，使用 MIT 许可证；本项目 Bangumi 应用源码使用 AGPL-3.0-only 许可证，详见 `bangumi/LICENSE`。
