@@ -6,7 +6,7 @@
  */
 import { toolBlueprint } from '../agent/index.js';
 import type { BangumiTool, ToolCatalog, ToolCatalogEntry } from '../contract/tool.js';
-import type { ToolCatalogEntryView, ToolCatalogGroupView, ToolCatalogView } from '../web/protocol.js';
+import type { ToolCatalogEntryView, ToolCatalogGroupView, ToolCatalogView } from '@bgm/contract';
 
 /** 查询工具组 */
 const READ_GROUP = {

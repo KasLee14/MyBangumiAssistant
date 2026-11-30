@@ -37,9 +37,9 @@
 
 **1. 字段表单不手写，全部来自生成物。**
 
-- **规则**：`content-cards.generated.json` 由仓库根 `node tools/gen-content.mjs` 从 `impl/<Kind>/index.tsx` 的 `XxxProps` interface + JSDoc、以及 `impl/<Kind>/<Kind>.meta.ts` 生成；左列的顺序与中文名取自 `web/src/components/content/meta.ts` 的 `CONTENT_META`。组件加了字段、改了枚举、写了例值，重跑脚本即可，实验室代码一行不用改。
+- **规则**：`content-cards.generated.json` 由仓库根 `npm run gen:content` 从 `impl/<Kind>/index.tsx` 的 `XxxProps` interface + JSDoc、以及 `impl/<Kind>/<Kind>.meta.ts` 生成；左列的顺序与中文名取自 `web/src/components/content/meta.ts` 的 `CONTENT_META`。组件加了字段、改了枚举、写了例值，重跑脚本即可，实验室代码一行不用改。
 - **为什么**：手写表单会和组件的真实入参漂移，而漂移的表现是「实验室里改不到那个字段」——不报错，也没人发现。
-- **后果**：`node tools/gen-content.mjs --check`（仓库根）会把「生成物与源码不一致」判成失败，所以生成物永远不许手改。
+- **后果**：`npm run check:content`（仓库根）会把「生成物与源码不一致」判成失败，所以生成物永远不许手改。
 
 ### 复用真实链路
 

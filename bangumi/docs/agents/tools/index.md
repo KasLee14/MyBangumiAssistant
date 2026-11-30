@@ -4,9 +4,9 @@
 
 ## 功能介绍
 
-模型看到的全部能力都在这一层：**6 个只读查询工具 + 12 个展示工具**。查询工具在 `impl/read/`，展示工具由 `impl/content/index.ts` 从宿主 content 契约（`src/utils/generated/content/index.ts`）生成；两者都在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，入口 `src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录。给模型的路由文案不在这里，见 [prompt](../prompt/index.md)。
+模型看到的全部能力都在这一层：**6 个只读查询工具 + 12 个展示工具**。查询工具在 `impl/read/`，展示工具由 `impl/content/index.ts` 从跨端 content 契约（`@bgm/contract/content`，生成物在 `packages/contract/src/content/index.ts`）生成；两者都在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，入口 `src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录。给模型的路由文案不在这里，见 [prompt](../prompt/index.md)。
 
-它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（跨域类型，含 `BangumiTool` 声明形状）与 `src/utils/generated/content`（展示工具契约），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
+它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（跨域类型，含 `BangumiTool` 声明形状）与 `@bgm/contract/content`（展示工具契约），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
 
 ## 索引
 
@@ -27,7 +27,7 @@
 
 **1. 查询工具加在 `impl/read/`；展示工具不手写。**
 
-- **规则**：新增查询工具时新建 `impl/read/<工具>.ts`，在 `lib/catalog.ts` 的 `BANGUMI_TOOLS` 登记；新增展示工具不是加文件，而是在 `web/src/components/content/impl/<Kind>/` 加组件与 meta，跑 `node tools/gen-content.mjs`，`impl/content/index.ts` 会自动多出一个 `render_*` 工具。
+- **规则**：新增查询工具时新建 `impl/read/<工具>.ts`，在 `lib/catalog.ts` 的 `BANGUMI_TOOLS` 登记；新增展示工具不是加文件，而是在 `web/src/components/content/impl/<Kind>/` 加组件与 meta，跑 `npm run gen:content`（仓库根），`impl/content/index.ts` 会自动多出一个 `render_*` 工具。
 - **为什么**：12 个展示工具的 name、description、`props` schema 全部来自 content 契约；手写会与前端 Props 漂移。查询工具是真正的业务实现，仍按工具面维护。
 - **后果**：展示工具手写后，前端改字段、宿主 schema 不跟，模型会收到 `INVALID_INPUT`。
 

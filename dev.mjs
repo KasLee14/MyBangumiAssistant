@@ -37,6 +37,8 @@ import { fileURLToPath } from 'node:url';
 import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK } from './desktop/shell/log.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
+/** 跨端契约包：产物在 `packages/contract/dist`，宿主与前端都从它取类型与纯投影函数。 */
+const contractEntry = join(root, 'packages', 'contract', 'dist', 'index.js');
 /** 宿主项目：产物在 `bangumi/dist/src`，入口 `main.js`。 */
 const appDir = join(root, 'bangumi');
 const hostEntry = join(appDir, 'dist', 'src', 'main.js');
@@ -411,7 +413,11 @@ async function main() {
   const progress = createProgress();
   const desktopMode = options.mode === 'app';
 
-  progress.begin(desktopMode ? '检查宿主产物、前端依赖与桌面壳' : '检查宿主产物与前端依赖');
+  progress.begin(desktopMode ? '检查产物、前端依赖与桌面壳' : '检查产物与前端依赖');
+  if (!existsSync(contractEntry)) {
+    progress.fail('缺少跨端契约产物 packages/contract/dist；请先执行：npm run build:contract');
+    return 1;
+  }
   if (!existsSync(hostEntry)) {
     progress.fail(`缺少宿主构建产物 ${hostEntry}；请先执行：npm run build:host`);
     return 1;

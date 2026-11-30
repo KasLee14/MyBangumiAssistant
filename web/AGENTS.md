@@ -22,7 +22,7 @@
 
 **1. 改完跑 `npm run check`。**
 
-- **规则**：改任何 `web/src/**` 或 `web/tools/**` 之后跑 `npm run check`（lint → typecheck → `check:docs` → `check:cards` → `check:comments` → build），全绿才算改完。
+- **规则**：改任何 `web/src/**` 或 `web/tools/**` 之后跑 `npm run check`（lint → typecheck → `check:docs` → `check:cards` → `check:comments` → build），全绿才算改完。仓库根执行 `npm run check` 会先跑宿主 typecheck 再跑这条链，`npm run check:web` 只跑本链。
 - **为什么**：`check:docs` 会把「知识库引用了不存在的文件、断链、覆盖目录没了」判成失败——这是唯一能拦住「删了文件忘了改文档」的机制。
 - **后果**：跳过它，文档与代码的偏差就没有任何红灯，下一个人按文档找空。
 

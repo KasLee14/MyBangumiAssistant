@@ -14,7 +14,7 @@ import type {
   StreamDeltaView,
   ToolCatalogView,
   TranscriptItemView,
-} from './protocol.js';
+} from '@bgm/contract';
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
 

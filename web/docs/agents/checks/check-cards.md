@@ -7,7 +7,7 @@
 检查链第 4 步。卡片实验室的字段表单与宿主的 content 契约都不手写，而是由根脚本从 `web/src/components/content/impl/<Kind>/` 的组件 Props 与 `<Kind>.meta.ts` 解析出来，落成两份生成物：
 
 - `web/src/components/content/content-cards.generated.json`：实验室左列与字段表单；
-- `bangumi/src/utils/generated/content/index.ts`：zod schema、`CONTENT_SPECS`、协议类型、`contentGuidance()` 与 12 个展示工具的输入。
+- `packages/contract/src/content/index.ts`：zod schema、`CONTENT_SPECS`、协议类型、`contentGuidance()` 与 12 个展示工具的输入。
 
 同一个脚本两种模式：`gen:cards` 写盘（内容没变就不写，避免 dev 期触发 HMR），`check:cards` 只比对。生成物永远不许手改——手改的部分会在下一次运行被覆盖，而这一步会先把它判红。
 
@@ -16,8 +16,9 @@
 ```bash
 npm run check:cards                 # 在 web/ 下；= node ../tools/gen-content.mjs --check
 npm run gen:cards                   # 写盘模式
-node tools/gen-content.mjs --check  # 在仓库根；等价
-node tools/gen-content.mjs          # 在仓库根；写盘
+npm run check:content               # 在仓库根；等价于 --check
+npm run gen:content                 # 在仓库根；写盘
+node tools/gen-content.mjs [--check]  # 直接跑脚本，两处目录都可用
 ```
 
 - 通过：`content-cards.generated.json 与宿主 content 契约均与源码一致`，退出码 0。
@@ -31,7 +32,7 @@ node tools/gen-content.mjs          # 在仓库根；写盘
 | Props interface | 文件名即 kind，必须能找到 `<Kind>Props`；载荷是数组根时另需 `<Kind>ItemProps`，且根类型写成 `type <Kind>Props = <Kind>ItemProps[]` |
 | 展示元数据 | `<Kind>.meta.ts` 必须提供 `title` / `usage` / `toolName` / `root`；`root` 与 Props 的根形态必须一致 |
 | 顺序 | 取自 `web/src/components/content/meta.ts` 的 `CONTENT_META` 键序；键序就是工具声明与实验室左列的顺序 |
-| 字段元数据 | 字段名、可选性、字符串字面量联合（进下拉）、数组元素形状（进结构化列表）、跨文件的字面量别名（从 `bangumi/src/utils/web/protocol.ts` 读）、JSDoc 里的 `说明（例：值）` |
+| 字段元数据 | 字段名、可选性、字符串字面量联合（进下拉）、数组元素形状（进结构化列表）、跨文件的字面量别名（从 `packages/contract/src/protocol.ts` 读）、JSDoc 里的 `说明（例：值）` |
 | 宿主契约 | 从 Props 生成 zod schema；`z.infer` 生成 `ContentProps` / `ContentBlock`；每个 kind 生成一个展示工具的输入 `props` |
 | 字段说明 | JSDoc 的 `hint` 同时写进实验室字段与 zod 的 `.describe()`，工具参数 JSON Schema 因此带说明 |
 
@@ -42,7 +43,7 @@ node tools/gen-content.mjs          # 在仓库根；写盘
 | 报错 | 含义 | 修法 |
 |---|---|---|
 | `content-cards.generated.json 与组件源码不一致` | 组件 Props 或 JSDoc 改了，生成物没重跑 | `npm run gen:cards` 后重新提交 |
-| `宿主 content 契约与组件源码不一致` | Props 改了，`bangumi/src/utils/generated/content/index.ts` 没重跑 | 同上；两份生成物一起提交 |
+| `宿主 content 契约与组件源码不一致` | Props 改了，`packages/contract/src/content/index.ts` 没重跑 | 同上；两份生成物一起提交 |
 | `缺少 <Kind>.meta.ts` | 新增目录时漏了展示元数据 | 补 `<Kind>.meta.ts`，写 title / usage / toolName / root |
 | `读不出 meta.ts 的 CONTENT_META` | 聚合表被改坏 | 恢复 `CONTENT_META` 的对象字面量写法 |
 | `meta.root 是 X，但组件 Props 的根形态是 Y` | 数组根与对象根写反了 | 改 meta 的 `root`，或把根类型改成数组 |

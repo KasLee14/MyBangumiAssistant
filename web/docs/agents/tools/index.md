@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-`web/tools/` 是 `web/` 这个**自治 npm 项目**自己的构建期 / 检查期脚本目录：零依赖的 `.mjs`，不参与打包，挂在 `web/package.json` 的 `scripts` 上，用 `npm run …` 调用（也可以 `node tools/<名字>.mjs`）。
+`web/tools/` 是 `web/` 这个 **workspace 成员**自己的构建期 / 检查期脚本目录：零依赖的 `.mjs`，不参与打包，挂在 `web/package.json` 的 `scripts` 上，用 `npm run …` 调用（也可以 `node tools/<名字>.mjs`）。依赖与锁文件由仓库根统一管理，本目录不自带 `package.json`。
 
 它管的是编译器管不了的事：**生成物一致性**（仓库根 `tools/gen-content.mjs`，本目录不再放生成器）与**检查链的编排**（`npm run check` 的串行顺序）。脚本只用 TypeScript 的语法树、不建 Program——`createProgram` 会把整条 React 类型链拉进来，低配机器上会 OOM（该脚本头注释有记录）。
 
@@ -16,7 +16,7 @@
 |---|---|---|---|
 | `check-docs.mjs` | 知识库与源码的一致性门禁：每篇的「覆盖」目录存在、正文里的 `web/…` / `bangumi/src/…` 路径存在、Markdown 相对链接可达；标题含「不要去找的旧路径」的段落、`web/dist`、`web/node_modules` 与 `<占位符>` 豁免 | `web/tools/check-docs.mjs` | 删 / 改名文件后 `check` 报红、改知识库路径或链接 |
 | `check-comments.mjs` | 注释风格门禁：TS/TSX 的文件头为四行固定块（标题 / 空行 / `职责：` / `边界：`，标题 ≤20 字、两行正文各 ≤40 字）且在所有 import 之前，类型字段与函数/常量各一行 `/** */`（≤20 / ≤30 字）；CSS 每条规则上方恰好一行 `/* */`、其余位置零注释（`@media` / `@supports` / `@keyframes` 与关键帧步骤不算规则）；`components/content/` 的 `（例：值）` 不限长 | `web/tools/check-comments.mjs` | 写注释、`check:comments` 报红、改注释规范 |
-| `gen-content.mjs`（仓库根） | 解析 `web/src/components/content/impl/<Kind>/index.tsx` 的 `<Kind>Props` 与 `<Kind>.meta.ts`，一次生成两份：`content-cards.generated.json`（实验室）与 `bangumi/src/utils/generated/content/index.ts`（宿主 zod 契约）；顺序取自 `content/meta.ts` 的 `CONTENT_META` | `tools/gen-content.mjs` | 改生成物规则、给组件加字段、排查 `check:cards` 失败 |
+| `gen-content.mjs`（仓库根） | 解析 `web/src/components/content/impl/<Kind>/index.tsx` 的 `<Kind>Props` 与 `<Kind>.meta.ts`，一次生成两份：`content-cards.generated.json`（实验室）与 `packages/contract/src/content/index.ts`（跨端 zod 契约）；顺序取自 `content/meta.ts` 的 `CONTENT_META` | `tools/gen-content.mjs` | 改生成物规则、给组件加字段、排查 `check:cards` 失败 |
 
 ## 检查链
 
@@ -30,7 +30,7 @@
 
 **1. 生成物不许手改。**
 
-- **规则**：`content-cards.generated.json` 与 `bangumi/src/utils/generated/content/index.ts` 只由脚本产出；改组件 Props、JSDoc 或 `<Kind>.meta.ts` 后重跑 `npm run gen:cards`（会调用仓库根 `tools/gen-content.mjs`）。
+- **规则**：`content-cards.generated.json` 与 `packages/contract/src/content/index.ts` 只由脚本产出；改组件 Props、JSDoc 或 `<Kind>.meta.ts` 后重跑 `npm run gen:content`（仓库根）或 `npm run gen:cards`（web 下的等价转发）。
 - **为什么**：手改的部分会在下一次运行被覆盖，而 `check:cards` 会把「生成物与源码不一致」判成失败。
 - **后果**：有人绕过脚本直接改生成物，实验室的控件与宿主的 content 契约会同时脱节，且没人知道哪一边是对的。
 

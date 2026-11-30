@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { SessionManager, type AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 import { AppError } from '../error/index.js';
-import type { CatalogView, SessionOptionView } from './protocol.js';
+import type { CatalogView, SessionOptionView } from '@bgm/contract';
 import { WebSession, type WebSessionOptions } from './session.js';
 
 interface SessionRecord {

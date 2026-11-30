@@ -16,9 +16,10 @@ const CONTENT_DIR = join(ROOT, 'web', 'src', 'components', 'content');
 const IMPL_DIR = join(CONTENT_DIR, 'impl');
 const META_FILE = join(CONTENT_DIR, 'meta.ts');
 const LAB_OUT = join(CONTENT_DIR, 'content-cards.generated.json');
-const CONTRACT_OUT = join(ROOT, 'bangumi', 'src', 'utils', 'generated', 'content', 'index.ts');
+/** 生成物落点：跨端契约包，宿主与前端都从 `@bgm/contract/content` 读它。 */
+const CONTRACT_OUT = join(ROOT, 'packages', 'contract', 'src', 'content', 'index.ts');
 /** 字符串字面量别名（`SubjectKind` 这类）要从协议文件解析。 */
-const PROTOCOL_FILE = join(ROOT, 'bangumi', 'src', 'utils', 'web', 'protocol.ts');
+const PROTOCOL_FILE = join(ROOT, 'packages', 'contract', 'src', 'protocol.ts');
 /** 用根 node_modules 里的 TypeScript：monorepo 只装一份，脚本不猜子包的安装位置。 */
 const TS_PATH = (() => {
   try { return createRequire(import.meta.url).resolve('typescript'); }

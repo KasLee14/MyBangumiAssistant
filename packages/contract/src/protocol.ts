@@ -1,7 +1,7 @@
 // 浏览器经 web/src/types/protocol.ts 只引用类型，不能换成 error/index.js（会拉入 Ajv）。
-import type { ErrorDiagnostic } from '../error/diagnostic-types.js';
-import type { ToolFamily } from '../contract/tool.js';
-import type { ContentBlock, ContentProps } from '../generated/index.js';
+import type { ContentBlock, ContentProps } from './content/index.js';
+import type { ErrorDiagnostic } from './error.js';
+import type { ToolFamily } from './tool-family.js';
 
 export type { ToolFamily };
 

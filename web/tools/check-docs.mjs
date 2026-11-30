@@ -19,11 +19,11 @@ const DOCS = join(ROOT, 'web', 'docs', 'agents');
 const PATH_PREFIXES = [
   'web/src/', 'web/tools/', 'web/docs/', 'web/AGENTS.md', 'web/package.json',
   'web/index.html', 'web/vite.config.ts', 'web/tsconfig.json', 'web/eslint.config.js',
-  'bangumi/src/',
+  'bangumi/src/', 'packages/contract/src/',
 ];
 
 /** 允许不存在的路径前缀：构建产物与依赖目录。 */
-const ALLOWED_MISSING = ['web/dist', 'web/node_modules'];
+const ALLOWED_MISSING = ['web/dist', 'web/node_modules', 'packages/contract/dist', 'packages/contract/node_modules'];
 
 /** 这段标题下的表格记录的是已删除的路径，整段豁免。 */
 const EXEMPT_HEADING = '不要去找的旧路径';

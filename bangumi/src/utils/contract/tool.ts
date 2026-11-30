@@ -5,25 +5,12 @@
  * 边界：只放类型，不含实现与运行时依赖；工具族词汇归这里，不归某一侧。
  */
 import type * as z from 'zod';
+import type { ToolFamily } from '@bgm/contract';
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
 import type { ContentKind } from '../generated/index.js';
 
-/**
- * 工具族：由工具面按工具名声明的粗分类。
- *
- * 它只服务呈现（过程区图标与活动分类），不参与任何业务判定。
- */
-export type ToolFamily =
-  | 'calendar'
-  | 'search'
-  | 'candidate'
-  | 'detail'
-  | 'image'
-  | 'list'
-  | 'single'
-  | 'write'
-  | 'batch'
-  | 'tools';
+/** 工具族词汇定义在跨端契约包（`@bgm/contract`），这里只转发给宿主内部。 */
+export type { ToolFamily };
 
 /** 一个工具的呈现规格：中文标题、工具族与参数摘要字段。 */
 export interface ToolPresentation {

@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import { AppError } from '../error/index.js';
 import { booleanValue, objectValue, textValue } from './http-input.js';
-import type { ServerEvent, ThinkingLevelName } from './protocol.js';
+import type { ServerEvent, ThinkingLevelName } from '@bgm/contract';
 import type { WebSession } from './session.js';
 import type { WebSessionManager } from './session-manager.js';
 

@@ -2,79 +2,100 @@
 
 这份文档只回答一件事：**这个项目怎么启动**。功能说明、模型配置与只读范围见 [README.md](README.md)。
 
+仓库是 npm workspaces 组成的 monorepo：`bangumi/`（宿主）、`web/`（前端）、`desktop/`（Electron 壳）三端，加上 `packages/contract/`（两端共用的跨端契约与 content 生成物），共用根 `package.json` 的依赖、锁文件与命令入口。**所有命令都在仓库根执行**，不需要先进子目录。
+
 ## 最短路径
 
 ```powershell
 # 首次（安装依赖 + 构建全部产物，只需跑一次；换 Node 版本或拉了大改动后重跑）
-node bootstrap-pi.mjs
+npm run setup
 
 # 日常开发：宿主 + 前端，改前端即时生效
-node dev.mjs
+npm run dev
 
 # 桌面窗口形态：同一个页面装进 Electron 窗口
-node dev.mjs --app
+npm run dev:app
 ```
 
-`node dev.mjs` 会自动打开 `http://127.0.0.1:5173/`；只想拿地址不开浏览器就加 `--no-open`。`node dev.mjs --app` 不打开浏览器，窗口关掉就结束整个运行。不带模式参数默认是 `--web`。
+`npm run dev` 会自动打开 `http://127.0.0.1:5173/`；只想拿地址不开浏览器就加 `--no-open`（`npm run dev -- --no-open`）。`npm run dev:app` 不打开浏览器，窗口关掉就结束整个运行。
 
 ## 环境要求
 
-- Node.js `>=24.14.0 <25`（`bootstrap-pi.mjs` 会校验）
+- Node.js `>=24.14.0 <25`（只在根 `package.json` 的 `engines` 声明一次，`npm run setup` 会校验）
 - npm
 - 仅为 Windows 使用场景验证过，其它平台未验证
 
 ## 命令总表
 
-### 仓库根
+### 仓库根（唯一入口）
 
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
-| `node bootstrap-pi.mjs` | 安装依赖 + 构建全部产物，**不启动** | 否 | — |
-| `node dev.mjs` / `node dev.mjs --web` | 宿主 + Vite dev server + 浏览器 | 宿主 `bangumi/dist/src`（前端不需要产物） | 是 |
-| `node dev.mjs --app` | 同上，页面装进 Electron 窗口 | 宿主 `bangumi/dist/src` + `desktop/node_modules/electron` | 是 |
+| `npm run setup` | 根 `npm ci` 装齐三端依赖 → 生成 content 契约 → 构建宿主与前端 → 下载 Electron 二进制，**不启动** | 否 | — |
+| `npm run dev` | 宿主 + Vite dev server + 浏览器 | 宿主 `bangumi/dist/src`（前端不需要产物） | 是 |
+| `npm run dev:app` | 同上，页面装进 Electron 窗口 | 宿主产物 + Electron 二进制 | 是 |
+| `npm run build` | 全量构建：跨端契约 → 宿主 `bangumi/dist/src` → 前端 `web/dist` | 否 | — |
+| `npm run build:contract` | 只构建跨端契约 `packages/contract/dist`（改 `packages/contract/src/**` 后必须先跑） | 否 | — |
+| `npm run build:host` | 先构建契约，再构建宿主 -> `bangumi/dist/src` | 否 | — |
+| `npm run build:web` | 先构建契约，再构建前端 -> `web/dist` | 否 | — |
+| `npm run web` | 以产物形态起宿主 Web 终端（不开热更新） | 宿主产物 + `web/dist` | 否 |
+| `npm run gen:content` | 从组件 Props / meta 生成宿主 content 契约与实验室 JSON | — | — |
+| `npm run check:content` | 校验两份生成物是否与源码一致（不写盘） | — | — |
+| `npm run typecheck` | 宿主与前端依次 `tsc --noEmit` | — | — |
+| `npm run lint` | 前端 ESLint（`web/src`） | — | — |
+| `npm run check` | 宿主 typecheck + 前端六步检查链（lint → typecheck → docs → cards → comments → build） | — | — |
 
-### `bangumi/`
+**依赖只有一份**：根 `package-lock.json` 是唯一锁文件，`node_modules` 由根统一安装与提升。不要在各子目录单独 `npm install`，那会生成第二份锁文件并让版本各自漂移。
+
+### 子包（等价命令）
+
+子包自己的 `npm run …` 仍然可用（npm 会把根 `node_modules/.bin` 一并加入 PATH），它们与根的转发脚本等价：
+
+#### `bangumi/`
 
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
 | `npm run web` | 起宿主 Web 终端（产物形态） | `bangumi/dist/src` + `web/dist` | 否 |
 | `npm run build` | 只构建宿主 -> `bangumi/dist/src` | 否 | — |
+| `npm run typecheck` | 宿主 `tsc --noEmit` | — | — |
 
-### `web/`
+#### `web/`
 
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
 | `npm run dev` | 只起 Vite（需另起宿主） | 宿主可选 | 是 |
 | `npm run build` | 只构建前端 -> `web/dist` | 否 | — |
 | `npm run preview` | 静态托管 `web/dist`，无 `/api` 代理 | `web/dist` | 否 |
+| `npm run check` | 前端六步检查链 | — | — |
 
 另有两个 `bin` 别名（`my-bangumi-assistant` / `bangumi-agent`），`npm link` 或全局安装后等价于 `node dist/src/main.js`。
 
 ## 1. 首次初始化
 
 ```powershell
-node bootstrap-pi.mjs
+npm run setup
 ```
 
-按顺序做四件事：装 `bangumi/` 依赖并做类型检查、构建宿主 → 装并构建 `web/` → 装 `desktop/` 的 Electron 并下载运行时。
+按顺序做：根 `npm ci` 装齐四个 workspace 的依赖 → 跑 `tools/gen-content.mjs` 生成 content 契约 → 构建跨端契约包 → 宿主 `typecheck` → 宿主 `build` → 前端 `build` → 下载 Electron 二进制。任一失败即停。
 
 参数：
 
 | 参数 | 作用 |
 |---|---|
-| `--proxy <http(s)://...>` | 安装阶段走代理（不写进配置） |
+| `--proxy <http(s)://...>` | 安装阶段走代理（不写进配置），透传方式：`npm run setup -- --proxy http://127.0.0.1:7890` |
 
 产物落点：
 
 | 层 | 路径 | 由谁生成 |
 |---|---|---|
-| 宿主 | `bangumi/dist/src` | `cd bangumi && npm run build` |
-| 前端 | `web/dist` | `cd web && npm run build` |
+| 跨端契约 | `packages/contract/dist` | `npm run build:contract` |
+| 宿主 | `bangumi/dist/src` | `npm run build:host` |
+| 前端 | `web/dist` | `npm run build:web` |
 
 ## 2. 日常开发（推荐）
 
 ```powershell
-node dev.mjs
+npm run dev
 ```
 
 它做三件事：起宿主（`bangumi/dist/src/main.js web`）、从宿主输出里取一次性令牌、用该令牌起 Vite 并让 `/api` 反代回宿主。所以浏览器走 `5173`，请求走宿主，两者同一个会话状态。
@@ -85,13 +106,15 @@ node dev.mjs
 | `--host-port <端口>` | 8787 | 宿主端口，被占用时向后顺延 |
 | `--web-port <端口>` | 5173 | 前端端口，被占用时向后顺延 |
 | `--no-open` | 关闭 | 只打印地址，不打开浏览器（`--app` 本来就不开浏览器） |
-| `-- <参数...>` | — | 原样传给宿主，例如 `node dev.mjs -- --model deepseek-chat` |
+| `-- <参数...>` | — | 原样传给宿主，例如 `npm run dev -- -- --model deepseek-chat` |
+
+`npm run dev` 只转发到 `dev.mjs`，等价于 `node dev.mjs`；参数要用 `--` 隔开才能传进去。
 
 **代理自动发现**：没有手动开关，宿主按「环境变量 → 系统代理 → 直连」自动决定线路，Bangumi 查询与模型请求共用同一个判定。
 
-**它不做的事**：不比较产物新旧、不构建、不热更宿主。缺宿主产物会直接报错并给出 `cd bangumi && npm run build`，不会替你构建。
+**它不做的事**：不比较产物新旧、不构建、不热更宿主。缺宿主产物会直接报错并给出 `npm run build:host`，不会替你构建。
 
-**退出时会发生什么**：`node dev.mjs` 自己只是个编排进程，底下的两个子进程是宿主与 Vite dev server。任一个先退出（宿主崩了、或你关掉了 Vite），它立刻把另一个也停掉，避免留下占着端口的孤儿进程，并打两行：
+**退出时会发生什么**：`npm run dev` 自己只是个编排进程，底下的两个子进程是宿主与 Vite dev server。任一个先退出（宿主崩了、或你关掉了 Vite），它立刻把另一个也停掉，避免留下占着端口的孤儿进程，并打两行：
 
 ```
 宿主已退出，正在停止前端开发服务器（避免留下占着端口的孤儿进程）…
@@ -103,13 +126,13 @@ node dev.mjs
 **热更新边界**：
 
 - 改 `web/src/**`：立即生效，不用重启。
-- 改 `bangumi/src/**`：**不生效也不报错**，跑的是旧产物。先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。
+- 改 `bangumi/src/**`：**不生效也不报错**，跑的是旧产物。先 `npm run build:host`，再重跑 `npm run dev`。
 - 改 `web/` 的构建配置（`vite.config.ts`）：Vite 会自己重启 dev server，看终端提示。
 
 ## 3. 桌面应用端
 
 ```powershell
-node dev.mjs --app
+npm run dev:app
 ```
 
 **它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里是主进程入口 `main.js`、`shell/`（窗口外观、无边框标题栏、外链与加载失败页）、`preload.cjs`（窗口按钮与页面之间的桥）与 `package.json`（electron 依赖）。
@@ -128,12 +151,11 @@ node dev.mjs --app
 - **缓存不放系统用户目录**：Chromium 的用户数据写在仓库根的 `runtime/desktop`（已被 `.gitignore` 忽略）。部分机器的 `%APPDATA%` 对 Chromium 的沙箱文件访问返回「拒绝访问」，GPU 缓存建不起来会让 Electron 在 `ready` 之前以 `0xC0000005` 崩溃（本机 Windows 11 build 26300 实测）。要换位置用环境变量 `BGM_APP_DATA_DIR`。
 - **默认关闭 Chromium 沙箱**：`dev.mjs` 启动 Electron 时带 `--no-sandbox`，因为同类环境在沙箱初始化阶段就会崩溃；页面只来自本机回环地址，渲染进程也拿不到 Node（`contextIsolation` + `nodeIntegration: false`）。要强制开启沙箱设 `BGM_APP_SANDBOX=1`。
 
-**Electron 二进制下载失败**（首次 `node bootstrap-pi.mjs` 时常见）：下载地址默认在 GitHub，国内网络可先设置镜像再重跑：
+**Electron 二进制下载失败**（首次 `npm run setup` 时常见）：下载地址默认在 GitHub，国内网络可先设置镜像再重跑：
 
 ```powershell
 $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
-node bootstrap-pi.mjs
-# 或只补下载：cd desktop && npx install-electron
+npm run setup
 ```
 
 **打包成独立安装包（exe）目前没有做**：宿主依赖 Node 24 运行时、npm 形式的 Pi 包与模型密钥的本地存储，把它们塞进 Electron 产物需要另一套打包与验证，现在桌面端与 Web 端共用同一个 Node 环境。需要分发形态时再单独设计。

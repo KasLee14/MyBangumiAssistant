@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。11 个文件，分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。9 个文件，分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关。
 
@@ -12,8 +12,8 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/utils/web/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView`；`ToolFamily` 从 `utils/contract` 再导出。纯类型与纯数据，被前端以 `export type *` 转发 | 改协议 |
-| `bangumi/src/utils/web/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent`（结构化共享的流式投影）/ `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
+| `packages/contract/src/protocol.ts` | **跨端类型唯一来源**（已上提到契约包）：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView`；宿主与前端都按包名 `@bgm/contract` 引用 | 改协议 |
+| `packages/contract/src/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent`（结构化共享的流式投影）/ `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
 | `bangumi/src/utils/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥） | 改条目、历史重建、命令行为 |
 | `bangumi/src/utils/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime` | 改开会话、切会话 |
 | `bangumi/src/utils/web/api-routes.ts` | **POST 命令表**：`GLOBAL_API_ROUTES` 只有 `/api/session`，`SESSION_API_ROUTES` 6 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear`） | 加命令、改字段上限 |
@@ -29,7 +29,7 @@
 **帧只有四种**（`ServerEvent`）：`state`（自愈通道，全量标量 + 要更新的 `items`）、`stream`（只带正文/思考增量）、`sessions`、`fatal`。
 
 - `takeFreshItems(items, bookkeeping)`：整体替换（首帧、换会话、条目变少）、新条目（编号更大）、**条目原地更新**（编号不变但 `version` 变了）。
-- `takeLiveDelta(previous, liveContent, liveThinking)`：**任何不确定都返回 `null`，调用方改发全量 `state` 帧**。它能算增量的前提是 `message-blocks.ts` 对未变的块做了结构共享。
+- `takeLiveDelta(previous, liveContent, liveThinking)`：**任何不确定都返回 `null`，调用方改发全量 `state` 帧**。它能算增量的前提是 `@bgm/contract` 的 `message-blocks` 对未变的块做了结构共享。
 - `FLUSH_MS = 16`（约 60Hz）；心跳 15s，同时承担探活——**断开的客户端必须立刻摘掉**。
 
 **鉴权**：只监听 `127.0.0.1`；启动时生成 32 字节一次性令牌，`GET /?token=…` 换 `HttpOnly; SameSite=Strict` Cookie（或 `x-bgm-token` 头）；`Host` 必须是回环；端口被占用最多向后顺延 20 个（`PORT_ATTEMPTS`）。

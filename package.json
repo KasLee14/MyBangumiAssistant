@@ -9,6 +9,7 @@
     "node": ">=24.14.0 <25"
   },
   "workspaces": [
+    "packages/*",
     "bangumi",
     "web",
     "desktop"
@@ -17,15 +18,17 @@
     "setup": "node bootstrap-pi.mjs",
     "dev": "node dev.mjs",
     "dev:app": "node dev.mjs --app",
-    "start": "node dev.mjs --no-open",
     "gen:content": "node tools/gen-content.mjs",
     "check:content": "node tools/gen-content.mjs --check",
-    "typecheck": "npm run typecheck --workspace bangumi && npm run typecheck --workspace web",
-    "build": "npm run build --workspace bangumi && npm run build --workspace web",
-    "build:host": "npm run build --workspace bangumi",
-    "build:web": "npm run build --workspace web",
+    "build:contract": "npm run build --workspace @bgm/contract",
+    "typecheck": "npm run typecheck --workspace @bgm/contract && npm run typecheck --workspace bangumi && npm run typecheck --workspace web",
+    "build": "npm run build:contract && npm run build --workspace bangumi && npm run build --workspace web",
+    "build:host": "npm run build:contract && npm run build --workspace bangumi",
+    "build:web": "npm run build:contract && npm run build --workspace web",
     "lint": "npm run lint --workspace web",
-    "check": "npm run typecheck --workspace bangumi && npm run check --workspace web",
+    "check:host": "npm run build:contract && npm run typecheck --workspace bangumi",
+    "check:web": "npm run build:contract && npm run check --workspace web",
+    "check": "npm run check:host && npm run check:web",
     "web": "npm run web --workspace bangumi"
   },
   "devDependencies": {

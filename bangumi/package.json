@@ -14,6 +14,7 @@
     "web": "node dist/src/main.js web"
   },
   "dependencies": {
+    "@bgm/contract": "*",
     "@earendil-works/pi-agent-core": "1.0.0",
     "@earendil-works/pi-ai": "1.0.0",
     "@earendil-works/pi-coding-agent": "1.0.0",

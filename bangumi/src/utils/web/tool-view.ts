@@ -6,7 +6,7 @@
  */
 import type { AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { ToolCatalog, ToolFamily, ToolPresentation } from '../contract/tool.js';
-import type { MessageBlock, ToolResultView } from './protocol.js';
+import type { MessageBlock, ToolResultView } from '@bgm/contract';
 
 /** 参数摘要上限：一个流水行的宽度决定它不该更长（对齐 DSH 的 160 grapheme 量级）。 */
 const SUMMARY_LIMIT = 160;

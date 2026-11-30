@@ -28,6 +28,12 @@
 | [content](content/index.md) | 内容契约：前端 Props → 宿主 zod schema、12 个展示工具与提示词 | `bangumi/docs/agents/content/index.md` | 加/改内容卡片、改展示工具、排查生成物 |
 | [prompt](prompt/index.md) | 系统提示词：固定文案、路由说明与拼接 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法 |
 
+### 跨端
+
+| 文档 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| [contract](contract/index.md) | 跨端契约包：协议类型、诊断、工具族与消息块投影，宿主与前端共用 | `bangumi/docs/agents/contract/index.md` | 改协议、改块投影、排查两端类型不一致 |
+
 ### 底层文档
 
 | 文档 | 含义 | 路径 | 场景 |

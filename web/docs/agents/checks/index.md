@@ -6,6 +6,8 @@
 
 `web/` 是一套能独立跑的检查链：在 `web/` 下执行 `npm run check`，按固定顺序跑六步，任一步失败就停，后面不再执行。本目录一篇文档对应一步，写清「查什么、覆盖到哪、失败长什么样、怎么修」。
 
+三端是同一个 npm workspaces monorepo：仓库根的 `npm run check:web` 等价于在 `web/` 下跑 `npm run check`，`npm run check` 则是「宿主 typecheck + 本链」。
+
 规范本身不在这里：注释怎么写看 [code-style/comments](../code-style/comments.md)，脚本目录与生成物约定看 [tools](../tools/index.md)，检查链本身没有 CI 与 git hook 兜底，只能靠人跑。
 
 ## 索引
@@ -26,7 +28,7 @@
 | 1 | `npm run lint` | ESLint flat config | `web/src` | 语法层规则或内联样式口径被违反 |
 | 2 | `npm run typecheck` | `tsc --noEmit` | `web/src/**/*.ts`、`web/src/**/*.tsx` | 类型不成立 |
 | 3 | `npm run check:docs` | `web/tools/check-docs.mjs` | `web/docs/agents/**/*.md` | 文档指向了不存在的东西 |
-| 4 | `npm run check:cards` | `tools/gen-content.mjs --check` | `web/src/components/content/` 与 `bangumi/src/utils/generated/content/` | 生成物过期或宿主契约不一致 |
+| 4 | `npm run check:cards` | `tools/gen-content.mjs --check` | `web/src/components/content/` 与 `packages/contract/src/content/` | 生成物过期或宿主契约不一致 |
 | 5 | `npm run check:comments` | `web/tools/check-comments.mjs` | `web/src` 的 `.ts` / `.tsx` / `.css` | 注释位置、数量或长度不合规 |
 | 6 | `npm run build` | Vite | 整个 `web/` | 打不出可用的 `web/dist` |
 
@@ -34,10 +36,10 @@
 
 ## 触发方式
 
-- **手动**：`npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。
+- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。
 - **单步**：`npm run lint` / `typecheck` / `check:docs` / `check:cards` / `check:comments` / `build`，改哪一层跑哪一步。
 - **绕开 npm**：`node tools/check-docs.mjs`、`node tools/check-comments.mjs [子路径]`、`node ../tools/gen-content.mjs [--check]`（在 web/ 下）可直接跑。
-- **没有自动触发**：仓库无 CI 工作流、无 git hook、也无 husky / lint-staged。仓库根的 `dev.mjs` 只起进程不跑检查，`bootstrap-pi.mjs` 负责安装依赖并构建宿主与前端。
+- **没有自动触发**：仓库无 CI 工作流、无 git hook、也无 husky / lint-staged。仓库根的 `npm run dev` 只起进程不跑检查，`npm run setup` 负责安装依赖并构建宿主与前端。
 
 ## 边界
 

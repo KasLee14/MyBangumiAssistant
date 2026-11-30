@@ -10,10 +10,10 @@
 |---|---|---|
 | `utils/launcher/` | 宿主编排：参数、数据目录、入口分派与释放 | 改启动参数、子命令、装配顺序 |
 | `utils/agent/` | Pi 会话装配：扩展、运行时、会话标题 | 改模型请求、注册时机 |
-| `utils/web/` | 浏览器服务端：协议、投影、SSE、会话视图 | 改 HTTP 命令、帧、工具视图 |
+| `utils/web/` | 浏览器服务端：投影、SSE、会话视图（跨端协议与块投影在 `@bgm/contract`） | 改 HTTP 命令、帧、工具视图 |
 | `utils/bangumi/` | 只读数据域：客户端、代理、错误、归一与实体投影 | 改上游请求、错误码、字段投影 |
 | `utils/contract/` | 跨域纯类型：工具声明、工具目录、呈现规格、注入契约 | 工具面与 Web 都需要同一种形状时 |
-| `utils/generated/` | 生成的 content 契约：zod schema、`CONTENT_SPECS`、`ContentKind` / `ContentProps` / `ContentBlock`、`contentGuidance()`；由根 `tools/gen-content.mjs` 产出 | 查协议类型、排查工具参数、生成物过期 |
+| `utils/generated/` | content 契约的宿主入口：再导出 `@bgm/contract/content`（zod schema、`CONTENT_SPECS`、`ContentKind` / `ContentProps` / `ContentBlock`、`contentGuidance()`）；生成物由根 `tools/gen-content.mjs` 写到契约包 | 查协议类型、排查工具参数、生成物过期 |
 | `utils/error/` | 错误形状与结构化诊断 | 加错误码、改诊断字段 |
 | `utils/text/` | 文本出口：凭据脱敏、会话展示名 | 加脱敏规则、改会话名显示 |
 
@@ -22,11 +22,11 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/utils/contract/tool.ts` | `ToolFamily` / `ToolPresentation`（含 `contentResult` / `contentKind` / `group`）/ `BangumiTool`（含 `terminate`）/ `ToolCatalog` / `HostCapability`：工具声明、目录与注入契约，工具面、装配与 Web 三方共用 | 加跨域工具契约 |
-| `bangumi/src/utils/generated/index.ts` | 生成契约入口：再导出 `generated/content/index.ts`；后者由 `tools/gen-content.mjs` 生成，不手改 | 引用 content 契约、排查生成物 |
+| `bangumi/src/utils/generated/index.ts` | 生成契约入口：再导出 `@bgm/contract/content`；生成物在 `packages/contract/src/content/index.ts`，由 `tools/gen-content.mjs` 生成，不手改 | 引用 content 契约、排查生成物 |
 | `bangumi/src/utils/error/index.ts` | 组入口：再导出 `errors.ts` 与 `diagnostic.ts` | 外部引用错误契约与诊断 |
 | `bangumi/src/utils/error/errors.ts` | `AppError` / `SafeError` / `safeError`、`sanitizeErrorDiagnostic` | 加错误码、改对外错误形状 |
 | `bangumi/src/utils/error/diagnostic.ts` | 结构化诊断：`ERROR_DIAGNOSTIC_SCHEMA`、`createErrorDiagnostic`、`isErrorDiagnostic`、`errorCauses`、`fallbackErrorDiagnostic`、`rememberErrorDebug` / `takeErrorDebug`、`assistantErrorDiagnostic` / `classifyProviderFailure` / `withAssistantDiagnostic`、`correlateDiagnostic` / `correlatedDiagnostic` | 改诊断字段、给某类失败补诊断 |
-| `bangumi/src/utils/error/diagnostic-types.ts` | 纯数据契约：`ERROR_ORIGINS` / `ERROR_STAGES` / `ERROR_RECOVERIES` / `ErrorDiagnostic` | 浏览器只引用类型时（`utils/web/protocol.ts`） |
+| `bangumi/src/utils/error/diagnostic-types.ts` | 转发 `@bgm/contract` 的纯数据契约：`ERROR_ORIGINS` / `ERROR_STAGES` / `ERROR_RECOVERIES` / `ErrorDiagnostic` | 浏览器只引用类型时（契约包） |
 | `bangumi/src/utils/text/index.ts` | 组入口：再导出 `redact.ts` 与 `session-name.ts` | 外部引用脱敏与展示名 |
 | `bangumi/src/utils/text/redact.ts` | `redact` / `credentialValues` / `registerCredentials`、`StreamingRedactor` | 加脱敏规则、登记本地凭据 |
 | `bangumi/src/utils/text/session-name.ts` | 会话展示名：脱敏、控制字符清理、20 字截断（`sessionTitleText` / `sessionDisplayName`） | 改会话名显示 |
@@ -43,7 +43,7 @@
 
 **2. 依赖单向，叶子不反向。**
 
-- **规则**：`launcher → {agent, web, contract, generated, error, text}`；`agent → {bangumi, contract, generated, error, text}`；`web → {bangumi, contract, generated, error, text, agent/runtime}`；`bangumi → {contract, error, text}`；`contract → generated`；`generated` 只依赖 zod；`error → text`；`text` 与 `generated` 不依赖业务域。
+- **规则**：`launcher → {agent, web, contract, generated, error, text}`；`agent → {bangumi, contract, generated, error, text}`；`web → {bangumi, contract, generated, error, text, agent/runtime}`；`bangumi → {contract, error, text}`；`utils/contract` 与 `utils/generated` 都只依赖跨端契约包（`generated` 转发 `@bgm/contract/content`，后者只依赖 zod）；`error → text`；`text` 不依赖业务域。
 - **为什么**：这条链是装配顺序的镜像；反向即成环，环上模块初始化顺序不确定。
 - **后果**：症状随机、`tsc` 未必报错，排障要读初始化顺序。
 

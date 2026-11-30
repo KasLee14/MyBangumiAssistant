@@ -137,8 +137,8 @@
 
 **4. 新增第 13 种内容块改四处，宿主契约与实验室由根脚本产出。**
 
-- **规则**：新建 `impl/<Kind>/index.tsx`（Props + 渲染）与 `impl/<Kind>/<Kind>.meta.ts`（title / usage / toolName / root）→ `web/src/components/content/meta.ts` 聚合一行 → `web/src/components/content/registry.tsx` 加 render 一项 → 跑 `node tools/gen-content.mjs`。
-- **为什么**：组件 Props 是唯一类型源；`meta.ts` 的 `satisfies Record<ContentKind, ContentMeta>` 与 registry 的 `satisfies { [K in ContentKind]: … }` 分别保证「元数据不漏」与「渲染不漏」；宿主 `bangumi/src/utils/generated/content/index.ts`（zod schema、12 个展示工具、协议类型）与实验室 `content-cards.generated.json` 都从同一批 Props 生成，不再手写。
+- **规则**：新建 `impl/<Kind>/index.tsx`（Props + 渲染）与 `impl/<Kind>/<Kind>.meta.ts`（title / usage / toolName / root）→ `web/src/components/content/meta.ts` 聚合一行 → `web/src/components/content/registry.tsx` 加 render 一项 → 跑 `npm run gen:content`（仓库根）。
+- **为什么**：组件 Props 是唯一类型源；`meta.ts` 的 `satisfies Record<ContentKind, ContentMeta>` 与 registry 的 `satisfies { [K in ContentKind]: … }` 分别保证「元数据不漏」与「渲染不漏」；契约包 `packages/contract/src/content/index.ts`（zod schema、12 个展示工具、协议类型）与实验室 `content-cards.generated.json` 都从同一批 Props 生成，不再手写。
 - **后果**：漏 meta 或漏 render → **编译失败**；改了 Props 没重跑生成器 → `npm run check:cards` 失败；`protocol.ts` 的 `ContentBlockPayload`、12 个展示工具的 `props` 参数、系统提示词路由会随生成物自动更新。只有样式（`content.css`）与图片白名单没有编译护栏。
 
 ### 失败与降级

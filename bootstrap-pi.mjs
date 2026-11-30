@@ -65,7 +65,7 @@ export function bootstrap(argv = process.argv.slice(2)) {
       proxy = parsed.href;
       continue;
     }
-    throw new Error('用法：node bootstrap-pi.mjs [--proxy http://127.0.0.1:7890]');
+    throw new Error('用法：npm run setup [-- --proxy http://127.0.0.1:7890]');
   }
   const rootDir = dirname(fileURLToPath(import.meta.url));
   const { text: nodeRange, min, maxMajor } = readNodeRange(rootDir);
@@ -79,6 +79,8 @@ export function bootstrap(argv = process.argv.slice(2)) {
   run(process.execPath, [npmCli, ...installArgs], rootDir);
   // 内容契约由前端组件 Props 生成；先跑生成，宿主的 typecheck/build 才有输入。
   run(process.execPath, [join(rootDir, 'tools', 'gen-content.mjs')], rootDir);
+  // 跨端契约包先出 dist：宿主与前端都按包名解析它的类型与运行时。
+  run(process.execPath, [npmCli, 'run', 'build', '--workspace', '@bgm/contract'], rootDir);
   run(process.execPath, [npmCli, 'run', 'typecheck', '--workspace', 'bangumi'], rootDir);
   run(process.execPath, [npmCli, 'run', 'build', '--workspace', 'bangumi'], rootDir);
   run(process.execPath, [npmCli, 'run', 'build', '--workspace', 'web'], rootDir);

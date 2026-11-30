@@ -17,6 +17,7 @@
     "check": "npm run lint && npm run typecheck && npm run check:docs && npm run check:cards && npm run check:comments && npm run build"
   },
   "dependencies": {
+    "@bgm/contract": "*",
     "motion": "14.0.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",

@@ -16,10 +16,12 @@ MyBangumiAssistant 是一个在本地运行的 Bangumi AI 助手。通过自然�
 
 当前以 Windows 为使用环境，需要 **Node.js `>=24.14.0 <25` 和 npm**。下文命令均在 PowerShell 中执行。
 
+仓库是 npm workspaces 组成的 monorepo：`bangumi/`（宿主）、`web/`（前端）、`desktop/`（Electron 壳）三端，加上 `packages/contract/`（宿主与前端共用的跨端契约），共用根 `package.json` 的一份依赖与锁文件。**依赖安装、构建与启动都在根目录用 `npm run` 完成**，不需要分别进各目录。
+
 在项目根目录执行一次初始化：
 
 ```powershell
-node bootstrap-pi.mjs
+npm run setup
 ```
 
 ### 启动 Web 端
@@ -29,7 +31,7 @@ node bootstrap-pi.mjs
 在项目根目录执行：
 
 ```powershell
-node dev.mjs
+npm run dev
 ```
 
 它会同时起宿主进程与前端热更新服务，并自动打开 `http://127.0.0.1:5173/`；改 `web/src` 即时生效。宿主默认 8787、前端默认 5173，被占用时自动顺延。
@@ -37,12 +39,12 @@ node dev.mjs
 ### 启动桌面端
 
 ```powershell
-node dev.mjs --app
+npm run dev:app
 ```
 
-同一个前端页面被装进 Electron 窗口，热更新、接口与鉴权行为完全不变；关闭窗口即退出整个运行。`node dev.mjs` 与 `node dev.mjs --web` 仍是浏览器形态，桌面端首次需要下载 Electron 运行时，见 [START.md](START.md) 的桌面应用端一节。
+同一个前端页面被装进 Electron 窗口，热更新、接口与鉴权行为完全不变；关闭窗口即退出整个运行。`npm run dev` 仍是浏览器形态，桌面端首次需要下载 Electron 运行时，见 [START.md](START.md) 的桌面应用端一节。
 
-**改 `bangumi/src` 不会热更新**：先 `cd bangumi && npm run build`，再重跑 `node dev.mjs`。只想以构建产物形态启动（不开热更新）用 `cd bangumi && npm run web`；更新前端产物用 `cd web && npm run build`。
+**改 `bangumi/src` 不会热更新**：先 `npm run build:host`，再重跑 `npm run dev`。只想以构建产物形态启动（不开热更新）用 `npm run web`；更新前端产物用 `npm run build:web`。
 
 首次使用按下一节配置模型，然后直接提问。访问网络不需要手动配代理：宿主按「环境变量 → 系统代理 → 直连」自动发现。
 

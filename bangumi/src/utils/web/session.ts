@@ -20,7 +20,7 @@ import {
   hasRenderableBlock,
   reasoningTextFrom,
   toolCallsFrom,
-} from "./message-blocks.js";
+} from "@bgm/contract";
 import { contentResultOf, toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
 import type {
   AssistantTimingView,
@@ -41,7 +41,7 @@ import type {
   TranscriptItemView,
   TurnItemView,
   TurnUsageView,
-} from "./protocol.js";
+} from "@bgm/contract";
 
 /**
  * Pi 会话事件的类型标识，取自 `AgentSessionEvent` 的判别字段 `type`。
