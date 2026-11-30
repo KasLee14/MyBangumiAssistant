@@ -18,6 +18,32 @@ import type { BangumiTool } from '../../contract/tool.js';
 /** 一个工具在模型侧的注册定义（不含执行）。 */
 export type ToolBlueprint = Omit<ToolDefinition, 'execute'>;
 
+/** 轮内查询缓存：key 为工具名与稳定序列化参数。 */
+export type ToolCache = Map<string, string>;
+
+/** 轮内已展示过的卡片工具名。 */
+export type ShownCards = Set<string>;
+
+/** 递归排序对象键后再序列化。 */
+function stableStringify(value: unknown): string {
+  return JSON.stringify(sortedValue(value));
+}
+
+/** 递归排序对象键。 */
+function sortedValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortedValue);
+  if (value !== null && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(record).sort().map(key => [key, sortedValue(record[key])]));
+  }
+  return value;
+}
+
+/** 只有查询工具参与轮内去重。 */
+function cacheableOf(tool: BangumiTool): boolean {
+  return tool.terminate !== true && tool.presentation.group !== 'display';
+}
+
 /**
  * 用 input 语义生成 JSON Schema：`.default()` 的参数在模型侧可省略，
  * 默认值由 execute 内的 safeParse 补齐；output 语义会把它们算进 required。
@@ -60,17 +86,36 @@ export function toolBlueprint(tool: BangumiTool): ToolBlueprint {
   };
 }
 
-/** 工具声明 → 可注册给 Pi 的定义：补上执行、校验与错误信封。 */
-export function toolDefinition(tool: BangumiTool, client: BangumiClient): ToolDefinition {
+/** 工具声明 → 可注册给 Pi 的定义：补上执行、校验、轮内缓存、展示去重与错误信封。 */
+export function toolDefinition(
+  tool: BangumiTool,
+  client: BangumiClient,
+  cache?: ToolCache,
+  shown?: ShownCards,
+): ToolDefinition {
   return {
     ...toolBlueprint(tool),
     async execute(_toolCallId: string, rawArgs: unknown, signal?: AbortSignal) {
       try {
-        return toolResult(
-          { value: await tool.execute(client, parseArgs(tool.input, rawArgs), signal) },
-          false,
-          tool.terminate === true,
-        );
+        const isCard = tool.presentation.contentResult === true;
+        if (isCard && shown?.has(tool.name) === true) {
+          throw new BangumiError(
+            'INVALID_INPUT',
+            `本轮已经展示过「${tool.presentation.title}」，不要重复调用；补充内容请写进正文或留给下一条消息。`,
+          );
+        }
+        const args = parseArgs(tool.input, rawArgs);
+        const key = cache !== undefined && cacheableOf(tool)
+          ? `${tool.name}\n${stableStringify(args)}`
+          : '';
+        const cached = key === '' ? undefined : cache?.get(key);
+        if (cached !== undefined) {
+          return toolResult({ value: JSON.parse(cached), cached: true }, false, tool.terminate === true);
+        }
+        const value = await tool.execute(client, args, signal);
+        if (key !== '') cache?.set(key, JSON.stringify(value));
+        if (isCard) shown?.add(tool.name);
+        return toolResult({ value }, false, tool.terminate === true);
       } catch (error) {
         return toolResult(toErrorPayload(error), true);
       }

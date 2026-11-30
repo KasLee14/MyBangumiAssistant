@@ -82,12 +82,12 @@ function Histogram({ entries }: { entries: StatEntryProps[] }): ReactNode {
     <ul className="contentStatHistogram" aria-label="分布柱状图">
       {entries.map((entry, index) => (
         <li key={`${entry.label}-${index}`} className="contentStatColumn" data-tone={entry.tone ?? 'default'}>
-          <span className="contentStatColumnValue">{entry.value}</span>
-          <span className="contentStatColumnTrack">
-            <span
-              className="contentStatColumnBar"
-              style={{ '--content-bar': ratioOf(entry).toFixed(4) } as CSSProperties}
-            />
+          <span
+            className="contentStatColumnTrack"
+            style={{ '--content-bar': ratioOf(entry).toFixed(4) } as CSSProperties}
+          >
+            <span className="contentStatColumnValue">{entry.value}</span>
+            <span className="contentStatColumnBar" />
           </span>
           <span className="contentStatColumnLabel">{entry.label}</span>
         </li>

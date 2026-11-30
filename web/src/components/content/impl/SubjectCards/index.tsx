@@ -33,6 +33,10 @@ export interface SubjectCardProps {
   summary?: string | undefined;
   /** 标签名（例：["音乐","日常"]） */
   tags?: string[] | undefined;
+  /** 收藏状态，仅收藏场景填写（例：在看） */
+  collectionStatus?: string | undefined;
+  /** 个人评分，仅收藏场景填写（例：8） */
+  personalRating?: number | undefined;
   /** 条目页地址（例：https://bgm.tv/subject/1424） */
   url?: string | undefined;
 }
@@ -76,13 +80,22 @@ function Shell({ url, className, children }: { url: string | undefined; classNam
   return <a className={className} href={url} target="_blank" rel="noreferrer">{children}</a>;
 }
 
-/** 封面，失败显示占位 */
+/** 取名称首字 */
+function initialOf(name: string): string {
+  return Array.from(name.trim())[0] ?? '?';
+}
+
+/** 封面，失败显示首字占位 */
 function Cover({ image, name, className }: { image: string | undefined; name: string; className: string }): ReactNode {
   const [failed, setFailed] = useState(false);
   const broken = image === undefined || image === '' || failed;
   return (
     <div className={className} data-empty={broken}>
-      {broken ? null : <img src={image} alt={`${name} 的封面`} loading="lazy" onError={() => setFailed(true)} />}
+      {broken ? (
+        <span className="contentSubjectInitial" aria-hidden="true">{initialOf(name)}</span>
+      ) : (
+        <img src={image} alt={`${name} 的封面`} loading="lazy" onError={() => setFailed(true)} />
+      )}
     </div>
   );
 }
@@ -108,6 +121,12 @@ function GridCard({ item }: { item: SubjectCardProps }): ReactNode {
               </>
             )}
             {score === null ? null : <span className="contentSubjectScore">{score}</span>}
+            {item.collectionStatus === undefined || item.collectionStatus === '' ? null : (
+              <span className="contentSubjectStatus">{item.collectionStatus}</span>
+            )}
+            {item.personalRating === undefined ? null : (
+              <span className="contentSubjectPersonal">{`个人 ${item.personalRating}`}</span>
+            )}
           </p>
         </div>
       </Shell>
@@ -123,6 +142,8 @@ function ListRow({ item }: { item: SubjectCardProps }): ReactNode {
   if (badge !== undefined) meta.push(badge.label);
   if (item.date !== undefined && item.date !== '') meta.push(item.date);
   if (item.scoreCount !== undefined) meta.push(`${item.scoreCount} 人评分`);
+  if (item.collectionStatus !== undefined && item.collectionStatus !== '') meta.push(item.collectionStatus);
+  if (item.personalRating !== undefined) meta.push(`个人 ${item.personalRating}`);
   return (
     <li className="contentSubjectRow">
       <Shell url={item.url} className="contentSubjectRowLink">
@@ -163,6 +184,8 @@ export function SubjectCards({ view }: { view: SubjectCardsProps }): ReactNode {
     const date = readMaybeText(r, item.date, `items[${index}].date`);
     const summary = readMaybeText(r, item.summary, `items[${index}].summary`);
     const tags = readTextList(r, item.tags, `items[${index}].tags`);
+    const collectionStatus = readMaybeText(r, item.collectionStatus, `items[${index}].collectionStatus`);
+    const personalRating = readNumber(r, item.personalRating, `items[${index}].personalRating`);
     const url = readLink(r, item.url, `items[${index}].url`);
     items.push({
       id,
@@ -176,6 +199,8 @@ export function SubjectCards({ view }: { view: SubjectCardsProps }): ReactNode {
       ...(date === undefined ? {} : { date }),
       ...(summary === undefined ? {} : { summary }),
       ...(tags === undefined ? {} : { tags }),
+      ...(collectionStatus === undefined ? {} : { collectionStatus }),
+      ...(personalRating === undefined ? {} : { personalRating }),
       ...(url === undefined ? {} : { url }),
     });
   });

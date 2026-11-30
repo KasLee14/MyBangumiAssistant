@@ -115,6 +115,22 @@
               "hint": "标签名"
             },
             {
+              "key": "collectionStatus",
+              "kind": "text",
+              "required": false,
+              "optional": true,
+              "value": "在看",
+              "hint": "收藏状态，仅收藏场景填写"
+            },
+            {
+              "key": "personalRating",
+              "kind": "number",
+              "required": false,
+              "optional": true,
+              "value": "8",
+              "hint": "个人评分，仅收藏场景填写"
+            },
+            {
               "key": "url",
               "kind": "text",
               "required": false,
@@ -486,9 +502,9 @@
       ]
     },
     {
-      "kind": "Timeline",
-      "name": "时间线",
-      "componentFile": "impl/Timeline/index.tsx",
+      "kind": "CommentList",
+      "name": "评论列表",
+      "componentFile": "impl/CommentList/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -496,42 +512,66 @@
           "kind": "text",
           "required": false,
           "optional": true,
-          "value": "最近动态",
+          "value": "大家怎么说",
           "hint": "区块标题"
         },
         {
-          "key": "entries",
+          "key": "comments",
           "kind": "list",
           "itemFields": [
             {
-              "key": "time",
+              "key": "id",
+              "kind": "number",
+              "required": true,
+              "optional": false,
+              "value": "123456",
+              "hint": "评论 ID，用作列表 key"
+            },
+            {
+              "key": "author",
               "kind": "text",
               "required": true,
               "optional": false,
-              "value": "2026-04-12 21:40",
-              "hint": "时间"
+              "value": "sai",
+              "hint": "作者昵称或用户名"
+            },
+            {
+              "key": "rating",
+              "kind": "number",
+              "required": false,
+              "optional": true,
+              "value": "8",
+              "hint": "作者打分"
+            },
+            {
+              "key": "time",
+              "kind": "text",
+              "required": false,
+              "optional": true,
+              "value": "2026-04-12",
+              "hint": "发表时间"
             },
             {
               "key": "text",
               "kind": "text",
               "required": true,
               "optional": false,
-              "value": "看到第 7 话",
-              "hint": "事件文字"
+              "value": "轻音部日常的神",
+              "hint": "评论正文"
             },
             {
-              "key": "actor",
+              "key": "url",
               "kind": "text",
               "required": false,
               "optional": true,
-              "value": "我",
-              "hint": "动作发出者"
+              "value": "https://bgm.tv/subject/1424/comments",
+              "hint": "评论页地址"
             }
           ],
           "required": true,
           "optional": false,
-          "value": "[{\"time\":\"2026-04-12 21:40\",\"text\":\"看到第 7 话\",\"actor\":\"我\"},{\"time\":\"2026-04-05 22:10\",\"text\":\"收藏了条目\",\"actor\":\"我\"},{\"time\":\"2026-03-28 19:02\",\"text\":\"评分 8 分\"}]",
-          "hint": "按宿主给出的顺序渲染，组件不重排"
+          "value": "[{\"id\":1,\"author\":\"sai\",\"rating\":8,\"time\":\"2026-04-12\",\"text\":\"日常的神\"}]",
+          "hint": "评论"
         }
       ]
     },
@@ -634,76 +674,6 @@
           "optional": false,
           "value": "[{\"id\":1,\"name\":\"丰崎爱生\",\"subtitle\":\"平泽唯\",\"image\":\"https://lain.bgm.tv/pic/crt/l/1f/6b/1_x.jpg\",\"url\":\"https://bgm.tv/person/1\"},{\"id\":2,\"name\":\"日笠阳子\",\"subtitle\":\"秋山澪\",\"url\":\"https://bgm.tv/person/2\"},{\"id\":3,\"name\":\"佐藤聪美\",\"subtitle\":\"田井中律\"}]",
           "hint": "横向卡片"
-        }
-      ]
-    },
-    {
-      "kind": "CompareTable",
-      "name": "修改对比",
-      "componentFile": "impl/CompareTable/index.tsx",
-      "root": "object",
-      "fields": [
-        {
-          "key": "title",
-          "kind": "text",
-          "required": false,
-          "optional": true,
-          "value": "写入结果",
-          "hint": "区块标题"
-        },
-        {
-          "key": "rows",
-          "kind": "list",
-          "itemFields": [
-            {
-              "key": "label",
-              "kind": "text",
-              "required": true,
-              "optional": false,
-              "value": "评分",
-              "hint": "字段名"
-            },
-            {
-              "key": "before",
-              "kind": "text",
-              "required": true,
-              "optional": false,
-              "value": "8",
-              "hint": "修改前"
-            },
-            {
-              "key": "after",
-              "kind": "text",
-              "required": true,
-              "optional": false,
-              "value": "9",
-              "hint": "修改后"
-            },
-            {
-              "key": "changed",
-              "kind": "select",
-              "options": [
-                "true",
-                "false"
-              ],
-              "required": true,
-              "optional": false,
-              "value": "true",
-              "hint": "是否真的变了"
-            }
-          ],
-          "required": true,
-          "optional": false,
-          "value": "[{\"label\":\"评分\",\"before\":\"8\",\"after\":\"9\",\"changed\":true},{\"label\":\"短评\",\"before\":\"（空）\",\"after\":\"神作\",\"changed\":true},{\"label\":\"标签\",\"before\":\"音乐\",\"after\":\"音乐\",\"changed\":false}]",
-          "hint": "逐字段对照"
-        },
-        {
-          "key": "note",
-          "kind": "text",
-          "required": false,
-          "optional": true,
-          "value": "只列出被写入的字段",
-          "hint": "脚注"
         }
       ]
     },

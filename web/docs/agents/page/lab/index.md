@@ -26,7 +26,7 @@
 | `index.tsx` | 入口与装配：当前 kind、字段草稿、边界状态、原始 JSON 开关与复制载荷 | `web/src/page/lab/index.tsx` | 改实验室的装配与交互 |
 | `types.ts`（在 `web/src/types/`，非本层） | `LabCard` / `LabField` / `LabDraft` / `LabFieldKind` / `LabRoot`：与生成物 `content-cards.generated.json` 同形（手写，因为 JSON 导入推断出的是宽泛类型） | `web/src/types/lab.ts` | 改生成物结构时同步 |
 | `labDraft.ts`（在 `web/src/utils/`，非本层） | 纯函数：字段草稿 ↔ payload、JSON 文本 ↔ payload、数组项的文本 ↔ 值（`draftOf` / `payloadOf` / `parseRawJson` / `itemsOf` 等） | `web/src/utils/labDraft.ts` | 改字段与载荷之间的转换规则 |
-| `components/LabCardList.tsx` | 左列：12 种 kind（名称 + kind 名）；选中态品牌色浅底 | `web/src/page/lab/components/LabCardList.tsx` | 改左侧列表 |
+| `components/LabCardList.tsx` | 左列：11 种 kind（名称 + kind 名）；选中态品牌色浅底 | `web/src/page/lab/components/LabCardList.tsx` | 改左侧列表 |
 | `components/LabFieldForm.tsx` | 右列「配置项」：字段名 + 可选勾选 + 控件 + 说明；`list` 字段交给内部的 `LabListField` 渲染子卡组 | `web/src/page/lab/components/LabFieldForm.tsx` | 改控件形态或可选字段的「缺省」开关 |
 | `components/LabPreview.tsx` | 预览：真实 `ContentBlock`（外面包 `ContentErrorBoundary`）；列宽与外壳由 `index.tsx` 的 `.labColumn` 给 | `web/src/page/lab/components/LabPreview.tsx` | 改预览区 |
 | `styles/lab.css` | 版式（`.labFrame` 三列网格）与皮肤，只用令牌 | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |

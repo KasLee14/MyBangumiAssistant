@@ -9,7 +9,7 @@ import type { ContentKind } from '../../types/content';
 import type { MessageBlock } from '../../types/protocol';
 import { CONTENT_META } from './meta';
 import { Callout } from './impl/Callout';
-import { CompareTable } from './impl/CompareTable';
+import { CommentList } from './impl/CommentList';
 import { DataTable } from './impl/DataTable';
 import { Gallery } from './impl/Gallery';
 import { InfoBox } from './impl/InfoBox';
@@ -19,7 +19,6 @@ import { QuoteBlock } from './impl/QuoteBlock';
 import { StatsCard } from './impl/StatsCard';
 import { SubjectCards } from './impl/SubjectCards';
 import { TagCloud } from './impl/TagCloud';
-import { Timeline } from './impl/Timeline';
 
 /** 协议块类型转发 */
 export type { ContentBlockView, MessageBlock } from '../../types/protocol';
@@ -58,10 +57,9 @@ export const CONTENT_RENDERERS = {
   ProgressView: { render: block => <ProgressView view={block.props} /> },
   InfoBox: { render: block => <InfoBox view={block.props} /> },
   DataTable: { render: block => <DataTable view={block.props} /> },
-  Timeline: { render: block => <Timeline view={block.props} /> },
+  CommentList: { render: block => <CommentList view={block.props} /> },
   TagCloud: { render: block => <TagCloud view={block.props} /> },
   Gallery: { render: block => <Gallery view={block.props} /> },
-  CompareTable: { render: block => <CompareTable view={block.props} /> },
   QuoteBlock: { render: block => <QuoteBlock view={block.props} /> },
   Callout: { render: block => <Callout view={block.props} /> },
   LinkList: { render: block => <LinkList view={block.props} /> },

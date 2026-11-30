@@ -47,6 +47,7 @@ function cellText(row: Record<string, string>, key: string): string | undefined 
 /** 可排序的数据表格 */
 export function DataTable({ view }: { view: DataTableProps }): ReactNode {
   const [sort, setSort] = useState<SortState>(null);
+  const [expanded, setExpanded] = useState(false);
   if (!isRecord(view)) return <ContentRaw kind="DataTable" data={view} />;
   if (!Array.isArray(view.columns) || !Array.isArray(view.rows)) return <ContentRaw kind="DataTable" data={view} />;
 
@@ -98,6 +99,8 @@ export function DataTable({ view }: { view: DataTableProps }): ReactNode {
     const order = a.localeCompare(b, 'zh-Hans-CN', { numeric: true });
     return sort.desc ? -order : order;
   });
+  const visible = expanded ? sorted : sorted.slice(0, 10);
+  const hidden = sorted.length - visible.length;
 
   function toggle(key: string): void {
     setSort(current => current !== null && current.key === key ? { key, desc: !current.desc } : { key, desc: false });
@@ -138,7 +141,7 @@ export function DataTable({ view }: { view: DataTableProps }): ReactNode {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((row, index) => {
+              {visible.map((row, index) => {
                 const isCurrent = currentRow !== undefined && currentRow !== '' && cellText(row, currentKey) === currentRow;
                 return (
                   <tr key={`${cellText(row, primaryKey) ?? ''}#${index}`} data-current={isCurrent}>
@@ -164,6 +167,15 @@ export function DataTable({ view }: { view: DataTableProps }): ReactNode {
           </table>
         </div>
       )}
+      {hidden > 0 || expanded ? (
+        <button
+          type="button"
+          className="contentTableMore"
+          onClick={() => setExpanded(value => !value)}
+        >
+          {expanded ? '收起' : `展开全部（还有 ${hidden} 行）`}
+        </button>
+      ) : null}
       {note === undefined || note === '' ? null : <p className="contentNote">{note}</p>}
     </section>
   );

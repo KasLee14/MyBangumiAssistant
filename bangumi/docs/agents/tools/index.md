@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-模型看到的全部能力都在这一层：**6 个只读查询工具 + 12 个展示工具**。这是日常迭代的主入口——加能力、改参数、改中文标题都从这里开始。
+模型看到的全部能力都在这一层：**6 个只读查询工具 + 11 个展示工具**。这是日常迭代的主入口——加能力、改参数、改中文标题都从这里开始。
 
 查询工具一个工具一个文件夹（`impl/read/<工具>/`），固定三个文件：`index.ts` 只声明 `name`、`description`、`presentation` 并整合 `schema` 与 `execute`；`schema.ts` 只放 zod 输入契约；`execute.ts` 收纳全部执行逻辑（模式互斥、上游分派与载荷拼装）。展示工具不手写，由 `impl/content/index.ts` 遍历跨端 content 契约（`@bgm/contract/content`）为每种卡片生成一个 `render_*`。
 
@@ -32,7 +32,7 @@
 | `get_subject_comments` | `bangumi/src/tools/impl/read/comments/` | `/p1/subjects/{id}/comments` |
 | `get_user_collections` | `bangumi/src/tools/impl/read/collections/` | `/v0/users/{username}/collections` |
 
-12 个展示工具由 `CONTENT_KINDS` 生成，工具名是 `render_subject_cards`、`render_stats_card`、`render_progress_view`、`render_info_box`、`render_data_table`、`render_timeline`、`render_tag_cloud`、`render_gallery`、`render_compare_table`、`render_quote_block`、`render_callout`、`render_link_list`。
+11 个展示工具由 `CONTENT_KINDS` 生成，工具名是 `render_subject_cards`、`render_stats_card`、`render_progress_view`、`render_info_box`、`render_data_table`、`render_comment_list`、`render_tag_cloud`、`render_gallery`、`render_quote_block`、`render_callout`、`render_link_list`。
 
 ## 索引
 
@@ -65,7 +65,7 @@
 
 **4. 工具名与参数是模型契约，改它等于改协议。**
 
-- **规则**：6 个查询工具名与参数名逐字固定；12 个展示工具名由 `<Kind>.meta.ts` 的 `toolName` 固定（`render_<snake_case>`）。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
+- **规则**：6 个查询工具名与参数名逐字固定；11 个展示工具名由 `<Kind>.meta.ts` 的 `toolName` 固定（`render_<snake_case>`）。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
 - **为什么**：模型按名字与参数调用，`BANGUMI_INSTRUCTIONS`（见 [prompt](../prompt/index.md)）也按它们写，改名会让模型按旧路由调用。
 
 **5. 展示工具执行后跳过自动追随的模型请求。**
@@ -75,7 +75,7 @@
 
 **6. 工具面只增不改的能力边界。**
 
-- **规则**：不增加修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现；12 个展示工具全量可见。
+- **规则**：不增加修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现；11 个展示工具全量可见。
 - **为什么**：匿名公开只读是既定产品口径，工具清单就是这条口径的可执行版本。
 
 ## 边界

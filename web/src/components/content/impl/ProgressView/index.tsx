@@ -93,8 +93,13 @@ export function ProgressView({ view }: { view: ProgressViewProps }): ReactNode {
   const title = readMaybeText(r, view.title, 'title');
   const unit = readMaybeText(r, view.unit, 'unit');
   const note = readMaybeText(r, view.note, 'note');
-  const current = readNumber(r, view.current, 'current');
+  let current = readNumber(r, view.current, 'current');
   const total = readNumber(r, view.total, 'total');
+  const episodeCurrent = episodes?.find(episode => episode.state === 'current');
+  if (current !== undefined && episodeCurrent !== undefined) {
+    const parsed = Number(episodeCurrent.label);
+    if (Number.isFinite(parsed) && parsed !== current) current = parsed;
+  }
   const percent = percentOf(current, total);
   const unitText = unit === undefined || unit === '' ? '' : ` ${unit}`;
   const numeric = typeof current === 'number' && typeof total === 'number';

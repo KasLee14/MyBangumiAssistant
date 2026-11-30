@@ -30,6 +30,11 @@ export interface GalleryProps {
   items: GalleryItemProps[];
 }
 
+/** 取名称首字 */
+function initialOf(name: string): string {
+  return Array.from(name.trim())[0] ?? '?';
+}
+
 /** 一张卡片 */
 function GalleryCard({ item }: { item: GalleryItemProps }): ReactNode {
   const [failed, setFailed] = useState(false);
@@ -37,7 +42,11 @@ function GalleryCard({ item }: { item: GalleryItemProps }): ReactNode {
   const body = (
     <>
       <span className="contentGalleryCover" data-empty={broken}>
-        {broken ? null : <img src={item.image} alt={`${item.name} 的封面`} loading="lazy" onError={() => setFailed(true)} />}
+        {broken ? (
+          <span className="contentGalleryInitial" aria-hidden="true">{initialOf(item.name)}</span>
+        ) : (
+          <img src={item.image} alt={`${item.name} 的封面`} loading="lazy" onError={() => setFailed(true)} />
+        )}
       </span>
       <span className="contentGalleryName">{item.name}</span>
       {item.subtitle === undefined || item.subtitle === '' ? null : (

@@ -16,7 +16,7 @@
 
 | 文档 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| [components](components/index.md) | 跨页面共享组件层 | `web/docs/agents/components/index.md` | 改跨页面共享组件、12 种内容块、会话与过程区渲染、动效封装 |
+| [components](components/index.md) | 跨页面共享组件层 | `web/docs/agents/components/index.md` | 改跨页面共享组件、11 种内容块、会话与过程区渲染、动效封装 |
 | [utils](utils/index.md) | 通用工具函数层 | `web/docs/agents/utils/index.md` | 改宿主命令接口与事件流、命令候选表、轮次与过程派生、置顶存储 |
 | [router](router/index.md) | 路由层 | `web/docs/agents/router/index.md` | 改路由装配、路由表、全局未命中页 |
 | [store](store/index.md) | 全局状态层 | `web/docs/agents/store/index.md` | 改全局状态、reducer、selector、事件流订阅、流式节奏 |

@@ -7,7 +7,7 @@
 import type * as z from 'zod';
 import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
 import { BangumiError } from '../../../../utils/bangumi/index.js';
-import { asArray, asRecord, buildPageMeta, SUBJECT_TYPE_LABELS, formatSubjectSummary, formatEpisode, formatPersonSummary } from '../../../../utils/bangumi/index.js';
+import { asArray, asRecord, buildPageMeta, SUBJECT_TYPE_LABELS, formatSubjectSummary, formatEpisode, formatPersonSummary, imageUrlOf } from '../../../../utils/bangumi/index.js';
 import { rejectUnexpectedFields } from '../../../lib/contract.js';
 import { schema } from './schema.js';
 
@@ -117,11 +117,13 @@ async function handleGetSubjectCharacters(
     const row = asRecord(entry);
     const id = typeof row.id === 'number' ? row.id : null;
     const actors = asArray(row.actors).map((actor) => formatPersonSummary(actor));
+    const image = imageUrlOf(row.images);
     return {
       id,
       name: typeof row.name === 'string' ? row.name : '',
       type: typeof row.type === 'number' ? row.type : null,
       relation: typeof row.relation === 'string' ? row.relation : null,
+      ...(image !== null ? { image } : {}),
       actors,
       url: id !== null ? `https://bgm.tv/character/${id}` : null,
     };
@@ -252,11 +254,13 @@ async function handleGetPersonCharacters(
     const charId = typeof row.id === 'number' ? row.id : null;
     const subjectId = typeof row.subject_id === 'number' ? row.subject_id : null;
     const subjectType = typeof row.subject_type === 'number' ? row.subject_type : null;
+    const characterImage = imageUrlOf(row.images);
     return {
       character: {
         id: charId,
         name: typeof row.name === 'string' ? row.name : '',
         type: typeof row.type === 'number' ? row.type : null,
+        ...(characterImage !== null ? { image: characterImage } : {}),
         url: charId !== null ? `https://bgm.tv/character/${charId}` : null,
       },
       subject: {

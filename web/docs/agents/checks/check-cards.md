@@ -7,7 +7,7 @@
 检查链第 4 步。卡片实验室的字段表单与宿主的 content 契约都不手写，而是由根脚本从 `web/src/components/content/impl/<Kind>/` 的组件 Props 与 `<Kind>.meta.ts` 解析出来，落成两份生成物：
 
 - `web/src/components/content/content-cards.generated.json`：实验室左列与字段表单；
-- `packages/contract/src/content/index.ts`：zod schema、`CONTENT_SPECS`、协议类型、`contentGuidance()` 与 12 个展示工具的输入。
+- `packages/contract/src/content/index.ts`：zod schema、`CONTENT_SPECS`、协议类型、`contentGuidance()` 与 11 个展示工具的输入。
 
 同一个脚本两种模式：`gen:cards` 写盘（内容没变就不写，避免 dev 期触发 HMR），`check:cards` 只比对。生成物永远不许手改——手改的部分会在下一次运行被覆盖，而这一步会先把它判红。
 

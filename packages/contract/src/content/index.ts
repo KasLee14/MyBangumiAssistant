@@ -14,6 +14,8 @@ const subjectCard = z.object({
   date: z.string().describe("放送/发售日期，宿主已格式化").optional(),
   summary: z.string().describe("简介").optional(),
   tags: z.array(z.string()).describe("标签名").optional(),
+  collectionStatus: z.string().describe("收藏状态，仅收藏场景填写").optional(),
+  personalRating: z.number().describe("个人评分，仅收藏场景填写").optional(),
   url: z.string().describe("条目页地址").optional(),
 });
 
@@ -94,17 +96,20 @@ const dataTable = z.object({
   note: z.string().describe("脚注").optional(),
 });
 
-/** 一条动态 */
-const timelineEntry = z.object({
-  time: z.string().describe("时间"),
-  text: z.string().describe("事件文字"),
-  actor: z.string().describe("动作发出者").optional(),
+/** 一条评论 */
+const commentItem = z.object({
+  id: z.number().describe("评论 ID，用作列表 key"),
+  author: z.string().describe("作者昵称或用户名"),
+  rating: z.number().describe("作者打分").optional(),
+  time: z.string().describe("发表时间").optional(),
+  text: z.string().describe("评论正文"),
+  url: z.string().describe("评论页地址").optional(),
 });
 
 /** 入参 */
-const timeline = z.object({
+const commentList = z.object({
   title: z.string().describe("区块标题").optional(),
-  entries: z.array(timelineEntry).describe("按宿主给出的顺序渲染，组件不重排"),
+  comments: z.array(commentItem).describe("评论"),
 });
 
 /** 一个标签 */
@@ -130,21 +135,6 @@ const galleryItem = z.object({
 const gallery = z.object({
   title: z.string().describe("区块标题").optional(),
   items: z.array(galleryItem).describe("横向卡片"),
-});
-
-/** 一行对照 */
-const compareTableRow = z.object({
-  label: z.string().describe("字段名"),
-  before: z.string().describe("修改前"),
-  after: z.string().describe("修改后"),
-  changed: z.boolean().describe("是否真的变了"),
-});
-
-/** 入参 */
-const compareTable = z.object({
-  title: z.string().describe("区块标题").optional(),
-  rows: z.array(compareTableRow).describe("逐字段对照"),
-  note: z.string().describe("脚注").optional(),
 });
 
 /** 入参 */
@@ -179,7 +169,7 @@ export const CONTENT_SPECS = {
     kind: 'SubjectCards',
     toolName: 'render_subject_cards',
     title: '条目集合',
-    usage: "展示一组 Bangumi 条目：搜索结果、收藏列表、关联作品。",
+    usage: "展示一组 Bangumi 条目：搜索结果、收藏列表、关联作品。收藏列表场景填 collectionStatus 与 personalRating。",
     root: 'object',
     schema: subjectCards,
     fields: [
@@ -289,6 +279,22 @@ export const CONTENT_SPECS = {
             "optional": true,
             "value": "[\"音乐\",\"日常\"]",
             "hint": "标签名"
+          },
+          {
+            "key": "collectionStatus",
+            "kind": "text",
+            "required": false,
+            "optional": true,
+            "value": "在看",
+            "hint": "收藏状态，仅收藏场景填写"
+          },
+          {
+            "key": "personalRating",
+            "kind": "number",
+            "required": false,
+            "optional": true,
+            "value": "8",
+            "hint": "个人评分，仅收藏场景填写"
           },
           {
             "key": "url",
@@ -529,7 +535,7 @@ export const CONTENT_SPECS = {
     kind: 'InfoBox',
     toolName: 'render_info_box',
     title: '信息栏',
-    usage: "展示条目的键值信息栏：放送日期、制作公司、话数等。",
+    usage: "展示条目或人物的键值资料栏；仅在用户明确要求整理资料，或 infobox 至少 6 行时使用。只列用户问到的字段，不要补用户没问的。",
     root: 'object',
     schema: infoBox,
     fields: [
@@ -669,55 +675,79 @@ export const CONTENT_SPECS = {
       }
     ],
   },
-  Timeline: {
-    kind: 'Timeline',
-    toolName: 'render_timeline',
-    title: '时间线',
-    usage: "展示按时间排列的事件或动态：放送时间线、修订历史。",
+  CommentList: {
+    kind: 'CommentList',
+    toolName: 'render_comment_list',
+    title: '评论列表',
+    usage: "展示作品公开评论：作者、评分、时间与评论正文。",
     root: 'object',
-    schema: timeline,
+    schema: commentList,
     fields: [
       {
         "key": "title",
         "kind": "text",
         "required": false,
         "optional": true,
-        "value": "最近动态",
+        "value": "大家怎么说",
         "hint": "区块标题"
       },
       {
-        "key": "entries",
+        "key": "comments",
         "kind": "list",
         "itemFields": [
           {
-            "key": "time",
+            "key": "id",
+            "kind": "number",
+            "required": true,
+            "optional": false,
+            "value": "123456",
+            "hint": "评论 ID，用作列表 key"
+          },
+          {
+            "key": "author",
             "kind": "text",
             "required": true,
             "optional": false,
-            "value": "2026-04-12 21:40",
-            "hint": "时间"
+            "value": "sai",
+            "hint": "作者昵称或用户名"
+          },
+          {
+            "key": "rating",
+            "kind": "number",
+            "required": false,
+            "optional": true,
+            "value": "8",
+            "hint": "作者打分"
+          },
+          {
+            "key": "time",
+            "kind": "text",
+            "required": false,
+            "optional": true,
+            "value": "2026-04-12",
+            "hint": "发表时间"
           },
           {
             "key": "text",
             "kind": "text",
             "required": true,
             "optional": false,
-            "value": "看到第 7 话",
-            "hint": "事件文字"
+            "value": "轻音部日常的神",
+            "hint": "评论正文"
           },
           {
-            "key": "actor",
+            "key": "url",
             "kind": "text",
             "required": false,
             "optional": true,
-            "value": "我",
-            "hint": "动作发出者"
+            "value": "https://bgm.tv/subject/1424/comments",
+            "hint": "评论页地址"
           }
         ],
         "required": true,
         "optional": false,
-        "value": "[{\"time\":\"2026-04-12 21:40\",\"text\":\"看到第 7 话\",\"actor\":\"我\"},{\"time\":\"2026-04-05 22:10\",\"text\":\"收藏了条目\",\"actor\":\"我\"},{\"time\":\"2026-03-28 19:02\",\"text\":\"评分 8 分\"}]",
-        "hint": "按宿主给出的顺序渲染，组件不重排"
+        "value": "[{\"id\":1,\"author\":\"sai\",\"rating\":8,\"time\":\"2026-04-12\",\"text\":\"日常的神\"}]",
+        "hint": "评论"
       }
     ],
   },
@@ -827,78 +857,6 @@ export const CONTENT_SPECS = {
       }
     ],
   },
-  CompareTable: {
-    kind: 'CompareTable',
-    toolName: 'render_compare_table',
-    title: '修改对比',
-    usage: "展示修改前后对比；只在有 before / after 时使用。",
-    root: 'object',
-    schema: compareTable,
-    fields: [
-      {
-        "key": "title",
-        "kind": "text",
-        "required": false,
-        "optional": true,
-        "value": "写入结果",
-        "hint": "区块标题"
-      },
-      {
-        "key": "rows",
-        "kind": "list",
-        "itemFields": [
-          {
-            "key": "label",
-            "kind": "text",
-            "required": true,
-            "optional": false,
-            "value": "评分",
-            "hint": "字段名"
-          },
-          {
-            "key": "before",
-            "kind": "text",
-            "required": true,
-            "optional": false,
-            "value": "8",
-            "hint": "修改前"
-          },
-          {
-            "key": "after",
-            "kind": "text",
-            "required": true,
-            "optional": false,
-            "value": "9",
-            "hint": "修改后"
-          },
-          {
-            "key": "changed",
-            "kind": "select",
-            "options": [
-              "true",
-              "false"
-            ],
-            "required": true,
-            "optional": false,
-            "value": "true",
-            "hint": "是否真的变了"
-          }
-        ],
-        "required": true,
-        "optional": false,
-        "value": "[{\"label\":\"评分\",\"before\":\"8\",\"after\":\"9\",\"changed\":true},{\"label\":\"短评\",\"before\":\"（空）\",\"after\":\"神作\",\"changed\":true},{\"label\":\"标签\",\"before\":\"音乐\",\"after\":\"音乐\",\"changed\":false}]",
-        "hint": "逐字段对照"
-      },
-      {
-        "key": "note",
-        "kind": "text",
-        "required": false,
-        "optional": true,
-        "value": "只列出被写入的字段",
-        "hint": "脚注"
-      }
-    ],
-  },
   QuoteBlock: {
     kind: 'QuoteBlock',
     toolName: 'render_quote_block',
@@ -941,7 +899,7 @@ export const CONTENT_SPECS = {
     kind: 'Callout',
     toolName: 'render_callout',
     title: '状态提示',
-    usage: "展示一条状态提示：进行中、成功、警告或失败；不用于普通正文。",
+    usage: "展示一条状态提示：仅用于失败、警告或进行中；成功状态用正文，不要调用。",
     root: 'object',
     schema: callout,
     fields: [
@@ -981,7 +939,7 @@ export const CONTENT_SPECS = {
     kind: 'LinkList',
     toolName: 'render_link_list',
     title: '链接列表',
-    usage: "展示一组参考链接：相关条目、资料来源、外部页面。",
+    usage: "展示一组参考链接：相关条目、资料来源、外部页面。一次最多 6 条，只列用户要的层级。",
     root: 'object',
     schema: linkList,
     fields: [
@@ -1046,10 +1004,9 @@ export const contentBlockSchema = z.union([
   z.object({ kind: z.literal('ProgressView'), props: progressView }),
   z.object({ kind: z.literal('InfoBox'), props: infoBox }),
   z.object({ kind: z.literal('DataTable'), props: dataTable }),
-  z.object({ kind: z.literal('Timeline'), props: timeline }),
+  z.object({ kind: z.literal('CommentList'), props: commentList }),
   z.object({ kind: z.literal('TagCloud'), props: tagCloud }),
   z.object({ kind: z.literal('Gallery'), props: gallery }),
-  z.object({ kind: z.literal('CompareTable'), props: compareTable }),
   z.object({ kind: z.literal('QuoteBlock'), props: quoteBlock }),
   z.object({ kind: z.literal('Callout'), props: callout }),
   z.object({ kind: z.literal('LinkList'), props: linkList }),

@@ -78,7 +78,31 @@ async function handleGetCalendar(
     })
     .filter((day) => args.weekday === undefined || day.weekday.id === args.weekday);
 
-  return { kind: 'calendar', days };
+  const now = new Date();
+  return {
+    kind: 'calendar',
+    asOf: now.toISOString(),
+    season: seasonOf(now),
+    airDateRange: airDateRangeOf(days),
+    days,
+  };
+}
+
+/** 按日期取季度标签 */
+function seasonOf(date: Date): string {
+  const quarter = ['冬', '春', '夏', '秋'][Math.floor(date.getMonth() / 3)] ?? '';
+  return `${date.getFullYear()} 年${quarter}季`;
+}
+
+/** 返回条目首播日的最小与最大值 */
+function airDateRangeOf(days: { subjects: JsonRecord[] }[]): { min: string; max: string } | null {
+  const dates = days
+    .flatMap((day) => day.subjects.map((subject) => subject.date))
+    .filter((date): date is string => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))
+    .sort();
+  const min = dates[0];
+  const max = dates[dates.length - 1];
+  return min !== undefined && max !== undefined ? { min, max } : null;
 }
 
 async function handleBrowseSubjects(

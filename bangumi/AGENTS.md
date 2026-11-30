@@ -1,6 +1,6 @@
 # bangumi：宿主侧
 
-`bangumi/` 是 Bangumi AI 助手的**宿主侧**：Node + TypeScript（`"type": "module"`，`engines.node` 为 `>=24.14.0 <25`）。它一个人戴三顶帽子：**Bangumi 只读数据域**（匿名公开查询，6 个查询工具 + 12 个展示工具）、**Pi 会话宿主**（模型、工具循环、会话落盘归 Pi，宿主只做注册与投影）、**Web 终端服务端**（回环 HTTP + SSE）。只读匿名公开，不修改任何账户数据，也不对外提供 MCP。
+`bangumi/` 是 Bangumi AI 助手的**宿主侧**：Node + TypeScript（`"type": "module"`，`engines.node` 为 `>=24.14.0 <25`）。它一个人戴三顶帽子：**Bangumi 只读数据域**（匿名公开查询，6 个查询工具 + 11 个展示工具）、**Pi 会话宿主**（模型、工具循环、会话落盘归 Pi，宿主只做注册与投影）、**Web 终端服务端**（回环 HTTP + SSE）。只读匿名公开，不修改任何账户数据，也不对外提供 MCP。
 
 **动手前先读知识库入口**：[bangumi/docs/agents/index.md](docs/agents/index.md)。它把「要改什么」分到该读的那一篇文档；本文档只写每次写代码都必须读的内容。
 
@@ -26,16 +26,16 @@
 - **为什么**：改完不构建，跑的还是旧代码，而且**不报错**；前端有 HMR，宿主没有。
 - **后果**：整条链路只有一半更新，症状看起来像前端 bug。
 
-**2. 6 个查询工具 + 12 个展示工具是产品边界。**
+**2. 6 个查询工具 + 11 个展示工具是产品边界。**
 
-- **规则**：模型能看到 `search`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 六个查询工具，以及 `render_subject_cards` 等 12 个展示工具；不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。清单在 `bangumi/src/tools/lib/catalog.ts`，声明到 Pi 的投影在 `bangumi/src/utils/agent/extension/blueprint.ts`。
+- **规则**：模型能看到 `search`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 六个查询工具，以及 `render_subject_cards` 等 11 个展示工具；不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。清单在 `bangumi/src/tools/lib/catalog.ts`，声明到 Pi 的投影在 `bangumi/src/utils/agent/extension/blueprint.ts`。
 - **为什么**：匿名公开只读是既定产品口径；展示工具只呈现查询结果，不访问额外数据，也不产生写入。
 - **后果**：任何修改能力或账户访问一旦回归，产品承诺与文档会同时失真，模型侧也没有边界可依。
 
 **3. content 契约由前端 props 生成，生成物不手写。**
 
 - **规则**：改 `web/src/components/content/impl/**` 的组件 Props、JSDoc 或 `<Kind>.meta.ts` 后，先跑仓库根 `npm run gen:content` 重新生成 `packages/contract/src/content/index.ts` 与 `web/src/components/content/content-cards.generated.json`，再 `npm run typecheck && npm run build:host`。
-- **为什么**：协议类型、12 个展示工具的 `props` 参数、工具描述与系统提示词路由都从这份生成物派生；手写第二份必然漂移。
+- **为什么**：协议类型、11 个展示工具的 `props` 参数、工具描述与系统提示词路由都从这份生成物派生；手写第二份必然漂移。
 - **后果**：不重跑生成器，宿主仍用旧 schema，模型可能按旧字段调用而收到 `INVALID_INPUT`。
 
 **4. 改完代码就把知识库一起改，不再单独征询确认。**

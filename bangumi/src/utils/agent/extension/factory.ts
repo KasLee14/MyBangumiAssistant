@@ -16,7 +16,13 @@ export function createBangumiExtension(config: BangumiExtensionConfig): Extensio
   return (pi) => {
     const scope = createAgentScope(pi, config);
     registerSessionTitles(pi, config.generateSessionTitle, (ctx, message, type) => ctx.ui.notify(message, type));
+    const cache = new Map<string, string>();
+    const shown = new Set<string>();
+    pi.on('agent_start', () => {
+      cache.clear();
+      shown.clear();
+    });
     // 声明即注册：清单与注册结果同源，不存在漏注册的第三种状态。
-    for (const tool of config.tools) pi.registerTool(toolDefinition(tool, scope.client));
+    for (const tool of config.tools) pi.registerTool(toolDefinition(tool, scope.client, cache, shown));
   };
 }

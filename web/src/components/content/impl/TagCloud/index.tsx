@@ -21,6 +21,13 @@ export interface TagCloudItemProps {
 /** 载荷就是标签数组本身 */
 export type TagCloudProps = TagCloudItemProps[];
 
+/** 按人数占比分三档 */
+function weightOf(count: number | undefined, max: number): 'high' | 'mid' | 'low' {
+  if (count === undefined || max <= 0) return 'mid';
+  const ratio = count / max;
+  return ratio >= 0.66 ? 'high' : ratio >= 0.33 ? 'mid' : 'low';
+}
+
 /** 标签云 */
 export function TagCloud({ view }: { view: TagCloudProps }): ReactNode {
   if (!Array.isArray(view)) return <ContentRaw kind="TagCloud" data={view} />;
@@ -40,6 +47,8 @@ export function TagCloud({ view }: { view: TagCloudProps }): ReactNode {
     tags.push({ name, ...(count === undefined ? {} : { count }), ...(selected ? { selected: true } : {}) });
   });
 
+  const maxCount = tags.reduce((max, tag) => Math.max(max, tag.count ?? 0), 0);
+
   return (
     <section className="contentBlock contentTags" aria-label="标签">
       {tags.length === 0 ? (
@@ -49,7 +58,11 @@ export function TagCloud({ view }: { view: TagCloudProps }): ReactNode {
           <ul className="contentTagCloud">
             {tags.map((tag, index) => (
               <li key={`${tag.name}-${index}`} className="contentTagCloudItem">
-                <span className="contentTag" data-selected={tag.selected === true}>
+                <span
+                  className="contentTag"
+                  data-selected={tag.selected === true}
+                  data-weight={weightOf(tag.count, maxCount)}
+                >
                   {tag.name}
                   {tag.count === undefined ? null : <span className="contentTagCount">{tag.count}</span>}
                 </span>

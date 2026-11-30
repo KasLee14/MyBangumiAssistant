@@ -33,4 +33,5 @@ export {
   formatSubjectComment,
   formatSubjectDetails,
   formatSubjectSummary,
+  imageUrlOf,
 } from './entities.js';

@@ -39,7 +39,7 @@ export interface TranscriptItemBase { id: number; version: number }
 /**
  * 工具结果：结构化结果复用消息内容块。
  *
- * 与助手正文共用 `MessageBlock`（文本块 + 12 种内容块）是本项目对齐 DSH 时的关键取舍：
+ * 与助手正文共用 `MessageBlock`（文本块 + 11 种内容块）是本项目对齐 DSH 时的关键取舍：
  * Bangumi 工具的结果本身就是条目卡、表格与统计（`prepare_candidate_output` 的职责就是
  * 产出这类载荷），因此过程区与正文区走同一个渲染入口，不必另造一套卡片族。
  *
@@ -155,7 +155,7 @@ export interface TurnItemView extends TranscriptItemBase {
 /* ============================================================
  * 内容块载荷：由前端 content 契约生成
  * ------------------------------------------------------------
- * 12 种卡片的字段类型来自 `bangumi/src/utils/generated/content/index.ts`，
+ * 11 种卡片的字段类型来自 `bangumi/src/utils/generated/content/index.ts`，
  * 该文件由 `tools/gen-content.mjs` 从 `web/src/components/content/impl/**`
  * 的组件 Props 生成；这里只做别名转发，不维护第二份定义。
  * ============================================================ */
@@ -184,17 +184,11 @@ export type InfoBoxView = ContentProps<'InfoBox'>;
 /** 结构化表格：章节列表、目录条目、修订记录等 */
 export type TableView = ContentProps<'DataTable'>;
 
-/** 时间线：按时间排列的动态或事件 */
-export type TimelineView = ContentProps<'Timeline'>;
-
 /** 标签云里的一项 */
 export type TagCloudItemView = ContentProps<'TagCloud'>[number];
 
 /** 横向封面或人物列表 */
 export type GalleryView = ContentProps<'Gallery'>;
-
-/** 修改前后对比 */
-export type CompareView = ContentProps<'CompareTable'>;
 
 /** 引用块：工具原始输出、日志或需要保真的文本 */
 export type QuoteView = ContentProps<'QuoteBlock'>;
@@ -229,7 +223,7 @@ export interface TextBlock {
   text: string;
 }
 
-/** 12 种定制组件的载荷；字段来自生成的 content 契约 */
+/** 11 种定制组件的载荷；字段来自生成的 content 契约 */
 type ContentBlockPayload = {
   [K in ContentBlock['kind']]: {
     type: K;
@@ -242,7 +236,7 @@ type ContentBlockPayload = {
  *
  * `pending` 只在流式期出现，含义是「这一块的载荷还在传」——前端据此渲染骨架，
  * **不校验载荷**（骨架与降级卡是两件事：前者是"还没到"，后者是"到了但不对"）。
- * 交叉而不是在 12 个分支里各写一遍，是为了让判别字段 `type` 与穷尽性检查保持原样。
+ * 交叉而不是在 11 个分支里各写一遍，是为了让判别字段 `type` 与穷尽性检查保持原样。
  */
 export type ContentBlockView = ContentBlockPayload & { pending?: boolean };
 

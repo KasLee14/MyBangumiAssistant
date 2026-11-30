@@ -22,7 +22,7 @@
 | 位置 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/utils/generated/index.ts` | 宿主唯一入口：`export * from '@bgm/contract/content'` | 引用 content 契约 |
-| `packages/contract/src/content/index.ts` | 生成物：zod schema + 类型 + 12 个展示工具的入参；进 git，不手改 | 排查 schema、工具参数、生成物过期 |
+| `packages/contract/src/content/index.ts` | 生成物：zod schema + 类型 + 11 个展示工具的入参；进 git，不手改 | 排查 schema、工具参数、生成物过期 |
 | `tools/gen-content.mjs` | 仓库根生成器：读组件 Props 与 meta，写 `packages/contract/src/content/index.ts` 与 `web/src/components/content/content-cards.generated.json` | 改生成规则、重跑生成物 |
 | `web/src/components/content/impl/<Kind>/index.tsx` | 唯一类型源：`<Kind>Props` 与渲染 | 改字段（生成器的输入） |
 | `web/src/components/content/impl/<Kind>/<Kind>.meta.ts` | 唯一展示元数据源：`title` / `usage` / `toolName` / `root` | 改中文名、场景、工具名、根形态 |
@@ -33,12 +33,12 @@
 **1. 生成物不许手改。**
 
 - **规则**：`packages/contract/src/content/index.ts` 只由 `npm run gen:content` 产出；`npm run check:content` 会比对它与前端源码是否一致。
-- **为什么**：它是 12 个展示工具入参与卡片实验室字段表单的唯一来源，手改的部分下一次生成就被覆盖；模型会按新 schema 调用、宿主按旧 schema 校验，返回 `INVALID_INPUT`。
+- **为什么**：它是 11 个展示工具入参与卡片实验室字段表单的唯一来源，手改的部分下一次生成就被覆盖；模型会按新 schema 调用、宿主按旧 schema 校验，返回 `INVALID_INPUT`。
 
 **2. 改前端 Props 或 meta 后重跑生成器，并在同一次改动里提交两份生成物。**
 
 - **规则**：改 `web/src/components/content/impl/**` 的 Props、JSDoc 或 `<Kind>.meta.ts` 后跑 `npm run gen:content`，再 `npm run typecheck && npm run build:host`。
-- **为什么**：协议类型、12 个展示工具的 `props` 参数、工具描述与系统提示词路由都从这份生成物派生；不重跑，宿主仍用旧 schema。
+- **为什么**：协议类型、11 个展示工具的 `props` 参数、工具描述与系统提示词路由都从这份生成物派生；不重跑，宿主仍用旧 schema。
 
 **3. 宿主只从这个入口取 content 契约。**
 

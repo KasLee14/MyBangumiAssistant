@@ -272,6 +272,8 @@ export class WebSession {
   private thinkingStartedAt = 0;
   private readonly listeners = new Set<() => void>();
   private unsubscribe: (() => void) | undefined;
+  /** 标题写入后刷新会话列表的延时器。 */
+  private readonly titleRefreshTimers = new Set<ReturnType<typeof setTimeout>>();
 
   private busy = false;
   private cancelling = false;
@@ -344,6 +346,18 @@ export class WebSession {
 
   private emit(): void {
     for (const listener of this.listeners) listener();
+  }
+
+  /** 标题写入后，稍后重发一次会话列表。 */
+  private scheduleTitleRefresh(): void {
+    for (const delay of [800, 2500]) {
+      const timer = setTimeout(() => {
+        this.titleRefreshTimers.delete(timer);
+        this.emit();
+      }, delay);
+      timer.unref();
+      this.titleRefreshTimers.add(timer);
+    }
   }
 
   snapshot(): ChatStateView {
@@ -980,6 +994,7 @@ export class WebSession {
         this.startedAt = 0;
         this.status = "";
         this.closeTurn(this.turnStatus);
+        this.scheduleTitleRefresh();
         break;
       case AgentSessionEventType.CompactionStart:
         this.hostProcess(
@@ -1292,6 +1307,8 @@ export class WebSession {
   async dispose(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
+    for (const timer of this.titleRefreshTimers) clearTimeout(timer);
+    this.titleRefreshTimers.clear();
     // 摘掉换会话钩子，避免运行结束后仍指向已释放的会话。
     this.runtime.setRebindSession(undefined);
     this.activities.clear();

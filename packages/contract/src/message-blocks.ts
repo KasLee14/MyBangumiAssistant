@@ -11,7 +11,7 @@ import type { MessageBlock } from "./protocol.js";
  * 三条设计原则：
  *
  * 1. **宿主不持有 kind 清单。** 这里只排除 Pi 的原生块（`thinking` / `toolCall` / …），
- *    其余带 `type` 的对象块**原样透传**——宿主既不知道 12 种内容 kind 的名字，也不知道
+ *    其余带 `type` 的对象块**原样透传**——宿主既不知道 11 种内容 kind 的名字，也不知道
  *    它们的载荷字段名。形状是否合法由接收侧（`web/src/components/content/validate.ts`）
  *    判定，未知 type 在那里丢弃并告警。好处与 `custom-content.ts` 时代一致：协议将来加
  *    第 13 种块时，宿主侧一个字节都不用改。

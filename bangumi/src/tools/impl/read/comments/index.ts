@@ -10,7 +10,7 @@ import { execute } from './execute.js';
 
 export const commentsTool = defineTool({
   name: 'get_subject_comments',
-  description: '获取 Bangumi 作品的公开用户吐槽/短评（来自 next.bgm.tv/p1 社区接口，已清洗 BBCode，用于了解大众评价与口碑）。',
+  description: '获取 Bangumi 作品的公开用户吐槽/短评（来自 next.bgm.tv/p1 社区接口，已清洗 BBCode，用于了解大众评价与口碑）。展示时使用 render_comment_list，不要用表格或统计卡替代。',
   presentation: { title: '读取评论', family: 'tools', summaryKeys: ['subject_id'] },
   input: schema,
   execute,

@@ -6,7 +6,7 @@
 
 这是 `bangumi/`（宿主侧）知识库的**入口文件**。知识库只做两件事：**把 AI 送到该读的文件**、**统一开发风格**；它不是代码的事实源。
 
-宿主是 Node + TypeScript 的 Pi 会话宿主：对外只暴露 6 个只读查询工具与 12 个展示工具，内置一个回环 HTTP + SSE 的本地 Web 终端服务端。对话循环、工具协议与会话落盘归 Pi，宿主只做注册与投影。
+宿主是 Node + TypeScript 的 Pi 会话宿主：对外只暴露 6 个只读查询工具与 11 个展示工具，内置一个回环 HTTP + SSE 的本地 Web 终端服务端。对话循环、工具协议与会话落盘归 Pi，宿主只做注册与投影。
 
 读法三步：在这里判断问题属于哪一层 → 进该篇文档的索引定位到具体文件 → 打开源码交叉验证。
 
@@ -19,7 +19,7 @@
 | 文件夹 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | [prompt](prompt/index.md) | 系统提示词：人设、工具路由与拼接 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法 |
-| [tools](tools/index.md) | 工具面：6 个查询 + 12 个展示工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
+| [tools](tools/index.md) | 工具面：6 个查询 + 11 个展示工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
 | [utils](utils/index.md) | 宿主底层：8 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 
 ### utils 的 8 个域

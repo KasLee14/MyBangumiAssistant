@@ -12,7 +12,6 @@
 /* 列表行基类 */
 .contentRow,
 .contentInfoRow,
-.contentTimelineRow,
 .contentSubjectRow {
   position: relative;
   display: flex;
@@ -25,13 +24,11 @@
 
 .contentRow:last-child,
 .contentInfoRow:last-child,
-.contentTimelineRow:last-child,
 /* 紧凑行末行不画分隔线 */
 .contentSubjectRow:last-child { border-bottom: 0; }
 
 /* 列表行悬停 */
 .contentRow:hover,
-.contentTimelineRow:hover,
 .contentSubjectRow:hover {
   background: color-mix(in srgb, var(--bgm-primary) 5%, transparent);
 }
@@ -175,33 +172,48 @@
   overflow-x: auto;
 }
 
-/* 标签 */
+/* 标签，按人数分级 */
 .contentTag {
   display: inline-flex;
   align-items: baseline;
   gap: var(--app-space-6);
-  padding: var(--app-space-6) 11px;
+  padding: 0;
   font: var(--app-font-sub);
-  line-height: 1;
+  font-weight: 500;
+  line-height: 1.35;
   white-space: nowrap;
-  border: 1px solid var(--bgm-border);
-  border-radius: var(--bgm-r-pill);
-  background: linear-gradient(180deg, var(--bgm-surface), var(--bgm-surface-alt));
-  color: var(--bgm-text-muted);
-  box-shadow: var(--app-shadow-chip);
+  color: var(--bgm-text);
   transition:
-    background var(--app-dur-fast) var(--app-ease-out),
-    border-color var(--app-dur-fast) var(--app-ease-out),
     color var(--app-dur-fast) var(--app-ease-out),
-    box-shadow var(--app-dur-fast) var(--app-ease-out),
     transform var(--app-dur-base) var(--app-ease-spring);
+}
+
+/* 人数高的标签 */
+.contentTag[data-weight="high"] {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--bgm-primary-text);
+}
+
+/* 人数中的标签 */
+.contentTag[data-weight="mid"] {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--bgm-text);
+}
+
+/* 人数低的标签 */
+.contentTag[data-weight="low"] {
+  font-size: .88rem;
+  font-weight: 400;
+  color: var(--bgm-text-weak);
 }
 
 /* 选中标签 */
 .contentTag[data-selected="true"] {
-  border-color: var(--bgm-primary-deep);
-  background: var(--bgm-primary-deep);
-  color: var(--bgm-on-accent);
+  color: var(--bgm-primary);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 /* 标签计数 */
@@ -284,11 +296,26 @@ a.contentSubjectCard:focus-visible { outline: 0; box-shadow: var(--bgm-focus); b
   box-shadow: inset 0 0 0 1px var(--bgm-border-soft);
 }
 
-/* 占位里的记号 */
-.contentSubjectCover[data-empty="true"]::after {
-  content: "无封面";
+/* 封面首字 */
+.contentSubjectInitial {
+  font: 600 30px/1 var(--bgm-font);
+  color: var(--bgm-text-weak);
+}
+
+/* 收藏状态角标 */
+.contentSubjectStatus {
+  padding: 0 5px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-primary-text);
+  background: var(--bgm-primary-soft);
+  border-radius: 4px;
+}
+
+/* 个人评分 */
+.contentSubjectPersonal {
   font: var(--app-font-tiny);
   color: var(--bgm-text-weak);
+  font-variant-numeric: tabular-nums;
 }
 
 /* 卡片文字区 */
@@ -420,39 +447,38 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
 
 /* 行入场动画 */
 .contentInfoRow,
-.contentTimelineRow,
 .contentSubjectRow,
 .contentLinkRow {
   animation: contentRowIn var(--app-dur-slow) var(--app-ease-spring) both;
 }
-.contentInfoRow:nth-child(2), .contentTimelineRow:nth-child(2),
+.contentInfoRow:nth-child(2),
 /* 第 2 行延一档 */
 .contentSubjectRow:nth-child(2), .contentLinkRow:nth-child(2) { animation-delay: calc(var(--app-stagger) * 1); }
-.contentInfoRow:nth-child(3), .contentTimelineRow:nth-child(3),
+.contentInfoRow:nth-child(3),
 /* 第 3 行延两档 */
 .contentSubjectRow:nth-child(3), .contentLinkRow:nth-child(3) { animation-delay: calc(var(--app-stagger) * 2); }
-.contentInfoRow:nth-child(4), .contentTimelineRow:nth-child(4),
+.contentInfoRow:nth-child(4),
 /* 第 4 行延三档 */
 .contentSubjectRow:nth-child(4), .contentLinkRow:nth-child(4) { animation-delay: calc(var(--app-stagger) * 3); }
-.contentInfoRow:nth-child(5), .contentTimelineRow:nth-child(5),
+.contentInfoRow:nth-child(5),
 /* 第 5 行延四档 */
 .contentSubjectRow:nth-child(5), .contentLinkRow:nth-child(5) { animation-delay: calc(var(--app-stagger) * 4); }
-.contentInfoRow:nth-child(6), .contentTimelineRow:nth-child(6),
+.contentInfoRow:nth-child(6),
 /* 第 6 行延五档 */
 .contentSubjectRow:nth-child(6), .contentLinkRow:nth-child(6) { animation-delay: calc(var(--app-stagger) * 5); }
-.contentInfoRow:nth-child(7), .contentTimelineRow:nth-child(7),
+.contentInfoRow:nth-child(7),
 /* 第 7 行延六档 */
 .contentSubjectRow:nth-child(7), .contentLinkRow:nth-child(7) { animation-delay: calc(var(--app-stagger) * 6); }
-.contentInfoRow:nth-child(8), .contentTimelineRow:nth-child(8),
+.contentInfoRow:nth-child(8),
 /* 第 8 行延七档 */
 .contentSubjectRow:nth-child(8), .contentLinkRow:nth-child(8) { animation-delay: calc(var(--app-stagger) * 7); }
 
-.contentInfoRow:nth-child(n+9), .contentTimelineRow:nth-child(n+9),
+.contentInfoRow:nth-child(n+9),
 /* 第 9 行起沿用第 8 档 */
 .contentSubjectRow:nth-child(n+9), .contentLinkRow:nth-child(n+9) { animation-delay: calc(var(--app-stagger) * 8); }
 @media (prefers-reduced-motion: reduce) {
   /* 减少动态效果时关掉行入场 */
-  .contentInfoRow, .contentTimelineRow, .contentSubjectRow, .contentLinkRow { animation: none; }
+  .contentInfoRow, .contentSubjectRow, .contentLinkRow { animation: none; }
 }
 
 /* 统计主数字行 */
@@ -581,10 +607,17 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
 
 /* 柱顶数值 */
 .contentStatColumnValue {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--content-bar, 1) * 100%);
+  transform: translateY(-2px);
   font: var(--app-font-tiny);
   font-family: var(--bgm-mono);
   color: var(--bgm-text-strong);
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* 柱轨道 */
@@ -611,6 +644,21 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
 }
 /* 弱化柱 */
 .contentStatColumn[data-tone="muted"] .contentStatColumnBar { background: var(--bgm-border); }
+
+/* 柱状分布柱体，直角小圆角 */
+.contentStatHistogram .contentStatColumnBar {
+  border-radius: 2px;
+  background: var(--bgm-primary);
+  box-shadow: none;
+}
+
+/* 柱状分布轨道，透明只留基线 */
+.contentStatHistogram .contentStatColumnTrack {
+  position: relative;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--bgm-border-soft);
+}
 
 /* 柱下名称 */
 .contentStatColumnLabel {
@@ -809,6 +857,19 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
   border: 0;
 }
 
+/* 表格展开按钮 */
+.contentTableMore {
+  display: block;
+  margin-top: var(--app-space-8);
+  padding: 5px 10px;
+  font: var(--app-font-note);
+  color: var(--bgm-primary-text);
+  background: var(--bgm-primary-soft);
+  border: 1px solid color-mix(in srgb, var(--bgm-primary) 24%, transparent);
+  border-radius: var(--bgm-r-pill);
+  cursor: pointer;
+}
+
 /* 表头格 */
 .contentTable thead th {
   padding: 0;
@@ -902,78 +963,6 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
 /* 降序箭头着色 */
 .contentTable thead th[aria-sort="descending"] .contentTableSortMark { color: var(--bgm-primary); }
 
-/* 时间线列表 */
-.contentTimelineList {
-  position: relative;
-  margin: 0;
-  padding: 0 0 0 18px;
-  list-style: none;
-}
-
-/* 时间线一行 */
-.contentTimelineRow {
-  padding: 8px 0;
-}
-
-/* 时间线竖线 */
-.contentTimelineList::before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 6px;
-  bottom: 6px;
-  width: 1px;
-  background: var(--bgm-border);
-}
-
-/* 行节点 */
-.contentTimelineRow::before {
-  content: "";
-  position: absolute;
-  left: -18px;
-  top: 14px;
-  width: 11px;
-  height: 11px;
-  box-sizing: border-box;
-  border: 2px solid var(--bgm-border);
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--app-surface);
-}
-
-/* 首行节点不画 */
-.contentTimelineRow:first-child::before {
-  border-color: var(--bgm-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bgm-primary) 18%, transparent);
-}
-
-/* 时间 */
-.contentTimelineTime {
-  flex: none;
-  width: 88px;
-  font: var(--app-font-note);
-  font-family: var(--bgm-mono);
-  white-space: normal;
-  color: var(--bgm-text-weak);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 事件文字 */
-.contentTimelineText {
-  margin: 0;
-  font: var(--app-font-sub);
-  overflow-wrap: anywhere;
-  color: var(--bgm-text);
-}
-
-/* 发出者 */
-.contentTimelineActor {
-  flex: none;
-  margin-left: auto;
-  font: var(--app-font-note);
-  color: var(--bgm-text-weak);
-}
-
 /* 标签云列表 */
 .contentTagCloud {
   display: flex;
@@ -1052,10 +1041,9 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
   box-shadow: inset 0 0 0 1px var(--bgm-border-soft);
 }
 
-/* 占位记号 */
-.contentGalleryCover[data-empty="true"]::after {
-  content: "无封面";
-  font: var(--app-font-tiny);
+/* 封面首字 */
+.contentGalleryInitial {
+  font: 600 22px/1 var(--bgm-font);
   color: var(--bgm-text-weak);
 }
 
@@ -1072,102 +1060,18 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
   color: var(--bgm-text-strong);
 }
 
-/* 卡片副标题 */
+/* 卡片副标题，允许两行 */
 .contentGallerySubtitle {
-  display: block;
+  display: -webkit-box;
   margin-top: 2px;
   font: var(--app-font-note);
   line-height: 1.3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
   color: var(--bgm-text-weak);
 }
-
-/* 对比列表 */
-.contentCompareList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* 对比一行 */
-.contentCompareLine {
-  position: relative;
-  display: grid;
-  grid-template-columns: 5.4em minmax(0, 1fr) 1.6em minmax(0, 1fr) 4.6em;
-  align-items: baseline;
-  gap: var(--app-space-10);
-  padding: 11px var(--app-space-10);
-  border-bottom: 1px solid var(--bgm-border-soft);
-}
-
-/* 行分隔线 */
-.contentCompareLine::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--bgm-primary);
-  transform: scaleY(0);
-  transition: transform var(--app-dur-base) var(--app-ease-spring);
-}
-@media (hover: hover) {
-  /* 悬停时显示分隔线 */
-  .contentCompareLine:hover::before { transform: scaleY(1); }
-}
-/* 对比末行不画分隔线 */
-.contentCompareLine:last-child { border-bottom: 0; }
-
-/* 字段名 */
-.contentCompareField {
-  width: 5.4em;
-  font: var(--app-font-note);
-  color: var(--bgm-text-weak);
-}
-/* 修改前 */
-.contentCompareBefore { color: var(--bgm-text); }
-/* 修改前的删除线 */
-.contentCompareBefore del { text-decoration: line-through; color: var(--bgm-text-weak); }
-
-/* 箭头 */
-.contentCompareArrow {
-  font: var(--app-font-note);
-  color: var(--bgm-text-weak);
-}
-
-/* 修改后 */
-.contentCompareAfter ins {
-  font: var(--app-font-sub);
-  font-weight: 600;
-  color: var(--bgm-text-strong);
-  text-decoration: none;
-}
-
-/* 「已修改」标记 */
-.contentCompareTag {
-  padding: 1px var(--app-space-6);
-  font: var(--app-font-tiny);
-  letter-spacing: 0;
-  color: var(--bgm-primary-text);
-  background: var(--bgm-primary-soft);
-  border: 1px solid color-mix(in srgb, var(--bgm-primary) 24%, transparent);
-  border-radius: 5px;
-}
-
-/* 未变化行弱化 */
-.contentCompareLine[data-changed="false"] { color: var(--bgm-text-weak); }
-
-/* 未变化的修改后 */
-.contentCompareLine[data-changed="false"] .contentCompareAfter ins {
-  font-weight: 500;
-  color: var(--bgm-text-weak);
-}
-/* 未变化行的箭头弱化 */
-.contentCompareLine[data-changed="false"] .contentCompareArrow { opacity: .5; }
 
 /* 引用块 */
 .contentQuote {
@@ -1196,8 +1100,9 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
   padding: 10px 12px 10px 34px;
   font: var(--app-font-note);
   line-height: 1.7;
+  max-height: 320px;
   white-space: pre;
-  overflow-x: auto;
+  overflow: auto;
   color: var(--bgm-text);
 }
 
@@ -1216,6 +1121,69 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
 .contentQuoteMono {
   tab-size: 2;
   font-family: var(--bgm-mono);
+}
+
+/* 评论列表 */
+.contentCommentList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 一条评论 */
+.contentComment {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+/* 评论末条不画分隔线 */
+.contentComment:last-child { border-bottom: 0; }
+
+/* 评论元信息 */
+.contentCommentMeta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--app-space-8);
+  margin: 0 0 4px;
+}
+
+/* 评论作者 */
+.contentCommentAuthor {
+  font-weight: 600;
+  color: var(--bgm-text-strong);
+}
+
+/* 评论时间与评分 */
+.contentCommentFacts {
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 评论页链接 */
+.contentCommentLink {
+  margin-left: auto;
+  font: var(--app-font-tiny);
+  color: var(--bgm-primary-text);
+}
+
+/* 评论正文 */
+.contentCommentText {
+  margin: 0;
+  font: var(--app-font-sub);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 评论展开按钮 */
+.contentCommentMore {
+  margin-top: var(--app-space-6);
+  padding: 0;
+  font: var(--app-font-tiny);
+  color: var(--bgm-primary-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
 }
 
 /* 四态提示 */
@@ -1477,10 +1445,8 @@ a.contentSubjectRowLink:focus-visible { outline: 0; box-shadow: var(--bgm-focus)
 @media (hover: hover) {
   /* 标签悬停 */
   .contentTag:hover {
-      border-color: color-mix(in srgb, var(--bgm-primary) 38%, transparent);
-      color: var(--bgm-primary-text);
+      color: var(--bgm-primary);
       transform: translateY(-2px);
-      box-shadow: 0 2px 6px color-mix(in srgb, var(--bgm-primary-text) 10%, transparent);
   }
 }
 

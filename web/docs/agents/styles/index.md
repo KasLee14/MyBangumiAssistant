@@ -7,7 +7,7 @@
 `web/src/styles/` 是**跨页面通用**的样式与令牌层，手写 CSS（无 Tailwind、无 CSS-in-JS、无 CSS Modules、无预处理器）。分两块：
 
 - `web/src/styles/base/` 是**令牌层**，按族分七个目录（color / typography / motion / space / elevation / shape / interaction），只写 `:root` 变量与全局伪元素规则；
-- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签、错峰入场），`web/src/styles/content.css` 是**内容组件库样式**（12 种内容块）。
+- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签、错峰入场），`web/src/styles/content.css` 是**内容组件库样式**（11 种内容块）。
 
 页面专有的样式在 `web/src/page/<页面>/styles/`。令牌是全局的，不属于任何页面。
 
@@ -34,7 +34,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊、逐项错峰入场；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、空态、微标签等共享原语 |
-| `content.css` | 内容组件库样式：`.content*` 前缀，与 `web/src/components/content/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/content.css` | 改 12 种内容块（条目卡、统计、进度、表格、时间线…）的样式 |
+| `content.css` | 内容组件库样式：`.content*` 前缀，与 `web/src/components/content/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/content.css` | 改 11 种内容块（条目卡、统计、进度、表格、评论…）的样式 |
 
 ### 样式引入链与页面皮肤
 

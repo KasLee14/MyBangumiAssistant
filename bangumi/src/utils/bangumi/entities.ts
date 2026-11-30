@@ -21,11 +21,22 @@ import {
   SUBJECT_TYPE_LABELS,
 } from './records.js';
 
+/** 取 Bangumi 图床地址，http 转 https */
+export function imageUrlOf(rawImages: unknown): string | null {
+  const images = asRecord(rawImages);
+  for (const key of ['large', 'common', 'medium', 'grid', 'small']) {
+    const value = asString(images[key]);
+    if (value !== null && value !== '') return value.replace(/^http:\/\//i, 'https://');
+  }
+  return null;
+}
+
 export function formatSubjectSummary(rawInput: unknown): JsonRecord {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
   const rating = asRecord(raw.rating);
+  const image = imageUrlOf(raw.images);
 
   const score = asNumber(rating.score) ?? asNumber(raw.score);
   const rank = asNumber(rating.rank) ?? asNumber(raw.rank);
@@ -56,6 +67,7 @@ export function formatSubjectSummary(rawInput: unknown): JsonRecord {
     ratingCount,
     totalEpisodes: asNumber(raw.total_episodes) ?? asNumber(raw.eps),
     totalVolumes: asNumber(raw.volumes),
+    ...(image !== null ? { image } : {}),
     ...(tags.length > 0 ? { tags } : {}),
     ...(metaTags.length > 0 ? { metaTags } : {}),
     url: id !== null ? `https://bgm.tv/subject/${id}` : null,
@@ -179,6 +191,7 @@ export function formatPersonSummary(rawInput: unknown): JsonRecord {
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
   const career = asArray(raw.career).filter((c): c is string => typeof c === 'string');
+  const image = imageUrlOf(raw.images);
   return {
     id,
     name: asString(raw.name) ?? '',
@@ -186,6 +199,7 @@ export function formatPersonSummary(rawInput: unknown): JsonRecord {
     typeLabel: type !== null ? (PERSON_TYPE_LABELS[type] ?? null) : null,
     ...(career.length > 0 ? { career } : {}),
     ...(typeof raw.relation === 'string' && raw.relation ? { relation: raw.relation } : {}),
+    ...(image !== null ? { image } : {}),
     url: id !== null ? `https://bgm.tv/person/${id}` : null,
   };
 }
@@ -233,12 +247,14 @@ export function formatCharacterSummary(rawInput: unknown): JsonRecord {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
+  const image = imageUrlOf(raw.images);
   return {
     id,
     name: asString(raw.name) ?? '',
     type,
     typeLabel: type !== null ? (CHARACTER_TYPE_LABELS[type] ?? null) : null,
     ...(typeof raw.relation === 'string' && raw.relation ? { relation: raw.relation } : {}),
+    ...(image !== null ? { image } : {}),
     url: id !== null ? `https://bgm.tv/character/${id}` : null,
   };
 }

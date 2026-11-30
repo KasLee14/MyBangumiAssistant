@@ -9,7 +9,7 @@ import type { ContentMeta } from '../../../../types/content';
 /** 状态提示 */
 export const calloutMeta = {
   title: '状态提示',
-  usage: '展示一条状态提示：进行中、成功、警告或失败；不用于普通正文。',
+  usage: '展示一条状态提示：仅用于失败、警告或进行中；成功状态用正文，不要调用。',
   toolName: 'render_callout',
   root: 'object',
 } as const satisfies ContentMeta;
