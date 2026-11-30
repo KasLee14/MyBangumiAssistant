@@ -21,6 +21,8 @@ export function defineTool<S extends z.ZodRawShape>(spec: {
   description: string;
   presentation: ToolPresentation;
   input: S;
+  /** 执行后跳过自动追随的模型请求 */
+  terminate?: boolean;
   execute: (client: BangumiClient, args: z.infer<z.ZodObject<S>>, signal?: AbortSignal) => Promise<JsonRecord>;
 }): BangumiTool {
   return spec as unknown as BangumiTool;

@@ -20,6 +20,12 @@ export function projectTurns(items: readonly TranscriptItemView[]): TurnGroup[] 
   let current: TurnGroup | null = null;
   for (const item of items) {
     if (item.kind === 'turn') {
+      if (current !== null && current.meta === null && current.user !== null) {
+        current.id = item.id;
+        current.turn = item.turn;
+        current.meta = item;
+        continue;
+      }
       current = { id: item.id, turn: item.turn, meta: item, user: null, process: [], body: [] };
       turns.push(current);
       continue;

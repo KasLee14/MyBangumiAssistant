@@ -1,6 +1,7 @@
 // 浏览器经 web/src/types/protocol.ts 只引用类型，不能换成 error/index.js（会拉入 Ajv）。
 import type { ErrorDiagnostic } from '../error/diagnostic-types.js';
 import type { ToolFamily } from '../contract/tool.js';
+import type { ContentBlock, ContentProps } from '../generated/index.js';
 
 export type { ToolFamily };
 
@@ -152,159 +153,57 @@ export interface TurnItemView extends TranscriptItemBase {
 }
 
 /* ============================================================
- * 内容块载荷：多样化消息展示
+ * 内容块载荷：由前端 content 契约生成
  * ------------------------------------------------------------
- * 下面这些类型描述 12 种内容块各自的载荷（块的信封见下方「消息内容块」）。
- * 它们是**协议预留的展示能力**：宿主只有在收到上游下发的对应块时才会投影出
- * 来，浏览器则按块渲染，不需要改前端。
- *
- * 字段命名尽量贴着 Bangumi 官方 API 的响应（subject 的 rating / images /
- * tags、collection 的 type / ep_status 等），减少宿主映射时的转换成本。
- * 组件清单、渲染示例与完整示例 JSON 见
- * `docs/bgm-design/component-library.html`。
+ * 12 种卡片的字段类型来自 `bangumi/src/utils/generated/content/index.ts`，
+ * 该文件由 `tools/gen-content.mjs` 从 `web/src/components/content/impl/**`
+ * 的组件 Props 生成；这里只做别名转发，不维护第二份定义。
  * ============================================================ */
 
 /** 条目类型，与 Bangumi 的 subject type 对应（1 书籍 / 2 动画 / 3 音乐 / 4 游戏 / 6 三次元）。 */
 export type SubjectKind = 'book' | 'anime' | 'music' | 'game' | 'real';
 
-/** 单个条目卡；可直接由 `get_subject_details` 的结果映射。 */
-export interface SubjectCardView {
-  id: number;
-  /** 原名。 */
-  name: string;
-  /** 中文名；缺失时界面回落显示 `name`。 */
-  nameCn?: string;
-  kind: SubjectKind;
-  /** 封面图地址；缺失时显示占位块。 */
-  image?: string;
-  /** 全站评分（0–10）。 */
-  score?: number;
-  /** 评分人数。 */
-  scoreCount?: number;
-  /** 站内排名。 */
-  rank?: number;
-  /** 放送/发售日期，已格式化的文本。 */
-  date?: string;
-  /** 简介；界面按行数截断。 */
-  summary?: string;
-  /** 标签名，可带收藏人数（界面只显示名字与可选计数）。 */
-  tags?: string[];
-  /** 条目页地址。 */
-  url?: string;
-}
+/** 单个条目卡 */
+export type SubjectCardView = ContentProps<'SubjectCards'>['items'][number];
 
-/** 条目网格或列表；`layout` 决定封面墙还是紧凑行。 */
-export interface SubjectCollectionView {
-  title?: string;
-  items: SubjectCardView[];
-  layout: 'grid' | 'list';
-  /** 结果总数；大于 `items.length` 时界面提示还有更多。 */
-  total?: number;
-  hint?: string;
-}
+/** 条目网格或列表 */
+export type SubjectCollectionView = ContentProps<'SubjectCards'>;
 
-/** 统计数据的一项。 */
-export interface StatEntryView {
-  label: string;
-  value: string;
-  /** 相对量（0–1），用于条形长度；缺失时只显示数字。 */
-  ratio?: number;
-  hint?: string;
-  tone?: 'default' | 'primary' | 'muted';
-}
+/** 统计数据的一项 */
+export type StatEntryView = ContentProps<'StatsCard'>['entries'][number];
 
-/** 统计卡：一个主数字 + 一组分布。 */
-export interface StatsView {
-  title?: string;
-  /** 主数字，例如平均分。 */
-  headline?: { value: string; label: string };
-  entries: StatEntryView[];
-  /** `bars` 横向条形；`histogram` 竖向柱状（评分分布）；`list` 纯列表。 */
-  mode: 'list' | 'bars' | 'histogram';
-  note?: string;
-}
+/** 统计卡：一个主数字 + 一组分布 */
+export type StatsView = ContentProps<'StatsCard'>;
 
-/** 进度：数值进度条或章节网格。 */
-export interface ProgressView {
-  title?: string;
-  current?: number;
-  total?: number;
-  /** 进度单位，例如「话」「卷」。 */
-  unit?: string;
-  /** 章节网格；与数值进度可同时出现。 */
-  episodes?: { id: number; label: string; state: 'done' | 'current' | 'todo' }[];
-  note?: string;
-}
+/** 进度：数值进度条或章节网格 */
+export type ProgressView = ContentProps<'ProgressView'>;
 
-/** 键值信息栏，对应条目页左栏的 infobox。 */
-export interface InfoBoxView {
-  title?: string;
-  rows: { label: string; value: string; tone?: 'default' | 'muted' }[];
-}
+/** 键值信息栏，对应条目页左栏的 infobox */
+export type InfoBoxView = ContentProps<'InfoBox'>;
 
-/** 结构化表格：章节列表、目录条目、修订记录等。 */
-export interface TableView {
-  title?: string;
-  columns: { key: string; label: string; align?: 'left' | 'right' }[];
-  /** 每行按 `columns[].key` 取值；缺失的单元格留空。 */
-  rows: Record<string, string>[];
-  /**
-   * V3 点睛的两处可选强调（宿主不填就没有那一层，前端不会去猜哪一行是「当前」）：
-   * - `keyColumn`：哪一列是**关键列**——该列的值走主色深字 + 加粗；
-   * - `currentRow`：哪一行是**当前行**——整行浅粉底 + 首格左侧 3px 实心条 + 「当前」徽章。
-   *   `currentRow` 按 `keyColumn`（缺省用首列）的值匹配 `rows` 里的某一行。
-   */
-  keyColumn?: string;
-  currentRow?: string;
-  note?: string;
-}
+/** 结构化表格：章节列表、目录条目、修订记录等 */
+export type TableView = ContentProps<'DataTable'>;
 
-/** 时间线：按时间排列的动态或事件。 */
-export interface TimelineView {
-  title?: string;
-  entries: { time: string; text: string; actor?: string }[];
-}
+/** 时间线：按时间排列的动态或事件 */
+export type TimelineView = ContentProps<'Timeline'>;
 
-/** 标签云里的一项；条目载荷就是这个数组（见 `TranscriptItemView` 的 `tags` 成员）。 */
-export interface TagCloudItemView {
-  name: string;
-  count?: number;
-  selected?: boolean;
-}
+/** 标签云里的一项 */
+export type TagCloudItemView = ContentProps<'TagCloud'>[number];
 
-/** 横向封面或人物列表。 */
-export interface GalleryView {
-  title?: string;
-  items: { id: number; name: string; image?: string; subtitle?: string; url?: string }[];
-}
+/** 横向封面或人物列表 */
+export type GalleryView = ContentProps<'Gallery'>;
 
-/** 修改前后对比；用于写入完成后的结果回显。 */
-export interface CompareView {
-  title?: string;
-  rows: { label: string; before: string; after: string; changed: boolean }[];
-  note?: string;
-}
+/** 修改前后对比 */
+export type CompareView = ContentProps<'CompareTable'>;
 
-/** 引用块：工具原始输出、日志或需要保真的文本。 */
-export interface QuoteView {
-  title?: string;
-  text: string;
-  /** 是否按等宽字体呈现（JSON、日志为真）。 */
-  mono: boolean;
-}
+/** 引用块：工具原始输出、日志或需要保真的文本 */
+export type QuoteView = ContentProps<'QuoteBlock'>;
 
-/** 三段式反馈（进行中 / 成功 / 警告 / 失败）。 */
-export interface CalloutView {
-  tone: 'progress' | 'success' | 'warning' | 'error';
-  text: string;
-  detail?: string;
-}
+/** 三段式反馈（进行中 / 成功 / 警告 / 失败） */
+export type CalloutView = ContentProps<'Callout'>;
 
-/** 链接列表：相关条目、参考资料。 */
-export interface LinkListView {
-  title?: string;
-  links: { label: string; url: string; hint?: string }[];
-}
+/** 链接列表：相关条目、参考资料 */
+export type LinkListView = ContentProps<'LinkList'>;
 
 /* ============================================================
  * 消息内容块：助手消息的内部结构
@@ -330,32 +229,13 @@ export interface TextBlock {
   text: string;
 }
 
-/**
- * 12 种定制组件的载荷。
- *
- * 块的形状对 12 种组件**完全统一**：`{ type, pending?, props }`。`type` 的取值就是
- * **组件库里的组件名**（`SubjectCards` / `TagCloud` / …，与 `components/content/` 的文件名
- * 一致），组件需要的参数一律写在 `props` 里。
- *
- * 这样标识只有一个来源（组件名本身），不必再维护「语义名 → 组件」的对照：
- * 读到 `type: 'DataTable'` 就知道渲染哪个组件。
- *
- * 只适用于**定制组件**：文本块保持 Pi 的原生形状 `{ type:'text', text }`（见 `TextBlock`），
- * 因此上游下发的快照里文本块可以直接透传，不必为显示层多做一次映射。
- */
-type ContentBlockPayload =
-  | { type: 'SubjectCards'; props: SubjectCollectionView }
-  | { type: 'StatsCard'; props: StatsView }
-  | { type: 'ProgressView'; props: ProgressView }
-  | { type: 'InfoBox'; props: InfoBoxView }
-  | { type: 'DataTable'; props: TableView }
-  | { type: 'Timeline'; props: TimelineView }
-  | { type: 'TagCloud'; props: TagCloudItemView[] }
-  | { type: 'Gallery'; props: GalleryView }
-  | { type: 'CompareTable'; props: CompareView }
-  | { type: 'QuoteBlock'; props: QuoteView }
-  | { type: 'Callout'; props: CalloutView }
-  | { type: 'LinkList'; props: LinkListView };
+/** 12 种定制组件的载荷；字段来自生成的 content 契约 */
+type ContentBlockPayload = {
+  [K in ContentBlock['kind']]: {
+    type: K;
+    props: Extract<ContentBlock, { kind: K }>['props'];
+  };
+}[ContentBlock['kind']];
 
 /**
  * 内容块。

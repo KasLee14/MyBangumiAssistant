@@ -6,6 +6,7 @@
  */
 import type * as z from 'zod';
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
+import type { ContentKind } from '../generated/index.js';
 
 /**
  * 工具族：由工具面按工具名声明的粗分类。
@@ -31,6 +32,12 @@ export interface ToolPresentation {
   readonly family: ToolFamily;
   /** 参数摘要字段，按优先级取第一个可用值。 */
   readonly summaryKeys: readonly string[];
+  /** 结果投影成正文内容块 */
+  readonly contentResult?: boolean;
+  /** 该工具产出哪种内容卡片 */
+  readonly contentKind?: ContentKind;
+  /** 目录分组；缺省为查询工具 */
+  readonly group?: 'read' | 'display';
 }
 
 /** 一个工具的全部声明事实：注册、目录与呈现都只从这里投影。 */
@@ -41,6 +48,8 @@ export interface BangumiTool {
   readonly presentation: ToolPresentation;
   /** zod 字段表：注册定义与目录页的 JSON Schema 都从它投影。 */
   readonly input: z.ZodRawShape;
+  /** 执行后跳过自动追随的模型请求（展示类工具用） */
+  readonly terminate?: boolean;
   execute(client: BangumiClient, args: unknown, signal?: AbortSignal): Promise<JsonRecord>;
 }
 

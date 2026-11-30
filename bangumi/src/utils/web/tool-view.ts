@@ -6,7 +6,7 @@
  */
 import type { AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { ToolCatalog, ToolFamily, ToolPresentation } from '../contract/tool.js';
-import type { ToolResultView } from './protocol.js';
+import type { MessageBlock, ToolResultView } from './protocol.js';
 
 /** 参数摘要上限：一个流水行的宽度决定它不该更长（对齐 DSH 的 160 grapheme 量级）。 */
 const SUMMARY_LIMIT = 160;
@@ -60,6 +60,11 @@ function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+/** 判断是否为普通对象 */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 /** 事件里的结果 → 信封形状；不是对象时当作空信封。 */
@@ -190,4 +195,24 @@ export function toolOutcome(result: unknown, isError: boolean): ToolOutcome {
     ...(failed ? { errorText: failedText(envelope.details ?? envelope.structuredContent, text) } : {}),
   };
   return { state: failed ? 'error' : 'ok', result: view };
+}
+
+/** 工具结果 → 正文内容块；非展示工具或结果不完整时返回 undefined */
+export function contentResultOf(
+  toolName: string,
+  result: unknown,
+  isError: boolean,
+): MessageBlock[] | undefined {
+  const spec = toolSpec(toolName);
+  if (spec.contentResult !== true || spec.contentKind === undefined) return undefined;
+  if (isError) return undefined;
+
+  const envelope = envelopeOf(result);
+  if (envelope.isError === true) return undefined;
+
+  const value = record(envelope.details ?? envelope.structuredContent)['value'];
+  const props = record(value)['props'];
+  if (!isRecord(props) && !Array.isArray(props)) return undefined;
+
+  return [{ type: spec.contentKind, props } as unknown as MessageBlock];
 }

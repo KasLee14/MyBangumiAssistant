@@ -4,9 +4,9 @@
 
 ## 功能介绍
 
-宿主唯一的 Bangumi 数据实现：**匿名公开只读**。5 个文件，职责是死的——`client.ts` 只发 HTTP，`proxy.ts` 只做代理发现，`records.ts` 只做与实体无关的归一原语，`entities.ts` 只把上游响应投影成载荷字段。这一层不感知 Pi、Web、会话与工具面；工具面的实现在 `bangumi/src/tools/impl/`，通过 `utils/bangumi/index.ts` 取客户端与投影。
+宿主唯一的 Bangumi 数据实现：**匿名公开只读**。5 个文件，职责是死的——`client.ts` 只发 HTTP，`proxy.ts` 只做代理发现，`records.ts` 只做与实体无关的归一原语，`entities.ts` 只把上游响应投影成载荷字段。这一层不感知 Pi、Web、会话与工具面；查询工具的实现在 `bangumi/src/tools/impl/read/`，展示工具由 `bangumi/src/tools/impl/content/` 从 content 契约生成。
 
-产品口径是「**只读 6 工具**」：不访问账户私有数据，不修改任何数据，也没有 NSFW 与私有收藏。工具名与参数逐字对齐 `bangumi-mcp-lite` 的 compact 模式。
+产品口径是「**6 个只读查询工具 + 12 个无副作用展示工具**」：不访问账户私有数据，不修改任何数据，也没有 NSFW 与私有收藏。工具名与参数逐字对齐 `bangumi-mcp-lite` 的 compact 模式。
 
 ## 索引
 
@@ -19,7 +19,7 @@
 | `bangumi/src/utils/bangumi/records.ts` | 归一原语：`asRecord` / `asArray` / `asString` / `asNumber`、`truncateText`、`cleanBbcode`、`normalizeInfobox`、`unixSecondsToIso`、`buildPageMeta`、五张类型标签表 | 改截断、清洗、分页元信息、标签文案 |
 | `bangumi/src/utils/bangumi/entities.ts` | 实体投影：`formatSubjectSummary` / `formatSubjectDetails` / `formatEpisode` / `formatPerson*` / `formatCharacter*` / `formatSubjectComment`，被多个工具共用 | 改返回给模型的作品、人物、角色、章节、评论字段 |
 
-**6 个工具与对应上游**（工具名是模型契约，不能改名；实现在 `bangumi/src/tools/impl/`）：
+**6 个查询工具与对应上游**（工具名是模型契约，不能改名；实现在 `bangumi/src/tools/impl/read/`）：
 
 | 工具 | 覆盖的上游 | 说明 |
 |---|---|---|
@@ -52,7 +52,7 @@
 
 **4. 跨工具共用的投影放这里，单工具专有的投影放工具文件。**
 
-- **规则**：`entities.ts` 只放被两个及以上工具使用的投影；只有一个工具用的字段裁剪写在 `tools/impl/<工具>.ts`。
+- **规则**：`entities.ts` 只放被两个及以上工具使用的投影；只有一个工具用的字段裁剪写在 `tools/impl/read/<工具>.ts`。
 - **为什么**：`formatSubjectSummary` 同时被 search、browse、relations、collections 使用；反过来把单工具投影上提，会让数据域跟着单个工具的迭代节奏走。
 - **后果**：投影下沉过深时，改一个工具的输出字段要进数据域，工具作者被迫读底层。
 

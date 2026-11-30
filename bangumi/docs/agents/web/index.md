@@ -21,7 +21,7 @@
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
 | `bangumi/src/utils/web/server.ts` | 连接、鉴权、帧下发与只读 GET：`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` / `/api/tools` | 改 SSE、鉴权与工具目录接口 |
-| `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：按注入的工具目录取中文标题与摘要字段，未知工具回落「工具调用」 | 改过程区显示 |
+| `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：按注入的工具目录取中文标题与摘要字段，未知工具回落「工具调用」；`contentResultOf` 把声明了 `contentResult` 的展示工具结果投影成正文内容块 | 改过程区显示、改展示工具投影 |
 | `bangumi/src/utils/web/error-view.ts` | 异常 → 脱敏文本 + 结构化诊断（`exceptionErrorView`） | 改错误呈现 |
 
 ## 帧与安全
@@ -46,9 +46,9 @@
 
 **2. `img-src` 只放行 Bangumi 图床，不是整个 `https:`。**
 
-- **规则**：`SECURITY_HEADERS` 的 `img-src` 是 `'self' data: https://lain.bgm.tv`。
+- **规则**：`SECURITY_HEADERS` 的 `img-src` 是 `'self' data: https://lain.bgm.tv https://bgm.tv https://*.bgm.tv https://bangumi.tv https://*.bangumi.tv`，与 `payload.ts` 的 `readImage` 白名单一致。
 - **为什么**：内容封面按协议是外域绝对地址；收成 `'self'` 会让全部封面被浏览器拦掉且宿主无报错；敞开 `https:` 等于给任意第三方一个无需脚本、无需点击的外发通道。
-- **后果**：模型输出里的图片地址能把用户出口 IP 与 UA 送出去。
+- **后果**：模型输出里的非 Bangumi 图片地址会在 `readImage` 被丢弃，组件显示占位块。
 
 **3. 静态托管对**所有** `.html` 都是 `no-store`。**
 
@@ -58,13 +58,13 @@
 
 **4. 工具视图不保存第二张工具名表。**
 
-- **规则**：`tool-view.ts` 的中文标题、工具族与摘要字段来自 `installToolCatalog(catalog)` 注入的目录（由 `runHost` 在装配前调用）；本文件只保留回退规格「工具调用」与结果投影。
+- **规则**：`tool-view.ts` 的中文标题、工具族、摘要字段与 `contentResult` / `contentKind` 来自 `installToolCatalog(catalog)` 注入的目录（由 `runHost` 在装配前调用）；本文件只保留回退规格「工具调用」、`contentResultOf` 与结果投影。
 - **为什么**：工具名、呈现规格的唯一来源是 `src/tools/`；Web 侧再抄一张表就是第二个来源（改造前 `EXACT` 表就是这样，漏改无红灯）。
 - **后果**：注入缺失时功能仍可用，但过程区统一退化成「工具调用」——这是有意的可观察降级。
 
 **5. 工具目录由注入的清单投影，页面不另维护清单。**
 
-- **规则**：`/api/tools` 返回的 `ToolCatalogView` 由 `utils/launcher/tool-catalog.ts` 从注入的声明清单投影（`HostContext.catalog`）与 `capability.systemPrompt` 组装；工具名、说明、参数 JSON Schema、呈现规格都取自工具面，`systemPrompt` 是模型实际收到的那一段，页面只原样展示。
+- **规则**：`/api/tools` 返回的 `ToolCatalogView` 由 `utils/launcher/tool-catalog.ts` 从注入的声明清单投影（`HostContext.catalog`）与 `capability.systemPrompt` 组装；查询工具与展示工具按 `presentation.group` 分成两组；工具名、说明、参数 JSON Schema、呈现规格都取自工具面。
 - **为什么**：工具页要展示的是宿主真实的注册结果；在浏览器或第二张表里手写清单，会与 `src/tools/` 漂移。
 - **后果**：工具增删或 schema 改动后，页面仍显示旧内容，而且没有任何红灯。
 

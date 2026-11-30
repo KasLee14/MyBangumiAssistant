@@ -21,7 +21,7 @@ import {
   reasoningTextFrom,
   toolCallsFrom,
 } from "./message-blocks.js";
-import { toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
+import { contentResultOf, toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
 import type {
   AssistantTimingView,
   CatalogView,
@@ -774,6 +774,20 @@ export class WebSession {
             result: this.sanitizeResult(outcome.result),
           } as ToolItemView);
         }
+        const blocks = contentResultOf(
+          message.toolName,
+          { details: message.details },
+          message.isError === true,
+        );
+        if (blocks !== undefined) {
+          this.push({
+            id: this.nextItemId++,
+            kind: "assistant",
+            content: blocks,
+            turn: this.currentTurn,
+            step: this.currentStep || 1,
+          });
+        }
         continue;
       }
       // 其余 role（例如 Pi 的 `bashExecution`）在浏览器侧没有对应视图，明确忽略而不是猜形态。
@@ -941,6 +955,16 @@ export class WebSession {
           item.version += 1;
         }
         this.activities.delete(event.toolCallId);
+        const blocks = contentResultOf(event.toolName, event.result, event.isError);
+        if (blocks !== undefined) {
+          this.push({
+            id: this.nextItemId++,
+            kind: "assistant",
+            content: blocks,
+            turn: this.currentTurn,
+            step: this.currentStep || 1,
+          });
+        }
         break;
       }
       case AgentSessionEventType.AgentEnd:

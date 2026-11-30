@@ -4,7 +4,7 @@
     {
       "kind": "SubjectCards",
       "name": "条目集合",
-      "componentFile": "SubjectCards.tsx",
+      "componentFile": "impl/SubjectCards/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -161,7 +161,7 @@
     {
       "kind": "StatsCard",
       "name": "统计",
-      "componentFile": "StatsCard.tsx",
+      "componentFile": "impl/StatsCard/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -261,7 +261,7 @@
     {
       "kind": "ProgressView",
       "name": "进度",
-      "componentFile": "ProgressView.tsx",
+      "componentFile": "impl/ProgressView/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -348,7 +348,7 @@
     {
       "kind": "InfoBox",
       "name": "信息栏",
-      "componentFile": "InfoBox.tsx",
+      "componentFile": "impl/InfoBox/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -402,7 +402,7 @@
     {
       "kind": "DataTable",
       "name": "数据表格",
-      "componentFile": "DataTable.tsx",
+      "componentFile": "impl/DataTable/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -488,7 +488,7 @@
     {
       "kind": "Timeline",
       "name": "时间线",
-      "componentFile": "Timeline.tsx",
+      "componentFile": "impl/Timeline/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -538,7 +538,7 @@
     {
       "kind": "TagCloud",
       "name": "标签云",
-      "componentFile": "TagCloud.tsx",
+      "componentFile": "impl/TagCloud/index.tsx",
       "root": "array",
       "fields": [
         {
@@ -574,7 +574,7 @@
     {
       "kind": "Gallery",
       "name": "横向列表",
-      "componentFile": "Gallery.tsx",
+      "componentFile": "impl/Gallery/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -640,7 +640,7 @@
     {
       "kind": "CompareTable",
       "name": "修改对比",
-      "componentFile": "CompareTable.tsx",
+      "componentFile": "impl/CompareTable/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -710,7 +710,7 @@
     {
       "kind": "QuoteBlock",
       "name": "引用块",
-      "componentFile": "QuoteBlock.tsx",
+      "componentFile": "impl/QuoteBlock/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -746,7 +746,7 @@
     {
       "kind": "Callout",
       "name": "状态提示",
-      "componentFile": "Callout.tsx",
+      "componentFile": "impl/Callout/index.tsx",
       "root": "object",
       "fields": [
         {
@@ -784,7 +784,7 @@
     {
       "kind": "LinkList",
       "name": "链接列表",
-      "componentFile": "LinkList.tsx",
+      "componentFile": "impl/LinkList/index.tsx",
       "root": "object",
       "fields": [
         {

@@ -26,13 +26,14 @@ function parametersFor(shape: z.ZodRawShape): ToolDefinition['parameters'] {
   return z.toJSONSchema(z.object(shape), { io: 'input' }) as unknown as ToolDefinition['parameters'];
 }
 
-function toolResult(payload: unknown, isError = false): AgentToolResult<unknown> {
+function toolResult(payload: unknown, isError = false, terminate = false): AgentToolResult<unknown> {
   const text = JSON.stringify(payload);
   return {
     content: [{ type: 'text', text }],
     details: payload,
     structuredContent: payload as JsonValue,
     ...(isError ? { isError: true } : {}),
+    ...(terminate ? { terminate: true } : {}),
   };
 }
 
@@ -65,7 +66,11 @@ export function toolDefinition(tool: BangumiTool, client: BangumiClient): ToolDe
     ...toolBlueprint(tool),
     async execute(_toolCallId: string, rawArgs: unknown, signal?: AbortSignal) {
       try {
-        return toolResult({ value: await tool.execute(client, parseArgs(tool.input, rawArgs), signal) });
+        return toolResult(
+          { value: await tool.execute(client, parseArgs(tool.input, rawArgs), signal) },
+          false,
+          tool.terminate === true,
+        );
       } catch (error) {
         return toolResult(toErrorPayload(error), true);
       }

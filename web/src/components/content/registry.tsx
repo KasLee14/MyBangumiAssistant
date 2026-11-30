@@ -7,18 +7,19 @@
 import type { ReactNode } from 'react';
 import type { ContentKind } from '../../types/content';
 import type { MessageBlock } from '../../types/protocol';
-import { Callout } from './Callout';
-import { CompareTable } from './CompareTable';
-import { DataTable } from './DataTable';
-import { Gallery } from './Gallery';
-import { InfoBox } from './InfoBox';
-import { LinkList } from './LinkList';
-import { ProgressView } from './ProgressView';
-import { QuoteBlock } from './QuoteBlock';
-import { StatsCard } from './StatsCard';
-import { SubjectCards } from './SubjectCards';
-import { TagCloud } from './TagCloud';
-import { Timeline } from './Timeline';
+import { CONTENT_META } from './meta';
+import { Callout } from './impl/Callout';
+import { CompareTable } from './impl/CompareTable';
+import { DataTable } from './impl/DataTable';
+import { Gallery } from './impl/Gallery';
+import { InfoBox } from './impl/InfoBox';
+import { LinkList } from './impl/LinkList';
+import { ProgressView } from './impl/ProgressView';
+import { QuoteBlock } from './impl/QuoteBlock';
+import { StatsCard } from './impl/StatsCard';
+import { SubjectCards } from './impl/SubjectCards';
+import { TagCloud } from './impl/TagCloud';
+import { Timeline } from './impl/Timeline';
 
 /** 协议块类型转发 */
 export type { ContentBlockView, MessageBlock } from '../../types/protocol';
@@ -67,20 +68,9 @@ export const CONTENT_RENDERERS = {
 } satisfies { [K in ContentKind]: ContentRenderer<K> };
 
 /** kind 的中文名 */
-export const CONTENT_TITLES = {
-  SubjectCards: '条目集合',
-  StatsCard: '统计',
-  ProgressView: '进度',
-  InfoBox: '信息栏',
-  DataTable: '数据表格',
-  Timeline: '时间线',
-  TagCloud: '标签云',
-  Gallery: '横向列表',
-  CompareTable: '修改对比',
-  QuoteBlock: '引用块',
-  Callout: '状态提示',
-  LinkList: '链接列表',
-} satisfies Record<ContentKind, string>;
+export const CONTENT_TITLES = Object.fromEntries(
+  (Object.keys(CONTENT_META) as ContentKind[]).map(kind => [kind, CONTENT_META[kind].title]),
+) as Record<ContentKind, string>;
 
 /** kind 清单 */
 export const CONTENT_KINDS: readonly ContentKind[] = Object.keys(CONTENT_RENDERERS) as ContentKind[];

@@ -71,7 +71,7 @@ export function advanceFrame(target: MessageBlock[], displayed: MessageBlock[], 
 | 历史与决策（「改造前」「第几轮」「定稿」「实测」「用户裁示」） | 无 |
 | 局部变量上的 `/** */` | 空 `catch` 里的一句极短说明 |
 
-**例值例外**：`web/src/components/content/` 的 props 字段带 `（例：值）`，由 `web/tools/gen-content-cards.mjs` 解析，长度不限、括号内容一个字都不能改。
+**例值例外**：`web/src/components/content/` 的 props 字段带 `（例：值）`，由仓库根 `tools/gen-content.mjs` 解析，长度不限、括号内容一个字都不能改。
 
 ## 机器校验
 

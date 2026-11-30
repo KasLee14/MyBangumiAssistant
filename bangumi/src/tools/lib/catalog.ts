@@ -5,14 +5,15 @@
  * 边界：只建立顺序，不写任何工具内部逻辑、分组文案与注册动作。
  */
 import type { BangumiTool } from '../../utils/contract/tool.js';
-import { browseTool } from '../impl/browse.js';
-import { collectionsTool } from '../impl/collections.js';
-import { commentsTool } from '../impl/comments.js';
-import { detailsTool } from '../impl/details.js';
-import { relationsTool } from '../impl/relations.js';
-import { searchTool } from '../impl/search.js';
+import { browseTool } from '../impl/read/browse.js';
+import { collectionsTool } from '../impl/read/collections.js';
+import { commentsTool } from '../impl/read/comments.js';
+import { detailsTool } from '../impl/read/details.js';
+import { relationsTool } from '../impl/read/relations.js';
+import { searchTool } from '../impl/read/search.js';
+import { CONTENT_TOOLS } from '../impl/content/index.js';
 
-/** 目录顺序即模型看到的声明顺序。 */
+/** 目录顺序即模型看到的声明顺序：先查询，再展示。 */
 export const BANGUMI_TOOLS: readonly BangumiTool[] = [
   searchTool,
   browseTool,
@@ -20,4 +21,5 @@ export const BANGUMI_TOOLS: readonly BangumiTool[] = [
   relationsTool,
   commentsTool,
   collectionsTool,
+  ...CONTENT_TOOLS,
 ];

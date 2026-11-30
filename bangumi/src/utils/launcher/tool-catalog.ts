@@ -8,11 +8,19 @@ import { toolBlueprint } from '../agent/index.js';
 import type { BangumiTool, ToolCatalog, ToolCatalogEntry } from '../contract/tool.js';
 import type { ToolCatalogEntryView, ToolCatalogGroupView, ToolCatalogView } from '../web/protocol.js';
 
-/** 目录分组：本应用只暴露一组只读工具，组文案是固定呈现，不随工具增减变化 */
-const SINGLE_GROUP = {
+/** 查询工具组 */
+const READ_GROUP = {
   id: 'bangumi-read',
   title: 'Bangumi 只读工具',
   summary: '作品、角色、人物、章节、评论与公开收藏的聚合查询。',
+  effect: 'read',
+} as const;
+
+/** 展示工具组 */
+const DISPLAY_GROUP = {
+  id: 'bangumi-display',
+  title: '内容展示',
+  summary: '把查询结果展示成卡片；不访问额外数据，也不修改任何东西。',
   effect: 'read',
 } as const;
 
@@ -46,9 +54,14 @@ function entryView(tool: ToolCatalogEntry, effect: 'read' | 'write'): ToolCatalo
   };
 }
 
-/** 声明清单 → 工具目录：顺序即声明顺序，分组固定 */
+/** 声明清单 → 工具目录：查询组在前，展示组在后 */
 export function buildToolCatalog(tools: readonly BangumiTool[]): ToolCatalog {
-  return [{ ...SINGLE_GROUP, tools: tools.map(catalogEntry) }];
+  const query = tools.filter(tool => (tool.presentation.group ?? 'read') === 'read');
+  const display = tools.filter(tool => tool.presentation.group === 'display');
+  return [
+    { ...READ_GROUP, tools: query.map(catalogEntry) },
+    ...(display.length > 0 ? [{ ...DISPLAY_GROUP, tools: display.map(catalogEntry) }] : []),
+  ];
 }
 
 /** 组装宿主工具目录视图；顺序与工具清单一致 */

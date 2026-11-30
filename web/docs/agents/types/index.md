@@ -20,14 +20,14 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '../../../bangumi/src/utils/web/protocol'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`、`ChatScalarsView` / `ChatStateView`、`ServerEvent`、全部客户端命令载荷与 `ToolCatalogView`；本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、内容块载荷、命令载荷、工具目录） |
+| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '../../../bangumi/src/utils/web/protocol'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`、`ChatScalarsView` / `ChatStateView`、`ServerEvent`、全部客户端命令载荷与 `ToolCatalogView`；内容块的字段类型从宿主生成的 `bangumi/src/utils/generated/content/index.ts` 派生，本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、内容块载荷、命令载荷、工具目录） |
 
 ### 轮次与内容块形状
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `turns.ts` | `ProcessItem`（思考行 `ReasoningItemView` \| 工具行 `ToolItemView`）、`TurnGroup`（`meta` + `user` + `process` + `body`）；内部的 `TextItem` 只含 `user` / `notice` / `error`，**助手条目不在其中**（它的正文是内容块数组 `content: MessageBlock[]`） | `web/src/types/turns.ts` | 改「平铺条目 → 轮次」的产物形状 |
-| `content.ts` | `ContentKind`：**从协议派生**（`ContentBlockView['type']`），取值就是**组件名**（与 `web/src/components/content/` 的文件名一致），因此不需要「语义名 → 组件」的对照表，也不需要在协议加成员时同步改这里 | `web/src/types/content.ts` | 加 / 改一种内容块（实际要改的是 `registry.tsx` 的注册表与该组件内的 `readXxx`） |
+| `content.ts` | `ContentKind`：**从协议派生**（`ContentBlockView['type']`），取值就是**组件名**（与 `web/src/components/content/impl/<Kind>/` 的目录名一致）；`ContentMeta`：卡片展示元数据（中文名、场景、工具名、根形态），由各 `<Kind>.meta.ts` 提供、`meta.ts` 聚合 | `web/src/types/content.ts` | 加 / 改一种内容块（实际要改的是组件 Props、`<Kind>.meta.ts`、`meta.ts` 与 `registry.tsx`） |
 | `process.ts` | `ProcessKind`（`ToolFamily \| 'reasoning'`）、`ProcessSummary`（`total` / `counts` 按数量降序 / `active` 为进行中的项或 `null`） | `web/src/types/process.ts` | 改过程区汇总（计数、活跃项） |
 | `tools.ts` | `ToolBodyKind`：工具行展开体渲染什么——`'blocks' \| 'text' \| 'empty'` | `web/src/types/tools.ts` | 改工具行展开体的三种类型 |
 

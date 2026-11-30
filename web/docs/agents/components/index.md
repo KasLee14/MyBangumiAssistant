@@ -21,7 +21,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.tsx` | 内容块分发器：只做信封三件事——`pending` → 骨架、`type` 未登记 → 丢弃 + 告警、其余交给组件并套 `ContentErrorBoundary`；并转出 `ContentBlockView`。**载荷判定不在这里** | `web/src/components/content/index.tsx` | 改内容块的分发与容错出口 |
-| `registry.tsx` | 「type → 组件」注册表：`satisfies { [K in ContentKind]: … }` 要求每个 kind 都有组件；`CONTENT_KINDS` **由本表的键序派生**；`render` 的入参是 `unknown`（逼组件自己收窄） | `web/src/components/content/registry.tsx` | 加 / 改 12 种内容块之一；查某个 type 由哪个组件渲染 |
+| `registry.tsx` | 「type → 组件」注册表：`satisfies { [K in ContentKind]: … }` 要求每个 kind 都有组件；`CONTENT_KINDS` **由本表的键序派生**；`CONTENT_TITLES` 从 `CONTENT_META` 派生 | `web/src/components/content/registry.tsx` | 加 / 改 12 种内容块之一；查某个 type 由哪个组件渲染 |
+| `meta.ts` | 聚合 12 张卡片的展示元数据（中文名、场景、工具名、根形态）；键序即工具声明与实验室左列顺序；`satisfies Record<ContentKind, ContentMeta>` 保证不漏 | `web/src/components/content/meta.ts` | 加 / 改某张卡片的中文名、场景或工具名 |
 
 #### 载荷判定与降级
 
@@ -29,8 +30,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `payload.ts` | 12 种载荷共用的**收窄原语**（取字符串/数字/枚举/数组、按元素过滤、`miss` 记一次降级）。**不含任何 kind 知识**：一旦出现「哪几种 kind 共用一个规则」，规则就又回到了中心化 | `web/src/components/content/payload.ts` | 加 / 改某个数值或数组的收窄方式 |
-| 各 `Xxx.tsx` 里的 `readXxx` | 该 kind 自己的判定与局部降级策略（丢哪一项、回落到什么、什么时候整块不可渲染）。模块私有，只有本组件的 `view: unknown` 入口会调 | 同目录 12 个组件 | 改某一种载荷「坏了怎么显示」 |
+| `payload.ts` | 12 种载荷共用的**收窄原语**（取字符串/数字/枚举/数组、按元素过滤、`miss` 记一次降级），以及图片域名白名单 `readImage`。**不含任何 kind 知识**：一旦出现「哪几种 kind 共用一个规则」，规则就又回到了中心化 | `web/src/components/content/payload.ts` | 加 / 改某个数值或数组的收窄方式；改图片白名单 |
+| 各 `impl/<Kind>/index.tsx` 里的 `readXxx` | 该 kind 自己的判定与局部降级策略（丢哪一项、回落到什么、什么时候整块不可渲染）。模块私有，只有本组件的 `view` 入口会调 | `web/src/components/content/impl/` | 改某一种载荷「坏了怎么显示」 |
 
 #### 正文入口与 Markdown
 
@@ -49,20 +50,22 @@
 
 #### 内容块渲染器
 
+每个卡片一个目录：`impl/<Kind>/index.tsx`（Props + 渲染）与 `impl/<Kind>/<Kind>.meta.ts`（中文名、场景、工具名、根形态）。`index.tsx` 的 Props interface 是协议类型的唯一源头，根脚本据此生成宿主契约。
+
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `SubjectCards.tsx` | 内容块 `SubjectCards`：条目卡与收藏卡 | `web/src/components/content/SubjectCards.tsx` | 改 `SubjectCards` 内容块 |
-| `StatsCard.tsx` | 内容块 `StatsCard`：统计条/柱 + 数字滚动；`ratio` 越界由组件夹取 | `web/src/components/content/StatsCard.tsx` | 改 `StatsCard` 内容块 |
-| `ProgressView.tsx` | 内容块 `ProgressView`：章节进度（数值条 + 章节格 + 状态文字） | `web/src/components/content/ProgressView.tsx` | 改 `ProgressView` 内容块 |
-| `InfoBox.tsx` | 内容块 `InfoBox`：名称–值信息栏（`dl` + CSS 网格） | `web/src/components/content/InfoBox.tsx` | 改 `InfoBox` 内容块 |
-| `DataTable.tsx` | 内容块 `DataTable`：结构化表格 + 本地表头排序（宿主给的默认序有意义） | `web/src/components/content/DataTable.tsx` | 改 `DataTable` 内容块 |
-| `Timeline.tsx` | 内容块 `Timeline`：时间线（`ol`；时间用 `<time>`，actor 为独立列） | `web/src/components/content/Timeline.tsx` | 改 `Timeline` 内容块 |
-| `TagCloud.tsx` | 内容块 `TagCloud`：标签云（纯展示 `span`，首次悬停掠光一次） | `web/src/components/content/TagCloud.tsx` | 改 `TagCloud` 内容块 |
-| `Gallery.tsx` | 内容块 `Gallery`：横向卡片，逐卡记录封面加载失败并回落占位块 | `web/src/components/content/Gallery.tsx` | 改 `Gallery` 内容块 |
-| `CompareTable.tsx` | 内容块 `CompareTable`：修改前后对比（`<ins>` / `<del>` + 行尾第二通道标签） | `web/src/components/content/CompareTable.tsx` | 改 `CompareTable` 内容块 |
-| `QuoteBlock.tsx` | 内容块 `QuoteBlock`：引用块；`mono` 时用 `<pre>`，两种形态都不截断 | `web/src/components/content/QuoteBlock.tsx` | 改 `QuoteBlock` 内容块 |
-| `Callout.tsx` | 内容块 `Callout`：四态提示；图标是装饰，语义由可见文字承担 | `web/src/components/content/Callout.tsx` | 改 `Callout` 内容块 |
-| `LinkList.tsx` | 内容块 `LinkList`：链接列表；`target="_blank"` 必配 `rel="noreferrer"` | `web/src/components/content/LinkList.tsx` | 改 `LinkList` 内容块 |
+| `impl/SubjectCards/index.tsx` | 内容块 `SubjectCards`：条目卡与收藏卡 | `web/src/components/content/impl/SubjectCards/index.tsx` | 改 `SubjectCards` 内容块 |
+| `impl/StatsCard/index.tsx` | 内容块 `StatsCard`：统计条/柱 + 数字滚动；`ratio` 越界由组件夹取 | `web/src/components/content/impl/StatsCard/index.tsx` | 改 `StatsCard` 内容块 |
+| `impl/ProgressView/index.tsx` | 内容块 `ProgressView`：章节进度（数值条 + 章节格 + 状态文字） | `web/src/components/content/impl/ProgressView/index.tsx` | 改 `ProgressView` 内容块 |
+| `impl/InfoBox/index.tsx` | 内容块 `InfoBox`：名称–值信息栏（`dl` + CSS 网格） | `web/src/components/content/impl/InfoBox/index.tsx` | 改 `InfoBox` 内容块 |
+| `impl/DataTable/index.tsx` | 内容块 `DataTable`：结构化表格 + 本地表头排序（宿主给的默认序有意义） | `web/src/components/content/impl/DataTable/index.tsx` | 改 `DataTable` 内容块 |
+| `impl/Timeline/index.tsx` | 内容块 `Timeline`：时间线（`ol`；时间用 `<time>`，actor 为独立列） | `web/src/components/content/impl/Timeline/index.tsx` | 改 `Timeline` 内容块 |
+| `impl/TagCloud/index.tsx` | 内容块 `TagCloud`：标签云（纯展示 `span`，首次悬停掠光一次） | `web/src/components/content/impl/TagCloud/index.tsx` | 改 `TagCloud` 内容块 |
+| `impl/Gallery/index.tsx` | 内容块 `Gallery`：横向卡片，逐卡记录封面加载失败并回落占位块 | `web/src/components/content/impl/Gallery/index.tsx` | 改 `Gallery` 内容块 |
+| `impl/CompareTable/index.tsx` | 内容块 `CompareTable`：修改前后对比（`<ins>` / `<del>` + 行尾第二通道标签） | `web/src/components/content/impl/CompareTable/index.tsx` | 改 `CompareTable` 内容块 |
+| `impl/QuoteBlock/index.tsx` | 内容块 `QuoteBlock`：引用块；`mono` 时用 `<pre>`，两种形态都不截断 | `web/src/components/content/impl/QuoteBlock/index.tsx` | 改 `QuoteBlock` 内容块 |
+| `impl/Callout/index.tsx` | 内容块 `Callout`：四态提示；图标是装饰，语义由可见文字承担 | `web/src/components/content/impl/Callout/index.tsx` | 改 `Callout` 内容块 |
+| `impl/LinkList/index.tsx` | 内容块 `LinkList`：链接列表；`target="_blank"` 必配 `rel="noreferrer"` | `web/src/components/content/impl/LinkList/index.tsx` | 改 `LinkList` 内容块 |
 
 ### conversation/ —— 会话、轮次与过程区
 
@@ -132,12 +135,11 @@
 
 ### 改动联动
 
-**4. 新增第 13 种内容块改两处，且都有护栏。**
+**4. 新增第 13 种内容块改四处，宿主契约与实验室由根脚本产出。**
 
-- **规则**：宿主协议加成员 → `web/src/components/content/registry.tsx` 加两项（`CONTENT_RENDERERS` 的渲染项与 `CONTENT_TITLES` 的中文名，组件文件放在 `web/src/components/content/` 下）→ 该组件自己写 `readXxx`（判定 + 局部降级 + `view: unknown` 入口）。
-- **为什么**：`kind` 清单只剩注册表这一处「表」；`ContentKind` 由协议派生（`web/src/types/content.ts`）、`CONTENT_KINDS` 与 `CONTENT_TITLES` 都由注册表派生，实验室左列的名字与顺序又由 `CONTENT_TITLES` 经 `gen:cards` 进生成物，**这些都不再手写**。原来还有一张中央校验规则表与文档页数据表，已先后删除。
-- **后果**：漏改注册表 → `satisfies { [K in ContentKind]: ContentRenderer }` **编译失败**；漏写中文名 → `satisfies Record<ContentKind, string>` **编译失败**；组件漏写 `view: unknown` 的收窄、或直接对 `unknown` 取字段 → **编译失败**；漏登记而生成物没重跑 → `npm run check:cards` 失败。只有样式（`content.css`）没有编译护栏。
-- **另**：新增 kind 追加到渲染表表尾（`CONTENT_KINDS` 与 `CONTENT_TITLES` 的键序 = 实验室左列顺序，两处要同序）。
+- **规则**：新建 `impl/<Kind>/index.tsx`（Props + 渲染）与 `impl/<Kind>/<Kind>.meta.ts`（title / usage / toolName / root）→ `web/src/components/content/meta.ts` 聚合一行 → `web/src/components/content/registry.tsx` 加 render 一项 → 跑 `node tools/gen-content.mjs`。
+- **为什么**：组件 Props 是唯一类型源；`meta.ts` 的 `satisfies Record<ContentKind, ContentMeta>` 与 registry 的 `satisfies { [K in ContentKind]: … }` 分别保证「元数据不漏」与「渲染不漏」；宿主 `bangumi/src/utils/generated/content/index.ts`（zod schema、12 个展示工具、协议类型）与实验室 `content-cards.generated.json` 都从同一批 Props 生成，不再手写。
+- **后果**：漏 meta 或漏 render → **编译失败**；改了 Props 没重跑生成器 → `npm run check:cards` 失败；`protocol.ts` 的 `ContentBlockPayload`、12 个展示工具的 `props` 参数、系统提示词路由会随生成物自动更新。只有样式（`content.css`）与图片白名单没有编译护栏。
 
 ### 失败与降级
 
