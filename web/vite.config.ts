@@ -25,6 +25,10 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number.isSafeInteger(webPort) && webPort > 0 && webPort <= 65535 ? webPort : 5173,
     strictPort: false,
+    watch: {
+      // 原子写会建隐藏的 .*.tmpdir 临时目录；chokidar 监听它们会 EBUSY 并让 dev server 退出。
+      ignored: ['**/.*.tmpdir', '**/.*.tmpdir/**', '**/*.tmp'],
+    },
     proxy: {
       '/api': {
         target: hostOrigin,
