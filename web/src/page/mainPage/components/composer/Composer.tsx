@@ -152,7 +152,7 @@ export function Composer(): ReactNode {
               {problem ? <span className="appComposerProblem" role="alert">{problem}</span> : null}
               <span className="appComposerHint">
                 {busy
-                  ? (cancelling ? '正在停止…' : 'Esc 停止本轮')
+                  ? (cancelling ? '正在停止…' : '正在生成回答…')
                   : sending ? '正在提交…'
                     : switching ? '正在打开会话…'
                       : draft.startsWith('/') ? '↑↓ 选择 · Tab 补全 · Enter 执行' : 'Enter 发送 · Shift+Enter 换行'}

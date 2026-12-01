@@ -55,20 +55,18 @@ export function useResponsiveCollapse(): void {
   }, [dispatch]);
 }
 
-/** Esc：先拒绝待确认，再停止本轮 */
+/** Esc：拒绝待确认 */
 export function useEscapeShortcut(): void {
   const actions = useActions();
-  const busy = useAppSelector(state => state.stream.busy);
   const pending = useAppSelector(state => state.stream.pending);
   const switching = useAppSelector(state => state.ui.switching);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       if (switching) return;
-      if (pending) { actions.reject(pending.id); return; }
-      if (busy) actions.stopRound();
+      if (pending) actions.reject(pending.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [actions, busy, pending, switching]);
+  }, [actions, pending, switching]);
 }
