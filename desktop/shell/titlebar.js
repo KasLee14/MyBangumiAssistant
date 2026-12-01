@@ -8,10 +8,8 @@ import { BrowserWindow, ipcMain } from 'electron';
 
 /** 顶部常驻拖拽层高度：只占窗口最上沿，不压侧栏内容。 */
 const TOP_STRIP_HEIGHT = 12;
-/** 主区顶部拖拽层高度：停在顶部时可拖这一条，滚动后收到下值。 */
+/** 主区顶部拖拽带高度：常驻不变，主区内容从它下方开始。 */
 const STAGE_DRAG_HEIGHT = 36;
-/** 滚动后主区拖拽层保留的高度：仍能拖，又不至于压住太多消息。 */
-const STAGE_DRAG_SCROLLED = 14;
 /** 窗口按钮高度与宽度。 */
 const CONTROL_HEIGHT = 40;
 const CONTROL_WIDTH = 46;
@@ -20,7 +18,7 @@ const CONTROL_WIDTH = 46;
  * 标题栏样式：原生拖拽区与自绘按钮样式。
  *
  * 页面铺满整个窗口，只在这两层薄条上留 `app-region: drag`（Chromium 的原生
- * 窗口拖动）：顶部窄带全宽常驻，主区顶部那条在滚动后由脚本收起，避免压住消息。
+ * 窗口拖动）：顶部窄带全宽常驻，主区顶部那条常驻，内容从它下方开始。
  */
 const CHROME_CSS = `
   .appSidebar { z-index: 3; }
@@ -36,6 +34,8 @@ const CHROME_CSS = `
     position: fixed; top: 0; left: 0; right: ${CONTROL_WIDTH * 3}px; height: ${STAGE_DRAG_HEIGHT}px;
     -webkit-app-region: drag; z-index: 2;
   }
+  /* 主区内容顶部让出拖拽带，滚动时也不会被它压住 */
+  #app-stage > .appStageBody { padding-top: ${STAGE_DRAG_HEIGHT}px; }
   #bgm-desktop-controls {
     position: fixed; top: 0; right: 0; display: flex; height: ${CONTROL_HEIGHT}px;
     z-index: 2147483647; -webkit-app-region: no-drag;
@@ -60,8 +60,7 @@ const CHROME_CSS = `
 /**
  * 标题栏脚本：建按钮与拖拽层，接 preload 暴露的窗口控制。
  *
- * 主区拖拽层的左边界跟随侧栏宽度（收起时贴到窗口左边），
- * 滚动区一离开顶部就把它收起，顶部那 8px 窄带仍可拖。
+ * 主区拖拽带常驻不变，内容从它下方开始；左边界跟随侧栏宽度，收起时贴到窗口左边。
  */
 const CHROME_SCRIPT = `(() => {
   const bridge = window.bgmDesktop;
@@ -133,12 +132,6 @@ const CHROME_SCRIPT = `(() => {
     requestAnimationFrame(findSidebar);
   }
   window.addEventListener('resize', syncStageDrag);
-
-  document.addEventListener('scroll', (event) => {
-    const target = event.target;
-    if (!(target instanceof Element) || target.id !== 'app-stage-scroll') return;
-    stageDrag.style.height = target.scrollTop > 0 ? '${STAGE_DRAG_SCROLLED}px' : '';
-  }, true);
 })()`;
 
 /** 注入标题栏：样式与 DOM 各一次，页面重新导航时重来。 */
