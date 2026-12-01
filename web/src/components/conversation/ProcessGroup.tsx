@@ -4,7 +4,7 @@
  * 职责：渲染轮首头行与可折叠的过程行列表。
  * 边界：不计算汇总文案，文案来自 process 工具。
  */
-import { memo, useEffect, useMemo, type ReactNode } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import type { ReasoningItemView, TurnItemView } from '../../types/protocol';
 import type { ProcessKind } from '../../types/process';
 import type { ProcessItem } from '../../types/turns';
@@ -32,7 +32,7 @@ function headKind(summary: ReturnType<typeof summarizeProcess>): ProcessKind {
 
 /** 轮首头行 */
 export const TurnProcessBar = memo(function TurnProcessBar({
-  items, meta, running, cancelling, open, onToggle, reveal, thinking, status,
+  items, meta, running, cancelling, open, onToggle, thinking, status,
 }: {
   items: readonly ProcessItem[];
   /** 宿主下发的轮次条目 */
@@ -42,17 +42,12 @@ export const TurnProcessBar = memo(function TurnProcessBar({
   cancelling: boolean;
   open: boolean;
   onToggle(open: boolean): void;
-  /** 展开计数 */
-  reveal: number;
   /** 流式思考正文 */
   thinking: string;
   /** 宿主状态文案 */
   status: string;
 }): ReactNode {
   const summary = useMemo(() => summarizeProcess(items), [items]);
-  useEffect(() => {
-    if (reveal > 0) onToggle(true);
-  }, [reveal, onToggle]);
 
   const expandable = items.length > 0 || (running && thinking !== '');
   const stopped = meta !== null && meta.status === 'aborted';
@@ -89,9 +84,10 @@ export const TurnProcessBar = memo(function TurnProcessBar({
 
 /** 过程行列表 */
 export const ProcessGroup = memo(function ProcessGroup({
-  turn, items, open, openMap, onToggle, onToggleRow, thinking,
+  turn, sessionId, items, open, openMap, onToggle, onToggleRow, thinking,
 }: {
   turn: number;
+  sessionId: string;
   items: readonly ProcessItem[];
   open: boolean;
   /** 全局展开状态表 */
@@ -114,11 +110,11 @@ export const ProcessGroup = memo(function ProcessGroup({
     startedAt: 0,
     endedAt: 0,
   };
-  const liveKey = processRowKey(turn, LIVE_ROW_ID);
+  const liveKey = processRowKey(sessionId, turn, LIVE_ROW_ID);
   return (
     <div ref={body} className="processGroupBody" hidden={!open}>
       {items.map(item => {
-        const key = processRowKey(turn, item.id);
+        const key = processRowKey(sessionId, turn, item.id);
         const rowOpen = openMap[key] === true;
         return (
           <ProcessRow

@@ -11,6 +11,7 @@ import { firstLine } from '../../utils/process';
 import type { ProcessItem } from '../../types/turns';
 import { TOOL_STATE } from '../../constants/tools';
 import { toolExpandable } from '../../utils/toolViews';
+import { ToolResultView } from '../views/ToolResultView';
 import { ChevronIcon, ProcessIcon, ReasoningIcon } from './ProcessIcons';
 
 /** 维护 until-found 折叠 */
@@ -93,15 +94,18 @@ function inlineLines(text: string): string {
 function ToolResultBody({ item }: { item: ToolItemView }): ReactNode {
   const result = item.result;
   if (result === undefined) return null;
+  if (result.data !== undefined || result.isError) {
+    return (
+      <div className="toolResult">
+        <ToolResultView item={item} />
+      </div>
+    );
+  }
+  if (result.blocks.length === 0) return null;
   return (
-    <>
-      {result.blocks.length > 0 ? (
-        <div className="toolResult">
-          <MessageBlocks blocks={result.blocks} animate={false} />
-        </div>
-      ) : null}
-      {result.truncated === true ? <div className="toolTruncated">结果已截断。</div> : null}
-    </>
+    <div className="toolResult">
+      <MessageBlocks blocks={result.blocks} animate={false} />
+    </div>
   );
 }
 

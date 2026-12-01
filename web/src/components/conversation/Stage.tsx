@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
+import { buildPool } from '../views/markup';
 import { Turn } from './Turn';
 
 /** 首屏渲染的轮次数 */
@@ -40,8 +41,6 @@ export interface StageProps {
   pacedTail: boolean;
   /** 是否正在打开会话 */
   loading: boolean;
-  /** 展开计数 */
-  reveal: number;
   /** 过程区展开状态表 */
   openMap: Readonly<Record<string, boolean>>;
   /** 切换整轮过程开合 */
@@ -89,7 +88,7 @@ function scrollInstantly(node: HTMLElement, top: number): void {
 /** 会话容器 */
 export function Stage({
   items, liveContent, liveThinking, busy, status, cancelling, startedAt,
-  sessionId, reveal, pacedTail, loading, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
+  sessionId, pacedTail, loading, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
   composer, hero, pendingEcho,
 }: StageProps): ReactNode {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
@@ -102,6 +101,8 @@ export function Stage({
   const earlierAnchor = useRef<number | null>(null);
 
   const turns = useMemo(() => projectTurns(items), [items]);
+  /** 会话数据池：正文里的视图标记从这里取数，跨轮可用 */
+  const pool = useMemo(() => buildPool(items), [items]);
   const hiddenTurns = Math.max(0, turns.length - windowSize);
   const visibleTurns = useMemo(() => (hiddenTurns === 0 ? turns : turns.slice(hiddenTurns)), [turns, hiddenTurns]);
   const railTurns = useMemo(() => visibleTurns.filter(turn => turn.user !== null), [visibleTurns]);
@@ -212,7 +213,8 @@ export function Stage({
                       pacedTail={current && pacedTail}
                       live={active ? { content: liveContent, thinking: liveThinking, status, cancelling, startedAt } : null}
                       animate={busy && current}
-                      reveal={reveal}
+                      sessionId={sessionId}
+                      pool={pool}
                       openMap={openMap}
                       onToggleProcess={onToggleProcess}
                       onToggleRow={onToggleRow}
@@ -229,7 +231,8 @@ export function Stage({
                     pacedTail={pacedTail}
                     live={{ content: liveContent, thinking: liveThinking, status, cancelling, startedAt }}
                     animate
-                    reveal={reveal}
+                    sessionId={sessionId}
+                    pool={pool}
                     openMap={openMap}
                     onToggleProcess={onToggleProcess}
                     onToggleRow={onToggleRow}

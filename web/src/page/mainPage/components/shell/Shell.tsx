@@ -32,7 +32,6 @@ export function Shell(): ReactNode {
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const pendingEcho = useAppSelector(state => state.stream.pendingEcho);
   const pacedTail = useAppSelector(selectPacedTail);
-  const reveal = useAppSelector(state => state.ui.reveal);
   const openMap = useAppSelector(state => state.ui.processOpen);
   const collapsed = useAppSelector(state => state.ui.collapsed);
   const switching = useAppSelector(state => state.ui.switching);
@@ -56,7 +55,6 @@ export function Shell(): ReactNode {
             cancelling={cancelling}
             startedAt={startedAt}
             sessionId={sessionId}
-            reveal={reveal}
             pacedTail={pacedTail}
             loading={switching}
             openMap={openMap}

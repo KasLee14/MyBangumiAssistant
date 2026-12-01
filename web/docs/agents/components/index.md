@@ -27,25 +27,26 @@
 
 ### views/ —— 工具结果视图
 
-宿主只下发结构化结果（`ToolResultView.data`），视图由前端按「工具名 + 结果种类」查表得到。**一个结果只渲染一次：视图按步序号织进轮次正文（同一步里正文在前、结果在后），默认可见；过程区只留思考与工具状态。**
+宿主只下发结构化结果（`ToolResultView.data`）。**视图不再自动渲染：模型在正文里写 `[[view:<视图名>|<id列表>]]` 标记，前端按标记从会话数据池取数、合成组件入参、渲染在标记位置；未引用的结果只在过程区展开可见。**
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `registry.tsx` | `TOOL_VIEWS`：工具名 → kind → 组件；六个查询工具下的 17 种 kind 全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
+| `markup.ts` | 视图标记：`parseViewMarkup` 解析、`buildPool` 建会话数据池（同 id 按非空字段合并、记录来源搜索词、源作品/人物与人物条目的来源工具）、`VIEW_SPECS` 按视图名合成组件入参、`viewKey` 去重；一个视图名可对应多种形态（`subject-list` 按数量、`person-list` 按条目来源），形态由合成规则决定 | `web/src/components/views/markup.ts` | 加 / 改视图名、合成规则、池合并或去重键 |
 | `ToolResultView.tsx` | 容器：失败只显示 `errorText`、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
-| `parts/Poster.tsx` | 封面：六种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`，详情 `cover`，立绘 `figure`），无图或加载失败回落首字 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、比例或首字占位 |
+| `parts/Poster.tsx` | 封面：六种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`，详情 `cover`，立绘 `figure`），加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、比例或加载/兜底状态 |
 | `parts/Badges.tsx` | 类型角标与文本、排名、评分数字与评分条 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分与排名的形态 |
 | `parts/Chips.tsx` | 标签片：超出上限显示 `+N` | `web/src/components/views/parts/Chips.tsx` | 改标签片的截断 |
 | `parts/Meta.tsx` | 排版零件：`MetaRow` / `Section` / `Kv` / `Bar` / `Group` / `Empty` | `web/src/components/views/parts/Meta.tsx` | 改元信息行、区块、键值表、条形、分组与空态 |
-| `parts/SiteLink.tsx` | 底部唯一外链：按 kind 拼站点子页，拿不到退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
+| `parts/SiteLink.tsx` | 底部唯一外链：作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页（合成 data 里的 `sourceQuery`），其余按 kind 拼站点子页，拿不到退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
 
 十个视图单元覆盖 17 种 kind，单元内部按 `kind` 分支：
 
 | 单元 | 覆盖的 kind | 定稿形态 |
 |---|---|---|
 | `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | 搜索按量切换（≤4 封面墙 / >4 比较表）、榜单表、按关系分组横滑、按职位分组封面墙 |
-| `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | ≤4 矩形卡网格 / >4 横条卡；按职位分组的人名行（人名用「、」连） |
+| `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | 来源是 Staff 时按职位分组的人名行（人名用「、」连），否则 ≤4 矩形卡网格 / >4 横条卡 |
 | `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | ≤6 角色墙 / >6 矩形行；立绘卡（声优用「 / 」并列）；立绘 + 作品列表 |
 | `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三 + 「+N」，列头「周X」，标题两行、评分贴底 |
 | `impl/EpisodeList/index.tsx` | `episodes` | 按类型分组，「方格 + 标题」两行，不依赖悬停 |
@@ -69,9 +70,10 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文与结果卡（按步序号交织）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与视图 / 状态 / 轮尾） |
-| `ToolResultCard.tsx` | 单条工具结果卡：`hasVisibleResult` 判定工具有没有可展示结果（失败或有 `data`），`ToolResultCard` 把一条工具交给 `ToolResultView` 渲染成可见视图 | `web/src/components/conversation/ToolResultCard.tsx` | 改工具结果卡的筛选条件与在轮次里的位置 |
-| `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `MessageBlocks`，末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
+| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按标记穿插视图，只自动织入失败结果）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与视图 / 状态 / 轮尾） |
+| `ToolResultCard.tsx` | 单条工具结果卡：现在只承载失败结果（成功结果改由正文标记渲染），把一条工具交给 `ToolResultView` | `web/src/components/conversation/ToolResultCard.tsx` | 改失败结果的卡与位置 |
+| `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `AssistantBody`（文本与已闭合的视图标记），末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
+| `AssistantBody.tsx` | 助手正文：按行切分文本与视图标记（代码围栏内不解析），文本走 Markdown、标记交给 `ToolResultView`，同一轮重复标记显示「同上」 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、降级或去重 |
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
 | `ConfirmationCard.tsx` | 写入确认卡：待授权 / 已授权 / 已取消；`answering` 只用于防重复提交，不是宿主 `busy` | `web/src/components/conversation/ConfirmationCard.tsx` | 改写入确认卡 |
@@ -84,7 +86,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`，默认收起；流式思考以合成行挂在列表末尾 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时 |
-| `ProcessRows.tsx` | 过程区原子行：思考行与工具行；工具行的展开体只剩结构化块（`result.blocks`）与子调用，不带参数、也不再渲染视图，`useUntilFound` 维护 `hidden="until-found"` | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
+| `ProcessRows.tsx` | 过程区原子行：思考行与工具行；工具行的展开体有 `result.data` 时渲染完整视图（未引用结果的兜底入口），否则渲染结构化块与子调用，`useUntilFound` 维护 `hidden="until-found"` | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
 | `ProcessIcons.tsx` | 过程区图标：14px 自绘 SVG，按工具族区分（与侧栏图标不是一套） | `web/src/components/conversation/ProcessIcons.tsx` | 改过程区图标 |
 
 ### motion/ —— 动效封装
@@ -106,7 +108,7 @@
 **1. 状态由调用方传入，组件不读 store。**
 
 - **规则**：`Stage` / `Turn` / `LiveBody` / `RunStatus` / `ProcessRows` 一律 props 驱动，展开状态、开合状态由上层传入；本层组件内不做 `useSelector`。
-- **为什么**：宿主每 40ms 合并下发一帧，重渲染范围必须能按 props 收窄；展开态集中在 `state.ui.processOpen` 才有一致的默认值。
+- **为什么**：宿主每 40ms 合并下发一帧，重渲染范围必须能按 props 收窄；展开态集中在 `state.ui.processOpen`（键为会话 + 轮次）才有一致的默认值。
 - **后果**：组件一旦绑死全局 store，重渲染范围无法按 props 收窄，流式期会出现整树重渲染。
 
 ### 单一真相源

@@ -111,12 +111,12 @@ export function formatDuration(ms: number): string {
   return restMinutes === 0 ? `${hours} 小时` : `${hours} 小时 ${restMinutes} 分`;
 }
 
-/** 整轮过程的展开状态键 */
-export function turnProcessKey(turn: number): string {
-  return String(turn);
+/** 整轮过程的展开状态键：会话 + 轮次，跨会话不串状态 */
+export function turnProcessKey(sessionId: string, turn: number): string {
+  return `${sessionId}:${turn}`;
 }
 
 /** 单个过程行的展开状态键 */
-export function processRowKey(turn: number, id: number): string {
-  return `${turn}:${id}`;
+export function processRowKey(sessionId: string, turn: number, id: number): string {
+  return `${sessionId}:${turn}:${id}`;
 }

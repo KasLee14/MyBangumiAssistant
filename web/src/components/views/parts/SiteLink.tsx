@@ -22,9 +22,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** 取有限数字 */
-function numOf(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+/** 取正整数 id，0 视为缺失 */
+function idOf(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 }
 
 /** 取非空文本 */
@@ -42,10 +42,20 @@ function urlOf(value: unknown): string | null {
 export function siteUrlOf(data: unknown): string {
   if (!isRecord(data)) return '';
   const kind = textOf(data.kind);
-  const subjectId = numOf(data.subjectId);
-  const personId = numOf(data.personId);
-  const id = numOf(data.id);
+  const subjectId = idOf(data.subjectId);
+  const personId = idOf(data.personId);
+  const id = idOf(data.id);
   if (kind === 'calendar') return 'https://bgm.tv/anime/calendar';
+  const sourceQuery = textOf(data.sourceQuery);
+  if ((kind === 'subject_search' || kind === 'subject_browse') && sourceQuery !== null) {
+    return `https://bgm.tv/subject_search/${encodeURIComponent(sourceQuery)}`;
+  }
+  if (kind === 'person_search' && sourceQuery !== null) {
+    return `https://bgm.tv/mono_search/${encodeURIComponent(sourceQuery)}?cat=prsn`;
+  }
+  if (kind === 'character_search' && sourceQuery !== null) {
+    return `https://bgm.tv/subject_search/${encodeURIComponent(sourceQuery)}?cat=crt`;
+  }
   if (kind === 'subject_browse') return 'https://bgm.tv/anime/browser';
   if (kind === 'subject_details' && id !== null) return `https://bgm.tv/subject/${id}`;
   if (kind === 'person_details' && id !== null) return `https://bgm.tv/person/${id}`;

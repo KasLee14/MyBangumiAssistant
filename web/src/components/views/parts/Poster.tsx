@@ -1,8 +1,8 @@
 /**
  * 视图封面
  *
- * 职责：按形状渲染封面图，无图或加载失败时显示首字。
- * 边界：只校验图片地址是否可用，不判断站点数据是否可访问。
+ * 职责：按形状渲染封面图，加载中转圈、无图与失败出文案。
+ * 边界：只校验图片地址与加载结果，不判断站点数据是否可访问。
  */
 import { useState, type ReactNode } from 'react';
 import { readImage, type Reading } from '../../content/payload';
@@ -14,7 +14,7 @@ export type PosterShape = 'cover' | 'thumb' | 'rectSm' | 'rectMd' | 'charRect' |
 export interface PosterProps {
   /** 图片地址 */
   src?: string | null | undefined;
-  /** 名称，用于首字与替代文本 */
+  /** 名称，用于兜底状态的可访问名 */
   name: string;
   /** 形状 */
   shape?: PosterShape | undefined;
@@ -35,9 +35,14 @@ const SHAPE_CLASS: Record<PosterShape, string> = {
 /** 校验图片地址时不告警的上下文 */
 const SILENT: Reading = { kind: 'Poster', miss: () => undefined };
 
-/** 取名称首字，空名给问号 */
-function firstChar(name: string): string {
-  return Array.from(name.trim())[0] ?? '?';
+/** 图片加载结果 */
+type LoadOutcome = { url: string; status: 'ready' | 'failed' } | null;
+
+/** 由地址与加载结果推出封面状态 */
+function posterState(url: string | null, outcome: LoadOutcome): 'empty' | 'loading' | 'ready' | 'failed' {
+  if (url === null) return 'empty';
+  if (outcome !== null && outcome.url === url) return outcome.status;
+  return 'loading';
 }
 
 /** 校验图片地址，不可用时返回 null */
@@ -46,18 +51,47 @@ function posterSrc(src: string | null | undefined): string | null {
   return readImage(SILENT, src, 'src') ?? null;
 }
 
-/** 封面：无图或加载失败时显示首字 */
+/** 封面：加载中转圈，无图与失败出文案 */
 export function Poster({ src, name, shape = 'cover', fit }: PosterProps): ReactNode {
-  const [failed, setFailed] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<LoadOutcome>(null);
   const url = posterSrc(src);
+  const status = posterState(url, outcome);
   const figure = shape === 'figure';
   const className = figure ? 'vFigure' : ['vPoster', SHAPE_CLASS[shape]].filter(item => item !== '').join(' ');
-  const broken = url === null || failed === url;
+  const note = status === 'empty' ? '无图片' : status === 'failed' ? '加载失败' : null;
+  const label = status === 'ready' ? undefined : `${name === '' ? '图片' : name}，${note ?? '加载中'}`;
+  const settle = (next: 'ready' | 'failed', at: string | null): void => {
+    if (at === null) return;
+    setOutcome(current => (
+      current !== null && current.url === at && current.status === next ? current : { url: at, status: next }
+    ));
+  };
+  const checkComplete = (node: HTMLImageElement | null): void => {
+    if (node === null || !node.complete) return;
+    settle(node.naturalWidth > 0 ? 'ready' : 'failed', url);
+  };
   return (
-    <span className={className} data-empty={broken ? '1' : '0'} data-fit={fit}>
-      <span className={figure ? 'vFigureInitial' : 'vPosterInitial'} aria-hidden="true">{firstChar(name)}</span>
-      {url === null || broken ? null : (
-        <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(url)} />
+    <span
+      className={className}
+      data-empty={status === 'ready' ? '0' : '1'}
+      data-state={status}
+      data-fit={fit}
+      role={status === 'ready' ? undefined : 'img'}
+      aria-label={label}
+      aria-busy={status === 'loading' ? true : undefined}
+    >
+      {status === 'loading' ? <span className="vPosterSpin" aria-hidden="true" /> : null}
+      {note === null ? null : <span className="vPosterNote" aria-hidden="true">{note}</span>}
+      {url === null || status === 'failed' ? null : (
+        <img
+          ref={checkComplete}
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onLoad={() => { settle('ready', url); }}
+          onError={() => { settle('failed', url); }}
+        />
       )}
     </span>
   );

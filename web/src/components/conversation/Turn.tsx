@@ -4,17 +4,18 @@
  * 职责：把一轮按气泡、头行、过程、视图、正文、状态排开。
  * 边界：不做分组，分组在 turns 工具。
  */
-import { memo, type ReactNode } from 'react';
+import { memo, useEffect, type ReactNode } from 'react';
 import type { MessageBlock, ToolItemView, TranscriptItemView } from '../../types/protocol';
 import type { ProcessItem, TurnGroup } from '../../types/turns';
+import type { ViewPool } from '../views/markup';
 import { turnProcessKey } from '../../utils/process';
-import { MessageBlocks } from '../content/MessageBlocks';
+import { AssistantBody } from './AssistantBody';
 import { ConfirmationCard } from './ConfirmationCard';
 import { LiveBody } from './LiveBody';
 import { ErrorRow, NoticeRow, SessionBanner, UserBubble } from './MessageParts';
 import { ProcessGroup, TurnProcessBar } from './ProcessGroup';
 import { RunStatus } from './RunStatus';
-import { ToolResultCard, hasVisibleResult } from './ToolResultCard';
+import { ToolResultCard } from './ToolResultCard';
 import { TurnActions } from './TurnActions';
 
 /** 已告警的未知条目 kind */
@@ -45,8 +46,10 @@ export interface LiveTurn {
 }
 
 /** 按条目类型渲染正文行 */
-function BodyItem({ item, animate, onConfirm, onReject }: {
+function BodyItem({ item, pool, animate, onConfirm, onReject }: {
   item: TranscriptItemView;
+  /** 会话数据池：正文里的视图标记从这里取数 */
+  pool: ViewPool;
   /** 是否挂入场动画 */
   animate: boolean;
   onConfirm(id: string): void;
@@ -56,7 +59,7 @@ function BodyItem({ item, animate, onConfirm, onReject }: {
     return (
       <div className="appRow assistantRow">
         <div className="assistantBody">
-          <MessageBlocks blocks={item.content} animate={animate} />
+          <AssistantBody blocks={item.content} pool={pool} animate={animate} />
         </div>
       </div>
     );
@@ -92,12 +95,14 @@ type TurnEntry =
   | { kind: 'body'; item: TranscriptItemView }
   | { kind: 'result'; item: ToolItemView };
 
-/** 把工具结果按步序号织进正文：同一步里正文在前、结果在后 */
+/** 把失败结果按步序号织进正文；成功结果由正文标记渲染 */
 function interleave(
   body: readonly TranscriptItemView[],
   process: readonly ProcessItem[],
 ): TurnEntry[] {
-  const results = process.filter(hasVisibleResult);
+  const results = process.filter(
+    (item): item is ToolItemView => item.kind === 'tool' && item.result?.isError === true,
+  );
   const entries: TurnEntry[] = [];
   let next = 0;
   /** 取满足条件的后续结果 */
@@ -122,20 +127,26 @@ function interleave(
   return entries;
 }
 
+/** 已告警过的「该用视图却用文本」轮次 */
+const warnedTurns = new Set<string>();
+
 /** 一个轮次 */
 export const Turn = memo(function Turn({
-  turn, running, reveal, pacedTail = false, live = null, animate = true,
-  openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
+  turn, running, pacedTail = false, live = null, animate = true,
+  sessionId, pool, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
 }: {
   turn: TurnGroup;
   running: boolean;
-  reveal: number;
   /** 是否处于收尾播放 */
   pacedTail?: boolean;
   /** 正在跑的那一轮才有 */
   live?: LiveTurn | null;
   /** 是否挂入场动画 */
   animate?: boolean;
+  /** 会话 id：过程区展开状态按会话隔离 */
+  sessionId: string;
+  /** 会话数据池：正文里的视图标记从这里取数 */
+  pool: ViewPool;
   /** 过程区展开状态表 */
   openMap: Readonly<Record<string, boolean>>;
   onToggleProcess(key: string, open: boolean): void;
@@ -143,8 +154,23 @@ export const Turn = memo(function Turn({
   onConfirm(id: string): void;
   onReject(id: string): void;
 }): ReactNode {
-  const key = turnProcessKey(turn.turn);
+  const key = turnProcessKey(sessionId, turn.turn);
   const open = openMap[key] === true;
+
+  useEffect(() => {
+    if (turn.meta === null || turn.meta.status === 'open') return;
+    if (warnedTurns.has(key)) return;
+    if (!turn.process.some(item => item.kind === 'tool' && item.result?.data !== undefined)) return;
+    const text = turn.body
+      .filter((item): item is Extract<TranscriptItemView, { kind: 'assistant' }> => item.kind === 'assistant')
+      .flatMap(item => item.content)
+      .filter((block): block is Extract<MessageBlock, { type: 'text' }> => block.type === 'text')
+      .map(block => block.text)
+      .join('\n');
+    if (text.includes('[[view:')) return;
+    warnedTurns.add(key);
+    console.warn(`[markup] 本轮有工具结果但正文没有视图标记：${key}`);
+  }, [turn, key]);
   const body = pacedTail ? withoutLastAssistant(turn.body) : turn.body;
   const thinking = live?.thinking ?? '';
   const expandable = turn.process.length > 0 || (running && thinking !== '');
@@ -166,13 +192,13 @@ export const Turn = memo(function Turn({
               cancelling={live?.cancelling === true}
               open={open}
               onToggle={next => onToggleProcess(key, next)}
-              reveal={reveal}
               thinking={thinking}
               status={live?.status ?? ''}
             />
             {expandable ? (
               <ProcessGroup
                 turn={turn.turn}
+                sessionId={sessionId}
                 items={turn.process}
                 open={open}
                 openMap={openMap}
@@ -186,10 +212,10 @@ export const Turn = memo(function Turn({
         {interleave(body, turn.process).map(entry => (
           entry.kind === 'result'
             ? <ToolResultCard key={`result-${entry.item.callId}`} item={entry.item} />
-            : <BodyItem key={entry.item.id} item={entry.item} animate={animate} onConfirm={onConfirm} onReject={onReject} />
+            : <BodyItem key={entry.item.id} item={entry.item} pool={pool} animate={animate} onConfirm={onConfirm} onReject={onReject} />
         ))}
         {live !== null && live.content.length > 0 ? (
-          <LiveBody blocks={live.content} cursor={running && !pacedTail} />
+          <LiveBody blocks={live.content} pool={pool} cursor={running && !pacedTail} />
         ) : null}
         {running
           ? <RunStatus since={since} divided={hasBody || expandable} />
