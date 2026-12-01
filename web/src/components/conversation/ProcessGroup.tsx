@@ -89,15 +89,13 @@ export const TurnProcessBar = memo(function TurnProcessBar({
 
 /** 过程行列表 */
 export const ProcessGroup = memo(function ProcessGroup({
-  turn, items, open, openMap, lastResultKey, onToggle, onToggleRow, thinking,
+  turn, items, open, openMap, onToggle, onToggleRow, thinking,
 }: {
   turn: number;
   items: readonly ProcessItem[];
   open: boolean;
   /** 全局展开状态表 */
   openMap: Readonly<Record<string, boolean>>;
-  /** 全对话最后一个带结果的工具行键 */
-  lastResultKey: string | null;
   /** 整轮过程开合 */
   onToggle(open: boolean): void;
   onToggleRow(key: string, open: boolean): void;
@@ -121,8 +119,7 @@ export const ProcessGroup = memo(function ProcessGroup({
     <div ref={body} className="processGroupBody" hidden={!open}>
       {items.map(item => {
         const key = processRowKey(turn, item.id);
-        const rowOpen = openMap[key] === true
-          || (openMap[key] === undefined && key === lastResultKey);
+        const rowOpen = openMap[key] === true;
         return (
           <ProcessRow
             key={item.id}

@@ -309,6 +309,11 @@ body {
   overflow-y: auto;
 }
 
+/* 工具结果卡 */
+.resultBlock {
+  min-width: 0;
+}
+
 /* 过程行基类 */
 .reasoningRow,
 .toolRow {
@@ -431,7 +436,6 @@ body {
 }
 
 /* 等宽文本 */
-.toolArgsText,
 .toolText,
 .toolInlineText {
   margin: 0;
@@ -453,19 +457,6 @@ body {
   margin-top: 4px;
 }
 
-/* 参数区 */
-.toolArgs {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* 参数标签 */
-.toolArgsLabel {
-  color: var(--bgm-text-weak);
-  font: var(--app-font-note);
-}
-
 /* 结果区 */
 .toolResult {
   display: flex;
@@ -483,9 +474,8 @@ body {
   font: var(--app-font-sub);
 }
 
-/* 截断与空结果 */
-.toolTruncated,
-.toolEmpty {
+/* 截断提示 */
+.toolTruncated {
   color: var(--bgm-text-weak);
   font: var(--app-font-note);
 }

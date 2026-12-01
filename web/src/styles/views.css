@@ -2860,12 +2860,6 @@
   width: 34px;
 }
 
-/* 有视图时过程区不再限高 */
-.processGroupBody:has(.viewBlock) {
-  max-height: none;
-  overflow-y: visible;
-}
-
 /* 日历固定七列，少一天也不放大 */
 .vCalGrid {
   grid-template-columns: repeat(7, minmax(0, 1fr));

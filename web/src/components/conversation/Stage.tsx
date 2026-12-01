@@ -8,7 +8,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
-import { lastResultRowKey } from '../../utils/process';
 import { Turn } from './Turn';
 
 /** 首屏渲染的轮次数 */
@@ -103,7 +102,6 @@ export function Stage({
   const earlierAnchor = useRef<number | null>(null);
 
   const turns = useMemo(() => projectTurns(items), [items]);
-  const lastResultKey = useMemo(() => lastResultRowKey(items), [items]);
   const hiddenTurns = Math.max(0, turns.length - windowSize);
   const visibleTurns = useMemo(() => (hiddenTurns === 0 ? turns : turns.slice(hiddenTurns)), [turns, hiddenTurns]);
   const railTurns = useMemo(() => visibleTurns.filter(turn => turn.user !== null), [visibleTurns]);
@@ -216,7 +214,6 @@ export function Stage({
                       animate={busy && current}
                       reveal={reveal}
                       openMap={openMap}
-                      lastResultKey={lastResultKey}
                       onToggleProcess={onToggleProcess}
                       onToggleRow={onToggleRow}
                       onConfirm={onConfirm}
@@ -234,7 +231,6 @@ export function Stage({
                     animate
                     reveal={reveal}
                     openMap={openMap}
-                    lastResultKey={lastResultKey}
                     onToggleProcess={onToggleProcess}
                     onToggleRow={onToggleRow}
                     onConfirm={onConfirm}

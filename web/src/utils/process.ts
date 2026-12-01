@@ -5,7 +5,6 @@
  * 边界：不做渲染，渲染在过程区组件。
  */
 import type { ProcessKind, ProcessSummary } from '../types/process';
-import type { TranscriptItemView } from '../types/protocol';
 import type { ProcessItem } from '../types/turns';
 
 /** 过程项的族 */
@@ -120,15 +119,4 @@ export function turnProcessKey(turn: number): string {
 /** 单个过程行的展开状态键 */
 export function processRowKey(turn: number, id: number): string {
   return `${turn}:${id}`;
-}
-
-/** 全对话最后一个带结果的工具行键 */
-export function lastResultRowKey(items: readonly TranscriptItemView[]): string | null {
-  for (let index = items.length - 1; index >= 0; index -= 1) {
-    const item = items[index];
-    if (item === undefined || item.kind !== 'tool') continue;
-    if (item.result === undefined || item.result.data === undefined) continue;
-    return processRowKey(item.turn, item.id);
-  }
-  return null;
 }

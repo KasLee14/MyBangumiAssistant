@@ -2,7 +2,7 @@
  * 过程行
  *
  * 职责：渲染思考行与工具行，含折叠与子调用。
- * 边界：不读 store，展开状态由调用方传入。
+ * 边界：不读 store；视图由结果展台渲染，不在这里。
  */
 import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { ReasoningItemView, ToolItemView } from '../../types/protocol';
@@ -11,7 +11,6 @@ import { firstLine } from '../../utils/process';
 import type { ProcessItem } from '../../types/turns';
 import { TOOL_STATE } from '../../constants/tools';
 import { toolExpandable } from '../../utils/toolViews';
-import { ToolResultView } from '../views/ToolResultView';
 import { ChevronIcon, ProcessIcon, ReasoningIcon } from './ProcessIcons';
 
 /** 维护 until-found 折叠 */
@@ -93,10 +92,9 @@ function inlineLines(text: string): string {
 /** 工具结果体 */
 function ToolResultBody({ item }: { item: ToolItemView }): ReactNode {
   const result = item.result;
-  if (result === undefined) return <div className="toolEmpty">暂无结果。</div>;
+  if (result === undefined) return null;
   return (
     <>
-      <ToolResultView item={item} />
       {result.blocks.length > 0 ? (
         <div className="toolResult">
           <MessageBlocks blocks={result.blocks} animate={false} />
@@ -150,12 +148,6 @@ export const ToolRow = memo(function ToolRow({ item, open, onToggle, depth = 0 }
       {expandable ? (
         <div ref={body} className="processBody" hidden={!open}>
           <ToolResultBody item={item} />
-          {item.argsText !== undefined ? (
-            <div className="toolArgs">
-              <span className="toolArgsLabel">参数</span>
-              <pre className="toolArgsText">{item.argsText}</pre>
-            </div>
-          ) : null}
           {item.subCalls !== undefined && item.subCalls.length > 0 ? (
             <div className="toolSubCalls">
               {item.subCalls.map(call => (

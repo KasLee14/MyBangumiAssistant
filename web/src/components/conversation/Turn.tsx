@@ -1,12 +1,12 @@
 /**
  * 轮次
  *
- * 职责：把一轮按气泡、头行、过程、正文、状态排开。
+ * 职责：把一轮按气泡、头行、过程、视图、正文、状态排开。
  * 边界：不做分组，分组在 turns 工具。
  */
 import { memo, type ReactNode } from 'react';
-import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
-import type { TurnGroup } from '../../types/turns';
+import type { MessageBlock, ToolItemView, TranscriptItemView } from '../../types/protocol';
+import type { ProcessItem, TurnGroup } from '../../types/turns';
 import { turnProcessKey } from '../../utils/process';
 import { MessageBlocks } from '../content/MessageBlocks';
 import { ConfirmationCard } from './ConfirmationCard';
@@ -14,6 +14,7 @@ import { LiveBody } from './LiveBody';
 import { ErrorRow, NoticeRow, SessionBanner, UserBubble } from './MessageParts';
 import { ProcessGroup, TurnProcessBar } from './ProcessGroup';
 import { RunStatus } from './RunStatus';
+import { ToolResultCard, hasVisibleResult } from './ToolResultCard';
 import { TurnActions } from './TurnActions';
 
 /** 已告警的未知条目 kind */
@@ -86,10 +87,45 @@ function withoutLastAssistant(items: TranscriptItemView[]): TranscriptItemView[]
   return items;
 }
 
+/** 轮次的渲染序 */
+type TurnEntry =
+  | { kind: 'body'; item: TranscriptItemView }
+  | { kind: 'result'; item: ToolItemView };
+
+/** 把工具结果按步序号织进正文：同一步里正文在前、结果在后 */
+function interleave(
+  body: readonly TranscriptItemView[],
+  process: readonly ProcessItem[],
+): TurnEntry[] {
+  const results = process.filter(hasVisibleResult);
+  const entries: TurnEntry[] = [];
+  let next = 0;
+  /** 取满足条件的后续结果 */
+  const take = (limit: (step: number) => boolean): void => {
+    while (next < results.length) {
+      const result = results[next];
+      if (result === undefined || !limit(result.step)) return;
+      entries.push({ kind: 'result', item: result });
+      next += 1;
+    }
+  };
+  for (const item of body) {
+    if (item.kind !== 'assistant') {
+      entries.push({ kind: 'body', item });
+      continue;
+    }
+    take(step => step < item.step);
+    entries.push({ kind: 'body', item });
+    take(step => step === item.step);
+  }
+  take(() => true);
+  return entries;
+}
+
 /** 一个轮次 */
 export const Turn = memo(function Turn({
   turn, running, reveal, pacedTail = false, live = null, animate = true,
-  openMap, lastResultKey, onToggleProcess, onToggleRow, onConfirm, onReject,
+  openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
 }: {
   turn: TurnGroup;
   running: boolean;
@@ -102,17 +138,13 @@ export const Turn = memo(function Turn({
   animate?: boolean;
   /** 过程区展开状态表 */
   openMap: Readonly<Record<string, boolean>>;
-  /** 全对话最后一个带结果的工具行键 */
-  lastResultKey: string | null;
   onToggleProcess(key: string, open: boolean): void;
   onToggleRow(key: string, open: boolean): void;
   onConfirm(id: string): void;
   onReject(id: string): void;
 }): ReactNode {
   const key = turnProcessKey(turn.turn);
-  const hasResult = lastResultKey !== null && lastResultKey.startsWith(`${turn.turn}:`);
-  const open = openMap[key] === true
-    || (openMap[key] === undefined && hasResult);
+  const open = openMap[key] === true;
   const body = pacedTail ? withoutLastAssistant(turn.body) : turn.body;
   const thinking = live?.thinking ?? '';
   const expandable = turn.process.length > 0 || (running && thinking !== '');
@@ -144,7 +176,6 @@ export const Turn = memo(function Turn({
                 items={turn.process}
                 open={open}
                 openMap={openMap}
-                lastResultKey={lastResultKey}
                 onToggle={next => onToggleProcess(key, next)}
                 onToggleRow={onToggleRow}
                 thinking={thinking}
@@ -152,8 +183,10 @@ export const Turn = memo(function Turn({
             ) : null}
           </div>
         ) : null}
-        {body.map(item => (
-          <BodyItem key={item.id} item={item} animate={animate} onConfirm={onConfirm} onReject={onReject} />
+        {interleave(body, turn.process).map(entry => (
+          entry.kind === 'result'
+            ? <ToolResultCard key={`result-${entry.item.callId}`} item={entry.item} />
+            : <BodyItem key={entry.item.id} item={entry.item} animate={animate} onConfirm={onConfirm} onReject={onReject} />
         ))}
         {live !== null && live.content.length > 0 ? (
           <LiveBody blocks={live.content} cursor={running && !pacedTail} />
