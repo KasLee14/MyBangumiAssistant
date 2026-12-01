@@ -335,6 +335,8 @@ export interface SessionOptionView {
   modified: string;
   messageCount: number;
   current: boolean;
+  /** 尚未产生任何内容的草稿会话：还没有落盘文件，只作为“新对话”占位行。 */
+  blank?: boolean;
   /** 活跃会话的后台状态；未载入的历史会话没有这些字段。 */
   busy?: boolean;
   awaitingConfirmation?: boolean;

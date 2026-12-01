@@ -92,17 +92,19 @@ export class WebSessionManager {
     return { ...catalog, sessions: [...sessions.values()] };
   }
 
-  /** 连续点击只让最后一次选择生效，加载中的会话也不会被重复创建。 */
+  /**
+   * 连续点击只让最后一次选择生效，加载中的会话也不会被重复创建。
+   *
+   * `new` 先复用已有的草稿会话：新建请求只是“回到那个还没发送的空白对话”，
+   * 每点一次就多一条空会话会让侧栏越点越长，也会让顺序变得不可解释。
+   */
   async select(clientId: string, action: 'new' | 'resume', target?: { id?: string; path?: string }): Promise<void> {
     if (this.closing) throw new AppError('WEB_CLOSED', 'Web 服务正在关闭。');
     const selection = (this.selections.get(clientId) ?? 0) + 1;
     this.selections.set(clientId, selection);
     let web: WebSession;
     if (action === 'new') {
-      const sessionManager = this.options.initial.runtime.session.sessionManager.isPersisted()
-        ? SessionManager.create(this.options.cwd, this.options.sessionDir)
-        : SessionManager.inMemory(this.options.cwd);
-      web = await this.create(sessionManager);
+      web = this.blank() ?? await this.create(this.newSessionManager());
     } else if (target?.id && this.records.has(target.id)) {
       web = this.get(target.id);
     } else {
@@ -126,6 +128,18 @@ export class WebSessionManager {
       this.views.set(clientId, web.id);
       this.emit();
     }
+  }
+
+  /** 已存在且还没有内容的会话：新建请求先复用它，避免点一次多一行。 */
+  private blank(): WebSession | undefined {
+    return [...this.records.values()].find(record => record.web.blank)?.web;
+  }
+
+  /** 按首个运行时的持久化口径，为草稿会话建一个会话管理器。 */
+  private newSessionManager(): SessionManager {
+    return this.options.initial.runtime.session.sessionManager.isPersisted()
+      ? SessionManager.create(this.options.cwd, this.options.sessionDir)
+      : SessionManager.inMemory(this.options.cwd);
   }
 
   private async open(path: string, root: string): Promise<WebSession> {

@@ -6,12 +6,14 @@
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { motion } from 'motion/react';
 import type { SessionOptionView } from '../../../../types/protocol';
-import { Stagger } from './Stagger';
 import { PATH } from '../../../../constants/paths';
+import { DURATION, EASE_SPRING, SHIFT, STAGGER } from '../../../../constants/motion';
 import { useActions, useAppSelector } from '../../../../store/hooks';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
+import { orderSessions } from '../../utils/orderSessions';
 import { EditIcon, GearIcon, PanelIcon, WrenchIcon } from './icons';
 
 /** 行内菜单的开合目标 */
@@ -58,23 +60,32 @@ export function Sidebar(): ReactNode {
     if (collapsed) setOpen(null);
   }, [collapsed]);
 
+  const ordered = useMemo(() => orderSessions(sessions), [sessions]);
+
+  const draft = useMemo(
+    () => (currentId === null
+      ? undefined
+      : ordered.find(session => session.id === currentId && session.blank === true)),
+    [ordered, currentId],
+  );
+
   const groups = useMemo(() => {
     const buckets = new Map<string, SessionOptionView[]>(SESSION_GROUP_ORDER.map(label => [label, []]));
-    const pinnedRows: SessionOptionView[] = [];
     const pinnedSet = new Set(pinned);
+    const pinnedRows: SessionOptionView[] = [];
     for (const id of pinned) {
-      const session = sessions.find(candidate => candidate.id === id);
-      if (session !== undefined) pinnedRows.push(session);
+      const session = ordered.find(candidate => candidate.id === id);
+      if (session !== undefined && session.blank !== true) pinnedRows.push(session);
     }
     if (pinnedRows.length > 0) buckets.set('置顶', pinnedRows);
-    for (const session of sessions) {
-      if (pinnedSet.has(session.id)) continue;
+    for (const session of ordered) {
+      if (session.blank === true || pinnedSet.has(session.id)) continue;
       buckets.get(sessionDayGroup(session.modified, now))?.push(session);
     }
     return SESSION_GROUP_ORDER
       .map(label => ({ label, items: buckets.get(label) ?? [] }))
       .filter(group => group.items.length > 0);
-  }, [sessions, pinned, now]);
+  }, [ordered, pinned, now]);
 
   const metaOf = (session: SessionOptionView): string => {
     if (session.awaitingConfirmation) return '待确认';
@@ -130,61 +141,83 @@ export function Sidebar(): ReactNode {
       </button>
 
       <div className="appSidebarScroll">
+        {draft === undefined ? null : (
+          <button
+            type="button"
+            className="appNavRow"
+            data-current="true"
+            title="当前新对话：发送第一条消息后才会进入历史"
+            onClick={() => { resume(draft); }}
+          >
+            <span className="appNavTitle">新对话</span>
+          </button>
+        )}
         {groups.length === 0 ? (
-          <div className="appEmpty">
-            <div className="appEmptyTitle">还没有会话</div>
-            <div className="appEmptyHint">点上面的「开启新对话」，或者直接在输入框里提问。</div>
-          </div>
+          draft === undefined ? (
+            <div className="appEmpty">
+              <div className="appEmptyTitle">还没有会话</div>
+              <div className="appEmptyHint">点上面的「开启新对话」，或者直接在输入框里提问。</div>
+            </div>
+          ) : null
         ) : groups.map(group => (
           <Fragment key={group.label}>
             <div className="appSidebarGroup">{group.label}</div>
-            <Stagger>
-              {group.items.map(session => {
-                const rowOpen = open?.kind === 'row' && open.sessionId === session.id;
-                const isPinned = pinned.includes(session.id);
-                return (
-                  <div className="appNavItem" key={session.id} data-menu-open={rowOpen}>
-                    <button
-                      type="button"
-                      className="appNavRow"
-                      data-current={session.id === currentId}
-                      title={`${session.path} · ${session.modified} · ${session.messageCount} 条消息`}
-                      onClick={() => { resume(session); }}
-                    >
-                      <span className="appNavTitle">{session.name || '新会话'}</span>
-                      {group.label === '置顶' ? null : <span className="appNavMeta">{metaOf(session)}</span>}
-                    </button>
-                    <button
-                      type="button"
-                      className="appNavAction"
-                      data-menu-trigger="true"
-                      title="更多"
-                      aria-haspopup="menu"
-                      aria-expanded={rowOpen}
-                      onClick={() => { setOpen(rowOpen ? null : { kind: 'row', sessionId: session.id }); }}
-                    >
-                      ···
-                    </button>
-                    {rowOpen ? (
-                      <div className="appNavMenu" data-menu-surface="true" role="menu">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="appMenuRow"
-                          onClick={() => {
-                            actions.togglePinned(session.id);
-                            setOpen(null);
-                          }}
-                        >
-                          {isPinned ? '取消置顶' : '置顶'}
-                          <span className="appMenuHint">{isPinned ? '移出置顶' : '固定到最前'}</span>
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </Stagger>
+            {group.items.map((session, position) => {
+              const rowOpen = open?.kind === 'row' && open.sessionId === session.id;
+              const isPinned = pinned.includes(session.id);
+              return (
+                <motion.div
+                  className="appNavItem"
+                  key={session.id}
+                  data-menu-open={rowOpen}
+                  initial={{ opacity: 0, y: SHIFT.row, scale: .985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{
+                    duration: DURATION.slow,
+                    ease: EASE_SPRING,
+                    delay: Math.min(position, 8) * STAGGER,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="appNavRow"
+                    data-current={session.id === currentId}
+                    title={`${session.path} · ${session.modified} · ${session.messageCount} 条消息`}
+                    onClick={() => { resume(session); }}
+                  >
+                    <span className="appNavTitle">{session.name || '新会话'}</span>
+                    {group.label === '置顶' ? null : <span className="appNavMeta">{metaOf(session)}</span>}
+                  </button>
+                  <button
+                    type="button"
+                    className="appNavAction"
+                    data-menu-trigger="true"
+                    title="更多"
+                    aria-haspopup="menu"
+                    aria-expanded={rowOpen}
+                    onClick={() => { setOpen(rowOpen ? null : { kind: 'row', sessionId: session.id }); }}
+                  >
+                    ···
+                  </button>
+                  {rowOpen ? (
+                    <div className="appNavMenu" data-menu-surface="true" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="appMenuRow"
+                        onClick={() => {
+                          actions.togglePinned(session.id);
+                          setOpen(null);
+                        }}
+                      >
+                        {isPinned ? '取消置顶' : '置顶'}
+                        <span className="appMenuHint">{isPinned ? '移出置顶' : '固定到最前'}</span>
+                      </button>
+                    </div>
+                  ) : null}
+                </motion.div>
+              );
+            })}
           </Fragment>
         ))}
       </div>

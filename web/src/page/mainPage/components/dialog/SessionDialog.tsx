@@ -4,10 +4,11 @@
  * 职责：列出历史会话并提交切换。
  * 边界：不读取会话内容，只切换会话。
  */
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useActions, useAppSelector } from '../../../../store/hooks';
 import { selectSessions } from '../../../../store/selectors';
 import { relativeTimeLabel } from '../../utils/relativeTime';
+import { orderSessions } from '../../utils/orderSessions';
 import { Modal } from './Modal';
 
 /** 历史会话弹窗 */
@@ -15,9 +16,13 @@ export function SessionDialog({ leaving, onExited }: { leaving: boolean; onExite
   const actions = useActions();
   const sessions = useAppSelector(selectSessions);
   const sessionId = useAppSelector(state => state.stream.sessionId);
-  const [selected, setSelected] = useState(sessionId);
+  const visible = useMemo(
+    () => orderSessions(sessions.filter(session => session.blank !== true)),
+    [sessions],
+  );
+  const [selected, setSelected] = useState(() => (visible.some(session => session.id === sessionId) ? sessionId : ''));
   const now = Date.now();
-  const chosen = sessions.find(session => session.id === selected);
+  const chosen = visible.find(session => session.id === selected);
 
   const switchTo = (): void => {
     if (chosen) actions.pickSession(chosen);
@@ -37,11 +42,11 @@ export function SessionDialog({ leaving, onExited }: { leaving: boolean; onExite
         </>
       )}
     >
-      {sessions.length === 0 ? (
+      {visible.length === 0 ? (
         <p className="dlgHint">当前工作目录还没有历史会话。</p>
       ) : (
         <div className="dlgList" role="listbox" aria-label="会话">
-          {sessions.map(session => (
+          {visible.map(session => (
             <button
               key={session.id}
               type="button"

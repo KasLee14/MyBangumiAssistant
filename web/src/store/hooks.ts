@@ -23,6 +23,9 @@ export function useActions(): Actions {
   return useMemo(() => createActions(store), [store]);
 }
 
+/** 目录补拉延迟：等 SSE 的会话帧先到 */
+const CATALOG_SYNC_DELAY = 800;
+
 /** 当前会话没有出现在目录里时重取目录 */
 export function useCatalogSync(): void {
   const actions = useActions();
@@ -30,7 +33,15 @@ export function useCatalogSync(): void {
   const known = useAppSelector(state => state.catalog.sessions.some(session => session.id === state.stream.sessionId));
   useEffect(() => {
     if (sessionId !== '' && known) return;
-    void actions.loadCatalog().catch(() => { /* 打开弹窗时会再取一次 */ });
+    if (sessionId === '') {
+      void actions.loadCatalog().catch(() => { /* 打开弹窗时会再取一次 */ });
+      return;
+    }
+    const timer = setTimeout(
+      () => { void actions.loadCatalog().catch(() => { /* 打开弹窗时会再取一次 */ }); },
+      CATALOG_SYNC_DELAY,
+    );
+    return () => { clearTimeout(timer); };
   }, [actions, known, sessionId]);
 }
 

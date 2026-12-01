@@ -181,8 +181,13 @@ export function createActions(store: AppStore): Actions {
       }
     }
   };
+  /** 新建会话；当前已是空草稿时不重复创建 */
   const newSession = (): Promise<void> => {
     if (creatingSessions.get(store) === true) return Promise.resolve();
+    const current = state().catalog.sessions.find(
+      session => session.id === state().stream.sessionId,
+    );
+    if (current?.blank === true) return Promise.resolve();
     creatingSessions.set(store, true);
     return switchSession().finally(() => { creatingSessions.set(store, false); });
   };

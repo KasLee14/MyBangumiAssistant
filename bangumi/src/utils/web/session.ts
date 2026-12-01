@@ -370,6 +370,16 @@ export class WebSession {
     return this.runtime.session.sessionFile;
   }
 
+  /**
+   * 会话是否还是草稿：浏览器既没有条目，Pi 也没有消息。
+   *
+   * 文件路径在 `SessionManager.newSession` 时就已经存在，但文件要到第一条记录才落盘，
+   * 所以不能拿路径判断；两侧都没有内容才是“还没发送过”的唯一口径。
+   */
+  get blank(): boolean {
+    return this.items.length === 0 && this.runtime.session.messages.length === 0;
+  }
+
   /** 列表摘要不复制正在增长的会话正文。 */
   summary(): SessionOptionView {
     const session = this.runtime.session;
@@ -392,6 +402,7 @@ export class WebSession {
       ).length,
       current: false,
       busy: this.busy,
+      blank: this.blank,
     };
   }
 
