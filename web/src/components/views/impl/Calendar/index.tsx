@@ -1,30 +1,40 @@
 /**
  * 放送日历视图
  *
- * 职责：渲染七列等高周历，含头部口径与截断说明。
+ * 职责：渲染七列紧凑周历，每天按评分取前三。
  * 边界：只读日历载荷，空结果交给容器。
  */
 import type { ReactNode } from 'react';
-import type { CalendarDay, ToolResultOf } from '@bgm/contract';
+import type { CalendarDay, SubjectSummary, ToolResultOf } from '@bgm/contract';
 import { dateText, relTimeText, scoreText } from '../../format';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
 
 /** 每列最多显示的条目数 */
-const COL_LIMIT = 4;
+const COL_LIMIT = 3;
 
 /** 封面换成小尺寸版本 */
 function thumbUrl(src: string | undefined): string | undefined {
   return typeof src === 'string' ? src.replace('/pic/cover/l/', '/pic/cover/s/') : src;
 }
 
+/** 周几：星期X 缩成 周X */
+function weekdayText(cn: string | null): string {
+  return (cn ?? '未知').replace('星期', '周');
+}
+
+/** 按评分从高到低排序，缺失垫底 */
+function rankByScore(items: readonly SubjectSummary[]): SubjectSummary[] {
+  return [...items].sort((left, right) => (right.score ?? -1) - (left.score ?? -1));
+}
+
 /** 一列放送 */
 function DayColumn({ day }: { day: CalendarDay }): ReactNode {
-  const shown = day.subjects.slice(0, COL_LIMIT);
+  const shown = rankByScore(day.subjects).slice(0, COL_LIMIT);
   const rest = Math.max(0, day.total - shown.length);
   return (
     <li className="vCalCol">
-      <span className="vCalDay">{day.weekday.cn ?? '未知'}<b>{day.total}</b></span>
+      <span className="vCalDay">{weekdayText(day.weekday.cn)}</span>
       <ul className="vCalList">
         {shown.map((item, index) => (
           <li className="vCalCard" key={`${item.id ?? 'x'}-${index}`}>
@@ -35,9 +45,8 @@ function DayColumn({ day }: { day: CalendarDay }): ReactNode {
             </a>
           </li>
         ))}
-        {rest > 0 ? <li className="vCalMore">{`+${rest} 部`}</li> : null}
+        {rest > 0 ? <li className="vCalMore">{`+${rest}`}</li> : null}
       </ul>
-      {day.truncated ? <p className="vSectionNote">{`本组只显示前 ${day.returnedCount} 部`}</p> : null}
     </li>
   );
 }
@@ -50,19 +59,20 @@ export function Calendar({ data }: { data: ToolResultOf<'calendar'> }): ReactNod
   );
   const title = data.season !== '' ? data.season : '每日放送';
   const updated = relTimeText(data.asOf);
+  const sub = updated === null ? null : `更新于 ${updated} · 每天按评分排序前 ${COL_LIMIT}`;
   const range = data.airDateRange;
   return (
     <>
       <div className="vHead">
         <h3 className="vHeadTitle">{title}</h3>
-        {updated === null ? null : <span className="vHeadSub">{`更新于 ${updated}`}</span>}
+        {sub === null ? null : <span className="vHeadSub">{sub}</span>}
       </div>
       {range === null ? null : (
         <p className="vSectionNote">
           {`放送日期 ${dateText(range.min) ?? ''} 至 ${dateText(range.max) ?? ''}，含旧作重播`}
         </p>
       )}
-      <ul className="vCalGrid">
+      <ul className="vCalGrid vCalGridDense">
         {ordered.map((day, index) => <DayColumn key={day.weekday.id ?? index} day={day} />)}
       </ul>
       <SiteLink data={data} />
