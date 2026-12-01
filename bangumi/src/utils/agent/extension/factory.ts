@@ -8,6 +8,7 @@ import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 import { registerSessionTitles } from '../session/index.js';
 import { toolDefinition } from './blueprint.js';
 import type { BangumiExtensionConfig } from './config.js';
+import { installToolPromptDisclosure } from './disclosure.js';
 import { createAgentScope } from './scope.js';
 
 export type { BangumiExtensionConfig };
@@ -16,6 +17,8 @@ export function createBangumiExtension(config: BangumiExtensionConfig): Extensio
   return (pi) => {
     const scope = createAgentScope(pi, config);
     registerSessionTitles(pi, config.generateSessionTitle, (ctx, message, type) => ctx.ui.notify(message, type));
+    // 工具契约只在调用后随结果披露，初始系统提示词里没有。
+    installToolPromptDisclosure(pi, config.toolPrompts);
     const cache = new Map<string, string>();
     const shown = new Set<string>();
     pi.on('agent_start', () => {

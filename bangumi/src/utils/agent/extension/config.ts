@@ -6,6 +6,7 @@
  */
 import type { BangumiClient } from '../../bangumi/index.js';
 import type { AutoProxyManager } from '../../bangumi/proxy.js';
+import type { PromptSection } from '../../contract/prompt.js';
 import type { BangumiTool } from '../../contract/tool.js';
 import type { SessionTitleGenerator } from '../session/index.js';
 
@@ -14,6 +15,8 @@ export interface BangumiExtensionConfig {
   timeoutMs: number;
   /** 工具声明清单：由入口注入，扩展只负责把它们装进 Pi。 */
   tools: readonly BangumiTool[];
+  /** 工具名到调用时披露段的映射：由入口注入，入口已对账。 */
+  toolPrompts: Readonly<Record<string, PromptSection>>;
   /** 离线测试可注入标题生成器，不请求真实模型。 */
   generateSessionTitle?: SessionTitleGenerator;
   /** 仅用于集成测试，不创建真实网络客户端。 */

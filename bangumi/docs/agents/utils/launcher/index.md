@@ -24,7 +24,7 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/main.ts` | 进程引导：环境隔离 + 动态 import 入口；`package.json` 的 `bin` 指向 `dist/src/main.js` | 改进程引导、隔离时机 |
-| `bangumi/src/launcherMain.ts` | **唯一注入点**：`launcherMain(argv, systemPrompt = BANGUMI_SYSTEM_PROMPT)`，把 `BANGUMI_TOOLS` 与整段提示词交给 `runHost` | 换工具集、换系统提示词 |
+| `bangumi/src/launcherMain.ts` | **唯一注入点**：`launcherMain(argv, systemPrompt = BANGUMI_SYSTEM_PROMPT)`，先对账工具清单与 `BANGUMI_TOOL_PROMPTS`，再把 `BANGUMI_TOOLS`、整段提示词与工具契约交给 `runHost` | 换工具集、换系统提示词、换工具契约 |
 | `bangumi/src/utils/launcher/index.ts` | `runHost`：六步编排与 `finally` 释放 | 改启动顺序 |
 | `bangumi/src/utils/launcher/host.ts` | `HostContext` / `LauncherHost`：进程级产物一次装齐（含注入的 `capability` 与投影出的 `catalog`）与释放顺序 | 改设施所有权 |
 | `bangumi/src/utils/launcher/tool-catalog.ts` | 工具目录投影：`buildToolCatalog` 只组一个查询组（展示组随 11 张卡片一并删除），`toolCatalogView` 转成 `/api/tools` 的只读视图（查询工具带 `api` 字段） | 改工具页展示字段或分组 |
@@ -49,7 +49,7 @@
 
 **1. 工具只从 `launcherMain` 注入，编排层只透传。**
 
-- **规则**：`runHost(argv, capability)` 的 `capability` 只有两项——`tools` 与 `systemPrompt`，一路放进 `HostContext`、扩展配置、运行时入参与工具目录投影；`utils/launcher/` 不 import `src/tools` 与 `src/prompt`，也不判断「有哪些工具」。
+- **规则**：`runHost(argv, capability)` 的 `capability` 只有三项——`tools`、`systemPrompt` 与 `toolPrompts`，一路放进 `HostContext`、扩展配置、运行时入参与工具目录投影；`utils/launcher/` 不 import `src/tools` 与 `src/prompt`，也不判断「有哪些工具」。
 - **为什么**：入口是唯一读起来像「这个应用有什么能力」的地方；编排层一旦自己知道工具，注入就退化成发现，改工具要看两个文件。
 
 **2. 新增一个启动选项要三处同时改。**

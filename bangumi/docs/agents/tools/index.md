@@ -12,6 +12,8 @@
 
 全部工具在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，`src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录；给模型的路由文案在 [prompt](../prompt/index.md)，不在这一层。
 
+工具的使用约定（渲染成哪种视图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation` 与 `schema`。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败。
+
 它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（`BangumiTool` 声明形状）与 `utils/generated`（content 契约，当前为空），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
 
 ## 读法
@@ -70,7 +72,7 @@
 **4. 工具名与参数是模型契约，改它等于改协议。**
 
 - **规则**：6 个查询工具名与参数名逐字固定。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
-- **为什么**：模型按名字与参数调用，`BANGUMI_INSTRUCTIONS`（见 [prompt](../prompt/index.md)）也按它们写，改名会让模型按旧路由调用。
+- **为什么**：模型按名字与参数调用，`TOOL_ROUTING`（见 [prompt](../prompt/index.md)）也按它们写，改名会让模型按旧路由调用。
 
 **5. 工具面只增不改的能力边界。**
 

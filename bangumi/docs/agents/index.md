@@ -10,7 +10,7 @@
 
 读法三步：在这里判断问题属于哪一层 → 进该篇文档的索引定位到具体文件 → 打开源码交叉验证。
 
-`bangumi/src/` 只有三个一级目录加两个根文件：`tools/`（工具面，日常迭代的主入口）、`prompt/`（系统提示词）、`utils/`（宿主底层），以及 `launcherMain.ts`（唯一注入点）与 `main.ts`（进程引导）。各层文档按「父级只描述当前层级、子级靠对子级的索引引导」组织；文档中的路径一律**仓库根相对**，以 `bangumi/` 开头。改完代码要同步知识库，见本文档的「铁律」。
+`bangumi/src/` 只有三个一级目录加两个根文件：`tools/`（工具面，日常迭代的主入口）、`prompt/`（系统提示词与工具契约）、`utils/`（宿主底层），以及 `launcherMain.ts`（唯一注入点）与 `main.ts`（进程引导）。各层文档按「父级只描述当前层级、子级靠对子级的索引引导」组织；文档中的路径一律**仓库根相对**，以 `bangumi/` 开头。改完代码要同步知识库，见本文档的「铁律」。
 
 ## 索引
 
@@ -18,7 +18,7 @@
 
 | 文件夹 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| [prompt](prompt/index.md) | 系统提示词：身份、工具路由、回答方式与拼接 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法 |
+| [prompt](prompt/index.md) | 系统提示词六段与六个工具契约（调用后才披露） | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
 | [tools](tools/index.md) | 工具面：6 个查询工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
 | [utils](utils/index.md) | 宿主底层：8 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 

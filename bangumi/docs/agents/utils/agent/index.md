@@ -6,11 +6,11 @@
 
 宿主与 Pi 的交界面，分三个子域，每个子域都有自己的 `index.ts` 作为唯一导出面：
 
-- **`extension/`**：一次 Pi 扩展。建作用域，注册会话标题，再把入口注入的工具清单逐个投影成 Pi 定义装进 Pi。
+- **`extension/`**：一次 Pi 扩展。建作用域，注册会话标题与工具契约披露钩子，再把入口注入的工具清单逐个投影成 Pi 定义装进 Pi。
 - **`runtime/`**：一次会话运行时。模型提供方、Pi 服务、会话创建与初始可见工具、undici 传输。
 - **`session/`**：会话标题这类与 Pi 会话生命周期相关、但不属于扩展装配的附加能力。
 
-域的边界是「装配」：Pi 负责对话循环、工具协议、历史与落盘，宿主只做注册与投影。**这一层不认识任何具体工具**——`config.tools` 由 `src/launcherMain.ts` 注入；系统提示词是入口拼好的一整段字符串，运行时只透传、不修改。
+域的边界是「装配」：Pi 负责对话循环、工具协议、历史与落盘，宿主只做注册与投影。**这一层不认识任何具体工具**——`config.tools` 由 `src/launcherMain.ts` 注入；系统提示词是入口渲染好的一整段字符串，工具契约是入口注入的工具名映射，运行时与扩展都只透传、不写文案。
 
 ## 读法
 
@@ -32,10 +32,11 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/utils/agent/extension/index.ts` | 子域唯一导出面 | 域外取扩展工厂与工具投影 |
-| `bangumi/src/utils/agent/extension/factory.ts` | 唯一装配入口，只表达顺序：建作用域 → 注册会话标题 → 按 `config.tools` 逐个 `registerTool` | 改注册顺序 |
+| `bangumi/src/utils/agent/extension/factory.ts` | 唯一装配入口，只表达顺序：建作用域 → 注册会话标题 → 装工具契约披露 → 按 `config.tools` 逐个 `registerTool` | 改注册顺序 |
+| `bangumi/src/utils/agent/extension/disclosure.ts` | `installToolPromptDisclosure`：`tool_result` 钩子把该工具的契约段追加到结果文本末尾，search 结果另附本次取回条数与未取回提示；保留 `details` 与 `structuredContent`，失败与未知工具原样返回 | 改披露时机、改结果包装 |
 | `bangumi/src/utils/agent/extension/blueprint.ts` | 工具声明 → Pi `ToolDefinition`：zod 转 JSON Schema、`exposure: 'direct'`、`defaultActive: true`、参数校验与错误信封；`toolBlueprint` 另供目录页取注册形状 | 改模型可见形状 |
 | `bangumi/src/utils/agent/extension/scope.ts` | 作用域：配置、复用注入的客户端/代理、观察当前模型 | 找一个能力的持有者 |
-| `bangumi/src/utils/agent/extension/config.ts` | `BangumiExtensionConfig`：`timeoutMs`、必填的 `tools`、可注入的 `generateSessionTitle` / `client` / `proxyManager` | 加入口注入项 |
+| `bangumi/src/utils/agent/extension/config.ts` | `BangumiExtensionConfig`：`timeoutMs`、必填的 `tools` 与 `toolPrompts`、可注入的 `generateSessionTitle` / `client` / `proxyManager` | 加入口注入项 |
 
 ### runtime/
 
@@ -44,7 +45,7 @@
 | `bangumi/src/utils/agent/runtime/index.ts` | 子域唯一导出面 | 域外取运行时与传输 |
 | `bangumi/src/utils/agent/runtime/host.ts` | `createBangumiRuntime`：每次建会话按「模型 → 设置 → 服务 → 会话」重新装配，模型运行时除外 | 改装配顺序 |
 | `bangumi/src/utils/agent/runtime/provider.ts` | `withProviderFetch` / `openModelRuntime`：把宿主 HTTP 传输与终止错误脱敏包在 Pi 原生 Provider 外，重试交给 Pi 会话层 | 改一次模型请求怎么发出 |
-| `bangumi/src/utils/agent/runtime/services.ts` | `openSettings` / `openServices`：隔离设置、内联扩展工厂、不加载其它扩展与项目上下文、把入口拼好的 `systemPrompt` 原样注入 Pi | 改服务装配 |
+| `bangumi/src/utils/agent/runtime/services.ts` | `openSettings` / `openServices`：隔离设置、内联扩展工厂、不加载其它扩展与项目上下文、把入口渲染好的 `systemPrompt` 原样注入 Pi | 改服务装配 |
 | `bangumi/src/utils/agent/runtime/session.ts` | `resolveModel` / `registeredTools` / `initialToolNames` / `createSession` / `installSessionOverrides`：解析模型与思考级别、建会话、收敛可见工具、开串行执行 | 改初始可见工具、串行开关 |
 | `bangumi/src/utils/agent/runtime/transport.ts` | `createPiTransport`：按目标 URL 从共用 `AutoProxyManager` 取 dispatcher 的 fetch | 改传输 |
 | `bangumi/src/utils/agent/runtime/request-model.ts` | `rememberRequestModelTarget` / `useActualRequestModel`：把「本次请求实际使用的模型」记在上下文（WeakMap） | 需要在提供方包装里读实际模型时 |
@@ -89,10 +90,15 @@
 - **规则**：`title.ts` 用 10s 超时与独立请求，超时就放弃标题；标题请求不加入主对话，也不提供任何工具。
 - **为什么**：标题是附赠能力；让主对话等一次模型调用，用户会看到首字延迟。
 
-**7. 扩展不持有提示词。**
+**7. 扩展不持有提示词文案。**
 
-- **规则**：模型收到的整段系统提示词由 `src/prompt/` 拼好、经 `launcherMain` 注入，运行时在 `services.ts` 原样交给 Pi；扩展内不写人设、不拼路由。
-- **为什么**：提示词一处写、一处拼；扩展再写一份就成了第三个来源。
+- **规则**：系统提示词由 `src/prompt/` 渲染、经 `launcherMain` 注入，运行时在 `services.ts` 原样交给 Pi；工具契约同样由入口注入，`disclosure.ts` 只负责在调用成功后把对应段追加到结果文本，不写人设、不拼路由、不改契约文案。
+- **为什么**：提示词一处写、一处渲染；扩展再写一份就成了第三个来源。
+
+**8. 工具契约只在调用后披露。**
+
+- **规则**：披露只有一个注册点（`disclosure.ts` 的 `tool_result` 钩子）；成功结果追加契约，失败结果与表外工具原样返回；初始系统提示词里不预置任何工具契约。
+- **为什么**：失败结果已经带 `message` 与 `hint`，再附加口径会把「参数错了」和「数据口径」混在一起；表外工具（Pi 内置工具）不该被本项目改写结果。
 
 ## 边界
 

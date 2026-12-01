@@ -1,50 +1,73 @@
-# prompt：系统提示词
+# prompt：系统提示词与工具契约
 
-> 覆盖 `bangumi/src/prompt/` ｜ 核对 2026-11-30
+> 覆盖 `bangumi/src/prompt/` ｜ 核对 2026-12-01
 
 ## 功能介绍
 
-模型每次请求都会收到一整段中文系统提示词，它由三段固定文案拼成：**身份**、**工具路由说明**、**回答方式**。这个目录是这三段文案的唯一来源，也是拼接发生的地方：`index.ts` 用 `join('\n\n')` 把三段按顺序拼成一个字符串导出为 `BANGUMI_SYSTEM_PROMPT`，`src/launcherMain.ts` 取走这一个字符串往下注入。
+模型侧的文案分两层：
 
-文案按作用分文件放在 `parts/`：`parts/system.ts` 是与工具无关的措辞（`IDENTITY_PROMPT` 回答「模型是谁」，`ANSWER_STYLE_PROMPT` 回答「怎么说话」）；`parts/instructions.ts` 是工具路由（点名 6 个查询工具、使用规则与「查询结果自动渲染成视图、不要复述」的展示口径）。`parts/` 只是分组、不是层：它没有入口文件，内部两段文案互不 import，外部只认 `prompt/index.ts`。
+- **系统提示词**：七段，`parts/` 下每段一个 `PromptSection` 对象（`{ tag, text }`），由 `index.ts` 按「身份 → 路由 → 规则 → 结果协议 → 视图清单 → 展示口径 → 回答方式」渲染成 `<tag>\n正文\n</tag>` 再拼接，导出 `BANGUMI_SYSTEM_PROMPT`。每段必须常驻，因为模型在任何一轮都可能用到。
+- **工具契约**：`tools/` 下一个工具一个文件，同样是 `PromptSection`（标签如 `<search_contract>`）。它们**不进初始系统提示词**，由 `utils/agent/extension/disclosure.ts` 在该工具执行成功后追加到结果文本末尾，模型下一次请求才看到。
 
-拼接发生在入口之后、装配之前，下游（`utils/launcher` → `utils/agent/runtime`）只透传完整字符串，不再认识三段之间的区别。Pi 会在末尾追加自己的 `<cwd>` 段，那是框架行为，不归这里管。
+视图知识按这两层分工：`parts/view.ts` 的 `VIEW_CATALOG` 常驻，给出**视图名与一句能力**、标记语法与选择原则，保证模型在没调用工具的一轮也知道有视图可用；每个工具契约再补**该工具配哪个视图、字段细节、裁剪要求与示例**，只在调用后付 token。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
 
-它与 `src/tools/` 的关系是「文案 vs 契约」：改工具参数时文案要一起改，但参数声明只写在 `src/tools/impl/read/<工具>/schema.ts`。
+`prompt/index.ts` 还导出 `BANGUMI_TOOL_PROMPTS`（工具名到契约的映射）与 `assertToolPromptCoverage`：`src/launcherMain.ts` 在注入前对账，工具清单与契约清单缺一个或多一个都直接失败。
 
 ## 读法
 
-1. 改「模型是谁」→ `parts/system.ts` 的 `IDENTITY_PROMPT`。
-2. 改「怎么措辞、说多长、怎么给出处」→ `parts/system.ts` 的 `ANSWER_STYLE_PROMPT`。
-3. 改「什么场景选哪个工具、有哪些硬规则」→ `parts/instructions.ts` 的 `BANGUMI_INSTRUCTIONS`。
-4. 改「入口拿到什么、顺序与分隔符」→ `index.ts` 的 `BANGUMI_SYSTEM_PROMPT`；这里只做拼接。
-5. 要确认模型实际收到什么，直接读 `BANGUMI_SYSTEM_PROMPT` 的最终字符串，不要跳着拼三段。
+1. 改「模型是谁、思考与回答语言」→ `parts/system.ts` 的 `IDENTITY`。
+2. 改「怎么措辞、说多长、怎么给出处」→ `parts/system.ts` 的 `ANSWER_STYLE`。
+3. 改「什么场景选哪个工具、选择顺序」→ `parts/instructions.ts` 的 `TOOL_ROUTING`。
+4. 改「跨工具的硬规则」→ `parts/instructions.ts` 的 `TOOL_RULES`。
+5. 改「工具结果里的标签与数据边界」→ `parts/instructions.ts` 的 `TOOL_RESULT_PROTOCOL`。
+6. 改「有哪些视图、标记语法与选择原则」→ `parts/view.ts` 的 `VIEW_CATALOG`。
+7. 改「视图与正文的分工」→ `parts/view.ts` 的 `RESULT_VIEW`。
+8. 改单个工具的输出口径、可用视图与示例 → `tools/<工具>.ts`。
+9. 要确认模型实际收到什么，直接看 `BANGUMI_SYSTEM_PROMPT` 的渲染结果，不要跳着拼七段。
 
 ## 索引
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/prompt/index.ts` | `BANGUMI_SYSTEM_PROMPT`：按「身份 → 路由 → 回答方式」join 三段文案，入口只取它 | 改注入顺序与分隔符 |
-| `bangumi/src/prompt/parts/system.ts` | `IDENTITY_PROMPT`（模型是谁）与 `ANSWER_STYLE_PROMPT`（结论先行、Markdown、长度、口径、出处、措辞） | 改人设、改回答方式 |
-| `bangumi/src/prompt/parts/instructions.ts` | `BANGUMI_INSTRUCTIONS`：6 个查询工具的路由、使用规则，以及「查询结果会自动渲染成视图、不要复述视图字段」的展示口径 | 改路由说法、加工具后补用法 |
+| `bangumi/src/prompt/index.ts` | 段顺序、渲染与再导出：`SYSTEM_SECTIONS`、`BANGUMI_SYSTEM_PROMPT`、`BANGUMI_TOOL_PROMPTS` | 改注入顺序与总入口 |
+| `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（结论先行、Markdown、长度、口径、出处、措辞） | 改人设、改回答方式 |
+| `bangumi/src/prompt/parts/instructions.ts` | `TOOL_ROUTING`（场景与选择顺序）、`TOOL_RULES`（跨工具硬规则）、`TOOL_RESULT_PROTOCOL`（结果标签与数据边界） | 改路由、改通用规则 |
+| `bangumi/src/prompt/parts/view.ts` | `VIEW_CATALOG`（视图名与一句能力、标记语法、选择原则）与 `RESULT_VIEW`（视图与正文分工） | 加 / 改视图、改展示口径 |
+| `bangumi/src/prompt/tools/index.ts` | `TOOL_PROMPTS` 与 `assertToolPromptCoverage`：工具名到契约的映射与对账 | 加工具时登记契约 |
+| `bangumi/src/prompt/tools/<工具>.ts` | 单工具契约：视图、字段口径、硬约束、可用视图与调用示例 | 改某工具的输出约束 |
 
 ## 规范
 
-**1. 系统提示词只在入口拼一次。**
+**1. 每段是一个 `PromptSection`，标签即身份。**
 
-- **规则**：三段文案在 `prompt/index.ts` 用 `join('\n\n')` 拼成 `BANGUMI_SYSTEM_PROMPT`，由 `launcherMain` 作为一项注入；拼接处不增删文案，`parts/` 内部互不 import、也不被 `parts/` 之外的文件引用；`utils/` 不 import 本目录。
-- **为什么**：拼接散到下游时，要回答「模型到底收到什么」得跨目录读三处；集中后一个常量就是答案。
+- **规则**：每段写成 `{ tag, text }`，`tag` 用小写蛇形（`/^[a-z][a-z0-9_]*$/`，与 Pi 的 section 名规则一致）；渲染统一走 `renderPromptSection`，不在别处手写 `<tag>`。
+- **为什么**：标签是模型匹配「这段话属于哪一段」的依据；手写拼接时一个标签拼错，整段语义就降级为普通文本，且没有任何红灯。
 
-**2. 文案里不写工具名与参数的第二种说法。**
+**2. 系统提示词里不写工具参数。**
 
-- **规则**：路由说明只写「怎么选工具」；参数名与枚举逐字对齐 `bangumi/src/tools/impl/read/<工具>/schema.ts`，不在提示词里复述 JSON Schema。展示不给字段清单：结果由前端视图渲染，提示词只要求「不复述视图里已有的字段」。
+- **规则**：`TOOL_ROUTING` 只写「什么场景用哪个工具」与选择顺序，不写参数名、不枚举取值；参数唯一来源是 `schema.ts` 的 JSON Schema。
 - **为什么**：schema 已经是模型可见的事实，抄第二遍后改参数必然留下一句过期说明，模型会按旧字段调用并收到 `INVALID_INPUT`。
 
-**3. 只放模型该知道的事。**
+**3. 视图知识分两层，视图名对应展示能力而不是数据形态。**
+
+- **规则**：`VIEW_CATALOG` 常驻只写「视图名 + 一句能力 + 语法 + 选择原则」；字段细节、该工具配哪个视图、裁剪要求写在各工具契约里。一个视图名描述一种展示能力（作品列表、人物列表），具体形态可以按数量或条目来源在前端决定：`subject-list` 按数量出卡片墙或比较表，`person-list` 按来源出卡片或 Staff 分组。语义不同的能力仍分开（作品角色、声优作品、角色搜索是三个视图）。
+- **为什么**：全下放契约时，模型在没调用工具的一轮看不到任何视图清单，跨轮引用又依赖历史；全放常驻则每轮都为没用的视图付 token。分层后两边都成立；把形态从视图名里拿掉后，模型不必在一堆近义的视图名里选。
+
+**4. 工具契约必须与工具清单一一对应。**
+
+- **规则**：新增/删除/重命名查询工具时，同一次改动里增删 `prompt/tools/<工具>.ts` 并在 `TOOL_PROMPTS` 登记；`launcherMain` 的对账会在缺项或多项时让启动失败。
+- **为什么**：对账失败比「工具能用但模型不知道它的输出口径」更容易发现；后者只会在回答里表现为复述视图字段。
+
+**5. 工具契约只写「调用后才有用」的内容。**
+
+- **规则**：写渲染成哪种视图、字段口径（如 `page.total` 是估计值）、该工具特有的硬约束、可用视图与一个调用示例；不写人设、不写其他工具怎么用、不写参数枚举。
+- **为什么**：契约随每次调用进入上下文，写宽了就变成「每次调用都重发一段系统提示词」，这正是渐进披露要避免的成本。
+
+**6. 只放模型该知道的事。**
 
 - **规则**：写能力边界、匿名公开、分页与禁止编造 ID 这类承诺；文件路径、模块名、构建命令一律不写。
 - **为什么**：提示词随每次请求发给提供方，内部名词会被模型当成用户可用的概念复述出来。
 
 ## 边界
 
-不覆盖：工具参数与执行（[tools](../tools/index.md)）；提示词如何进入 Pi 请求（[agent](../utils/agent/index.md)）；注入点本身（`bangumi/src/launcherMain.ts`，见 [launcher](../utils/launcher/index.md)）；Pi 追加的 `<cwd>` 段（上游行为）。
+不覆盖：工具参数与执行（[tools](../tools/index.md)）；提示词如何进入 Pi 请求、工具契约如何随结果披露（[agent](../utils/agent/index.md)）；注入点本身（`bangumi/src/launcherMain.ts`，见 [launcher](../utils/launcher/index.md)）；Pi 追加的 `<cwd>` 段（上游行为）。

@@ -33,6 +33,7 @@ export function runtimeFor(
       timeoutMs: ctx.timeoutMs,
       proxyManager: proxyManager(),
       tools: ctx.capability.tools,
+      toolPrompts: ctx.capability.toolPrompts,
     }),
     ...(ctx.args.provider === undefined ? {} : { provider: ctx.args.provider }),
     ...(ctx.args.model === undefined ? {} : { model: ctx.args.model }),
