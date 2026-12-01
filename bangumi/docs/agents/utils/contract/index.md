@@ -22,7 +22,7 @@
 | 类型 / 接口 | 它是什么 | 谁消费 |
 |---|---|---|
 | `ToolFamily` | 工具族词汇，转发自 `@bgm/contract`，只服务呈现 | 工具声明、Web 工具视图 |
-| `ToolPresentation` | 呈现规格：`title`、`family`、`summaryKeys`、可选 `contentResult` / `contentKind` / `group` | 工具声明、目录投影、过程区标题 |
+| `ToolPresentation` | 呈现规格：`title`、`family`、`summaryKeys`；`contentResult` / `contentKind` / `group` 只在展示工具存在时才有意义（当前 `CONTENT_TOOLS` 为空） | 工具声明、目录投影、过程区标题 |
 | `BangumiTool` | 一个工具的全部声明事实：`name`、`description`、`presentation`、`input`（`z.ZodRawShape`）、可选 `terminate`、`execute` | `src/tools/` 声明、`utils/agent` 注册、`utils/web` 呈现 |
 | `ToolCatalogEntry` | 目录页里一个工具的注册事实：JSON Schema、`exposure`、`defaultActive`、`executionMode` 与呈现规格 | 工具目录、`/api/tools` |
 | `ToolCatalogGroup` / `ToolCatalog` | 一组工具的标题、说明、性质与成员；整张目录是只读数组 | 目录页、过程区分组 |

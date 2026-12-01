@@ -37,7 +37,7 @@ export function ToolsPage(): ReactNode {
       <header className="toolsTop">
         <Link className="toolsBack" to={PATH.home}>← 返回对话</Link>
         <span className="toolsTopTitle">工具管理</span>
-        <span className="toolsTopHint">描述、参数与配置直接来自宿主注册表</span>
+        <span className="toolsTopHint">API 视角：端点、入参、出参与可回链的 bgm.tv 页面</span>
         <span className="toolsTopMeta">
           {catalog === null ? '正在读取宿主工具目录…' : `${catalog.groups.length} 组 · ${tools.length} 个工具`}
         </span>
@@ -50,10 +50,6 @@ export function ToolsPage(): ReactNode {
         <div className="toolsBody">
           <ToolSidebar groups={catalog.groups} selected={current?.name ?? ''} onSelect={setSelected} />
           <main className="toolsStage">
-            <details className="toolsInstructions">
-              <summary>系统提示词（模型可见）</summary>
-              <pre>{catalog.systemPrompt}</pre>
-            </details>
             {current === undefined
               ? <div className="toolsState">宿主没有注册任何工具。</div>
               : <ToolDetail tool={current} />}

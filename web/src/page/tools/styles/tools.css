@@ -459,6 +459,333 @@
   color: var(--bgm-danger);
 }
 
+/* API 视图容器 */
+.toolsApi {
+  margin-top: var(--app-space-16);
+}
+
+/* 类型切换条 */
+.toolsApiTabs {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 0 var(--app-space-12);
+  padding: 3px;
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-sunken);
+}
+
+/* 类型按钮 */
+.toolsApiTab {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bgm-text-muted);
+  font: 500 12px/1.5 var(--bgm-mono);
+  cursor: pointer;
+}
+
+/* 类型按钮悬停 */
+.toolsApiTab:hover {
+  color: var(--bgm-text);
+}
+
+/* 当前类型 */
+.toolsApiTab[data-current='true'] {
+  background: var(--bgm-surface);
+  color: var(--bgm-primary-text);
+  box-shadow: var(--app-shadow-chip);
+}
+
+/* 类型按钮焦点 */
+.toolsApiTab:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* API 卡 */
+.toolsApiCard {
+  margin: 0 0 var(--app-space-12);
+  padding: var(--app-space-12) var(--app-space-16);
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface-alt);
+}
+
+/* API 卡首行 */
+.toolsApiCardHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-8);
+}
+
+/* API 标签 */
+.toolsApiLabel {
+  color: var(--bgm-text-weak);
+  font: 700 10px/1.5 var(--bgm-font);
+  letter-spacing: 0.08em;
+}
+
+/* 请求方法 */
+.toolsApiMethod {
+  padding: 2px 8px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  font-family: var(--bgm-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* 端点地址 */
+.toolsApiUrl {
+  color: var(--bgm-text-strong);
+  font-family: var(--bgm-mono);
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+/* API 元信息 */
+.toolsApiMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-6) var(--app-space-24);
+  margin: var(--app-space-10) 0 0;
+  padding-top: var(--app-space-10);
+  border-top: 1px dashed var(--bgm-border-soft);
+}
+
+/* 一项元信息 */
+.toolsApiMeta div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--app-space-6);
+}
+
+/* 元信息名 */
+.toolsApiMeta dt {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 元信息值 */
+.toolsApiMeta dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-4);
+  margin: 0;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+}
+
+/* 元信息里的参数名 */
+.toolsApiMeta code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bgm-sunken);
+  font-family: var(--bgm-mono);
+  font-size: 11px;
+}
+
+/* 类型标题行 */
+.toolsApiPanelHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--app-space-8);
+  margin-bottom: var(--app-space-10);
+}
+
+/* 类型标题 */
+.toolsApiPanelHead h3 {
+  margin: 0;
+  color: var(--bgm-text-strong);
+  font: var(--app-font-md-h4);
+}
+
+/* 参数表 */
+.toolsApiParams {
+  overflow: hidden;
+  margin-bottom: var(--app-space-16);
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+}
+
+/* 参数行 */
+.toolsApiParam {
+  display: grid;
+  grid-template-columns: 172px 132px 52px minmax(0, 1fr);
+  gap: var(--app-space-12);
+  align-items: baseline;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+
+/* 最后一行去边 */
+.toolsApiParam:last-child {
+  border-bottom: 0;
+}
+
+/* 表头行 */
+.toolsApiParamHead {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 参数名 */
+.toolsApiParamName {
+  color: var(--bgm-text-strong);
+  font-family: var(--bgm-mono);
+  font-size: 12px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+/* 参数类型 */
+.toolsApiParamType {
+  justify-self: start;
+  padding: 1px 7px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-sunken);
+  color: var(--bgm-text-muted);
+  font-family: var(--bgm-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* 必填标记 */
+.toolsApiParamReq {
+  color: var(--bgm-primary-text);
+  font: 600 11px/1.5 var(--bgm-font);
+}
+
+/* 可选标记 */
+.toolsApiParamReq[data-required='false'] {
+  color: var(--bgm-text-weak);
+  font-weight: 400;
+}
+
+/* 参数说明 */
+.toolsApiParamDesc {
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  line-height: 1.6;
+}
+
+/* 示例双栏 */
+.toolsApiCodes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--app-space-12);
+}
+
+/* 一个示例块 */
+.toolsApiCode {
+  overflow: hidden;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface-alt);
+}
+
+/* 示例标题 */
+.toolsApiCodeHead {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--bgm-border-soft);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 示例正文 */
+.toolsApiCode pre {
+  margin: 0;
+  padding: var(--app-space-12);
+  color: var(--bgm-text-muted);
+  font-family: var(--bgm-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* JSON 键名 */
+.toolsJsonKey {
+  color: #8f3f5f;
+}
+
+/* JSON 字符串 */
+.toolsJsonStr {
+  color: #2e7d5a;
+}
+
+/* JSON 数字 */
+.toolsJsonNum {
+  color: #a85f18;
+}
+
+/* JSON 字面量 */
+.toolsJsonLit {
+  color: #6b4ba3;
+}
+
+/* 页面行 */
+.toolsApiPage {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--app-space-8);
+  margin-top: var(--app-space-16);
+  padding: 10px 12px;
+  border: 1px dashed var(--bgm-border);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface-alt);
+}
+
+/* 页面标签 */
+.toolsApiPageLabel {
+  flex: none;
+  color: var(--bgm-text-weak);
+  font: 600 11px/1.5 var(--bgm-font);
+}
+
+/* 页面地址 */
+.toolsApiPageLink {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bgm-interactive);
+  font-family: var(--bgm-mono);
+  font-size: 11.5px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 页面地址悬停 */
+.toolsApiPageLink:hover {
+  text-decoration: underline;
+}
+
+/* 页面说明 */
+.toolsApiPageNote {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 注意事项 */
+.toolsApiNote {
+  margin: var(--app-space-10) 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--bgm-border);
+  border-radius: 0 var(--app-radius-cell) var(--app-radius-cell) 0;
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+}
+
 @media (max-width: 860px) {
   /* 两栏改为上下排布 */
   .toolsBody {
@@ -480,5 +807,15 @@
   /* 窄屏详情内距 */
   .toolsStage {
     padding: var(--app-space-16);
+  }
+
+  /* 窄屏示例改单列 */
+  .toolsApiCodes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 窄屏参数表收窄 */
+  .toolsApiParam {
+    grid-template-columns: 132px 92px 40px minmax(0, 1fr);
   }
 }

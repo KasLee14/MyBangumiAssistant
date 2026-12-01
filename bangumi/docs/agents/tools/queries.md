@@ -1,0 +1,222 @@
+# queries：查询工具的上游与页面
+
+> 覆盖 `bangumi/src/tools/impl/read/` ｜ 核对 2026-11-30
+
+## 功能介绍
+
+6 个查询工具把 Bangumi 的公开数据取回宿主，投影成裁剪后的 JSON 交给模型。本文只回答三件事：每个工具取什么、请求哪个接口、能否回链到 bgm.tv 的一个页面。
+
+工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md)。查询工具不抓页面，也不解析 HTML；页面 URL 只是给模型与用户的回链。
+
+同一份事实也供工具页的 API 视图：各工具目录的 `api.ts` 声明端点、入参、出参与页面，经 `launcher/tool-catalog.ts` 投影后由前端直接渲染，浏览器不写第二份。
+
+请求源只有两个：
+
+- `https://api.bgm.tv` 的 v0 接口：`search`、`browse`、`get_details`、`get_relations`、`get_user_collections`。
+- `https://next.bgm.tv` 的 p1 接口：`get_subject_comments` 专用。
+
+## 索引
+
+| 工具 | 取什么 | 上游 | 页面 |
+|---|---|---|---|
+| `search` | 关键词搜作品/人物/角色 | `v0/search/{subjects,persons,characters}`（POST） | 搜索结果页，不是单条详情页 |
+| `browse` | 当季放送表；按类型/年月/排行浏览 | `calendar`；`v0/subjects` | `/calendar`；`/<类型>/browser` |
+| `get_details` | 单个实体的详细资料 | `v0/{subjects,persons,characters,episodes}/{id}` | 详情页，一对一 |
+| `get_relations` | 作品/人物的关联列表 | `v0/subjects/{id}/{subjects,characters,persons}`、`v0/episodes`、`v0/persons/{id}/{subjects,characters}` | 详情页的关联 tab |
+| `get_subject_comments` | 作品公开吐槽 | `p1/subjects/{id}/comments` | `/subject/{id}/comments` |
+| `get_user_collections` | 用户的公开收藏 | `v0/users/{username}/collections` | `/user/{username}/collections` |
+
+“提示词”一节给两样：**模型可见说明**（工具声明里的原文）与一句**会触发它的用户话术**。
+
+## search
+
+**取什么**：按关键词在作品、现实人物/公司、虚构角色三个域里搜索，返回裁剪后的条目摘要（ID、中日文名、类型、评分、排名、封面、标签、url）与分页信息。
+
+**提示词**：
+
+> 模型可见说明：按关键词搜索 Bangumi 作品（subject）、现实人物/公司（person）或虚构角色（character）。匿名公开模式不包含 NSFW（R18）条目。
+>
+> 触发示例：「帮我找找《轻音少女》」「搜一下声优花泽香菜」「找角色凉宫春日」。
+
+**请求**（`bangumi/src/tools/impl/read/search/execute.ts`）：
+
+```http
+POST https://api.bgm.tv/v0/search/subjects?limit=20&offset=0
+{ "keyword": "轻音", "sort": "match", "filter": { "nsfw": false, "type": [2], "tag": ["..."], "rating": [">=8"] } }
+
+POST https://api.bgm.tv/v0/search/persons?limit=20&offset=0
+{ "keyword": "花泽香菜", "filter": { "career": ["seiyu"] } }
+
+POST https://api.bgm.tv/v0/search/characters?limit=20&offset=0
+{ "keyword": "凉宫春日", "filter": { "nsfw": false } }
+```
+
+- `target=subject` 可带类型、标签、评分/人数/排名区间与放送日期区间；`person` 可带职业；`character` 只有关键词。
+- `keyword` 在 subject 下可为空，用于纯条件筛选；person/character 必填。
+- `total` 上游是估计值，宿主标成 `estimated`。
+
+**页面**：一次请求是一页搜索结果，不对应单条详情。**只有「关键词 + 类型 + 默认排序 + 第一页」能落到一个准确的 URL**；带筛选、换排序、翻页，或 `limit` 与站内每页条数不一致时，页面没有对应参数，只能给一个丢了条件的近似搜索页。
+
+| 请求形态 | 能否对应 | URL |
+|---|---|---|
+| subject，keyword + 可选 type，`sort=match`，无 filter，`offset=0` | 能 | `https://bgm.tv/subject_search/<关键词>?cat=<1\|2\|3\|4\|6\|all>` |
+| subject，带 `tags`/`meta_tags`/`rating*`/`rank*`/`air_date*` | 不能 | 页面没有这些筛选 |
+| subject，`sort=heat`/`rank`/`score` | 不能 | 页面没有排序参数 |
+| subject，`keyword` 为空（纯条件筛选） | 不能 | URL 缺关键词段 |
+| subject，`offset≠0` | 部分 | 可换 `page=`，但需 `limit` 与站内每页条数一致 |
+| person，keyword，无 `career` | 能 | `https://bgm.tv/mono_search/<关键词>?cat=prsn` |
+| person，带 `career` | 不能 | 页面没有职业筛选 |
+| character，keyword | 能 | `https://bgm.tv/mono_search/<关键词>?cat=crt` |
+
+站内搜索只提供类型与关键词两维（关键词支持引号精确匹配、减号排除），没有评分、排名、标签、日期这些筛选项。
+
+带筛选的 subject 请求也没有更合适的替代：站内唯一有筛选能力的页面是 `/<类型>/browser`，它的维度（分类、标签、年份、平台、排序）与 API 的 `filter`（评分、人数、排名、日期区间、`meta_tags`）只部分重叠。因此 search 请求到 URL 不是单值映射：有的请求没有对应页，有的只有一个丢了条件的近似页。
+
+## browse
+
+**取什么**：不靠关键词的发现。`calendar` 取当季每日放送表；`catalog` 按类型、分类、系列、平台、年月、排行浏览条目列表。
+
+**提示词**：
+
+> 模型可见说明：无关键词发现 Bangumi 条目：mode="calendar" 查看当季每日放送表；mode="catalog" 按作品类型、分类、年月、平台和排行浏览列表。
+>
+> 触发示例：「这季有什么新番」「2024 年评分最高的动画」「按分类看看漫画」。
+
+**请求**（`bangumi/src/tools/impl/read/browse/execute.ts`）：
+
+```http
+GET https://api.bgm.tv/calendar
+
+GET https://api.bgm.tv/v0/subjects?type=2&cat=1&sort=rank&year=2024&month=4&limit=20&offset=0
+```
+
+- `calendar` 的 `weekday` 与 `limit` **不是请求参数**：宿主一次取回整周，再按星期过滤、按每天条数截断。
+- `catalog` 必须给 `subject_type`；`month` 必须与 `year` 一起给。
+
+**页面**：能，整页对应。
+
+- 每日放送：`https://bgm.tv/calendar`。
+- 分类浏览：`https://bgm.tv/anime/browser?sort=rank&year=2024`；书籍、音乐、游戏、三次元分别是 `/book/browser`、`/music/browser`、`/game/browser`、`/real/browser`。
+- API 的 `type=1/2/3/4/6` 与这套路径一一对应。
+
+## get_details
+
+**取什么**：按实体类型和明确 ID 读详细资料。作品可带简介、infobox、标签统计、评分分布；人物与角色可带简介、infobox；单集只能带简介。
+
+**提示词**：
+
+> 模型可见说明：按实体类型和明确 ID 读取详细资料：支持作品（subject）、人物/公司（person）、角色（character）与单章节（episode）。
+>
+> 触发示例：「条目 1424 的详细资料」「这个声优的生平」「第 3 集讲了什么」。
+
+**请求**（`bangumi/src/tools/impl/read/details/execute.ts`）：
+
+```http
+GET https://api.bgm.tv/v0/subjects/1424
+GET https://api.bgm.tv/v0/persons/13565
+GET https://api.bgm.tv/v0/characters/12345
+GET https://api.bgm.tv/v0/episodes/1024
+```
+
+**页面**：能，一对一，URL 由宿主自己生成（`bangumi/src/utils/bangumi/entities.ts`）。
+
+- 作品：`https://bgm.tv/subject/1424`
+- 人物：`https://bgm.tv/person/13565`
+- 角色：`https://bgm.tv/character/12345`
+- 单集：`https://bgm.tv/ep/1024`
+
+## get_relations
+
+**取什么**：沿作品查关联作品、角色与声优、制作人员、章节列表；沿人物查参与作品、配音/出演角色。
+
+**提示词**：
+
+> 模型可见说明：沿作品或人物查询关联列表。source_type="subject" 时 kind 可选 relations(关联作品)/characters(角色与声优)/persons(制作人员Staff)/episodes(章节列表)；source_type="person" 时 kind 可选 subjects(参与制作作品)/characters(配音/出演角色)。
+>
+> 触发示例：「这部动画的续集有哪些」「制作人员是谁」「这个角色是谁配的」「这个声优配过哪些角色」。
+
+**请求**（`bangumi/src/tools/impl/read/relations/execute.ts`）：
+
+```http
+GET https://api.bgm.tv/v0/subjects/1424/subjects
+GET https://api.bgm.tv/v0/subjects/1424/characters
+GET https://api.bgm.tv/v0/subjects/1424/persons
+GET https://api.bgm.tv/v0/episodes?subject_id=1424&type=0&limit=30&offset=0
+GET https://api.bgm.tv/v0/persons/13565/subjects
+GET https://api.bgm.tv/v0/persons/13565/characters
+```
+
+- 前三个 subject 关联接口**不带分页参数**：宿主全量取回，在内存里按 `filter_role` 过滤后再切片。
+- `filter_role` 是宿主自造的参数，页面上没有同名筛选。
+
+**页面**：能，对应详情页的关联 tab。
+
+- `https://bgm.tv/subject/1424/relations`
+- `https://bgm.tv/subject/1424/characters`
+- `https://bgm.tv/subject/1424/persons`
+- `https://bgm.tv/subject/1424/episodes`
+- `https://bgm.tv/person/13565/works`（参与作品）
+- `https://bgm.tv/person/13565/works/voice`（配音角色）
+
+## get_subject_comments
+
+**取什么**：作品下的公开用户吐槽/短评，清洗 BBCode、截断单条长度，附带作者、评分、收藏状态、时间。
+
+**提示词**：
+
+> 模型可见说明：获取 Bangumi 作品的公开用户吐槽/短评（来自 next.bgm.tv/p1 社区接口，已清洗 BBCode，用于了解大众评价与口碑）。
+>
+> 触发示例：「这部动画口碑怎么样」「大家怎么评价」「看看短评」。
+
+**请求**（`bangumi/src/tools/impl/read/comments/execute.ts`）：
+
+```http
+GET https://next.bgm.tv/p1/subjects/1424/comments?limit=10&offset=0
+```
+
+**页面**：能，一对一：`https://bgm.tv/subject/1424/comments`。但数据源与页面不是同一套接口：p1 是新社区接口，页面是旧站渲染。
+
+## get_user_collections
+
+**取什么**：指定公开用户名（或数字 UID）的作品收藏列表，含收藏状态、个人评分、个人标签、短评、看到第几集/第几卷、更新时间。
+
+**提示词**：
+
+> 模型可见说明：查询指定 Bangumi 用户名的公开作品收藏列表（无需登录，仅返回该用户公开可见的收藏）。用户说“动画”时传 subject_type=2。
+>
+> 触发示例：「看看 sai 的动画收藏」「这个用户看过哪些」「TA 的满分作品」。
+
+**请求**（`bangumi/src/tools/impl/read/collections/execute.ts`）：
+
+```http
+GET https://api.bgm.tv/v0/users/sai/collections?subject_type=2&type=3&limit=20&offset=0
+```
+
+- `type`：1 想看 / 2 看过 / 3 在看 / 4 搁置 / 5 抛弃。
+- 匿名模式拒绝 `username="-"`，只接受字母、数字、下划线或数字 UID。
+
+**页面**：能，对应 `https://bgm.tv/user/sai/collections`。`subject_type` 与 `type` 大致对应页面上的类型与状态 tab。
+
+## 页面映射的可信度
+
+**1. 代码直接生成**（可当作事实）。
+
+`subject`、`person`、`character`、`ep`、`comments` 的 URL 由 `bangumi/src/utils/bangumi/entities.ts` 与 `relations/execute.ts` 拼出，形如 `https://bgm.tv/<类型>/<id>`。
+
+**2. 外部链接样例已证实形式**。
+
+`/calendar`、`/anime/browser?sort=rank&page=N`、`/subject_search/<关键词>?cat=<类型>`、`/mono_search/<关键词>?cat=prsn|crt&page=N`、`/person/{id}/works[/voice]` 都能在公开讨论、用户脚本或站内链接里找到实际样例。
+
+**3. 推断，尚未逐项实测**。
+
+`subject_search` 的 `page` 参数与每页条数、`mono_search` 的 `cat=all` 语义，按同类列表页与样例推断。`bgm.tv` 在本机不可直连，所有页面结论来自公开链接与脚本，没有实机打开逐条比对结果。
+
+**4. 站内惯例但未核实**。
+
+`/user/{username}/collections`、`/subject/{id}/...` 子 tab 的规范路径，未经在线核对。改这些之前先打开页面确认。
+
+即使 URL 形式对上，结果集也不保证一致：`v0/search/subjects` 走 Meilisearch，`sort` 与 `filter` 是它的能力；站内搜索是旧站实现，两者排序与召回不同。
+
+## 边界
+
+不覆盖：参数 schema（各工具 `schema.ts`）；字段裁剪与错误码（[bangumi](../utils/bangumi/index.md)）；工具结果的视图渲染（[工具面](index.md) 与 web 的 components 文档）；系统提示词里的路由文案（[prompt](../prompt/index.md)）。

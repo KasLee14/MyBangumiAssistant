@@ -1,70 +1,59 @@
 # components：跨页面共享组件层
 
-> 覆盖 `web/src/components/` ｜ 核对 2026-11-26
+> 覆盖 `web/src/components/` ｜ 核对 2026-12-01
 
 ## 功能介绍
 
-`web/src/components/` 是**跨页面共享**的组件层：助手正文与 11 种内容块的渲染、会话与过程区的渲染，以及动效组件封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
+`web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分为三块：`web/src/components/content/`（内容块与正文）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/motion/`（动效封装）。
+本层分四块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）。
 
 ## 索引
 
 按功能模块分组。只被一个页面消费的组件不在这里，见该页的 `components.md`。
 
-### content/ —— 内容块与正文
+### content/ —— 正文与兜底
 
-按下面几组分：**分发与注册**（加一种内容块从这里入手）、**校验**（载荷合法性）、**正文入口**（助手正文的唯一渲染路径）、**内容块渲染器**（各管一种载荷形态）。
-
-#### 分发与注册
+11 种展示卡片与它们的注册表已经整体退场：工具结果不再进正文，改由 `views/` 按 `toolName + data.kind` 渲染。正文侧只剩文本块一条路径。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 内容块分发器：只做信封三件事——`pending` → 骨架、`type` 未登记 → 丢弃 + 告警、其余交给组件并套 `ContentErrorBoundary`；并转出 `ContentBlockView`。**载荷判定不在这里** | `web/src/components/content/index.tsx` | 改内容块的分发与容错出口 |
-| `registry.tsx` | 「type → 组件」注册表：`satisfies { [K in ContentKind]: … }` 要求每个 kind 都有组件；`CONTENT_KINDS` **由本表的键序派生**；`CONTENT_TITLES` 从 `CONTENT_META` 派生 | `web/src/components/content/registry.tsx` | 加 / 改 11 种内容块之一；查某个 type 由哪个组件渲染 |
-| `meta.ts` | 聚合 11 张卡片的展示元数据（中文名、场景、工具名、根形态）；键序即工具声明与实验室左列顺序；`satisfies Record<ContentKind, ContentMeta>` 保证不漏 | `web/src/components/content/meta.ts` | 加 / 改某张卡片的中文名、场景或工具名 |
-
-#### 载荷判定与降级
-
-**判定与降级在各自组件里**，没有中央校验表。共享的只有收窄原语。
-
-| 文件 | 含义 | 路径 | 场景 |
-|---|---|---|---|
-| `payload.ts` | 12 种载荷共用的**收窄原语**（取字符串/数字/枚举/数组、按元素过滤、`miss` 记一次降级），以及图片域名白名单 `readImage`。**不含任何 kind 知识**：一旦出现「哪几种 kind 共用一个规则」，规则就又回到了中心化 | `web/src/components/content/payload.ts` | 加 / 改某个数值或数组的收窄方式；改图片白名单 |
-| 各 `impl/<Kind>/index.tsx` 里的 `readXxx` | 该 kind 自己的判定与局部降级策略（丢哪一项、回落到什么、什么时候整块不可渲染）。模块私有，只有本组件的 `view` 入口会调 | `web/src/components/content/impl/` | 改某一种载荷「坏了怎么显示」 |
-
-#### 正文入口与 Markdown
-
-| 文件 | 含义 | 路径 | 场景 |
-|---|---|---|---|
-| `MessageBlocks.tsx` | **助手正文唯一渲染入口**（文本 + 内容块），带块级 `memo` 比较以压住流式期的重渲染 | `web/src/components/content/MessageBlocks.tsx` | 改助手正文（文本 + 内容块）的排布与重渲染规则 |
+| `index.tsx` | 单块分发：文本块交给 `Markdown`；历史遗留的卡片块 `console.warn` 一次后跳过，不占位、不报错 | `web/src/components/content/index.tsx` | 改助手正文单个块的渲染出口 |
+| `MessageBlocks.tsx` | **助手正文唯一渲染入口**，带块级 `memo` 比较以压住流式期的重渲染 | `web/src/components/content/MessageBlocks.tsx` | 改助手正文的排布与重渲染规则 |
 | `markdown.tsx` | 手写 Markdown 子集渲染：粗体、行内码、链接、表格、分隔线 | `web/src/components/content/markdown.tsx` | 改助手正文里的 Markdown 渲染 |
+| `ContentRaw.tsx` | 「视图渲染失败」的出口：一句说明 + 折叠的原始 JSON | `web/src/components/content/ContentRaw.tsx` | 改原始数据兜底块 |
+| `ContentErrorBoundary.tsx` | 最后一道兜底：catch 视图渲染期抛错，回落成 `ContentRaw`；载荷引用变化即重试 | `web/src/components/content/ContentErrorBoundary.tsx` | 改「字段判定漏了」时的兜底行为 |
+| `payload.ts` | 载荷**收窄原语**（取字符串/数字/枚举/数组、按元素过滤、`miss` 记一次降级），以及图片域名白名单 `readImage`；**不含任何 kind 知识** | `web/src/components/content/payload.ts` | 加 / 改某个数值或数组的收窄方式；改图片白名单 |
 
-#### 骨架、兜底与原始数据
+### views/ —— 工具结果视图
 
-| 文件 | 含义 | 路径 | 场景 |
-|---|---|---|---|
-| `ContentSkeleton.tsx` | `pending` 骨架：与 kind 无关；扫光由 `aria-busy` 开关，不要求与真实块等高 | `web/src/components/content/ContentSkeleton.tsx` | 改「加载中」骨架 |
-| `ContentRaw.tsx` | 「整块不可渲染」的出口：一句说明 + 折叠的原始 JSON。**由各组件决定何时调**，分发器不判断 | `web/src/components/content/ContentRaw.tsx` | 改原始数据兜底块 |
-| `ContentErrorBoundary.tsx` | 最后一道兜底：catch 组件渲染期抛错，回落成 `ContentRaw`；载荷引用变化即重试 | `web/src/components/content/ContentErrorBoundary.tsx` | 改「判定漏了」时的兜底行为 |
-
-#### 内容块渲染器
-
-每个卡片一个目录：`impl/<Kind>/index.tsx`（Props + 渲染）与 `impl/<Kind>/<Kind>.meta.ts`（中文名、场景、工具名、根形态）。`index.tsx` 的 Props interface 是协议类型的唯一源头，根脚本据此生成宿主契约。
+宿主只下发结构化结果（`ToolResultView.data`），视图由前端按「工具名 + 结果种类」查表得到。**一个结果只渲染一次，视图只出现在过程区，不进正文。**
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `impl/SubjectCards/index.tsx` | 内容块 `SubjectCards`：条目卡与收藏卡 | `web/src/components/content/impl/SubjectCards/index.tsx` | 改 `SubjectCards` 内容块 |
-| `impl/StatsCard/index.tsx` | 内容块 `StatsCard`：统计条/柱 + 数字滚动；`ratio` 越界由组件夹取 | `web/src/components/content/impl/StatsCard/index.tsx` | 改 `StatsCard` 内容块 |
-| `impl/ProgressView/index.tsx` | 内容块 `ProgressView`：章节进度（数值条 + 章节格 + 状态文字） | `web/src/components/content/impl/ProgressView/index.tsx` | 改 `ProgressView` 内容块 |
-| `impl/InfoBox/index.tsx` | 内容块 `InfoBox`：名称–值信息栏（`dl` + CSS 网格） | `web/src/components/content/impl/InfoBox/index.tsx` | 改 `InfoBox` 内容块 |
-| `impl/DataTable/index.tsx` | 内容块 `DataTable`：结构化表格 + 本地表头排序（宿主给的默认序有意义）；默认展示前 10 行，超出可展开 | `web/src/components/content/impl/DataTable/index.tsx` | 改 `DataTable` 内容块 |
-| `impl/CommentList/index.tsx` | 内容块 `CommentList`：公开评论列表；作者、评分、时间与正文，长文可折叠 | `web/src/components/content/impl/CommentList/index.tsx` | 改 `CommentList` 内容块 |
-| `impl/TagCloud/index.tsx` | 内容块 `TagCloud`：标签云（按人数分三档字号与字重，纯展示 `span`） | `web/src/components/content/impl/TagCloud/index.tsx` | 改 `TagCloud` 内容块 |
-| `impl/Gallery/index.tsx` | 内容块 `Gallery`：横向卡片，逐卡记录封面加载失败并回落首字占位块 | `web/src/components/content/impl/Gallery/index.tsx` | 改 `Gallery` 内容块 |
-| `impl/QuoteBlock/index.tsx` | 内容块 `QuoteBlock`：引用块；`mono` 时用 `<pre>`，正文区限高滚动 | `web/src/components/content/impl/QuoteBlock/index.tsx` | 改 `QuoteBlock` 内容块 |
-| `impl/Callout/index.tsx` | 内容块 `Callout`：四态提示；图标是装饰，语义由可见文字承担 | `web/src/components/content/impl/Callout/index.tsx` | 改 `Callout` 内容块 |
-| `impl/LinkList/index.tsx` | 内容块 `LinkList`：链接列表；`target="_blank"` 必配 `rel="noreferrer"` | `web/src/components/content/impl/LinkList/index.tsx` | 改 `LinkList` 内容块 |
+| `registry.tsx` | `TOOL_VIEWS`：工具名 → kind → 组件；六个查询工具下的 17 种 kind 全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
+| `ToolResultView.tsx` | 容器：失败只显示 `errorText`、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
+| `format/index.ts` | 文本化：评分、计数、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
+| `parts/Poster.tsx` | 封面：六种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`，详情 `cover`，立绘 `figure`），无图或加载失败回落首字 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、比例或首字占位 |
+| `parts/Badges.tsx` | 类型角标与文本、排名、评分数字与评分条 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分与排名的形态 |
+| `parts/Chips.tsx` | 标签片：超出上限显示 `+N` | `web/src/components/views/parts/Chips.tsx` | 改标签片的截断 |
+| `parts/Meta.tsx` | 排版零件：`MetaRow` / `Section` / `Kv` / `Bar` / `Group` / `Empty` | `web/src/components/views/parts/Meta.tsx` | 改元信息行、区块、键值表、条形、分组与空态 |
+| `parts/SiteLink.tsx` | 底部唯一外链：按 kind 拼站点子页，拿不到退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
+
+十个视图单元覆盖 17 种 kind，单元内部按 `kind` 分支：
+
+| 单元 | 覆盖的 kind | 定稿形态 |
+|---|---|---|
+| `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | 搜索按量切换（≤4 封面墙 / >4 比较表）、榜单表、按关系分组横滑、按职位分组封面墙 |
+| `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | ≤4 矩形卡网格 / >4 横条卡；按职位分组的人名行（人名用「、」连） |
+| `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | ≤6 角色墙 / >6 矩形行；立绘卡（声优用「 / 」并列）；立绘 + 作品列表 |
+| `impl/Calendar/index.tsx` | `calendar` | 七列等高，每列 4 张 + 「+N」，标题两行、评分贴底 |
+| `impl/EpisodeList/index.tsx` | `episodes` | 按类型分组，「方格 + 标题」两行，不依赖悬停 |
+| `impl/SubjectDetail/index.tsx` | `subject_details` | 两栏：主栏摘要 + 评分分布 + 标签；侧栏资料前 10 行 + 收藏构成 |
+| `impl/PersonDetail/index.tsx` | `person_details` · `character_details` | 人物紧凑卡；角色大立绘左栏（`contain` 不裁切） |
+| `impl/EpisodeDetail/index.tsx` | `episode_details` | 一行交代集号、标题、时长、评论数，简介作正文 |
+| `impl/CommentStream/index.tsx` | `subject_comments` | 评论卡，正文超 3 行折叠，底部写数据源 |
+| `impl/CollectionList/index.tsx` | `user_collections` | 一行一部：封面 + 名 + 个人评分 + 两行短评 |
 
 ### conversation/ —— 会话、轮次与过程区
 
@@ -74,7 +63,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
+| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；同时算出「全对话最后一个带结果的工具行」交给下方默认展开 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
 
 #### 轮次与流式
 
@@ -93,8 +82,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`；流式思考以合成行挂在列表末尾 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时 |
-| `ProcessRows.tsx` | 过程区原子行：思考行与工具行；含 `useUntilFound`（维护 `hidden="until-found"`） | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
+| `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`；流式思考以合成行挂在列表末尾；单行默认展开由「最后一个带结果的工具行键」决定 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时、默认展开 |
+| `ProcessRows.tsx` | 过程区原子行：思考行与工具行；展开体顺序是「视图 → 参数 → 子调用」，`useUntilFound` 维护 `hidden="until-found"` | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
 | `ProcessIcons.tsx` | 过程区图标：14px 自绘 SVG，按工具族区分（与侧栏图标不是一套） | `web/src/components/conversation/ProcessIcons.tsx` | 改过程区图标 |
 
 ### motion/ —— 动效封装
@@ -104,10 +93,10 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `BlockReveal.tsx` | 内容块进入滚动视口时淡入上移，只播一次 | `web/src/components/motion/BlockReveal.tsx` | 改内容块入场（现用于 `MessageBlocks`，流式期不挂） |
-| `StatNumber.tsx` | 统计主数字逐位滚动到目标值 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动（现用于 `StatsCard`） |
-| `CalloutAura.tsx` | 提示卡背后的两条反向流光，纯装饰 | `web/src/components/motion/CalloutAura.tsx` | 改提示卡外观（现用于 `Callout`） |
-| `HoverSheen.tsx` | 悬停掠光，移开不扫回 | `web/src/components/motion/HoverSheen.tsx` | 改标签云悬停反馈（现用于 `TagCloud`） |
 | `StreamingCursor.tsx` | 流式正文末尾的闪烁光标 | `web/src/components/motion/StreamingCursor.tsx` | 改流式光标（现用于 `LiveBody`） |
+| `StatNumber.tsx` | 统计主数字逐位滚动到目标值；卡片退场后暂无消费方，保留为通用动效件 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动 |
+| `CalloutAura.tsx` | 提示卡背后的两条反向流光，纯装饰；同上暂无消费方 | `web/src/components/motion/CalloutAura.tsx` | 改提示卡外观 |
+| `HoverSheen.tsx` | 悬停掠光，移开不扫回；同上暂无消费方 | `web/src/components/motion/HoverSheen.tsx` | 改标签云式的悬停反馈 |
 
 ## 规则
 
@@ -116,46 +105,46 @@
 **1. 状态由调用方传入，组件不读 store。**
 
 - **规则**：`Stage` / `Turn` / `LiveBody` / `RunStatus` / `ProcessRows` 一律 props 驱动，展开状态、开合状态由上层传入；本层组件内不做 `useSelector`。
-- **为什么**：宿主每 40ms 合并下发一帧，重渲染范围必须能按 props 收窄；卡片实验室也要用同一批组件渲染同一份数据。
-- **后果**：组件一旦绑死全局 store，实验室无法复用，流式期会出现整树重渲染。
+- **为什么**：宿主每 40ms 合并下发一帧，重渲染范围必须能按 props 收窄；展开态集中在 `state.ui.processOpen` 才有一致的默认值。
+- **后果**：组件一旦绑死全局 store，重渲染范围无法按 props 收窄，流式期会出现整树重渲染。
 
 ### 单一真相源
 
 **2. 助手正文只走 `MessageBlocks`。**
 
-- **规则**：流式正文与历史条目的助手正文都渲染 `<MessageBlocks>`，不在别处直接遍历 `content` 数组。
-- **为什么**：文本块与内容块的顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；流式期的块级 `memo` 比较也挂在这里。
+- **规则**：流式正文与历史条目的助手正文都渲染 `<MessageBlocks>`，不在别处直接遍历 `content` 数组；工具结果视图**不**进正文。
+- **为什么**：文本顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；视图留在过程区，正文才只有模型说过的话。
 - **后果**：绕开它会立刻出现两条渲染路径，随后任何正文形态调整都要改两处并逐渐漂移。
+
+**3. 工具结果只由 `toolName + data.kind` 决定视图。**
+
+- **规则**：路由表 `TOOL_VIEWS` 的第一层键是工具名、第二层是 `data.kind`；视图组件只读 `data`（`ToolResultOf<'kind'>`），不读 `text`、不自己拼 JSON。
+- **为什么**：结果是上游事实，展示是布局选择；按种类路由才允许同一个工具在不同参数下出不同形态，也才允许结果种类继续增加。
+- **后果**：把路由做成「工具名 → 一个组件」后，一个工具的多形态结果只能靠组件内部再分支，17 种结果会退化成 6 条互不相干的 if 链。
 
 ### 模块边界
 
-**3. 内容块组件是纯展示（判定只回答「能不能渲染」）。**
+**4. 视图组件是纯展示（判定只回答「能不能渲染」）。**
 
-- **规则**：载荷由宿主给——组件不换算单位、不生成业务文案、不重排数据顺序；组件内的 `readXxx` 同理，只做类型收窄与降级选择，**不做业务裁决**（不判断 URL 可达、不判断交叉引用是否成立）。这条与 `web/src/components/content/payload.ts` 顶部写的三条边界一致。
+- **规则**：`data` 由宿主给——组件不换算业务单位、不生成业务文案、不重排数据顺序；缺失字段整行/整段省略，不写「—」占位。格式换算集中在 `views/format/`，封面与评分集中在 `views/parts/`。
 - **为什么**：宿主已经算好并校验过；前端再算一次就是第二份真相。
 - **后果**：同一件事出现两个数，且不一致时无人知道该信哪个。
 
 ### 改动联动
 
-**4. 新增第 13 种内容块改四处，宿主契约与实验室由根脚本产出。**
+**5. 新增一种结果种类改三处。**
 
-- **规则**：新建 `impl/<Kind>/index.tsx`（Props + 渲染）与 `impl/<Kind>/<Kind>.meta.ts`（title / usage / toolName / root）→ `web/src/components/content/meta.ts` 聚合一行 → `web/src/components/content/registry.tsx` 加 render 一项 → 跑 `npm run gen:content`（仓库根）。
-- **为什么**：组件 Props 是唯一类型源；`meta.ts` 的 `satisfies Record<ContentKind, ContentMeta>` 与 registry 的 `satisfies { [K in ContentKind]: … }` 分别保证「元数据不漏」与「渲染不漏」；契约包 `packages/contract/src/content/index.ts`（zod schema、11 个展示工具、协议类型）与实验室 `content-cards.generated.json` 都从同一批 Props 生成，不再手写。
-- **后果**：漏 meta 或漏 render → **编译失败**；改了 Props 没重跑生成器 → `npm run check:cards` 失败；`protocol.ts` 的 `ContentBlockPayload`、11 个展示工具的 `props` 参数、系统提示词路由会随生成物自动更新。只有样式（`content.css`）与图片白名单没有编译护栏。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `views/impl/<单元>/index.tsx` 加分支 → `views/registry.tsx` 加一行映射。
+- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），路由表是运行期唯一入口；两处都改，`tsc` 才能保证「宿主有、前端也有」。
+- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段。
 
 ### 失败与降级
 
-**5. 三种「不完美」各有归属，不能混用。**
+**6. 四种「不完美」各有归属，不能混用。**
 
-- **规则**：`pending`（载荷还没到）→ 分发器的 `ContentSkeleton`；**载荷坏了** → 由该组件的 `readXxx` 就地降级（丢坏项、字段回落、格子留空），用户侧不显示任何问题痕迹，诊断只进开发期 `console.warn`；**结构性失败**（载荷根不是对象、必填数组不是数组）→ 该组件渲染 `ContentRaw`；**渲染期抛错** → `ContentErrorBoundary` 兜成 `ContentRaw`。
-- **为什么**：这四件事对用户意味着完全不同的东西——「还没到」「有一条数据缺字段」「整块给的东西完全不对」「组件自己崩了」。改造前它们被压成一张通用降级卡（kind + 问题清单 + 原始 JSON），任何一条脏数据都会让整块变成转储。
-- **后果**：把坏数据整块换成 `ContentRaw`，会让 5 张正常卡片陪一条坏数据殉葬；反过来把结构性失败渲染成空态，则会让「上游发了个数组给我」这种错误静默无害地过去。
-
-**6. 空态与降级是两件事。**
-
-- **规则**：数组是空数组 → 正常空态（`.contentEmpty` 文案，不留任何问题痕迹）；数组根本不是数组 → `ContentRaw`。判定依据是「结构对不对」，不是「有没有内容」。
-- **为什么**：空是业务事实（还没有收藏、章节未同步），坏是数据事故；两者混用会让事故伪装成正常。
-- **后果**：全部子项都被剔除时走空态，是刻意的——那说明宿主给的都是坏项，但用户只需要知道「这里没有可显示的东西」，细节在控制台。
+- **规则**：**空结果**（`data` 是空数组、或 `calendar.days` 全空）→ 容器给场景化提示（换关键词、放宽评分下限、按分类浏览）；**失败**（`isError`）→ 只显示宿主拼好的 `errorText`；**未登记**（工具名或 kind 不在表里）→ 回落原始 JSON 并告警一次；**字段缺失** → 视图内逐字段降级；**渲染期抛错** → `ContentErrorBoundary` 兜成 `ContentRaw`。
+- **为什么**：这五件事对用户意味着完全不同的东西——「确实没有」「上游出错」「前端不认识这种结果」「字段少了一个」「视图自己崩了」。压成同一张兜底卡，任何一条脏数据都会让整块变成转储。
+- **后果**：把坏数据整块换成 JSON，会让同一份结果里正常的字段一起殉葬；反过来把未登记静默掉，则「上游加了一种新结果」会变成一片空白。
 
 ### 性能与窗口
 
@@ -163,4 +152,4 @@
 
 - **规则**：`Stage` 首屏只渲染最后 `FIRST_WINDOW`（8）轮，更早的在顶部用「加载更早的对话（还有 N 轮）」按 `EARLIER_STEP` 补，补的时候按「距底部距离」还原滚动位置；`Turn` 的 `animate` 只在该轮正在生成时为真，历史轮次不挂 `BlockReveal`；窗口大小在切换会话时重置。
 - **为什么**：整段历史一次挂载要付几十到几百毫秒主线程时间（实测 13 轮的长会话一次切换 ≈ 200–350ms 长任务），这期间界面是冻结的；`BlockReveal` 还会给每个内容块建 `IntersectionObserver` 重播入场。IM 式的「点一下立刻到」只能靠限制首屏工作量。
-- **后果**：去掉窗口，长会话切换退回「点下去没反应、然后整屏卡一下」；`animate` 一律置真，历史卡片会在滚动时重播入场。
+- **后果**：去掉窗口，长会话切换退回「点下去没反应、然后整屏卡一下」；`animate` 一律置真，历史视图会在滚动时重播入场。

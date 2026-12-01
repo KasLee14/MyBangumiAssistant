@@ -16,14 +16,6 @@ const READ_GROUP = {
   effect: 'read',
 } as const;
 
-/** 展示工具组 */
-const DISPLAY_GROUP = {
-  id: 'bangumi-display',
-  title: '内容展示',
-  summary: '把查询结果展示成卡片；不访问额外数据，也不修改任何东西。',
-  effect: 'read',
-} as const;
-
 /** 一个工具声明 → 目录项：注册形状取自 blueprint，呈现规格取自声明 */
 function catalogEntry(tool: BangumiTool): ToolCatalogEntry {
   const blueprint = toolBlueprint(tool);
@@ -35,6 +27,7 @@ function catalogEntry(tool: BangumiTool): ToolCatalogEntry {
     defaultActive: blueprint.defaultActive ?? true,
     executionMode: blueprint.executionMode ?? 'default',
     presentation: tool.presentation,
+    ...(tool.api === undefined ? {} : { api: tool.api }),
   };
 }
 
@@ -51,17 +44,14 @@ function entryView(tool: ToolCatalogEntry, effect: 'read' | 'write'): ToolCatalo
     defaultActive: tool.defaultActive,
     executionMode: tool.executionMode,
     access: effect,
+    ...(tool.api === undefined ? {} : { api: tool.api }),
   };
 }
 
-/** 声明清单 → 工具目录：查询组在前，展示组在后 */
+/** 声明清单 → 工具目录：只剩查询组 */
 export function buildToolCatalog(tools: readonly BangumiTool[]): ToolCatalog {
   const query = tools.filter(tool => (tool.presentation.group ?? 'read') === 'read');
-  const display = tools.filter(tool => tool.presentation.group === 'display');
-  return [
-    { ...READ_GROUP, tools: query.map(catalogEntry) },
-    ...(display.length > 0 ? [{ ...DISPLAY_GROUP, tools: display.map(catalogEntry) }] : []),
-  ];
+  return [{ ...READ_GROUP, tools: query.map(catalogEntry) }];
 }
 
 /** 组装宿主工具目录视图；顺序与工具清单一致 */

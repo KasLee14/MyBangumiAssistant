@@ -1,0 +1,435 @@
+{
+  "kind": "user_collections",
+  "visibility": "public",
+  "username": "sai",
+  "data": [
+    {
+      "subjectId": 557818,
+      "subject": {
+        "id": 557818,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "Shaun the Sheep: The Beast of Mossy Bottom",
+        "nameCn": "小羊肖恩3：怪兽来袭",
+        "date": "2026-09-18",
+        "platform": null,
+        "score": 6.2,
+        "rank": null,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/00/40/557818_R3xCC.jpg",
+        "tags": [
+          "2026",
+          "定格动画",
+          "英国",
+          "剧场版",
+          "欧美",
+          "原创",
+          "阿德曼",
+          "动画电影",
+          "粘土动画",
+          "冒险"
+        ],
+        "url": "https://bgm.tv/subject/557818"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 6,
+      "personalTags": [
+        "2026",
+        "英国",
+        "定格动画"
+      ],
+      "comment": "技术老是情怀，故事老是摸鱼。",
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-10-31T21:38:53+08:00"
+    },
+    {
+      "subjectId": 610494,
+      "subject": {
+        "id": 610494,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "映画ちいかわ 人魚の島のひみつ",
+        "nameCn": "剧场版 吉伊卡哇 人鱼岛的秘密",
+        "date": "2026-07-24",
+        "platform": null,
+        "score": 7.1,
+        "rank": 2115,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/6e/fc/610494_LCo8L.jpg",
+        "tags": [
+          "剧场版",
+          "2026",
+          "CygamesPictures",
+          "漫画改",
+          "日本",
+          "吉伊卡哇",
+          "及川啓",
+          "及川启",
+          "漫改",
+          "劇場版"
+        ],
+        "url": "https://bgm.tv/subject/610494"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 7,
+      "personalTags": [
+        "日本",
+        "剧场版",
+        "2026"
+      ],
+      "comment": "在主角团只有一人能说话的情况下竟能撑起一部剧场版，关键剧情更是纯粹影像叙事。比起同档期的待客之道更喜欢这部阳光奥德赛。",
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-10-24T01:00:00+08:00"
+    },
+    {
+      "subjectId": 497110,
+      "subject": {
+        "id": 497110,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "ニンジャバットマン対ヤクザリーグ",
+        "nameCn": "忍者蝙蝠侠对极道联盟",
+        "date": "2025-03-21",
+        "platform": null,
+        "score": 6.9,
+        "rank": 2903,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/65/fb/497110_X6ZIL.jpg",
+        "tags": [
+          "剧场版",
+          "2025",
+          "神风动画",
+          "dc",
+          "美漫",
+          "科幻",
+          "日本",
+          "中島かずき",
+          "战斗",
+          "搞笑"
+        ],
+        "url": "https://bgm.tv/subject/497110"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 6,
+      "personalTags": [
+        "日本",
+        "2025"
+      ],
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-09-15T03:27:37+08:00"
+    },
+    {
+      "subjectId": 5118,
+      "subject": {
+        "id": 5118,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "AKIRA",
+        "nameCn": "阿基拉",
+        "date": "1988-07-16",
+        "platform": null,
+        "score": 7.8,
+        "rank": 446,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/4f/fb/5118_bhfEM.jpg",
+        "tags": [
+          "大友克洋",
+          "剧场版",
+          "科幻",
+          "1988",
+          "漫画改",
+          "末日",
+          "科学与毁灭",
+          "akira",
+          "阿基拉",
+          "硬科幻"
+        ],
+        "url": "https://bgm.tv/subject/5118"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 9,
+      "personalTags": [
+        "日本",
+        "1988"
+      ],
+      "comment": "东京，燃烧；经费，燃烧。寥寥数笔描绘一个时代，无数创作者的灵感缪斯。",
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-04-08T11:28:29+08:00"
+    },
+    {
+      "subjectId": 484701,
+      "subject": {
+        "id": 484701,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "The Super Mario Galaxy Movie",
+        "nameCn": "超级马力欧银河大电影",
+        "date": "2026-04-01",
+        "platform": null,
+        "score": 6.4,
+        "rank": 5617,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/f5/63/484701_Z8fcO.jpg",
+        "tags": [
+          "剧场版",
+          "游戏改",
+          "2026",
+          "任天堂",
+          "动画电影",
+          "喜剧",
+          "欧美",
+          "冒险",
+          "日本",
+          "马里奥"
+        ],
+        "url": "https://bgm.tv/subject/484701"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 6,
+      "personalTags": [
+        "2026",
+        "日本"
+      ],
+      "comment": "全是彩蛋，谁会在任天堂故事里看剧情呢。公主们加一星，耀西加一星。",
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-04-04T19:01:57+08:00"
+    },
+    {
+      "subjectId": 561266,
+      "subject": {
+        "id": 561266,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "Amélie et la métaphysique des tubes",
+        "nameCn": "你好，爱美丽",
+        "date": "2025-06-25",
+        "platform": null,
+        "score": 7.3,
+        "rank": 1614,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/27/1f/561266_9HHFH.jpg",
+        "tags": [
+          "剧场版",
+          "法国",
+          "2025",
+          "治愈",
+          "奇幻",
+          "欧美",
+          "小说改",
+          "动画电影",
+          "亲情",
+          "比利时"
+        ],
+        "url": "https://bgm.tv/subject/561266"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 6,
+      "personalTags": [
+        "法国",
+        "2025"
+      ],
+      "comment": "法国人制作的比利时人在战后遇到金牌日本育儿嫂的故事。画风和音乐不错。",
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-03-22T00:33:01+08:00"
+    },
+    {
+      "subjectId": 604826,
+      "subject": {
+        "id": 604826,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "超かぐや姫！",
+        "nameCn": "超辉夜姬！",
+        "date": "2026-01-22",
+        "platform": null,
+        "score": 8,
+        "rank": 204,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/f6/0f/604826_2XWRN.jpg",
+        "tags": [
+          "百合",
+          "剧场版",
+          "原创",
+          "音乐",
+          "科幻",
+          "奇幻",
+          "2026年1月",
+          "日本",
+          "山下清悟",
+          "2026"
+        ],
+        "url": "https://bgm.tv/subject/604826"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 6,
+      "personalTags": [
+        "2026",
+        "日本"
+      ],
+      "comment": "写不出剧情就造一个虚拟世界，天降个女友，整个可有可无的比赛，搞一些意义不明的战斗，遇到冲突就唱支歌吧，再搅拌一些民俗元素和轮回要素。哦，最时尚的原生家庭问题可别忘了。",
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-03-01T13:52:04+08:00"
+    },
+    {
+      "subjectId": 627556,
+      "subject": {
+        "id": 627556,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "呼唤少女特别篇 想做的事到底是什么",
+        "nameCn": null,
+        "date": "2026-02-14",
+        "platform": null,
+        "score": 6.7,
+        "rank": 4335,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/20/3f/627556_tk605.jpg",
+        "tags": [
+          "国产",
+          "校园",
+          "日常",
+          "漫画改",
+          "轻百合",
+          "2026",
+          "WEB",
+          "中国",
+          "百合",
+          "2026年1月"
+        ],
+        "url": "https://bgm.tv/subject/627556"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 6,
+      "personalTags": [
+        "国产",
+        "2026"
+      ],
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-02-15T20:38:50+08:00"
+    },
+    {
+      "subjectId": 496135,
+      "subject": {
+        "id": 496135,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "ひゃくえむ。",
+        "nameCn": "百米。",
+        "date": "2025-09-19",
+        "platform": null,
+        "score": 7,
+        "rank": 2798,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/1a/31/496135_wVkYe.jpg",
+        "tags": [
+          "剧场版",
+          "运动",
+          "2025",
+          "漫画改",
+          "日本",
+          "鱼丰",
+          "漫改",
+          "ロックンロール・マウンテン",
+          "剧情",
+          "岩井澤健治"
+        ],
+        "url": "https://bgm.tv/subject/496135"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 5,
+      "personalTags": [
+        "日本",
+        "2025"
+      ],
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2026-01-28T12:06:01+08:00"
+    },
+    {
+      "subjectId": 419613,
+      "subject": {
+        "id": 419613,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "Zootopia 2",
+        "nameCn": "疯狂动物城2",
+        "date": "2025-11-26",
+        "platform": null,
+        "score": 6.8,
+        "rank": 3796,
+        "ratingCount": null,
+        "totalEpisodes": 1,
+        "totalVolumes": 0,
+        "image": "https://lain.bgm.tv/pic/cover/l/9e/7c/419613_5IY5Y.jpg",
+        "tags": [
+          "剧场版",
+          "迪士尼",
+          "2025",
+          "欧美",
+          "原创",
+          "动画电影",
+          "喜剧",
+          "Disney",
+          "美国",
+          "奇幻"
+        ],
+        "url": "https://bgm.tv/subject/419613"
+      },
+      "collectionStatus": 2,
+      "collectionStatusLabel": "看过/读过/听过/玩过",
+      "personalRating": 6,
+      "personalTags": [
+        "2025",
+        "美国"
+      ],
+      "epStatus": 0,
+      "volStatus": 0,
+      "updatedAt": "2025-12-06T19:48:23+08:00"
+    }
+  ],
+  "page": {
+    "total": 251,
+    "limit": 10,
+    "offset": 0,
+    "returnedCount": 10,
+    "nextOffset": 10,
+    "hasMore": true,
+    "complete": false,
+    "totalKind": "exact"
+  }
+}

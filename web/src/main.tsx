@@ -22,7 +22,7 @@ import './page/mainPage/styles/frame.css';
 import './page/mainPage/styles/composer.css';
 import './page/mainPage/styles/cards.css';
 import './page/mainPage/styles/modal.css';
-import './styles/content.css';
+import './styles/views.css';
 import './page/lab/styles/lab.css';
 import './page/tools/styles/tools.css';
 

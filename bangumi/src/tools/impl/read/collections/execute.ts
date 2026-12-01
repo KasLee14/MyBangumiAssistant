@@ -5,13 +5,14 @@
  * 边界：参数已由 schema 解析；仅匿名公开数据，不碰私有收藏。
  */
 import type * as z from 'zod';
-import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
+import type { ToolResultOf, UserCollection } from '@bgm/contract';
+import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { BangumiError, asArray, asRecord, truncateText, buildPageMeta, COLLECTION_TYPE_LABELS, formatSubjectSummary } from '../../../../utils/bangumi/index.js';
 import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
 
-export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<JsonRecord> {
+export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<ToolResultOf<'user_collections'>> {
   const username = args.username.trim();
   if (!username) {
     throw new BangumiError('INVALID_INPUT', 'username 不能为空。', {
@@ -50,7 +51,7 @@ export async function execute(client: BangumiClient, args: Args, signal?: AbortS
     const tags = asArray(row.tags).filter((t): t is string => typeof t === 'string');
     const comment = truncateText(row.comment, 300).text;
     const subjectRaw = asRecord(row.subject);
-    const subject =
+    const subject: UserCollection['subject'] =
       Object.keys(subjectRaw).length > 0
         ? formatSubjectSummary(subjectRaw)
         : {

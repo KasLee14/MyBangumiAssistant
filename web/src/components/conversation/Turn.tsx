@@ -9,7 +9,6 @@ import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { turnProcessKey } from '../../utils/process';
 import { MessageBlocks } from '../content/MessageBlocks';
-import { isBaseTranscriptKind } from '../content/registry';
 import { ConfirmationCard } from './ConfirmationCard';
 import { LiveBody } from './LiveBody';
 import { ErrorRow, NoticeRow, SessionBanner, UserBubble } from './MessageParts';
@@ -19,6 +18,16 @@ import { TurnActions } from './TurnActions';
 
 /** 已告警的未知条目 kind */
 const warnedKinds = new Set<string>();
+
+/** 基础条目类型 */
+const BASE_KINDS: ReadonlySet<string> = new Set([
+  'header', 'user', 'assistant', 'notice', 'error', 'reasoning', 'tool', 'turn', 'confirmation',
+]);
+
+/** 判断是否为基础条目 */
+function isBaseKind(value: string): boolean {
+  return BASE_KINDS.has(value);
+}
 
 /** 正在跑的那一轮的流式数据 */
 export interface LiveTurn {
@@ -61,7 +70,7 @@ function BodyItem({ item, animate, onConfirm, onReject }: {
       </div>
     );
   }
-  if (!isBaseTranscriptKind(item.kind) && !warnedKinds.has(item.kind)) {
+  if (!isBaseKind(item.kind) && !warnedKinds.has(item.kind)) {
     warnedKinds.add(item.kind);
     console.warn(`[content] 未登记的条目 kind「${item.kind}」，该条目已丢弃。`);
   }
@@ -80,7 +89,7 @@ function withoutLastAssistant(items: TranscriptItemView[]): TranscriptItemView[]
 /** 一个轮次 */
 export const Turn = memo(function Turn({
   turn, running, reveal, pacedTail = false, live = null, animate = true,
-  openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
+  openMap, lastResultKey, onToggleProcess, onToggleRow, onConfirm, onReject,
 }: {
   turn: TurnGroup;
   running: boolean;
@@ -93,13 +102,17 @@ export const Turn = memo(function Turn({
   animate?: boolean;
   /** 过程区展开状态表 */
   openMap: Readonly<Record<string, boolean>>;
+  /** 全对话最后一个带结果的工具行键 */
+  lastResultKey: string | null;
   onToggleProcess(key: string, open: boolean): void;
   onToggleRow(key: string, open: boolean): void;
   onConfirm(id: string): void;
   onReject(id: string): void;
 }): ReactNode {
   const key = turnProcessKey(turn.turn);
-  const open = openMap[key] === true;
+  const hasResult = lastResultKey !== null && lastResultKey.startsWith(`${turn.turn}:`);
+  const open = openMap[key] === true
+    || (openMap[key] === undefined && hasResult);
   const body = pacedTail ? withoutLastAssistant(turn.body) : turn.body;
   const thinking = live?.thinking ?? '';
   const expandable = turn.process.length > 0 || (running && thinking !== '');
@@ -131,6 +144,7 @@ export const Turn = memo(function Turn({
                 items={turn.process}
                 open={open}
                 openMap={openMap}
+                lastResultKey={lastResultKey}
                 onToggle={next => onToggleProcess(key, next)}
                 onToggleRow={onToggleRow}
                 thinking={thinking}

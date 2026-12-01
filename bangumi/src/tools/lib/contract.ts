@@ -5,6 +5,7 @@
  * 边界：不碰 Pi 的工具定义，也不发 HTTP；投影与注册在 utils/agent/extension。
  */
 import * as z from 'zod';
+import type { ToolApiView } from '@bgm/contract';
 import type { JsonRecord } from '../../utils/bangumi/index.js';
 import type { BangumiTool, ToolPresentation } from '../../utils/contract/tool.js';
 import type { BangumiClient } from '../../utils/bangumi/client.js';
@@ -21,6 +22,8 @@ export function defineTool<S extends z.ZodRawShape>(spec: {
   description: string;
   presentation: ToolPresentation;
   input: S;
+  /** 上游 API 事实；查询工具才有 */
+  api?: ToolApiView;
   /** 执行后跳过自动追随的模型请求 */
   terminate?: boolean;
   execute: (client: BangumiClient, args: z.infer<z.ZodObject<S>>, signal?: AbortSignal) => Promise<JsonRecord>;

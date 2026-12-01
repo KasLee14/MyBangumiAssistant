@@ -4,17 +4,28 @@
  * 职责：列出全部页面分支及其对应组件。
  * 边界：不含布局层，页面自带外壳。
  */
+import { lazy, Suspense, type ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
-import { LabPage } from '../page/lab';
 import { MainPage } from '../page/mainPage';
 import { ToolsPage } from '../page/tools';
 import { NotFoundPage } from './NotFound';
 import { PATH } from '../constants/paths';
 
+/** 实验室按需加载：示例载荷不进主包 */
+const LabPage = lazy(async () => {
+  const module = await import('../page/lab');
+  return { default: module.LabPage };
+});
+
+/** 按需加载页面的占位 */
+function LazyPage({ children }: { children: ReactNode }): ReactNode {
+  return <Suspense fallback={null}>{children}</Suspense>;
+}
+
 /** 全部页面分支 */
 export const routes: RouteObject[] = [
   { path: PATH.home, element: <MainPage /> },
-  { path: PATH.lab, element: <LabPage /> },
+  { path: PATH.lab, element: <LazyPage><LabPage /></LazyPage> },
   { path: PATH.tools, element: <ToolsPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];

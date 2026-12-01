@@ -5,7 +5,7 @@
  * 边界：只放类型，不含实现与运行时依赖；工具族词汇归这里，不归某一侧。
  */
 import type * as z from 'zod';
-import type { ToolFamily } from '@bgm/contract';
+import type { ToolApiView, ToolFamily } from '@bgm/contract';
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
 import type { ContentKind } from '../generated/index.js';
 
@@ -35,6 +35,8 @@ export interface BangumiTool {
   readonly presentation: ToolPresentation;
   /** zod 字段表：注册定义与目录页的 JSON Schema 都从它投影。 */
   readonly input: z.ZodRawShape;
+  /** 上游 API 事实；查询工具才有，展示工具省略。 */
+  readonly api?: ToolApiView;
   /** 执行后跳过自动追随的模型请求（展示类工具用） */
   readonly terminate?: boolean;
   execute(client: BangumiClient, args: unknown, signal?: AbortSignal): Promise<JsonRecord>;
@@ -51,6 +53,8 @@ export interface ToolCatalogEntry {
   readonly defaultActive: boolean;
   readonly executionMode: string;
   readonly presentation: ToolPresentation;
+  /** 上游 API 事实；没有外部请求的工具省略。 */
+  readonly api?: ToolApiView;
 }
 
 /** 目录页里一组工具：组标题、说明、性质与成员。 */

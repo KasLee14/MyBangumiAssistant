@@ -5,6 +5,7 @@
  * 边界：参数已由 schema 解析；HTTP 与字段投影在 utils/bangumi。
  */
 import type * as z from 'zod';
+import type { ToolResultOf } from '@bgm/contract';
 import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
 import { BangumiError, asArray, asRecord, buildPageMeta, formatSubjectSummary, formatPersonSummary, formatCharacterSummary } from '../../../../utils/bangumi/index.js';
 import { rejectUnexpectedFields } from '../../../lib/contract.js';
@@ -12,7 +13,11 @@ import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
 
-export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<JsonRecord> {
+export async function execute(
+  client: BangumiClient,
+  args: Args,
+  signal?: AbortSignal,
+): Promise<ToolResultOf<'subject_search'> | ToolResultOf<'person_search'> | ToolResultOf<'character_search'>> {
   if (args.target === 'subject') {
     rejectUnexpectedFields('search(target="subject")', { career: args.career }, '若需按职业搜索人物/声优，请将 target 设为 "person"。');
     return handleSearchSubjects(
@@ -102,7 +107,7 @@ async function handleSearchSubjects(
     offset: number;
   },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'subject_search'>> {
   if (args.air_date_min) assertValidDate(args.air_date_min, 'air_date_min');
   if (args.air_date_max) assertValidDate(args.air_date_max, 'air_date_max');
   if (args.rating_min !== undefined && args.rating_max !== undefined && args.rating_min > args.rating_max) {
@@ -179,7 +184,7 @@ async function handleSearchPersons(
     offset: number;
   },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'person_search'>> {
   const body: JsonRecord = {
     keyword: args.keyword,
     ...(args.career?.length ? { filter: { career: args.career } } : {}),
@@ -211,7 +216,7 @@ async function handleSearchCharacters(
   client: BangumiClient,
   args: { keyword: string; limit: number; offset: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'character_search'>> {
   const raw = asRecord(
     await client.v0('/v0/search/characters', {
       method: 'POST',

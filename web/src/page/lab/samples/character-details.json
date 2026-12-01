@@ -1,0 +1,54 @@
+{
+  "kind": "character_details",
+  "included": [
+    "summary",
+    "infobox"
+  ],
+  "data": {
+    "id": 12345,
+    "name": "沖田総司",
+    "type": 1,
+    "typeLabel": "角色",
+    "image": "https://lain.bgm.tv/pic/crt/l/98/d6/12345_crt_TLURZ.jpg",
+    "url": "https://bgm.tv/character/12345",
+    "bio": {
+      "gender": "male",
+      "bloodType": null,
+      "birthYear": null,
+      "birthMonth": null,
+      "birthDay": null
+    },
+    "stats": {
+      "comments": 8,
+      "collects": 58
+    },
+    "summary": "新選組一番組組長。\t\t\t\n天才的な剣の使い手で、一番組の組長を務める。\t\t\n普段は冗談や笑みを絶やさないが、\t\t\n剣を振るうときは容赦がない。",
+    "infobox": [
+      {
+        "key": "简体中文名",
+        "value": "冲田总司"
+      },
+      {
+        "key": "别名",
+        "value": [
+          {
+            "k": "纯假名",
+            "v": "おきた そうじ"
+          },
+          {
+            "k": "罗马字",
+            "v": "Okita Souji"
+          }
+        ]
+      },
+      {
+        "key": "性别",
+        "value": "男"
+      },
+      {
+        "key": "身高",
+        "value": "176cm"
+      }
+    ]
+  }
+}

@@ -18,14 +18,11 @@ function stringify(raw: unknown): string {
 /** 原始数据兜底视图 */
 export function ContentRaw({ kind, data }: { kind: string; data: unknown }): ReactNode {
   return (
-    <section className="contentBlock contentFallback" role="status">
-      <p className="contentFallbackLine">
-        <span className="contentFallbackMark" aria-hidden="true">△</span>
-        <span className="contentFallbackText">{`内容条目「${kind}」的数据不完整，无法展示。`}</span>
-      </p>
-      <details className="contentFallbackRaw">
+    <section className="viewBlock" role="status">
+      <p className="vSectionNote">{`「${kind}」没能渲染成视图，下面是原始数据。`}</p>
+      <details className="vFold">
         <summary>原始数据</summary>
-        <pre className="contentFallbackPre">{stringify(data)}</pre>
+        <pre className="toolText">{stringify(data)}</pre>
       </details>
     </section>
   );

@@ -1,0 +1,799 @@
+{
+  "kind": "subject_characters",
+  "subjectId": 1424,
+  "data": [
+    {
+      "id": 466,
+      "name": "平沢唯",
+      "type": 1,
+      "relation": "主角",
+      "image": "https://lain.bgm.tv/pic/crt/l/17/ad/466_crt_yeyF2.jpg?r=1733754897",
+      "actors": [
+        {
+          "id": 5001,
+          "name": "豊崎愛生",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/24/b3/5001_prsn_NfZND.jpg?r=1740107334",
+          "url": "https://bgm.tv/person/5001"
+        },
+        {
+          "id": 58222,
+          "name": "林美秀",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ad/50/58222_prsn_Xs64d.jpg",
+          "url": "https://bgm.tv/person/58222"
+        }
+      ],
+      "url": "https://bgm.tv/character/466"
+    },
+    {
+      "id": 467,
+      "name": "秋山澪",
+      "type": 1,
+      "relation": "主角",
+      "image": "https://lain.bgm.tv/pic/crt/l/2c/b7/467_crt_xTYj0.jpg?r=1733754923",
+      "actors": [
+        {
+          "id": 5119,
+          "name": "日笠陽子",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ad/0b/5119_prsn_cJJCQ.jpg?r=1673236110",
+          "url": "https://bgm.tv/person/5119"
+        },
+        {
+          "id": 58217,
+          "name": "錢欣郁",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/14/1e/58217_prsn_65nCy.jpg",
+          "url": "https://bgm.tv/person/58217"
+        }
+      ],
+      "url": "https://bgm.tv/character/467"
+    },
+    {
+      "id": 468,
+      "name": "田井中律",
+      "type": 1,
+      "relation": "主角",
+      "image": "https://lain.bgm.tv/pic/crt/l/76/86/468_crt_qRE66.jpg?r=1733754960",
+      "actors": [
+        {
+          "id": 5003,
+          "name": "佐藤聡美",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/d9/60/5003_prsn_D6ri6.jpg?r=1723985389",
+          "url": "https://bgm.tv/person/5003"
+        },
+        {
+          "id": 78942,
+          "name": "謝佼娟",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/9e/4a/78942_prsn_L00zT.jpg",
+          "url": "https://bgm.tv/person/78942"
+        }
+      ],
+      "url": "https://bgm.tv/character/468"
+    },
+    {
+      "id": 469,
+      "name": "琴吹紬",
+      "type": 1,
+      "relation": "主角",
+      "image": "https://lain.bgm.tv/pic/crt/l/3a/14/469_crt_g6Z0U.jpg?r=1733754992",
+      "actors": [
+        {
+          "id": 5118,
+          "name": "寿美菜子",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/c5/1c/5118_prsn_rhP1q.jpg?r=1791469987",
+          "url": "https://bgm.tv/person/5118"
+        },
+        {
+          "id": 72254,
+          "name": "傅其慧",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/35/75/72254_prsn_iJnXg.jpg",
+          "url": "https://bgm.tv/person/72254"
+        }
+      ],
+      "url": "https://bgm.tv/character/469"
+    },
+    {
+      "id": 470,
+      "name": "山中さわ子",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/21/24/470_crt_1O5m2.jpg?r=1559158882",
+      "actors": [
+        {
+          "id": 3847,
+          "name": "真田アサミ",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/4e/63/3847_prsn_k0x7l.jpg?r=1632494334",
+          "url": "https://bgm.tv/person/3847"
+        },
+        {
+          "id": 78943,
+          "name": "龍顯蕙",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ff/1a/78943_prsn_qhf0l.jpg",
+          "url": "https://bgm.tv/person/78943"
+        }
+      ],
+      "url": "https://bgm.tv/character/470"
+    },
+    {
+      "id": 471,
+      "name": "真鍋和",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/be/7d/471_crt_qXgtQ.jpg?r=1559158926",
+      "actors": [
+        {
+          "id": 5127,
+          "name": "藤東知夏",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/c8/31/5127_seiyu_anidb.jpg",
+          "url": "https://bgm.tv/person/5127"
+        },
+        {
+          "id": 78943,
+          "name": "龍顯蕙",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ff/1a/78943_prsn_qhf0l.jpg",
+          "url": "https://bgm.tv/person/78943"
+        }
+      ],
+      "url": "https://bgm.tv/character/471"
+    },
+    {
+      "id": 472,
+      "name": "平沢憂",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/a8/90/472_crt_c3Wd8.jpg?r=1559158968",
+      "actors": [
+        {
+          "id": 5117,
+          "name": "米澤円",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/13/26/5117_prsn_iTo6n.jpg?r=1465918205",
+          "url": "https://bgm.tv/person/5117"
+        },
+        {
+          "id": 72254,
+          "name": "傅其慧",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/35/75/72254_prsn_iJnXg.jpg",
+          "url": "https://bgm.tv/person/72254"
+        }
+      ],
+      "url": "https://bgm.tv/character/472"
+    },
+    {
+      "id": 604,
+      "name": "中野梓",
+      "type": 1,
+      "relation": "主角",
+      "image": "https://lain.bgm.tv/pic/crt/l/49/89/604_crt_PB055.jpg?r=1733755020",
+      "actors": [
+        {
+          "id": 5228,
+          "name": "竹達彩奈",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/2b/7b/5228_prsn_tIY4W.jpg?r=1718206051",
+          "url": "https://bgm.tv/person/5228"
+        },
+        {
+          "id": 58216,
+          "name": "雷碧文",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/d6/aa/58216_prsn_42A0C.jpg",
+          "url": "https://bgm.tv/person/58216"
+        }
+      ],
+      "url": "https://bgm.tv/character/604"
+    },
+    {
+      "id": 5875,
+      "name": "けいおん部",
+      "type": 4,
+      "relation": "闲角",
+      "image": "https://lain.bgm.tv/pic/crt/l/ea/24/5875_crt_npqp6.jpg",
+      "actors": [],
+      "url": "https://bgm.tv/character/5875"
+    },
+    {
+      "id": 6323,
+      "name": "唯の母",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/93/5e/6323_crt_AMLuF.jpg",
+      "actors": [
+        {
+          "id": 4122,
+          "name": "夏樹リオ",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/60/98/4122_seiyu_anidb.jpg",
+          "url": "https://bgm.tv/person/4122"
+        }
+      ],
+      "url": "https://bgm.tv/character/6323"
+    },
+    {
+      "id": 17529,
+      "name": "モブキャラクター",
+      "type": 1,
+      "relation": "闲角",
+      "image": "https://lain.bgm.tv/pic/crt/l/1d/85/17529_crt_0dRZE.jpg",
+      "actors": [
+        {
+          "id": 23302,
+          "name": "ふじたまみ",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/c8/71/23302_prsn_IDI5i.jpg?r=1461729365",
+          "url": "https://bgm.tv/person/23302"
+        }
+      ],
+      "url": "https://bgm.tv/character/17529"
+    },
+    {
+      "id": 23843,
+      "name": "鈴木純",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/29/e3/23843_crt_zV2n1.jpg?r=1559159026",
+      "actors": [
+        {
+          "id": 5104,
+          "name": "永田依子",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/94/f8/5104_prsn_NpM0r.jpg",
+          "url": "https://bgm.tv/person/5104"
+        },
+        {
+          "id": 58222,
+          "name": "林美秀",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ad/50/58222_prsn_Xs64d.jpg",
+          "url": "https://bgm.tv/person/58222"
+        }
+      ],
+      "url": "https://bgm.tv/character/23843"
+    },
+    {
+      "id": 34230,
+      "name": "生徒",
+      "type": 1,
+      "relation": "闲角",
+      "actors": [
+        {
+          "id": 4768,
+          "name": "菊池こころ",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/a7/64/4768_prsn_35399.jpg",
+          "url": "https://bgm.tv/person/4768"
+        },
+        {
+          "id": 4933,
+          "name": "嶋村侑",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/5c/4e/4933_prsn_yZzxs.jpg?r=1514984285",
+          "url": "https://bgm.tv/person/4933"
+        },
+        {
+          "id": 5122,
+          "name": "寺本來可",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu",
+            "actor"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/44/92/5122_prsn_3c5cb.jpg",
+          "url": "https://bgm.tv/person/5122"
+        },
+        {
+          "id": 5123,
+          "name": "堀口あすか",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/03/7a/5123_seiyu_anidb.jpg",
+          "url": "https://bgm.tv/person/5123"
+        },
+        {
+          "id": 5124,
+          "name": "巽悠衣子",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/b1/8d/5124_prsn_v86L6.jpg?r=1605823215",
+          "url": "https://bgm.tv/person/5124"
+        },
+        {
+          "id": 8001,
+          "name": "西明日香",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ff/2f/8001_prsn_7H00k.jpg?r=1515402791",
+          "url": "https://bgm.tv/person/8001"
+        }
+      ],
+      "url": "https://bgm.tv/character/34230"
+    },
+    {
+      "id": 42482,
+      "name": "教師",
+      "type": 1,
+      "relation": "闲角",
+      "image": "https://lain.bgm.tv/pic/crt/l/9f/74/42482_crt_9yM70.jpg?r=1465925359",
+      "actors": [
+        {
+          "id": 4786,
+          "name": "利根健太朗",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/1d/3b/4786_seiyu_anidb.jpg?r=1495990760",
+          "url": "https://bgm.tv/person/4786"
+        }
+      ],
+      "url": "https://bgm.tv/character/42482"
+    },
+    {
+      "id": 42540,
+      "name": "店員",
+      "type": 1,
+      "relation": "闲角",
+      "image": "https://lain.bgm.tv/pic/crt/l/98/f9/42540_crt_Zoo05.jpg?r=1465994265",
+      "actors": [
+        {
+          "id": 5121,
+          "name": "前野智昭",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/8d/35/5121_prsn_D4ko5.jpg?r=1740110132",
+          "url": "https://bgm.tv/person/5121"
+        }
+      ],
+      "url": "https://bgm.tv/character/42540"
+    },
+    {
+      "id": 42541,
+      "name": "店員",
+      "type": 1,
+      "relation": "闲角",
+      "image": "https://lain.bgm.tv/pic/crt/l/61/76/42541_crt_pliDQ.jpg?r=1465994418",
+      "actors": [
+        {
+          "id": 4645,
+          "name": "立花慎之介",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "writer",
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/bc/f9/4645_prsn_h3TZT.jpg",
+          "url": "https://bgm.tv/person/4645"
+        }
+      ],
+      "url": "https://bgm.tv/character/42541"
+    },
+    {
+      "id": 42542,
+      "name": "あずにゃん2号",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/37/f1/42542_crt_KW00T.jpg?r=1466004836",
+      "actors": [
+        {
+          "id": 5119,
+          "name": "日笠陽子",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ad/0b/5119_prsn_cJJCQ.jpg?r=1673236110",
+          "url": "https://bgm.tv/person/5119"
+        }
+      ],
+      "url": "https://bgm.tv/character/42542"
+    },
+    {
+      "id": 42543,
+      "name": "田井中聡",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/b6/8b/42543_crt_JMHCM.jpg",
+      "actors": [
+        {
+          "id": 4633,
+          "name": "伊藤実華",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/96/c9/4633_seiyu_anidb.jpg",
+          "url": "https://bgm.tv/person/4633"
+        },
+        {
+          "id": 58216,
+          "name": "雷碧文",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/d6/aa/58216_prsn_42A0C.jpg",
+          "url": "https://bgm.tv/person/58216"
+        }
+      ],
+      "url": "https://bgm.tv/character/42543"
+    },
+    {
+      "id": 42544,
+      "name": "聡の友人",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/14/45/42544_crt_66GA8.jpg",
+      "actors": [
+        {
+          "id": 5176,
+          "name": "金田アキ",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/84/3a/5176_seiyu_anidb.jpg",
+          "url": "https://bgm.tv/person/5176"
+        }
+      ],
+      "url": "https://bgm.tv/character/42544"
+    },
+    {
+      "id": 42545,
+      "name": "星野ひとみ",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/71/78/42545_crt_4m9NW.jpg",
+      "actors": [
+        {
+          "id": 5099,
+          "name": "庄子裕衣",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/f8/b9/5099_prsn_fPBbR.jpg?r=1514214928",
+          "url": "https://bgm.tv/person/5099"
+        },
+        {
+          "id": 58217,
+          "name": "錢欣郁",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/14/1e/58217_prsn_65nCy.jpg",
+          "url": "https://bgm.tv/person/58217"
+        }
+      ],
+      "url": "https://bgm.tv/character/42545"
+    },
+    {
+      "id": 42546,
+      "name": "川上さん",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/bc/c2/42546_crt_oB5Rl.jpg?r=1466007045",
+      "actors": [
+        {
+          "id": 4011,
+          "name": "中村千絵",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/cf/ca/4011_prsn_u111Z.jpg?r=1539490653",
+          "url": "https://bgm.tv/person/4011"
+        },
+        {
+          "id": 58216,
+          "name": "雷碧文",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/d6/aa/58216_prsn_42A0C.jpg",
+          "url": "https://bgm.tv/person/58216"
+        }
+      ],
+      "url": "https://bgm.tv/character/42546"
+    },
+    {
+      "id": 42548,
+      "name": "マキ",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/84/23/42548_crt_j4x4x.jpg?r=1466009800",
+      "actors": [
+        {
+          "id": 4399,
+          "name": "中尾衣里",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/bd/bc/4399_seiyu_anidb.jpg",
+          "url": "https://bgm.tv/person/4399"
+        },
+        {
+          "id": 78943,
+          "name": "龍顯蕙",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/ff/1a/78943_prsn_qhf0l.jpg",
+          "url": "https://bgm.tv/person/78943"
+        }
+      ],
+      "url": "https://bgm.tv/character/42548"
+    },
+    {
+      "id": 42549,
+      "name": "綾 / アヤ",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/78/eb/42549_crt_G7l99.jpg?r=1466009806",
+      "actors": [
+        {
+          "id": 4749,
+          "name": "仙台エリ",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu",
+            "actor"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/3e/06/4749_prsn_O00lo.jpg?r=1514214352",
+          "url": "https://bgm.tv/person/4749"
+        },
+        {
+          "id": 58217,
+          "name": "錢欣郁",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/14/1e/58217_prsn_65nCy.jpg",
+          "url": "https://bgm.tv/person/58217"
+        }
+      ],
+      "url": "https://bgm.tv/character/42549"
+    },
+    {
+      "id": 42550,
+      "name": "詩穂 / シホ",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/40/ae/42550_crt_xN8pC.jpg?r=1466009858",
+      "actors": [],
+      "url": "https://bgm.tv/character/42550"
+    },
+    {
+      "id": 42552,
+      "name": "サヤカ",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/e4/93/42552_crt_1G393.jpg",
+      "actors": [
+        {
+          "id": 19565,
+          "name": "門田幸子",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "artist",
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/e9/98/19565_prsn_2lO26.jpg",
+          "url": "https://bgm.tv/person/19565"
+        }
+      ],
+      "url": "https://bgm.tv/character/42552"
+    },
+    {
+      "id": 42553,
+      "name": "エリ",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/27/ef/42553_crt_M8C42.jpg?r=1466010108",
+      "actors": [
+        {
+          "id": 5221,
+          "name": "西墻由香",
+          "type": 1,
+          "typeLabel": "个人",
+          "career": [
+            "seiyu"
+          ],
+          "image": "https://lain.bgm.tv/pic/crt/l/3f/f3/5221_seiyu_anidb.jpg",
+          "url": "https://bgm.tv/person/5221"
+        }
+      ],
+      "url": "https://bgm.tv/character/42553"
+    },
+    {
+      "id": 42554,
+      "name": "ルイ",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/02/c9/42554_crt_i6s9l.jpg?r=1466010246",
+      "actors": [],
+      "url": "https://bgm.tv/character/42554"
+    },
+    {
+      "id": 42556,
+      "name": "アシスタント",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/1c/87/42556_crt_GMIti.jpg?r=1466010410",
+      "actors": [],
+      "url": "https://bgm.tv/character/42556"
+    },
+    {
+      "id": 43429,
+      "name": "河口紀美",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/a8/fa/43429_crt_5N7LY.jpg?r=1468682414",
+      "actors": [],
+      "url": "https://bgm.tv/character/43429"
+    },
+    {
+      "id": 43808,
+      "name": "佐々木曜子",
+      "type": 1,
+      "relation": "配角",
+      "image": "https://lain.bgm.tv/pic/crt/l/50/b2/43808_crt_Hs5YC.jpg",
+      "actors": [],
+      "url": "https://bgm.tv/character/43808"
+    }
+  ],
+  "page": {
+    "total": 37,
+    "limit": 30,
+    "offset": 0,
+    "returnedCount": 30,
+    "nextOffset": 30,
+    "hasMore": true,
+    "complete": false,
+    "totalKind": "exact"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "episode_details",
+  "data": {
+    "id": 1024,
+    "subjectId": 892,
+    "episodeType": 0,
+    "episodeTypeLabel": "正片",
+    "sort": 2,
+    "ep": 2,
+    "name": "珠代上等!? S.L.F〜スプレッド・レッグス・フォーム",
+    "nameCn": null,
+    "airDate": "2009-01-19",
+    "duration": "24m",
+    "durationSeconds": 1440,
+    "disc": 0,
+    "commentCount": 4,
+    "url": "https://bgm.tv/ep/1024",
+    "description": null
+  }
+}

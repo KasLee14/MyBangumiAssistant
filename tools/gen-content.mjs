@@ -93,7 +93,7 @@ function readMetaOrder() {
   return order;
 }
 
-/** 读一个卡片的 `<Kind>.meta.ts`：title / usage / toolName / root。 */
+/** 读一个卡片的 `<Kind>.meta.ts`：title / usage / toolName / root / exposed。 */
 function readMeta(kind) {
   const file = join(IMPL_DIR, kind, `${kind}.meta.ts`);
   if (!existsSync(file)) fail(`缺少 ${kind}.meta.ts`);
@@ -110,8 +110,11 @@ function readMeta(kind) {
       if (ts.isObjectLiteralExpression(init)) {
         const values = {};
         for (const property of init.properties) {
-          if (!ts.isPropertyAssignment(property) || !ts.isStringLiteral(property.initializer)) continue;
-          values[property.name.getText()] = property.initializer.text;
+          if (!ts.isPropertyAssignment(property)) continue;
+          const name = property.name.getText();
+          if (property.initializer.kind === ts.SyntaxKind.TrueKeyword) values[name] = true;
+          else if (property.initializer.kind === ts.SyntaxKind.FalseKeyword) values[name] = false;
+          else if (ts.isStringLiteral(property.initializer)) values[name] = property.initializer.text;
         }
         meta = values;
       }
@@ -123,7 +126,7 @@ function readMeta(kind) {
   for (const key of ['title', 'usage', 'toolName', 'root']) {
     if (typeof meta[key] !== 'string' || meta[key] === '') fail(`${kind}.meta.ts 缺少 ${key}`);
   }
-  return meta;
+  return { ...meta, exposed: meta.exposed === true };
 }
 
 /* ---------------------------------------------------------------- 字段解析 */
@@ -330,8 +333,9 @@ function indentJson(value, spaces) {
   return text.split('\n').map((line, index) => (index === 0 ? line : `${' '.repeat(spaces)}${line}`)).join('\n');
 }
 
-/** 生成宿主契约源码。 */
+/** 生成宿主契约源码；没有卡片时给最小模块。 */
 function renderContract(cards) {
+  if (cards.length === 0) return renderEmptyContract();
   const schemaBlocks = cards.map(card => renderSchemaBlock(card)).join('\n\n');
 
   const specs = cards.map(card => [
@@ -341,6 +345,7 @@ function renderContract(cards) {
     `    title: '${card.meta.title}',`,
     `    usage: ${JSON.stringify(card.meta.usage)},`,
     `    root: '${card.root}',`,
+    `    exposed: ${card.meta.exposed === true},`,
     `    schema: ${constNameOf(card.kind)},`,
     `    fields: ${indentJson(card.fields, 4)},`,
     '  },',
@@ -373,11 +378,29 @@ ${union}
 /** 模型可见的展示工具路由表 */
 export function contentGuidance(): string {
   return CONTENT_KINDS
+    .filter(kind => CONTENT_SPECS[kind].exposed)
     .map(kind => {
       const spec = CONTENT_SPECS[kind];
       return \`- \${spec.toolName}（\${spec.title}）：\${spec.usage}\`;
     })
     .join('\\n');
+}
+`;
+}
+
+/** 没有卡片时的最小契约：模型侧不存在展示工具 */
+function renderEmptyContract() {
+  return `// 由 tools/gen-content.mjs 生成，勿手改。
+// 当前没有任何展示卡片：模型侧没有展示工具，查询结果由前端视图渲染。
+
+export const CONTENT_SPECS = {} as const;
+
+export type ContentKind = keyof typeof CONTENT_SPECS;
+export const CONTENT_KINDS = Object.keys(CONTENT_SPECS) as ContentKind[];
+
+/** 模型可见的展示工具路由表 */
+export function contentGuidance(): string {
+  return '';
 }
 `;
 }
@@ -421,6 +444,7 @@ function readCard(kind) {
 
 function collect() {
   ALIASES = readAliases();
+  if (!existsSync(META_FILE) || !existsSync(IMPL_DIR)) return { order: [], cards: [] };
   const order = readMetaOrder();
   const cards = order.map(kind => {
     const meta = readMeta(kind);
@@ -447,13 +471,13 @@ function renderLab(cards) {
 function main() {
   const checking = process.argv.includes('--check');
   const { cards } = collect();
-  const labNext = renderLab(cards);
+  const labNext = cards.length === 0 ? null : renderLab(cards);
   const contractNext = renderContract(cards);
   const labCurrent = existsSync(LAB_OUT) ? readFileSync(LAB_OUT, 'utf8') : null;
   const contractCurrent = existsSync(CONTRACT_OUT) ? readFileSync(CONTRACT_OUT, 'utf8') : null;
 
   if (checking) {
-    if (labCurrent !== labNext) {
+    if (labNext !== null && labCurrent !== labNext) {
       fail('content-cards.generated.json 与组件源码不一致；运行 node tools/gen-content.mjs 重新生成');
     }
     if (contractCurrent !== contractNext) {
@@ -463,7 +487,8 @@ function main() {
     return;
   }
 
-  if (labCurrent === labNext) console.log('content-cards.generated.json 已是最新，未改动');
+  if (labNext === null) console.log('没有展示卡片，跳过 content-cards.generated.json');
+  else if (labCurrent === labNext) console.log('content-cards.generated.json 已是最新，未改动');
   else {
     writeFileSync(LAB_OUT, labNext, 'utf8');
     console.log(`写入 ${LAB_OUT}`);

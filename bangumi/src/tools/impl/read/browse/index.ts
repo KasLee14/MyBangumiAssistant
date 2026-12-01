@@ -7,6 +7,7 @@
 import { defineTool } from '../../../lib/contract.js';
 import { schema } from './schema.js';
 import { execute } from './execute.js';
+import { browseApi } from './api.js';
 
 export const browseTool = defineTool({
   name: 'browse',
@@ -14,5 +15,6 @@ export const browseTool = defineTool({
     '无关键词发现 Bangumi 条目：mode="calendar" 查看当季每日放送表；mode="catalog" 按作品类型、分类、年月、平台和排行浏览列表。',
   presentation: { title: '浏览', family: 'calendar', summaryKeys: ['mode'] },
   input: schema,
+  api: browseApi,
   execute,
 });

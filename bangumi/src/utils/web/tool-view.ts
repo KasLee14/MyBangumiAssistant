@@ -180,19 +180,31 @@ export interface ToolOutcome {
 /**
  * 投影工具结果。
  *
- * 只读工具的载荷里没有内容块，也没有写入回执，所以结果视图只有正文与错误文案两条
- * 通道：正文是载荷的 JSON，错误文案取 `{ error: { code, message } }` 信封。
+ * 只读工具的载荷里没有内容块，也没有写入回执，所以结果视图只有正文、错误文案与结构化
+ * 载荷三条通道：正文是载荷的 JSON，错误文案取 `{ error: { code, message } }` 信封，
+ * `data` 是载荷本体（前端按 `toolName + data.kind` 路由到视图）。
  */
 export function toolOutcome(result: unknown, isError: boolean): ToolOutcome {
   const envelope = envelopeOf(result);
   const failed = isError || envelope.isError === true;
   const { text, truncated } = resultText(envelope);
+  /**
+   * 结构化载荷：信封是 `{ value, cached? }`（`blueprint.ts` 的 `toolResult({ value }, …)`），
+   * 所以这里与 `contentResultOf` 用同一种解包——取 `record(...)['value']`，取不到才退回整份
+   * `details`。解包不是裁剪：`cached` 这类包装字段本来就不属于工具结果。
+   *
+   * 不做深度脱敏的前提：`data` 只承载 6 个只读查询工具的结果，这些工具不接触凭据；字符串级
+   * `redact()` 仍作用在 `text` / `errorText` 上（见 `session.ts` 的 `sanitizeResult`）。
+   */
+  const raw = envelope.details ?? envelope.structuredContent;
+  const payload = record(raw)['value'] ?? raw;
   const view: ToolResultView = {
     blocks: [],
     isError: failed,
     ...(text.trim() === '' ? {} : { text }),
     ...(truncated ? { truncated: true } : {}),
     ...(failed ? { errorText: failedText(envelope.details ?? envelope.structuredContent, text) } : {}),
+    ...(payload === undefined ? {} : { data: payload }),
   };
   return { state: failed ? 'error' : 'ok', result: view };
 }

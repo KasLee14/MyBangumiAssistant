@@ -27,7 +27,7 @@
 | `bangumi/src/launcherMain.ts` | **唯一注入点**：`launcherMain(argv, systemPrompt = BANGUMI_SYSTEM_PROMPT)`，把 `BANGUMI_TOOLS` 与整段提示词交给 `runHost` | 换工具集、换系统提示词 |
 | `bangumi/src/utils/launcher/index.ts` | `runHost`：六步编排与 `finally` 释放 | 改启动顺序 |
 | `bangumi/src/utils/launcher/host.ts` | `HostContext` / `LauncherHost`：进程级产物一次装齐（含注入的 `capability` 与投影出的 `catalog`）与释放顺序 | 改设施所有权 |
-| `bangumi/src/utils/launcher/tool-catalog.ts` | 工具目录投影：`buildToolCatalog` 按 `presentation.group` 分查询/展示两组，`toolCatalogView` 转成 `/api/tools` 的只读视图 | 改工具页展示字段或分组 |
+| `bangumi/src/utils/launcher/tool-catalog.ts` | 工具目录投影：`buildToolCatalog` 只组一个查询组（展示组随 11 张卡片一并删除），`toolCatalogView` 转成 `/api/tools` 的只读视图（查询工具带 `api` 字段） | 改工具页展示字段或分组 |
 | `bangumi/src/utils/launcher/entry.ts` | `reportInfo`（`--help` / `--version`）与 `resolveEntry`（缺消息时 `MESSAGE_REQUIRED`） | 判断某参数走哪条入口 |
 | `bangumi/src/utils/launcher/types.ts` | `LauncherOptions` / `WebOptions` | 加启动参数的类型 |
 | `bangumi/src/utils/launcher/args/specs.ts` | 选项清单、默认端口 8787、透传给 Pi 的名单、本应用消费的带值选项 | 加一个选项的第一步 |

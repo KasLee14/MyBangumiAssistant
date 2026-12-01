@@ -1,0 +1,364 @@
+{
+  "kind": "subject_persons",
+  "subjectId": 1424,
+  "data": [
+    {
+      "id": 39112,
+      "name": "杉山好美",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "音响制作担当",
+      "url": "https://bgm.tv/person/39112"
+    },
+    {
+      "id": 1913,
+      "name": "石原立也",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "OP・ED 演出",
+      "image": "https://lain.bgm.tv/pic/crt/l/82/1b/1913_prsn_z10XP.jpg",
+      "url": "https://bgm.tv/person/1913"
+    },
+    {
+      "id": 3687,
+      "name": "山田尚子",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "OP・ED 演出",
+      "image": "https://lain.bgm.tv/pic/crt/l/b1/80/3687_prsn_uOGZV.jpg",
+      "url": "https://bgm.tv/person/3687"
+    },
+    {
+      "id": 82489,
+      "name": "中嶋嘉美",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "协力",
+      "url": "https://bgm.tv/person/82489"
+    },
+    {
+      "id": 56919,
+      "name": "篠原猛",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "协力",
+      "url": "https://bgm.tv/person/56919"
+    },
+    {
+      "id": 3414,
+      "name": "高橋博行",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "道具作画监督",
+      "image": "https://lain.bgm.tv/pic/crt/l/f9/b1/3414_prsn_KNU7B.jpg?r=1620708838",
+      "url": "https://bgm.tv/person/3414"
+    },
+    {
+      "id": 8137,
+      "name": "小森茂生",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer",
+        "artist"
+      ],
+      "relation": "音乐制作人",
+      "image": "https://lain.bgm.tv/pic/crt/l/de/7e/8137_prsn_60WTT.jpg?r=1526483723",
+      "url": "https://bgm.tv/person/8137"
+    },
+    {
+      "id": 96937,
+      "name": "杉村明浩",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "协力",
+      "url": "https://bgm.tv/person/96937"
+    },
+    {
+      "id": 3692,
+      "name": "田中潤一朗",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "协力",
+      "image": "https://lain.bgm.tv/pic/crt/l/48/bf/3692_prsn_oBMGI.jpg?r=1671111887",
+      "url": "https://bgm.tv/person/3692",
+      "eps": "企画协力"
+    },
+    {
+      "id": 3691,
+      "name": "小林宏之",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "协力",
+      "image": "https://lain.bgm.tv/pic/crt/l/9e/4b/3691_prsn_SswqN.jpg?r=1759068210",
+      "url": "https://bgm.tv/person/3691",
+      "eps": "企画协力"
+    },
+    {
+      "id": 23265,
+      "name": "アニメーションDo",
+      "type": 2,
+      "typeLabel": "公司",
+      "career": [
+        "producer"
+      ],
+      "relation": "制作协力",
+      "image": "https://lain.bgm.tv/pic/crt/l/76/61/23265_prsn_5Zzsu.jpg",
+      "url": "https://bgm.tv/person/23265"
+    },
+    {
+      "id": 1913,
+      "name": "石原立也",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "OP・ED 分镜",
+      "image": "https://lain.bgm.tv/pic/crt/l/82/1b/1913_prsn_z10XP.jpg",
+      "url": "https://bgm.tv/person/1913"
+    },
+    {
+      "id": 3687,
+      "name": "山田尚子",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "OP・ED 分镜",
+      "image": "https://lain.bgm.tv/pic/crt/l/b1/80/3687_prsn_uOGZV.jpg",
+      "url": "https://bgm.tv/person/3687"
+    },
+    {
+      "id": 2481,
+      "name": "京都アニメーション",
+      "type": 2,
+      "typeLabel": "公司",
+      "career": [
+        "producer"
+      ],
+      "relation": "动画制作",
+      "image": "https://lain.bgm.tv/pic/crt/l/c3/e4/2481_prsn_7FM5M.jpg?r=1551360364",
+      "url": "https://bgm.tv/person/2481"
+    },
+    {
+      "id": 64,
+      "name": "ポニーキャニオン",
+      "type": 2,
+      "typeLabel": "公司",
+      "career": [
+        "producer"
+      ],
+      "relation": "音乐制作",
+      "image": "https://lain.bgm.tv/pic/crt/l/19/cd/64_prsn_zoPMV.jpg",
+      "url": "https://bgm.tv/person/64"
+    },
+    {
+      "id": 35199,
+      "name": "横田圭佑",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "制作进行",
+      "url": "https://bgm.tv/person/35199"
+    },
+    {
+      "id": 70032,
+      "name": "河野創太",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "制作进行",
+      "url": "https://bgm.tv/person/70032"
+    },
+    {
+      "id": 12408,
+      "name": "中村伸一",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "制片人",
+      "image": "https://lain.bgm.tv/pic/crt/l/0c/84/12408_prsn_DU59G.jpg",
+      "url": "https://bgm.tv/person/12408"
+    },
+    {
+      "id": 2229,
+      "name": "八田陽子",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "制片人",
+      "image": "https://lain.bgm.tv/pic/crt/l/e0/b8/2229_prsn_anuyM.jpg",
+      "url": "https://bgm.tv/person/2229"
+    },
+    {
+      "id": 3690,
+      "name": "中山佳久",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "制片人",
+      "image": "https://lain.bgm.tv/pic/crt/l/4d/ab/3690_prsn_C4x62.jpg",
+      "url": "https://bgm.tv/person/3690"
+    },
+    {
+      "id": 3461,
+      "name": "太布尚弘",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "制片人",
+      "url": "https://bgm.tv/person/3461"
+    },
+    {
+      "id": 40833,
+      "name": "松永裕一",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "助理制片人",
+      "url": "https://bgm.tv/person/40833"
+    },
+    {
+      "id": 40831,
+      "name": "藤野麻耶",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "助理制片人",
+      "url": "https://bgm.tv/person/40831"
+    },
+    {
+      "id": 40865,
+      "name": "堤麻里子",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "补间动画",
+      "image": "https://lain.bgm.tv/pic/crt/l/63/a7/40865_prsn_BA1pa.jpg",
+      "url": "https://bgm.tv/person/40865"
+    },
+    {
+      "id": 40869,
+      "name": "黒田比呂子",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "补间动画",
+      "url": "https://bgm.tv/person/40869"
+    },
+    {
+      "id": 35198,
+      "name": "宇田淳一",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "补间动画",
+      "url": "https://bgm.tv/person/35198"
+    },
+    {
+      "id": 36830,
+      "name": "藤田奈緒子",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "补间动画",
+      "url": "https://bgm.tv/person/36830"
+    },
+    {
+      "id": 40866,
+      "name": "檜垣彰子",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "补间动画",
+      "url": "https://bgm.tv/person/40866"
+    },
+    {
+      "id": 52942,
+      "name": "井上真希",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "补间动画",
+      "url": "https://bgm.tv/person/52942"
+    },
+    {
+      "id": 40870,
+      "name": "堀川一彦",
+      "type": 1,
+      "typeLabel": "个人",
+      "career": [
+        "producer"
+      ],
+      "relation": "补间动画",
+      "url": "https://bgm.tv/person/40870"
+    }
+  ],
+  "page": {
+    "total": 124,
+    "limit": 30,
+    "offset": 0,
+    "returnedCount": 30,
+    "nextOffset": 30,
+    "hasMore": true,
+    "complete": false,
+    "totalKind": "exact"
+  }
+}

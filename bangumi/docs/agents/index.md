@@ -6,7 +6,7 @@
 
 这是 `bangumi/`（宿主侧）知识库的**入口文件**。知识库只做两件事：**把 AI 送到该读的文件**、**统一开发风格**；它不是代码的事实源。
 
-宿主是 Node + TypeScript 的 Pi 会话宿主：对外只暴露 6 个只读查询工具与 11 个展示工具，内置一个回环 HTTP + SSE 的本地 Web 终端服务端。对话循环、工具协议与会话落盘归 Pi，宿主只做注册与投影。
+宿主是 Node + TypeScript 的 Pi 会话宿主：对外只暴露 6 个只读查询工具（0 个展示工具），内置一个回环 HTTP + SSE 的本地 Web 终端服务端。对话循环、工具协议与会话落盘归 Pi，宿主只做注册与投影。
 
 读法三步：在这里判断问题属于哪一层 → 进该篇文档的索引定位到具体文件 → 打开源码交叉验证。
 
@@ -18,8 +18,8 @@
 
 | 文件夹 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| [prompt](prompt/index.md) | 系统提示词：人设、工具路由与拼接 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法 |
-| [tools](tools/index.md) | 工具面：6 个查询 + 11 个展示工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
+| [prompt](prompt/index.md) | 系统提示词：身份、工具路由、回答方式与拼接 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法 |
+| [tools](tools/index.md) | 工具面：6 个查询工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
 | [utils](utils/index.md) | 宿主底层：8 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 
 ### utils 的 8 个域
@@ -32,7 +32,7 @@
 | [bangumi](utils/bangumi/index.md) | 只读数据域：客户端、代理、错误、归一与实体投影 | 改上游请求、加错误码、改字段投影 |
 | [contract](utils/contract/index.md) | 跨域纯类型：工具声明、目录与注入契约 | 工具面、装配与 Web 三方共用一种形状时 |
 | [error](utils/error/index.md) | 错误形状与结构化诊断 | 加错误码、改诊断字段 |
-| [generated](utils/generated/index.md) | content 生成契约的宿主入口 | 查协议类型、排查生成物过期 |
+| [generated](utils/generated/index.md) | content 生成契约的宿主入口（当前是空契约） | 查协议类型、排查生成物过期 |
 | [launcher](utils/launcher/index.md) | 宿主编排：参数、数据目录、入口分派与释放 | 改启动参数、子命令、装配顺序 |
 | [text](utils/text/index.md) | 文本出口：凭据脱敏与会话展示名 | 加脱敏规则、改会话名显示 |
 | [web](utils/web/index.md) | 浏览器服务端：命令、投影、SSE 与会话视图 | 改 HTTP 命令、帧下发、工具视图 |

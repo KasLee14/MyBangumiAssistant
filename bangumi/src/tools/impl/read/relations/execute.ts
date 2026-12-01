@@ -5,7 +5,8 @@
  * 边界：参数已由 schema 解析；HTTP 与字段投影在 utils/bangumi。
  */
 import type * as z from 'zod';
-import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
+import type { PersonCharacter, PersonSummary, SubjectCharacter, ToolResultOf } from '@bgm/contract';
+import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { BangumiError } from '../../../../utils/bangumi/index.js';
 import { asArray, asRecord, buildPageMeta, SUBJECT_TYPE_LABELS, formatSubjectSummary, formatEpisode, formatPersonSummary, imageUrlOf } from '../../../../utils/bangumi/index.js';
 import { rejectUnexpectedFields } from '../../../lib/contract.js';
@@ -13,7 +14,11 @@ import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
 
-export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<JsonRecord> {
+export async function execute(
+  client: BangumiClient,
+  args: Args,
+  signal?: AbortSignal,
+): Promise<ToolResultOf<'subject_relations'> | ToolResultOf<'subject_characters'> | ToolResultOf<'subject_persons'> | ToolResultOf<'episodes'> | ToolResultOf<'person_subjects'> | ToolResultOf<'person_characters'>> {
   if (args.source_type === 'subject') {
     if (args.kind === 'subjects') {
       throw new BangumiError('INVALID_INPUT', 'source_type="subject" 不支持 kind="subjects"。', {
@@ -84,7 +89,7 @@ async function handleGetSubjectRelations(
   client: BangumiClient,
   args: { subject_id: number; relation?: string | undefined; limit: number; offset: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'subject_relations'>> {
   const raw = asArray(await client.v0(`/v0/subjects/${args.subject_id}/subjects`, { signal }));
   let items = raw.map((item) => formatSubjectSummary(item));
   if (args.relation) {
@@ -111,9 +116,9 @@ async function handleGetSubjectCharacters(
   client: BangumiClient,
   args: { subject_id: number; relation?: string | undefined; limit: number; offset: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'subject_characters'>> {
   const raw = asArray(await client.v0(`/v0/subjects/${args.subject_id}/characters`, { signal }));
-  let items = raw.map((entry) => {
+  let items: SubjectCharacter[] = raw.map((entry) => {
     const row = asRecord(entry);
     const id = typeof row.id === 'number' ? row.id : null;
     const actors = asArray(row.actors).map((actor) => formatPersonSummary(actor));
@@ -152,9 +157,9 @@ async function handleGetSubjectPersons(
   client: BangumiClient,
   args: { subject_id: number; relation?: string | undefined; limit: number; offset: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'subject_persons'>> {
   const raw = asArray(await client.v0(`/v0/subjects/${args.subject_id}/persons`, { signal }));
-  let items: JsonRecord[] = raw.map((entry) => {
+  let items: (PersonSummary & { eps?: string })[] = raw.map((entry) => {
     const row = asRecord(entry);
     return {
       ...formatPersonSummary(row),
@@ -185,7 +190,7 @@ async function handleGetEpisodes(
   client: BangumiClient,
   args: { subject_id: number; episode_type?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined; limit: number; offset: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'episodes'>> {
   const raw = asRecord(
     await client.v0('/v0/episodes', {
       query: {
@@ -217,7 +222,7 @@ async function handleGetPersonSubjects(
   client: BangumiClient,
   args: { person_id: number; subject_type?: 1 | 2 | 3 | 4 | 6 | undefined; staff?: string | undefined; limit: number; offset: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'person_subjects'>> {
   const raw = asArray(await client.v0(`/v0/persons/${args.person_id}/subjects`, { signal }));
   let items = raw.map((entry) => formatSubjectSummary(entry));
   if (args.subject_type !== undefined) {
@@ -247,9 +252,9 @@ async function handleGetPersonCharacters(
   client: BangumiClient,
   args: { person_id: number; subject_type?: 1 | 2 | 3 | 4 | 6 | undefined; staff?: string | undefined; limit: number; offset: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'person_characters'>> {
   const raw = asArray(await client.v0(`/v0/persons/${args.person_id}/characters`, { signal }));
-  let items = raw.map((entry) => {
+  let items: PersonCharacter[] = raw.map((entry) => {
     const row = asRecord(entry);
     const charId = typeof row.id === 'number' ? row.id : null;
     const subjectId = typeof row.subject_id === 'number' ? row.subject_id : null;

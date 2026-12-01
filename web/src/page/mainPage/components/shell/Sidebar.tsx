@@ -92,7 +92,6 @@ export function Sidebar(): ReactNode {
       <div className="appSidebarTop">
         <span
           className="appBrandAction appSidebarBrand"
-          data-debug-toggle="true"
           role="button"
           tabIndex={0}
           title="双击进入卡片实验室"

@@ -10,7 +10,8 @@ import { MessageBlocks } from '../content/MessageBlocks';
 import { firstLine } from '../../utils/process';
 import type { ProcessItem } from '../../types/turns';
 import { TOOL_STATE } from '../../constants/tools';
-import { toolBodyKind, toolExpandable } from '../../utils/toolViews';
+import { toolExpandable } from '../../utils/toolViews';
+import { ToolResultView } from '../views/ToolResultView';
 import { ChevronIcon, ProcessIcon, ReasoningIcon } from './ProcessIcons';
 
 /** 维护 until-found 折叠 */
@@ -91,21 +92,15 @@ function inlineLines(text: string): string {
 
 /** 工具结果体 */
 function ToolResultBody({ item }: { item: ToolItemView }): ReactNode {
-  const kind = toolBodyKind(item);
   const result = item.result;
-  if (result === undefined || kind === 'empty') return <div className="toolEmpty">暂无结果。</div>;
+  if (result === undefined) return <div className="toolEmpty">暂无结果。</div>;
   return (
     <>
-      {result.errorText !== undefined && result.isError ? (
-        <div className="toolError" role="status">{result.errorText}</div>
-      ) : null}
-      {kind === 'blocks' ? (
+      <ToolResultView item={item} />
+      {result.blocks.length > 0 ? (
         <div className="toolResult">
           <MessageBlocks blocks={result.blocks} animate={false} />
         </div>
-      ) : null}
-      {kind === 'text' && result.text !== undefined ? (
-        <pre className="toolText">{result.text}</pre>
       ) : null}
       {result.truncated === true ? <div className="toolTruncated">结果已截断。</div> : null}
     </>
@@ -154,13 +149,13 @@ export const ToolRow = memo(function ToolRow({ item, open, onToggle, depth = 0 }
       ) : null}
       {expandable ? (
         <div ref={body} className="processBody" hidden={!open}>
+          <ToolResultBody item={item} />
           {item.argsText !== undefined ? (
             <div className="toolArgs">
               <span className="toolArgsLabel">参数</span>
               <pre className="toolArgsText">{item.argsText}</pre>
             </div>
           ) : null}
-          <ToolResultBody item={item} />
           {item.subCalls !== undefined && item.subCalls.length > 0 ? (
             <div className="toolSubCalls">
               {item.subCalls.map(call => (

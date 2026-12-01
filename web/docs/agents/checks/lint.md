@@ -18,7 +18,7 @@ npx eslint src    # 等价，绕开 npm 脚本
 ## 覆盖范围
 
 - 只跑 `web/src`。`web/tools/*.mjs`、`web/vite.config.ts`、`web/eslint.config.js` 不在内，改它们只能靠人读。
-- 忽略：`node_modules/**`、`dist/**`、`web/src/components/content/content-cards.generated.json`（生成物，不许手改也不该被 lint）。
+- 忽略：`node_modules/**`、`dist/**`。
 - 只对 `**/*.{ts,tsx}` 挂插件规则；`js.configs.recommended` 对全部文件生效。
 
 ## 判什么

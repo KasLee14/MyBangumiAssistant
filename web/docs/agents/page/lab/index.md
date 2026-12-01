@@ -1,72 +1,78 @@
-# page/lab：卡片实验室
+# lab：卡片实验室
 
-> 覆盖 `web/src/page/lab/` ｜ 核对 2026-11-25
+> 覆盖 `web/src/page/lab/` ｜ 核对 2026-12-01
 
 ## 功能介绍
 
-`/lab` 是**内容块的调试台**，版式对齐卡片工作台：三列——左 200px「卡片」列表 / 中「模拟聊天栏」
-预览（工具条长在这一列上，右侧是「组件库」与「原始 JSON」；预览内容放在**与 `.appStageColumn` 同宽（900px）
-的居中列**里，不加头像与气泡——助手消息在真实会话里就是裸内容块）/ 右 424px「配置项」（字段名 + 可选勾选 +
-控件 + 说明，头部带「边界状态」切换与 `‹ ›`，底部唯一主按钮是「复制载荷 JSON」）。
+`/lab` 是**结果视图的沙盒**：左列选 17 种 `result.kind` 之一，中间用真实视图渲染一份示例载荷，右边改载荷与边界状态。它不请求宿主、不读会话，全部在前端内存里模拟。
 
-数组字段渲染成**结构化列表编辑器**（「第 N 项 + 删除 + 添加一项 + 子字段控件」），不再是一段 JSON
-文本框：改一条条目不用碰语法。元素形状不是对象时（`Record<string,string>[]`、`string[]`）仍然退回文本框。
+预览走**真实的 `ToolResultView` 容器**（`web/src/components/views/ToolResultView.tsx`），所以「空结果 / 调用失败 / 未登记种类 / 未登记工具」这四类回落和线上完全一致；改视图组件后刷新即可看到效果。
 
-边界状态（默认 / 空载荷 / 缺必填 / 类型错误）**由字段元数据现场推**，不引 `cases` 文件：哪个 kind
-适合哪些状态也由它的字段决定（没有必填字段就没有「缺必填」，没有数字/JSON 字段就没有「类型错误」）。
+示例载荷是 17 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放：
 
-它取代了原来的 `/debug`（手输 event / frame 的宿主模拟器）。差别是**粒度**：调试页演练的
-是整条会话（帧、轮次、流式、写入确认），实验室只管**一个内容块的载荷**——载荷坏了怎么降级、
-哪种密度更好看，都在这里看。会话级行为现在只由宿主与主界面负责，前端不再复刻模拟器。
+| 示例 | 对应 kind |
+|---|---|
+| `samples/subject-search.json` | `subject_search` |
+| `samples/subject-browse.json` | `subject_browse` |
+| `samples/subject-relations.json` | `subject_relations` |
+| `samples/person-subjects.json` | `person_subjects` |
+| `samples/person-search.json` | `person_search` |
+| `samples/subject-persons.json` | `subject_persons` |
+| `samples/character-search.json` | `character_search` |
+| `samples/subject-characters.json` | `subject_characters` |
+| `samples/person-characters.json` | `person_characters` |
+| `samples/calendar.json` | `calendar` |
+| `samples/episodes.json` | `episodes` |
+| `samples/episode-details.json` | `episode_details` |
+| `samples/subject-details.json` | `subject_details` |
+| `samples/person-details.json` | `person_details` |
+| `samples/character-details.json` | `character_details` |
+| `samples/subject-comments.json` | `subject_comments` |
+| `samples/user-collections.json` | `user_collections` |
+
+页面按需加载（`web/src/router/routes.tsx` 里 `lazy(import('../page/lab'))`），示例 JSON 只在该路由被访问时下载，不进主包。
 
 ## 索引
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 入口与装配：当前 kind、字段草稿、边界状态、原始 JSON 开关与复制载荷 | `web/src/page/lab/index.tsx` | 改实验室的装配与交互 |
-| `types.ts`（在 `web/src/types/`，非本层） | `LabCard` / `LabField` / `LabDraft` / `LabFieldKind` / `LabRoot`：与生成物 `content-cards.generated.json` 同形（手写，因为 JSON 导入推断出的是宽泛类型） | `web/src/types/lab.ts` | 改生成物结构时同步 |
-| `labDraft.ts`（在 `web/src/utils/`，非本层） | 纯函数：字段草稿 ↔ payload、JSON 文本 ↔ payload、数组项的文本 ↔ 值（`draftOf` / `payloadOf` / `parseRawJson` / `itemsOf` 等） | `web/src/utils/labDraft.ts` | 改字段与载荷之间的转换规则 |
-| `components/LabCardList.tsx` | 左列：11 种 kind（名称 + kind 名）；选中态品牌色浅底 | `web/src/page/lab/components/LabCardList.tsx` | 改左侧列表 |
-| `components/LabFieldForm.tsx` | 右列「配置项」：字段名 + 可选勾选 + 控件 + 说明；`list` 字段交给内部的 `LabListField` 渲染子卡组 | `web/src/page/lab/components/LabFieldForm.tsx` | 改控件形态或可选字段的「缺省」开关 |
-| `components/LabPreview.tsx` | 预览：真实 `ContentBlock`（外面包 `ContentErrorBoundary`）；列宽与外壳由 `index.tsx` 的 `.labColumn` 给 | `web/src/page/lab/components/LabPreview.tsx` | 改预览区 |
-| `styles/lab.css` | 版式（`.labFrame` 三列网格）与皮肤，只用令牌 | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |
+| `index.tsx` | 页面装配：种类状态、载荷状态、边界状态与三列布局 | `web/src/page/lab/index.tsx` | 改实验室布局或状态切换 |
+| `constants/views.ts` | 17 条 `LabView`（kind / 中文名 / 分组 / 工具名 / 示例）与 5 种边界状态 | `web/src/page/lab/constants/views.ts` | 加一种结果、改分组或状态文案 |
+| `types/index.ts` | `LabView` 与 `LabCase` | `web/src/page/lab/types/index.ts` | 改实验室的数据形状 |
+| `utils/payload.ts` | `isRecord` 与 `cloneSample`（示例深拷贝，避免表单改到模块常量） | `web/src/page/lab/utils/payload.ts` | 改示例拷贝或对象收窄 |
+| `components/LabKindList.tsx` | 左列：按分组列出种类并高亮当前项 | `web/src/page/lab/components/LabKindList.tsx` | 改左列分组与导航 |
+| `components/LabPreview.tsx` | 把载荷与状态装配成假 `ToolItemView`，交给 `ToolResultView` | `web/src/page/lab/components/LabPreview.tsx` | 改预览的装配方式或失败文案 |
+| `components/LabPayloadForm.tsx` | 字段表单：文本 / 数字 / 布尔 / JSON 控件；对象展开成子字段，对象数组按项编辑 | `web/src/page/lab/components/LabPayloadForm.tsx` | 改字段控件或数组编辑 |
+| `components/LabRawPayload.tsx` | 整段 JSON 编辑（语法错时保留上一份载荷）与重置示例 | `web/src/page/lab/components/LabRawPayload.tsx` | 改原始载荷编辑 |
+| `styles/lab.css` | 三列框架、左列列表、字段控件、数组子卡与按钮 | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |
+| `samples/*.json` | 17 份真实载荷快照 | `web/src/page/lab/samples/` | 改示例数据 |
 
 ## 规则
 
-### 单一真相源
+**1. 示例载荷是契约的形状，契约改了示例要跟着改。**
 
-**1. 字段表单不手写，全部来自生成物。**
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 增删字段后，同步改对应的 `samples/*.json`；新增一种 kind 时，契约 → `web/src/components/views/registry.tsx` → 本页 `constants/views.ts` 加一行、`samples/` 加一份。
+- **为什么**：示例没有类型检查（JSON 导入只推断结构），字段名写错不会报错，只会在预览里静默缺一段。
+- **后果**：实验室看着正常，线上视图却因为字段对不上而整段省略。
 
-- **规则**：`content-cards.generated.json` 由仓库根 `npm run gen:content` 从 `impl/<Kind>/index.tsx` 的 `XxxProps` interface + JSDoc、以及 `impl/<Kind>/<Kind>.meta.ts` 生成；左列的顺序与中文名取自 `web/src/components/content/meta.ts` 的 `CONTENT_META`。组件加了字段、改了枚举、写了例值，重跑脚本即可，实验室代码一行不用改。
-- **为什么**：手写表单会和组件的真实入参漂移，而漂移的表现是「实验室里改不到那个字段」——不报错，也没人发现。
-- **后果**：`npm run check:content`（仓库根）会把「生成物与源码不一致」判成失败，所以生成物永远不许手改。
+**2. 预览必须经过 `ToolResultView`。**
 
-### 复用真实链路
+- **规则**：`LabPreview` 只负责装配 `ToolItemView`（`name` / `result.data` / `isError`），渲染一律交给容器；不要在实验室里直接调视图组件。
+- **为什么**：容器的四类回落（空结果、失败、未登记种类、未登记工具）是线上行为的一部分；绕开容器就测不到回落。
+- **后果**：实验室永远显示「正常」，回落逻辑直到线上才第一次被执行。
 
-**2. 预览必须走 `ContentBlock`，不许直接调组件。**
+**3. 边界状态只造状态，不改组件。**
 
-- **规则**：`<ContentBlock block={{ type, pending: false, props }} />`，外面套 `ContentErrorBoundary`。
-- **为什么**：只有走分发器，实验室才同时验证「注册表映射正确」与「组件的降级形态」；直接调组件会绕开 `CONTENT_RENDERERS`，改注册表时实验室发现不了。
-- **后果**：分成两条渲染路径后，实验室里正常的块在会话里可能渲染不出来。
+- **规则**：空结果由 `emptyOf()` 把 `data` 清空或把每天 `subjects` 清空；失败状态给 `isError` 与 `errorText`；未登记状态改 `kind` 或工具名。视图与容器不为实验室加分支。
+- **为什么**：实验室是观察窗口，不是第二套渲染逻辑；一旦为它加分支，测的就不是线上那条路径。
+- **后果**：实验室通过、线上失败的「只在沙盒里成立」的 bug。
 
-### 边界状态不写用例文件
+**4. 实验室不进主包。**
 
-**3. 「边界状态」由字段元数据现推，不引 `cases` 文件。**
+- **规则**：路由用 `lazy` 动态加载，示例 JSON 随页面 chunk 走；不要把 lab 的组件或示例引到主界面。
+- **为什么**：132KB 的示例载荷对聊天页是纯负担，而实验室是开发期工具。
+- **后果**：主包变大、首屏变慢，且没有任何功能收益。
 
-- **规则**：`index.tsx` 的 `CASES` 只定义「草稿变换」（全清空 / 清必填 / 数字填非数、JSON 填标量），`casesOf(card)` 再按该 kind 的字段筛掉无意义的状态。新增字段不需要动它。
-- **为什么**：写死的用例表会随字段漂移，而漂移的表现是「实验室里那个状态点了没反应」；用元数据推则字段一改状态自动跟着变。
-- **后果**：它测不到业务语义（缺图、重复 id、未知货币），那些仍要手写或靠真实会话发现。
+## 边界
 
-### 预览列宽必须与真实会话一致
-
-**4. 预览不加头像/气泡，列宽照抄 `.appStageColumn`。**
-
-- **规则**：`.labChat` 里的 `.labColumn` 用 `max-width: 900px; margin: 0 auto`，外层 24px 内距；`.labAssistant` 给 `padding-left: 10px` + `border-left: 1.5px`（照抄 `.assistantBody`）；面板底色是 `--bgm-surface`（照抄 `.appConversation` 的白底）。这三个数都是从真实会话页实测的。**不要给预览套气泡或头像。**
-- **为什么**：套一层气泡等于换了容器宽度，实验室里看着刚好的卡片，进了会话会换行、会变大变小；而 bgm 的助手消息本来就没有气泡。
-- **后果**：列宽一旦漂移，`SubjectCards` 的网格列数、`DataTable` 的横向滚动、文本换行全都会与真实会话对不上，而这类差异在实验室里完全看不出来。
-
-**5. 实验室只读：唯一的出口是「复制载荷 JSON」。**
-
-- **规则**：`.labFooter` 只有一枚主按钮（`复制载荷 JSON`）；实验室不发宿主请求、不读写 store、不提供「应用 / 保存」。载荷组装不出来时只显示原因（`.labProblem`），不自动修补字段。
-- **为什么**：它没有宿主校验，任何写操作的行为都不可预期；把「编数据」与「让数据生效」分开，实验室才一直是安全的试验台。
-- **后果**：接上写操作或第二枚主按钮后，实验室就成了绕过宿主校验的旁路入口，而这条线没有任何脚本会拦下。
+不覆盖：视图组件本身（`web/src/components/views/`）；结果容器与四态（`web/src/components/views/ToolResultView.tsx`）；路由与路径常量（`web/src/router/`、`web/src/constants/paths.ts`）。实验室不写回宿主，也不产生会话记录。

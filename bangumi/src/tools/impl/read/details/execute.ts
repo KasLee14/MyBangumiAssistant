@@ -5,14 +5,19 @@
  * 边界：参数已由 schema 解析；HTTP 与字段投影在 utils/bangumi。
  */
 import type * as z from 'zod';
-import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
+import type { ToolResultOf } from '@bgm/contract';
+import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { BangumiError } from '../../../../utils/bangumi/index.js';
 import { formatSubjectDetails, formatEpisode, formatPersonDetails, formatCharacterDetails } from '../../../../utils/bangumi/index.js';
 import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
 
-export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<JsonRecord> {
+export async function execute(
+  client: BangumiClient,
+  args: Args,
+  signal?: AbortSignal,
+): Promise<ToolResultOf<'subject_details'> | ToolResultOf<'person_details'> | ToolResultOf<'character_details'> | ToolResultOf<'episode_details'>> {
   const include = args.include ?? ['summary'];
   if (args.entity === 'subject') {
     return handleGetSubject(client, { subject_id: args.id, include, max_summary_chars: args.max_text_chars }, signal);
@@ -58,7 +63,7 @@ async function handleGetSubject(
     max_summary_chars: number;
   },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'subject_details'>> {
   const raw = await client.v0(`/v0/subjects/${args.subject_id}`, { signal });
   const includeSet = new Set(args.include);
   return {
@@ -78,7 +83,7 @@ async function handleGetPerson(
   client: BangumiClient,
   args: { person_id: number; include: ('summary' | 'infobox')[]; max_summary_chars: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'person_details'>> {
   const raw = await client.v0(`/v0/persons/${args.person_id}`, { signal });
   const includeSet = new Set(args.include);
   return {
@@ -96,7 +101,7 @@ async function handleGetCharacter(
   client: BangumiClient,
   args: { character_id: number; include: ('summary' | 'infobox')[]; max_summary_chars: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'character_details'>> {
   const raw = await client.v0(`/v0/characters/${args.character_id}`, { signal });
   const includeSet = new Set(args.include);
   return {
@@ -114,7 +119,7 @@ async function handleGetEpisode(
   client: BangumiClient,
   args: { episode_id: number; include_description: boolean; max_description_chars: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'episode_details'>> {
   const raw = await client.v0(`/v0/episodes/${args.episode_id}`, { signal });
   return {
     kind: 'episode_details',

@@ -7,6 +7,7 @@
 import { defineTool } from '../../../lib/contract.js';
 import { schema } from './schema.js';
 import { execute } from './execute.js';
+import { detailsApi } from './api.js';
 
 export const detailsTool = defineTool({
   name: 'get_details',
@@ -14,5 +15,6 @@ export const detailsTool = defineTool({
     '按实体类型和明确 ID 读取详细资料：支持作品（subject）、人物/公司（person）、角色（character）与单章节（episode）。',
   presentation: { title: '读取详情', family: 'detail', summaryKeys: ['entity'] },
   input: schema,
+  api: detailsApi,
   execute,
 });

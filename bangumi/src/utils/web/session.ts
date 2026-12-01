@@ -16,7 +16,6 @@ import { exceptionErrorView } from './error-view.js';
 import {
   blocksFromContent,
   blocksFromMessage,
-  customContentBlocks,
   hasRenderableBlock,
   reasoningTextFrom,
   toolCallsFrom,
@@ -609,6 +608,8 @@ export class WebSession {
       ...(view.text === undefined ? {} : { text: redact(view.text, secrets) }),
       ...(view.errorText === undefined ? {} : { errorText: redact(view.errorText, secrets) }),
       ...(view.truncated === undefined ? {} : { truncated: view.truncated }),
+      // 结构化载荷原样透传：不做深度脱敏的前提见 `tool-view.ts` 的 `toolOutcome`。
+      ...(view.data === undefined ? {} : { data: view.data }),
     };
   }
 
@@ -661,23 +662,6 @@ export class WebSession {
     for (const entry of this.runtime.session.sessionManager.buildContextEntries()) {
       const at = stamp(entry.timestamp);
       if (at > lastTimestamp) lastTimestamp = at;
-      // 扩展注入的结构化内容落盘为 `custom_message` 条目（而不是 `message` 条目），走同一份
-      // 映射：会话切换或重启后这些卡片能从历史重建，而不是只在产生它的那一轮可见。
-      if (entry.type === "custom_message") {
-        const turn = this.currentTurn;
-        const step = this.currentStep || 1;
-        const blocks = customContentBlocks(entry);
-        if (blocks)
-          this.push({
-            id: this.nextItemId++,
-            kind: "assistant",
-            content: blocks,
-            origin: "extension",
-            turn,
-            step,
-          });
-        continue;
-      }
       if (entry.type !== "message") continue;
       const message = entry.message;
       if (message.role === "user") {
@@ -879,22 +863,6 @@ export class WebSession {
       }
       case AgentSessionEventType.MessageEnd: {
         const message = event.message;
-        // 扩展注入的结构化内容：`customType` 是块 type、`details` 是载荷，宿主原样透传，
-        // 由接收侧决定渲染还是丢弃（见 message-blocks.ts）。Pi 对 custom 消息是
-        // `message_start` / `message_end` 连发，所以只在 end 处落条目，start 处不处理。
-        if (message.role === "custom") {
-          const blocks = customContentBlocks(message);
-          if (blocks)
-            this.push({
-              id: this.nextItemId++,
-              kind: "assistant",
-              content: blocks,
-              origin: "extension",
-              turn: this.currentTurn,
-              step: this.currentStep || 1,
-            });
-          break;
-        }
         if (message.role === "assistant") {
           const blocks = blocksFromMessage(message);
           const completedTime = Date.now();

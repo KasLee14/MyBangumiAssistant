@@ -29,18 +29,10 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `turns.ts` | `projectTurns`：把宿主下发的平铺条目投影成轮次；轮次边界来自宿主的 `kind === 'turn'` 条目，`user` 开新轮只是回退规则 | `web/src/utils/turns.ts` | 改「平铺条目 → 轮次」的投影 |
-| `process.ts` | 过程组汇总与文案：`processKind` / `isProcessRunning` / `summarizeProcess` / `liveProcessTitle` / `liveHeadTitle` / `settledProcessTitle` / `formatDuration` / `processRowKey` / `firstLine` / `turnProcessKey` | `web/src/utils/process.ts` | 改过程区的汇总、活动词、头行标题、耗时文案 |
+| `process.ts` | 过程组汇总与文案：`processKind` / `isProcessRunning` / `summarizeProcess` / `liveProcessTitle` / `liveHeadTitle` / `settledProcessTitle` / `formatDuration` / `processRowKey` / `lastResultRowKey`（全对话最后一个带结果的工具行）/ `firstLine` / `turnProcessKey` | `web/src/utils/process.ts` | 改过程区的汇总、活动词、头行标题、耗时文案、默认展开判定 |
 | `toolViews.ts` | 工具行视觉判定：`toolBodyKind`（`blocks` > `text` > `empty` 的信息量优先级）、`toolExpandable` | `web/src/utils/toolViews.ts` | 改工具行是否可展开、展开体算什么类型 |
 | `runBanner.ts` | 运行中的梗文案：`RUN_BANNERS` 三条 + `runBannerFor(startedAt)` 按秒取模选一条，同一轮内稳定 | `web/src/utils/runBanner.ts` | 改运行状态行的梗文案或轮换规则 |
 | `clock.ts` | 消息时钟：`formatClock` 当日给 `HH:mm`，跨日补 `M月D日`，跨年再补年份 | `web/src/utils/clock.ts` | 改轮尾时刻的格式 |
-
-### 实验室草稿（只服务 `/lab`）
-
-| 文件 | 含义 | 路径 | 场景 |
-|---|---|---|---|
-| `labDraft.ts` | 草稿层：`draftOf`（生成物 → 字段草稿）、`payloadOf`（草稿 → 载荷，带字段级错误）、`draftFromPayload` / `parseRawJson`（JSON 文本 ↔ 草稿）、`itemsOf` / `itemsText`（数组项的文本 ↔ 值）；纯函数，不碰 React 与 store | `web/src/utils/labDraft.ts` | 改实验室「字段表单 ↔ 载荷」的转换规则 |
-
-> 归位注记：`labDraft.ts` 只被 `/lab` 消费，按「谁消费它」的判据本可在 `web/src/page/lab/` 下另建 `utils/`；现状在顶层，搬动前先看 [../../../AGENTS.md](../../../AGENTS.md) 的引用链规则。
 
 ### 本地持久化
 

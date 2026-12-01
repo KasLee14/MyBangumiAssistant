@@ -1,5 +1,4 @@
 // 浏览器经 web/src/types/protocol.ts 只引用类型，不能换成 error/index.js（会拉入 Ajv）。
-import type { ContentBlock, ContentProps } from './content/index.js';
 import type { ErrorDiagnostic } from './error.js';
 import type { ToolFamily } from './tool-family.js';
 
@@ -53,6 +52,11 @@ export interface ToolResultView {
   errorText?: string;
   /** 宿主按阈值裁剪过（浏览器据此显示「已截断」提示）。 */
   truncated?: boolean;
+  /**
+   * 工具结构化结果（`ToolResultOf` 本体）；宿主不解释、不裁剪，由前端按 `toolName + data.kind`
+   * 路由到视图；`text` 仍是降级通道。
+   */
+  data?: unknown;
 }
 
 /** 工具调用的六态；语义沿用改造前的活动条目，只把承载从字符串换成了结构。 */
@@ -153,65 +157,16 @@ export interface TurnItemView extends TranscriptItemBase {
 }
 
 /* ============================================================
- * 内容块载荷：由前端 content 契约生成
- * ------------------------------------------------------------
- * 11 种卡片的字段类型来自 `bangumi/src/utils/generated/content/index.ts`，
- * 该文件由 `tools/gen-content.mjs` 从 `web/src/components/content/impl/**`
- * 的组件 Props 生成；这里只做别名转发，不维护第二份定义。
- * ============================================================ */
-
-/** 条目类型，与 Bangumi 的 subject type 对应（1 书籍 / 2 动画 / 3 音乐 / 4 游戏 / 6 三次元）。 */
-export type SubjectKind = 'book' | 'anime' | 'music' | 'game' | 'real';
-
-/** 单个条目卡 */
-export type SubjectCardView = ContentProps<'SubjectCards'>['items'][number];
-
-/** 条目网格或列表 */
-export type SubjectCollectionView = ContentProps<'SubjectCards'>;
-
-/** 统计数据的一项 */
-export type StatEntryView = ContentProps<'StatsCard'>['entries'][number];
-
-/** 统计卡：一个主数字 + 一组分布 */
-export type StatsView = ContentProps<'StatsCard'>;
-
-/** 进度：数值进度条或章节网格 */
-export type ProgressView = ContentProps<'ProgressView'>;
-
-/** 键值信息栏，对应条目页左栏的 infobox */
-export type InfoBoxView = ContentProps<'InfoBox'>;
-
-/** 结构化表格：章节列表、目录条目、修订记录等 */
-export type TableView = ContentProps<'DataTable'>;
-
-/** 标签云里的一项 */
-export type TagCloudItemView = ContentProps<'TagCloud'>[number];
-
-/** 横向封面或人物列表 */
-export type GalleryView = ContentProps<'Gallery'>;
-
-/** 引用块：工具原始输出、日志或需要保真的文本 */
-export type QuoteView = ContentProps<'QuoteBlock'>;
-
-/** 三段式反馈（进行中 / 成功 / 警告 / 失败） */
-export type CalloutView = ContentProps<'Callout'>;
-
-/** 链接列表：相关条目、参考资料 */
-export type LinkListView = ContentProps<'LinkList'>;
-
-/* ============================================================
  * 消息内容块：助手消息的内部结构
  * ------------------------------------------------------------
- * 助手消息的 `content` 是一个**有序块数组**：文本块与内容块按数组顺序交替，
- * 于是"在文本中间插入一个组件"就只是数组里多了一项。前端按块顺序流式渲染：
- * 文本块实时增长，内容块先渲染骨架、`pending` 消失后渲染真实数据。
+ * 助手消息的 `content` 是一个**有序块数组**：文本块按数组顺序流式增长。
+ * 11 种展示卡片已经退场，工具结果改由前端按 `toolName + data.kind` 渲染视图；
+ * 历史会话里的卡片块在浏览器侧跳过，不占位也不报错。
  *
- * 三个关键约定（由下发方遵守，宿主只做投影）：
+ * 两个关键约定（由下发方遵守，宿主只做投影）：
  * 1. 块只出现在 `message_update.assistantMessageEvent.partial.content` 与
  *    `message_end.message.content` 里；
- * 2. 同一个 `contentIndex` 被多次快照**整体替换**，`pending: true` 表示这一块的
- *    载荷还在传（期间可以缺字段），该字段消失表示"传完了，且此后内容不再变"；
- * 3. 数组顺序即渲染顺序。
+ * 2. 数组顺序即渲染顺序。
  *
  * 为什么块用 `type` 而不是条目的 `kind`：文本块的形状与 Pi 的 `TextContent` 一致
  * （`{ type: 'text', text }`），上游可以直接透传快照，不需要为显示层做一次改名。
@@ -223,25 +178,8 @@ export interface TextBlock {
   text: string;
 }
 
-/** 11 种定制组件的载荷；字段来自生成的 content 契约 */
-type ContentBlockPayload = {
-  [K in ContentBlock['kind']]: {
-    type: K;
-    props: Extract<ContentBlock, { kind: K }>['props'];
-  };
-}[ContentBlock['kind']];
-
-/**
- * 内容块。
- *
- * `pending` 只在流式期出现，含义是「这一块的载荷还在传」——前端据此渲染骨架，
- * **不校验载荷**（骨架与降级卡是两件事：前者是"还没到"，后者是"到了但不对"）。
- * 交叉而不是在 11 个分支里各写一遍，是为了让判别字段 `type` 与穷尽性检查保持原样。
- */
-export type ContentBlockView = ContentBlockPayload & { pending?: boolean };
-
-/** 助手消息内容块的联合。 */
-export type MessageBlock = TextBlock | ContentBlockView;
+/** 助手消息内容块的联合：只剩文本块。 */
+export type MessageBlock = TextBlock;
 
 export type TranscriptItemView =
   | (TranscriptItemBase & { kind: 'header'; text: string })
@@ -445,6 +383,59 @@ export interface CatalogView {
 /** 工具参数 JSON Schema */
 export type ToolParametersView = Record<string, unknown>;
 
+/** 一个 API 入参 */
+export interface ToolApiParamView {
+  /** 参数名 */
+  name: string;
+  /** 类型摘要，例如 string / enum / integer */
+  type: string;
+  /** 是否必填 */
+  required: boolean;
+  /** 说明 */
+  description: string;
+}
+
+/**
+ * 一种请求类型：一个工具可能有多个端点或互斥模式，
+ * 每个取值（target / mode / entity / kind）是一份独立的入参与出参。
+ */
+export interface ToolApiVariantView {
+  /** 类型标识，例如 `target=subject` */
+  key: string;
+  /** 中文标题，例如「作品搜索」 */
+  label: string;
+  /** 请求方法 */
+  method: 'GET' | 'POST';
+  /** 上游路径，例如 `/v0/search/subjects` */
+  path: string;
+  /** query 参数名 */
+  query: string[];
+  /** body 字段名 */
+  body: string[];
+  /** 参数表 */
+  params: ToolApiParamView[];
+  /** 请求示例（含方法行） */
+  requestExample: string;
+  /** 响应示例（节选） */
+  responseExample: string;
+  /** 可回链的页面地址 */
+  pageUrl?: string;
+  /** 页面说明：能否准确定位、参数如何对应 */
+  pageNote?: string;
+  /** 该类型的注意事项 */
+  note?: string;
+}
+
+/** 一个工具的 API 事实；只有查询工具有，展示工具没有 */
+export interface ToolApiView {
+  /** 上游域名，例如 `https://api.bgm.tv` */
+  origin: string;
+  /** 鉴权口径，例如「匿名公开」 */
+  auth: string;
+  /** 类型清单；单一端点的工具只有一个 */
+  variants: ToolApiVariantView[];
+}
+
 /** 工具目录里的一个工具 */
 export interface ToolCatalogEntryView {
   /** 工具名，模型调用时使用 */
@@ -467,6 +458,8 @@ export interface ToolCatalogEntryView {
   executionMode: string;
   /** 读或写 */
   access: 'read' | 'write';
+  /** API 事实；查询工具才有，展示工具省略 */
+  api?: ToolApiView;
 }
 
 /** 工具目录里的一个工具组 */

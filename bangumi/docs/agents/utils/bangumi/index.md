@@ -39,7 +39,7 @@
 
 **2. 数据域是叶子，不得反向依赖。**
 
-- **规则**：只依赖自身与 Node / undici / zod 这类运行时库；不得 import `utils/agent`、`utils/web`、`utils/launcher` 或 `src/tools`。
+- **规则**：只依赖自身与 Node / undici / zod 这类运行时库；不得 import `utils/agent`、`utils/web`、`utils/launcher` 或 `src/tools`。本域允许 `import type` 引用 `@bgm/contract`：本处只用类型导入，编译后擦除，不产生运行时边，也不构成反向依赖。
 - **为什么**：它被工具面与 Web 同时消费，反向即成环，环上模块的初始化顺序不确定。
 
 **3. 分页用 `page.nextOffset`，不把 estimated 当精确值。**

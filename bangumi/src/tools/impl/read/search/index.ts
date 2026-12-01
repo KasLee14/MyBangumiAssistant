@@ -7,6 +7,7 @@
 import { defineTool } from '../../../lib/contract.js';
 import { schema } from './schema.js';
 import { execute } from './execute.js';
+import { searchApi } from './api.js';
 
 export const searchTool = defineTool({
   name: 'search',
@@ -14,5 +15,6 @@ export const searchTool = defineTool({
     '按关键词搜索 Bangumi 作品（subject）、现实人物/公司（person）或虚构角色（character）。匿名公开模式不包含 NSFW（R18）条目。',
   presentation: { title: '搜索', family: 'search', summaryKeys: ['keyword', 'target'] },
   input: schema,
+  api: searchApi,
   execute,
 });

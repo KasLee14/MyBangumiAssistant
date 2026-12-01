@@ -35,7 +35,7 @@ const INLINE_STYLE_ALLOWED = [
 ].map(allowed => `:not(${allowed})`).join('');
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'dist/**', 'src/components/content/content-cards.generated.json'] },
+  { ignores: ['node_modules/**', 'dist/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

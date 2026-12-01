@@ -348,3 +348,31 @@
 .labPrimary:hover:not(:disabled) { filter: brightness(1.05); }
 /* 主按钮禁用 */
 .labPrimary:disabled { opacity: 0.5; cursor: default; }
+
+/* 左列分组标题 */
+.labUnit {
+  padding: 10px 10px 4px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  letter-spacing: 0.02em;
+}
+
+/* 字段名行 */
+.labFieldName {
+  display: block;
+  margin-bottom: 4px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-muted);
+}
+
+/* 原始载荷多行框 */
+.labRawArea {
+  min-height: 220px;
+}
+
+/* 原始载荷按钮行 */
+.labRawActions {
+  display: flex;
+  gap: var(--app-space-6);
+  margin-top: var(--app-space-6);
+}

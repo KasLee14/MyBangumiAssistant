@@ -1,0 +1,99 @@
+{
+  "kind": "person_details",
+  "included": [
+    "summary",
+    "infobox"
+  ],
+  "data": {
+    "id": 13565,
+    "name": "麻倉もも",
+    "type": 1,
+    "typeLabel": "个人",
+    "career": [
+      "artist",
+      "seiyu"
+    ],
+    "image": "https://lain.bgm.tv/pic/crt/l/da/4d/13565_prsn_O5155.jpg",
+    "url": "https://bgm.tv/person/13565",
+    "bio": {
+      "gender": "female",
+      "bloodType": null,
+      "birthYear": 1994,
+      "birthMonth": 6,
+      "birthDay": 25
+    },
+    "stats": {
+      "comments": 39,
+      "collects": 181
+    },
+    "summary": "福岡県出身の声優/ナレーター\n方言：博多弁\n\n趣味、特技：テーブルクロス引き、体幹が強い、スプーン曲げ",
+    "infobox": [
+      {
+        "key": "简体中文名",
+        "value": "麻仓桃"
+      },
+      {
+        "key": "别名",
+        "value": [
+          {
+            "k": "日文名",
+            "v": "麻倉 もも"
+          },
+          {
+            "k": "纯假名",
+            "v": "あさくら もも"
+          },
+          {
+            "k": "罗马字",
+            "v": "Asakura Momo"
+          },
+          {
+            "k": "昵称",
+            "v": "もちょ"
+          }
+        ]
+      },
+      {
+        "key": "性别",
+        "value": "女"
+      },
+      {
+        "key": "生日",
+        "value": "1994年6月25日"
+      },
+      {
+        "key": "血型",
+        "value": "O型"
+      },
+      {
+        "key": "身高",
+        "value": "156cm"
+      },
+      {
+        "key": "出道时间",
+        "value": "2012（声优）2016（歌手）"
+      },
+      {
+        "key": "链接",
+        "value": [
+          {
+            "k": "个人博客",
+            "v": "https://www.ameba.jp/profile/ameba/asakuramomoblog/"
+          },
+          {
+            "k": "X",
+            "v": "https://x.com/Asakura_Staff"
+          },
+          {
+            "k": "Youtube频道",
+            "v": "https://www.youtube.com/channel/UCeO-6koTkcLNKLFcCiW1SGQ"
+          },
+          {
+            "k": "事务所页面",
+            "v": "https://musicrayn.com/asakura_momo"
+          }
+        ]
+      }
+    ]
+  }
+}

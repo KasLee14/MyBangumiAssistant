@@ -1,16 +1,18 @@
 # tools：工具面
 
-> 覆盖 `bangumi/src/tools/` ｜ 核对 2026-11-30
+> 覆盖 `bangumi/src/tools/` ｜ 核对 2026-12-01
 
 ## 功能介绍
 
-模型看到的全部能力都在这一层：**6 个只读查询工具 + 11 个展示工具**。这是日常迭代的主入口——加能力、改参数、改中文标题都从这里开始。
+模型看到的全部能力都在这一层：**6 个只读查询工具 + 0 个展示工具**。这是日常迭代的主入口——加能力、改参数、改中文标题都从这里开始。
 
-查询工具一个工具一个文件夹（`impl/read/<工具>/`），固定三个文件：`index.ts` 只声明 `name`、`description`、`presentation` 并整合 `schema` 与 `execute`；`schema.ts` 只放 zod 输入契约；`execute.ts` 收纳全部执行逻辑（模式互斥、上游分派与载荷拼装）。展示工具不手写，由 `impl/content/index.ts` 遍历跨端 content 契约（`@bgm/contract/content`）为每种卡片生成一个 `render_*`。
+查询工具一个工具一个文件夹（`impl/read/<工具>/`），固定四个文件：`index.ts` 只声明 `name`、`description`、`presentation` 并整合 `schema`、`api` 与 `execute`；`schema.ts` 只放 zod 输入契约；`execute.ts` 收纳全部执行逻辑（模式互斥、上游分派与载荷拼装）；`api.ts` 只声明上游 API 事实（端点、入参、出参示例与可回链页面）。
 
-两者都在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，`src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录；给模型的路由文案在 [prompt](../prompt/index.md)，不在这一层。
+**11 个 `render_*` 展示工具已经整体退场**：查询结果由宿主投影成结构化 `data`，前端按 `toolName + data.kind` 直接渲染视图（见 [web 的 components 文档](../../../../web/docs/agents/components/index.md)）。`impl/content/index.ts` 仍在，但只装配 content 契约里 `exposed: true` 的卡片——当前一张都没有，因此 `CONTENT_TOOLS` 为空；生成物 `packages/contract/src/content/index.ts` 也退化成空契约。
 
-它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（`BangumiTool` 声明形状）与 `utils/generated`（展示工具契约），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
+全部工具在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，`src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录；给模型的路由文案在 [prompt](../prompt/index.md)，不在这一层。
+
+它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（`BangumiTool` 声明形状）与 `utils/generated`（content 契约，当前为空），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
 
 ## 读法
 
@@ -18,8 +20,9 @@
 2. **改一个工具的行为** → `impl/read/<工具>/execute.ts`，模式互斥与上游分派都在这里。
 3. **改工具名、中文标题、摘要字段** → `impl/read/<工具>/index.ts` 的 `defineTool` 声明。
 4. **加一个查询工具** → 新建 `impl/read/<工具>/` 三文件，再到 `lib/catalog.ts` 的 `BANGUMI_TOOLS` 登记。
-5. **加一张卡片（展示工具）** → 不改这一层，去改前端 `web/src/components/content/impl/<Kind>/` 并跑 `npm run gen:content`。
-6. 先看 `lib/contract.ts` 的 `defineTool` 形状，再读具体工具；读展示工具一律从 `impl/content/index.ts` 开始。
+5. **加一张卡片（展示工具）** → 当前不恢复；要恢复得先重建前端的 content 卡片目录与生成物，再在 `<Kind>.meta.ts` 写 `exposed: true`。
+6. 先看 `lib/contract.ts` 的 `defineTool` 形状，再读具体工具。
+7. **查某个查询工具请求什么、对应 bgm.tv 哪个页面** → `impl/read/<工具>/api.ts` 与 [queries](queries.md)。
 
 ## 查询工具与上游
 
@@ -32,50 +35,46 @@
 | `get_subject_comments` | `bangumi/src/tools/impl/read/comments/` | `/p1/subjects/{id}/comments` |
 | `get_user_collections` | `bangumi/src/tools/impl/read/collections/` | `/v0/users/{username}/collections` |
 
-11 个展示工具由 `CONTENT_KINDS` 生成，工具名是 `render_subject_cards`、`render_stats_card`、`render_progress_view`、`render_info_box`、`render_data_table`、`render_comment_list`、`render_tag_cloud`、`render_gallery`、`render_quote_block`、`render_callout`、`render_link_list`。
+每个查询工具的上游端点、请求参数与可回链的 bgm.tv 页面见 [queries](queries.md)。
 
 ## 索引
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/tools/index.ts` | 唯一导出面：`BANGUMI_TOOLS` | 入口注入 |
-| `bangumi/src/tools/lib/catalog.ts` | 有序清单：6 个查询工具 + `CONTENT_TOOLS` | 加查询工具、调声明顺序 |
+| `bangumi/src/tools/lib/catalog.ts` | 有序清单：6 个查询工具 + `CONTENT_TOOLS`（当前为空） | 加查询工具、调声明顺序 |
 | `bangumi/src/tools/lib/contract.ts` | `defineTool`、`rejectUnexpectedFields`、`SUBJECT_TYPE` | 加共享输入原语 |
 | `bangumi/src/tools/impl/read/<工具>/index.ts` | 单工具声明：name、description、presentation，整合 schema 与 execute | 改工具名 / 中文标题 / 摘要字段 |
 | `bangumi/src/tools/impl/read/<工具>/schema.ts` | 单工具 zod 输入契约与字段说明 | 改参数 |
 | `bangumi/src/tools/impl/read/<工具>/execute.ts` | 单工具执行：模式互斥、上游分派与载荷拼装 | 改行为 |
-| `bangumi/src/tools/impl/content/index.ts` | 遍历 `CONTENT_SPECS`，为每种卡片生成一个 `render_*` 展示工具 | 改展示工具的 `props` 包装、`terminate`、描述模式 |
+| `bangumi/src/tools/impl/read/<工具>/api.ts` | 上游 API 事实：端点、入参、出参示例与可回链页面 | 改工具页 API 视图、改页面映射 |
+| `bangumi/src/tools/impl/content/index.ts` | 按 `CONTENT_SPECS[kind].exposed` 装配展示工具；当前过滤结果为空 | 恢复展示卡片时改 `props` 包装、`terminate`、描述模式 |
 
 ## 规范
 
-**1. 查询工具一个文件夹，三个文件职责固定。**
+**1. 查询工具一个文件夹，四个文件职责固定。**
 
-- **规则**：`index.ts` 只声明并整合，`schema.ts` 只放 zod 契约，`execute.ts` 只放执行逻辑。
-- **为什么**：三份职责各自单点修改——改参数只动 `schema.ts`、改行为只动 `execute.ts`、改标题只动 `index.ts`；执行逻辑写回 `index.ts` 后，契约、文案与业务逻辑会重新混在一处。
+- **规则**：`index.ts` 只声明并整合，`schema.ts` 只放 zod 契约，`execute.ts` 只放执行逻辑，`api.ts` 只放上游 API 事实。
+- **为什么**：四份职责各自单点修改——改参数只动 `schema.ts`、改行为只动 `execute.ts`、改标题只动 `index.ts`、改工具页的端点与示例只动 `api.ts`；执行逻辑写回 `index.ts` 后，契约、文案与业务逻辑会重新混在一处。
 
-**2. 展示工具不手写。**
+**2. 展示工具是「契约为零」的状态，不是可随手加的入口。**
 
-- **规则**：新增展示工具不是加文件，而是在 `web/src/components/content/impl/<Kind>/` 加组件与 meta，跑仓库根 `npm run gen:content`，`impl/content/index.ts` 会自动多出一个 `render_*`。
-- **为什么**：展示工具的 name、description、`props` schema 全部来自 content 契约；手写会与前端 Props 漂移，模型按旧字段调用收到 `INVALID_INPUT`。
+- **规则**：展示工具的 name、description、`props` schema 全部来自 content 契约；产品结论是 11 个全砍，因此 `CONTENT_TOOLS` 只装配 `exposed: true` 的卡片，而当前一张都没有。恢复任何一张都要同时重建前端卡片目录、生成物与提示词，不是加个标记的事。
+- **为什么**：展示工具与前端组件是同一份 Props 的两端；只恢复一边，模型按旧字段调用会收到 `INVALID_INPUT`。
 
 **3. 呈现规格与工具声明同文件。**
 
-- **规则**：查询工具的 `presentation`（中文标题、`family`、`summaryKeys`）写在 `impl/read/<工具>/index.ts`；展示工具的 `presentation` 由生成器从 `title` / `contentKind` 填，`group: 'display'`、`contentResult: true`、`terminate: true`。
+- **规则**：`presentation`（中文标题、`family`、`summaryKeys`）写在 `impl/read/<工具>/index.ts`。
 - **为什么**：改名或换摘要字段时，声明与展示必须一起改；分两处就会漂成两个来源。漏改时过程区回退「工具调用」，且没有红灯。
 
 **4. 工具名与参数是模型契约，改它等于改协议。**
 
-- **规则**：6 个查询工具名与参数名逐字固定；11 个展示工具名由 `<Kind>.meta.ts` 的 `toolName` 固定（`render_<snake_case>`）。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
+- **规则**：6 个查询工具名与参数名逐字固定。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
 - **为什么**：模型按名字与参数调用，`BANGUMI_INSTRUCTIONS`（见 [prompt](../prompt/index.md)）也按它们写，改名会让模型按旧路由调用。
 
-**5. 展示工具执行后跳过自动追随的模型请求。**
+**5. 工具面只增不改的能力边界。**
 
-- **规则**：`render_*` 在 `defineTool` 里带 `terminate: true`，`blueprint.ts` 把它透传进 `AgentToolResult`；只有一批工具全部 terminate 时 Pi 才跳过后续请求。
-- **为什么**：卡片只是展示，没有新信息需要模型再回答一次；不 terminate 会多一轮「正在处理」。混合批次里查询工具不 terminate，模型会正常继续。
-
-**6. 工具面只增不改的能力边界。**
-
-- **规则**：不增加修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现；11 个展示工具全量可见。
+- **规则**：不增加修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现；模型可见工具固定为 6 个查询工具。
 - **为什么**：匿名公开只读是既定产品口径，工具清单就是这条口径的可执行版本。
 
 ## 边界

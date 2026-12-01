@@ -7,13 +7,13 @@
 `web/src/styles/` 是**跨页面通用**的样式与令牌层，手写 CSS（无 Tailwind、无 CSS-in-JS、无 CSS Modules、无预处理器）。分两块：
 
 - `web/src/styles/base/` 是**令牌层**，按族分七个目录（color / typography / motion / space / elevation / shape / interaction），只写 `:root` 变量与全局伪元素规则；
-- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签、错峰入场），`web/src/styles/content.css` 是**内容组件库样式**（11 种内容块）。
+- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签、错峰入场），`web/src/styles/views.css` 是**工具结果视图样式**（`v*` 前缀，与 `web/src/components/views/` 的组件一一对应）。
 
 页面专有的样式在 `web/src/page/<页面>/styles/`。令牌是全局的，不属于任何页面。
 
 ## 索引
 
-按功能模块分组：**令牌层**按族拆文件（改配色、字体、间距先来这里），**共享形态**是跨入口的表面原语与内容块样式，**引入链**在 `web/src/main.tsx`。
+按功能模块分组：**令牌层**按族拆文件（改配色、字体、间距先来这里），**共享形态**是跨入口的表面原语与工具结果视图样式，**引入链**在 `web/src/main.tsx`。
 
 ### base/ —— 令牌层（按族分）
 
@@ -34,14 +34,14 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊、逐项错峰入场；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、空态、微标签等共享原语 |
-| `content.css` | 内容组件库样式：`.content*` 前缀，与 `web/src/components/content/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/content.css` | 改 11 种内容块（条目卡、统计、进度、表格、评论…）的样式 |
+| `views.css` | 工具结果视图样式：`.v*` 前缀，与 `web/src/components/views/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/views.css` | 改工具结果视图（条目墙、榜单表、日历、详情面板、评论卡…）的样式 |
 
 ### 样式引入链与页面皮肤
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `main.tsx`（在 `web/src/`） | 样式引入链的**唯一**定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
-| `page/<页面>/styles/` | 页面专有皮肤（`lab*` 前缀，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
+| `page/<页面>/styles/` | 页面专有皮肤（主界面的 `frame*` / `composer*`、实验室的 `lab*`、工具管理页的 `tools*`，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
 
 ## 规则
 
@@ -63,15 +63,15 @@
 
 **3. 类名按前缀分区。**
 
-- **规则**：共享原语用 `app*`（如 `.appNavRow`、`.appEmpty`、`.appFallbackPage`），内容块用 `content*`，实验室皮肤用 `lab*`。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
+- **规则**：共享原语用 `app*`（如 `.appNavRow`、`.appEmpty`、`.appFallbackPage`），工具结果视图用 `v*`，页面皮肤用该页前缀（`frame*` / `composer*` / `lab*` / `tools*`）。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
 - **为什么**：页面皮肤只应新增自己的类，不覆写既有组件的类——两个入口才能共用同一批组件而不互相污染。
-- **后果**：跨页覆写会导致「改实验室样式、主界面跟着变」，而且很难定位。
+- **后果**：跨页覆写会导致「改工具管理页样式、主界面跟着变」，而且很难定位。
 
 ### 模块边界
 
 **4. `base/` 只写令牌，不写形态。**
 
-- **规则**：`web/src/styles/base/` 里的文件只定义 `:root` 变量（外加焦点环、滚动条这类全局伪元素规则），组件形态规则写在 `common.css` / `content.css` / 各页 `styles/` 里。
+- **规则**：`web/src/styles/base/` 里的文件只定义 `:root` 变量（外加焦点环、滚动条这类全局伪元素规则），组件形态规则写在 `common.css` / `views.css` / 各页 `styles/` 里。
 - **为什么**：令牌层与形态分层后，「换配色」不必翻组件样式，「改组件」也不会误动全局取值。
 - **后果**：形态规则混进令牌文件后，任何一次配色调整都可能连带改掉某个组件的盒子模型。
 
@@ -90,11 +90,11 @@
 - **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
 
   ```
-  base 七族令牌 → common.css → 主界面四件（frame / composer / cards / modal）→ content.css → lab.css
+  base 七族令牌 → common.css → 主界面四件（frame / composer / cards / modal）→ views.css → lab.css → tools.css
   ```
 
-- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`content.css` 必须在实验室皮肤之前（实验室要渲染内容块）。
-- **后果**：把某页皮肤提到 `content.css` 之前，会被内容块样式反向覆盖；令牌层放最后虽不影响变量，但会让「谁定义颜色」的阅读顺序失真。
+- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）。
+- **后果**：把某页皮肤提到 `views.css` 之前，会被视图样式反向覆盖；令牌层放最后虽不影响变量，但会让「谁定义颜色」的阅读顺序失真。
 
 ## 不要去找的旧路径
 
@@ -107,3 +107,4 @@
 | `web/src/components/motion/motionTokens.ts` | 动效令牌现在在 `web/src/constants/motion.ts` 与 `web/src/styles/base/motion/motion.css` |
 | `web/src/components/common/` | 跨页面共享的表面原语现在在 `web/src/styles/common.css` 与 `web/src/components/` 下的各层目录 |
 | `web/src/page/library/` | 内容组件库文档页已整页删除；`.lib*` 皮肤、`AppTopBar` 与视口入场（`.appReveal`）随之一并移除 |
+| `web/src/styles/content.css` | 11 种内容块退场后删除；工具结果改由 `web/src/styles/views.css`（`v*` 前缀）渲染 |

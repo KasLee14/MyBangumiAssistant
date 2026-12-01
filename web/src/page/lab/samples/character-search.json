@@ -1,0 +1,80 @@
+{
+  "kind": "character_search",
+  "visibility": "public_sfw",
+  "data": [
+    {
+      "id": 48,
+      "name": "涼宮ハルヒ",
+      "type": 1,
+      "typeLabel": "角色",
+      "image": "https://lain.bgm.tv/pic/crt/l/67/2b/48_crt_Qcwcp.jpg",
+      "url": "https://bgm.tv/character/48"
+    },
+    {
+      "id": 6492,
+      "name": "世界を大いに盛り上げるための涼宮ハルヒの団",
+      "type": 4,
+      "typeLabel": "组织",
+      "image": "https://lain.bgm.tv/pic/crt/l/e1/5f/6492_crt_Z4EQh.jpg",
+      "url": "https://bgm.tv/character/6492"
+    },
+    {
+      "id": 4197,
+      "name": "涼宮遙",
+      "type": 1,
+      "typeLabel": "角色",
+      "image": "https://lain.bgm.tv/pic/crt/l/65/9b/4197_crt_gj8YS.jpg?r=1529398565",
+      "url": "https://bgm.tv/character/4197"
+    },
+    {
+      "id": 4198,
+      "name": "涼宮茜",
+      "type": 1,
+      "typeLabel": "角色",
+      "image": "https://lain.bgm.tv/pic/crt/l/14/4c/4198_crt_PCddV.jpg?r=1440424854",
+      "url": "https://bgm.tv/character/4198"
+    },
+    {
+      "id": 4202,
+      "name": "涼宮宗一郎",
+      "type": 1,
+      "typeLabel": "角色",
+      "image": "https://lain.bgm.tv/pic/crt/l/05/0f/4202_crt_XFQZA.jpg",
+      "url": "https://bgm.tv/character/4202"
+    },
+    {
+      "id": 1931,
+      "name": "涼",
+      "type": 1,
+      "typeLabel": "角色",
+      "image": "https://lain.bgm.tv/pic/crt/l/c9/6f/1931_crt_T8U5z.jpg",
+      "url": "https://bgm.tv/character/1931"
+    },
+    {
+      "id": 776,
+      "name": "涼波かすり",
+      "type": 1,
+      "typeLabel": "角色",
+      "image": "https://lain.bgm.tv/pic/crt/l/87/83/776_crt_zL5Zx.jpg",
+      "url": "https://bgm.tv/character/776"
+    },
+    {
+      "id": 16901,
+      "name": "涼蔭穂鳥",
+      "type": 1,
+      "typeLabel": "角色",
+      "image": "https://lain.bgm.tv/pic/crt/l/a0/7b/16901_crt_g0xZ5.jpg?r=1369401764",
+      "url": "https://bgm.tv/character/16901"
+    }
+  ],
+  "page": {
+    "total": 47,
+    "limit": 8,
+    "offset": 0,
+    "returnedCount": 8,
+    "nextOffset": 8,
+    "hasMore": true,
+    "complete": false,
+    "totalKind": "estimated"
+  }
+}

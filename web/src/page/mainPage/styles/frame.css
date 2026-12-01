@@ -856,7 +856,6 @@ body {
 
 /* 助手正文补充内距 */
 .assistantRow .assistantBody {
-  border-left: 2px solid var(--bgm-border-soft);
   padding-left: var(--app-space-10);
 }
 
@@ -1418,6 +1417,62 @@ body {
 .appStageLoadingText {
   font: var(--app-font-sub);
   color: var(--bgm-text-muted);
+}
+
+/* 打开会话时的骨架 */
+.appStageSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-10);
+  min-height: 84px;
+  animation: appSkeletonIn var(--app-dur-slow) var(--app-ease-out) both;
+}
+
+/* 骨架条 */
+.appStageSkeletonBar {
+  position: relative;
+  overflow: hidden;
+  height: 12px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-border-soft);
+}
+
+/* 骨架扫光 */
+.appStageSkeleton[aria-busy='true'] .appStageSkeletonBar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bgm-surface) 72%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: appSkeletonShimmer 1.4s linear infinite;
+}
+
+/* 骨架标题条 */
+.appStageSkeletonTitle {
+  width: 38%;
+  height: 16px;
+}
+
+/* 骨架短条 */
+.appStageSkeletonShort {
+  width: 62%;
+}
+
+@keyframes appSkeletonIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes appSkeletonShimmer {
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动态效果时关掉骨架入场 */
+  .appStageSkeleton { animation: none; }
+
+  /* 减少动态效果时关掉扫光 */
+  .appStageSkeletonBar::after { animation: none; }
 }
 
 /* 加载更早的对话 */

@@ -4,7 +4,16 @@
  * 职责：作品、人物、角色、章节与评论的字段裁剪，多个工具共用同一套口径。
  * 边界：不发 HTTP；只有单个工具使用的投影放在该工具文件里。
  */
-import type { JsonRecord } from './records.js';
+import type {
+  CharacterDetails,
+  CharacterSummary,
+  Episode,
+  PersonDetails,
+  PersonSummary,
+  SubjectComment,
+  SubjectDetails,
+  SubjectSummary,
+} from '@bgm/contract';
 import {
   asArray,
   asNumber,
@@ -31,7 +40,7 @@ export function imageUrlOf(rawImages: unknown): string | null {
   return null;
 }
 
-export function formatSubjectSummary(rawInput: unknown): JsonRecord {
+export function formatSubjectSummary(rawInput: unknown): SubjectSummary {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
@@ -54,7 +63,7 @@ export function formatSubjectSummary(rawInput: unknown): JsonRecord {
   const metaTags = asArray(raw.meta_tags).filter((item): item is string => typeof item === 'string');
   const date = asString(raw.date) ?? asString(raw.air_date);
 
-  const result: JsonRecord = {
+  const result: SubjectSummary = {
     id,
     type,
     typeLabel: type !== null ? (SUBJECT_TYPE_LABELS[type] ?? null) : null,
@@ -92,13 +101,13 @@ export function formatSubjectDetails(
     includeRatingDistribution: boolean;
     maxSummaryChars?: number;
   },
-): JsonRecord {
+): SubjectDetails {
   const raw = asRecord(rawInput);
   const base = formatSubjectSummary(raw);
   const rating = asRecord(raw.rating);
   const collection = asRecord(raw.collection);
 
-  const result: JsonRecord = {
+  const result: SubjectDetails = {
     ...base,
     series: typeof raw.series === 'boolean' ? raw.series : null,
     nsfw: typeof raw.nsfw === 'boolean' ? raw.nsfw : null,
@@ -119,7 +128,7 @@ export function formatSubjectDetails(
     result.summary = cut.text;
     if (cut.truncated) {
       result.summaryTruncated = true;
-      result.summaryTotalChars = cut.totalChars;
+      if (cut.totalChars !== undefined) result.summaryTotalChars = cut.totalChars;
     }
   }
 
@@ -144,7 +153,12 @@ export function formatSubjectDetails(
 
   if (options.includeRatingDistribution) {
     const count = asRecord(rating.count);
-    result.ratingDistribution = Object.keys(count).length > 0 ? count : null;
+    const distribution: Record<string, number> = {};
+    for (const [key, value] of Object.entries(count)) {
+      const num = asNumber(value);
+      if (num !== null) distribution[key] = num;
+    }
+    result.ratingDistribution = Object.keys(distribution).length > 0 ? distribution : null;
   }
 
   return result;
@@ -153,11 +167,11 @@ export function formatSubjectDetails(
 export function formatEpisode(
   rawInput: unknown,
   options?: { includeDescription?: boolean; maxDescChars?: number },
-): JsonRecord {
+): Episode {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
   const episodeType = asNumber(raw.type);
-  const result: JsonRecord = {
+  const result: Episode = {
     id,
     subjectId: asNumber(raw.subject_id),
     episodeType,
@@ -179,14 +193,14 @@ export function formatEpisode(
     result.description = cut.text;
     if (cut.truncated) {
       result.descriptionTruncated = true;
-      result.descriptionTotalChars = cut.totalChars;
+      if (cut.totalChars !== undefined) result.descriptionTotalChars = cut.totalChars;
     }
   }
 
   return result;
 }
 
-export function formatPersonSummary(rawInput: unknown): JsonRecord {
+export function formatPersonSummary(rawInput: unknown): PersonSummary {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
@@ -207,10 +221,10 @@ export function formatPersonSummary(rawInput: unknown): JsonRecord {
 export function formatPersonDetails(
   rawInput: unknown,
   options: { includeSummary: boolean; includeInfobox: boolean; maxSummaryChars?: number },
-): JsonRecord {
+): PersonDetails {
   const raw = asRecord(rawInput);
   const stat = asRecord(raw.stat);
-  const result: JsonRecord = {
+  const result: PersonDetails = {
     ...formatPersonSummary(raw),
     bio: {
       gender: asString(raw.gender),
@@ -230,7 +244,7 @@ export function formatPersonDetails(
     result.summary = cut.text;
     if (cut.truncated) {
       result.summaryTruncated = true;
-      result.summaryTotalChars = cut.totalChars;
+      if (cut.totalChars !== undefined) result.summaryTotalChars = cut.totalChars;
     }
   }
 
@@ -243,7 +257,7 @@ export function formatPersonDetails(
   return result;
 }
 
-export function formatCharacterSummary(rawInput: unknown): JsonRecord {
+export function formatCharacterSummary(rawInput: unknown): CharacterSummary {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
@@ -262,10 +276,10 @@ export function formatCharacterSummary(rawInput: unknown): JsonRecord {
 export function formatCharacterDetails(
   rawInput: unknown,
   options: { includeSummary: boolean; includeInfobox: boolean; maxSummaryChars?: number },
-): JsonRecord {
+): CharacterDetails {
   const raw = asRecord(rawInput);
   const stat = asRecord(raw.stat);
-  const result: JsonRecord = {
+  const result: CharacterDetails = {
     ...formatCharacterSummary(raw),
     bio: {
       gender: asString(raw.gender),
@@ -285,7 +299,7 @@ export function formatCharacterDetails(
     result.summary = cut.text;
     if (cut.truncated) {
       result.summaryTruncated = true;
-      result.summaryTotalChars = cut.totalChars;
+      if (cut.totalChars !== undefined) result.summaryTotalChars = cut.totalChars;
     }
   }
 
@@ -298,14 +312,14 @@ export function formatCharacterDetails(
   return result;
 }
 
-export function formatSubjectComment(rawInput: unknown, subjectId: number, maxCommentChars = 500): JsonRecord {
+export function formatSubjectComment(rawInput: unknown, subjectId: number, maxCommentChars = 500): SubjectComment {
   const raw = asRecord(rawInput);
   const user = asRecord(raw.user);
   const collectionStatus = asNumber(raw.type);
   const rawComment = typeof raw.comment === 'string' ? cleanBbcode(raw.comment) : null;
   const cut = truncateText(rawComment, maxCommentChars);
 
-  return {
+  const result: SubjectComment = {
     id: asNumber(raw.id),
     subjectId,
     author: {
@@ -319,7 +333,13 @@ export function formatSubjectComment(rawInput: unknown, subjectId: number, maxCo
       collectionStatus !== null ? (COLLECTION_TYPE_LABELS[collectionStatus] ?? null) : null,
     updatedAt: unixSecondsToIso(raw.updatedAt),
     comment: cut.text,
-    ...(cut.truncated ? { commentTruncated: true, commentTotalChars: cut.totalChars } : {}),
     url: `https://bgm.tv/subject/${subjectId}/comments`,
   };
+
+  if (cut.truncated && cut.totalChars !== undefined) {
+    result.commentTruncated = true;
+    result.commentTotalChars = cut.totalChars;
+  }
+
+  return result;
 }

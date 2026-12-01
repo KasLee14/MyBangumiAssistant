@@ -5,14 +5,19 @@
  * 边界：参数已由 schema 解析；HTTP 与字段投影在 utils/bangumi。
  */
 import type * as z from 'zod';
-import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
+import type { SubjectSummary, ToolResultOf } from '@bgm/contract';
+import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { BangumiError, asArray, asRecord, buildPageMeta, formatSubjectSummary } from '../../../../utils/bangumi/index.js';
 import { rejectUnexpectedFields } from '../../../lib/contract.js';
 import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
 
-export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<JsonRecord> {
+export async function execute(
+  client: BangumiClient,
+  args: Args,
+  signal?: AbortSignal,
+): Promise<ToolResultOf<'calendar'> | ToolResultOf<'subject_browse'>> {
   if (args.mode === 'calendar') {
     rejectUnexpectedFields(
       'browse(mode="calendar")',
@@ -55,7 +60,7 @@ async function handleGetCalendar(
   client: BangumiClient,
   args: { weekday?: number | undefined; limit_per_day: number },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'calendar'>> {
   const raw = asArray(await client.v0('/calendar', { signal }));
   const days = raw
     .map((entry) => {
@@ -65,10 +70,10 @@ async function handleGetCalendar(
       const sliced = allItems.slice(0, args.limit_per_day).map((item) => formatSubjectSummary(item));
       return {
         weekday: {
-          id: weekday.id ?? null,
-          cn: weekday.cn ?? null,
-          ja: weekday.ja ?? null,
-          en: weekday.en ?? null,
+          id: typeof weekday.id === 'number' ? weekday.id : null,
+          cn: typeof weekday.cn === 'string' ? weekday.cn : null,
+          ja: typeof weekday.ja === 'string' ? weekday.ja : null,
+          en: typeof weekday.en === 'string' ? weekday.en : null,
         },
         total: allItems.length,
         returnedCount: sliced.length,
@@ -95,7 +100,7 @@ function seasonOf(date: Date): string {
 }
 
 /** 返回条目首播日的最小与最大值 */
-function airDateRangeOf(days: { subjects: JsonRecord[] }[]): { min: string; max: string } | null {
+function airDateRangeOf(days: { subjects: SubjectSummary[] }[]): { min: string; max: string } | null {
   const dates = days
     .flatMap((day) => day.subjects.map((subject) => subject.date))
     .filter((date): date is string => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))
@@ -119,7 +124,7 @@ async function handleBrowseSubjects(
     offset: number;
   },
   signal?: AbortSignal,
-): Promise<JsonRecord> {
+): Promise<ToolResultOf<'subject_browse'>> {
   if (args.month !== undefined && args.year === undefined) {
     throw new BangumiError('INVALID_INPUT', '指定 month 时必须同时提供 year。');
   }

@@ -15,8 +15,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `check-docs.mjs` | 知识库与源码的一致性门禁：每篇的「覆盖」目录存在、正文里的 `web/…` / `bangumi/src/…` 路径存在、Markdown 相对链接可达；标题含「不要去找的旧路径」的段落、`web/dist`、`web/node_modules` 与 `<占位符>` 豁免 | `web/tools/check-docs.mjs` | 删 / 改名文件后 `check` 报红、改知识库路径或链接 |
-| `check-comments.mjs` | 注释风格门禁：TS/TSX 的文件头为四行固定块（标题 / 空行 / `职责：` / `边界：`，标题 ≤20 字、两行正文各 ≤40 字）且在所有 import 之前，类型字段与函数/常量各一行 `/** */`（≤20 / ≤30 字）；CSS 每条规则上方恰好一行 `/* */`、其余位置零注释（`@media` / `@supports` / `@keyframes` 与关键帧步骤不算规则）；`components/content/` 的 `（例：值）` 不限长 | `web/tools/check-comments.mjs` | 写注释、`check:comments` 报红、改注释规范 |
-| `gen-content.mjs`（仓库根） | 解析 `web/src/components/content/impl/<Kind>/index.tsx` 的 `<Kind>Props` 与 `<Kind>.meta.ts`，一次生成两份：`content-cards.generated.json`（实验室）与 `packages/contract/src/content/index.ts`（跨端 zod 契约）；顺序取自 `content/meta.ts` 的 `CONTENT_META` | `tools/gen-content.mjs` | 改生成物规则、给组件加字段、排查 `check:cards` 失败 |
+| `check-comments.mjs` | 注释风格门禁：TS/TSX 的文件头为四行固定块（标题 / 空行 / `职责：` / `边界：`，标题 ≤20 字、两行正文各 ≤40 字）且在所有 import 之前，类型字段与函数/常量各一行 `/** */`（≤20 / ≤30 字）；CSS 每条规则上方恰好一行 `/* */`、其余位置零注释（`@media` / `@supports` / `@keyframes` 与关键帧步骤不算规则） | `web/tools/check-comments.mjs` | 写注释、`check:comments` 报红、改注释规范 |
+| `gen-content.mjs`（仓库根） | content 契约生成器：有卡片源时解析卡片源里 `<Kind>Props` 与 `<Kind>.meta.ts` 生成 zod 契约与实验室 JSON；**当前卡片源已删除，只产出空契约** | `tools/gen-content.mjs` | 改生成物规则、恢复展示卡片、排查 `check:cards` 失败 |
 
 ## 检查链
 
@@ -30,17 +30,17 @@
 
 **1. 生成物不许手改。**
 
-- **规则**：`content-cards.generated.json` 与 `packages/contract/src/content/index.ts` 只由脚本产出；改组件 Props、JSDoc 或 `<Kind>.meta.ts` 后重跑 `npm run gen:content`（仓库根）或 `npm run gen:cards`（web 下的等价转发）。
+- **规则**：`packages/contract/src/content/index.ts` 只由脚本产出；改生成器模板或恢复卡片源后重跑 `npm run gen:content`（仓库根）或 `npm run gen:cards`（web 下的等价转发）。
 - **为什么**：手改的部分会在下一次运行被覆盖，而 `check:cards` 会把「生成物与源码不一致」判成失败。
-- **后果**：有人绕过脚本直接改生成物，实验室的控件与宿主的 content 契约会同时脱节，且没人知道哪一边是对的。
+- **后果**：有人绕过脚本直接改生成物，宿主与生成器模板会脱节，且没人知道哪一边是对的。
 
-**2. 组件的 props interface 必须叫 `<Kind>Props`。**
+**2. 组件的 props interface 必须叫 `<Kind>Props`（恢复卡片时适用）。**
 
 - **规则**：载荷是数组根的另有一个 `<Kind>ItemProps`。
 - **为什么**：脚本按这个名字找 interface；改名等于让这组字段从表单里消失。
 - **后果**：`check:cards` 报「找不到 `<Kind>Props`」，而实验室里那个 kind 会退回空表单。
 
-**3. 例值写在字段注释里，格式 `说明（例：值）`。**
+**3. 例值写在字段注释里，格式 `说明（例：值）`（恢复卡片时适用）。**
 
 - **规则**：没有例值时脚本按控件给一个空值（`text` → 空串、`number` → `0`、`select` → 第一个选项、`json` → `[]` / `{}`）。
 - **为什么**：例值就是实验室打开时的初始载荷；缺例值时预览是一块空壳，看不出这个字段该怎么填。

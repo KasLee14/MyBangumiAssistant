@@ -5,13 +5,14 @@
  * 边界：参数已由 schema 解析；BBCode 清洗与字段投影在 utils/bangumi。
  */
 import type * as z from 'zod';
-import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
+import type { ToolResultOf } from '@bgm/contract';
+import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { asArray, asRecord, buildPageMeta, formatSubjectComment } from '../../../../utils/bangumi/index.js';
 import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
 
-export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<JsonRecord> {
+export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<ToolResultOf<'subject_comments'>> {
   const raw = asRecord(
     await client.p1(`/p1/subjects/${args.subject_id}/comments`, {
       query: { limit: args.limit, offset: args.offset },
