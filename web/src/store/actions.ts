@@ -117,10 +117,6 @@ export const settingsOpened = (pane: SettingsPane | null): UiAction => ({
 });
 /** 关闭设置弹窗 */
 export const settingsClosed = (): UiAction => ({ type: "ui/settingsClosed" });
-/** 打开会话弹窗 */
-export const sessionsOpened = (): UiAction => ({ type: "ui/sessionsOpened" });
-/** 关闭会话弹窗 */
-export const sessionsClosed = (): UiAction => ({ type: "ui/sessionsClosed" });
 /** 设置侧栏收起 */
 export const collapsedSet = (collapsed: boolean): UiAction => ({
   type: "ui/collapsedSet",
@@ -134,10 +130,6 @@ export const collapsedToggled = (): UiAction => ({
 export const pinnedToggled = (sessionId: string): UiAction => ({
   type: "ui/pinnedToggled",
   sessionId,
-});
-/** 首屏入场推进一次 */
-export const revealIncremented = (): UiAction => ({
-  type: "ui/revealIncremented",
 });
 /** 展开或折叠进程区一条 */
 export const processToggled = (key: string, open: boolean): UiAction => ({

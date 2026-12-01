@@ -72,11 +72,6 @@ export function Composer(): ReactNode {
     const value = raw.trim();
     if (!value || sending || unavailable) return;
     if (busy) { actions.notice('本轮尚未结束，草稿已保留；结束后再发送。'); return; }
-    if (value.startsWith('/') && !value.includes('\n')) {
-      const name = value.split(/\s/, 1)[0]!;
-      const local = commands.find(command => command.value === name && command.action !== undefined);
-      if (local && local.value === value) { actions.localCommand(local); setDraft(''); return; }
-    }
     setSending(true);
     setDraft('');
     setDismissed('');

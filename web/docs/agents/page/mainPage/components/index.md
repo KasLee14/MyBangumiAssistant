@@ -41,13 +41,13 @@
 | `SettingGrid.tsx` | 设置弹窗的两列网格与可点卡片（`SettingGrid` / `SettingCard`）：高卡跨两行、动作文案悬停浮出 | `web/src/page/mainPage/components/dialog/SettingGrid.tsx` | 改两格布局或卡片形态 |
 | `ModelDialog.tsx` | 「模型配置」弹窗：为某个提供方填入或清除 API Key；「保存到本机」决定写 `auth.json` 还是只注入本次运行 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、保存方式或提供方下拉 |
 | `ModelPickerDialog.tsx` | 「模型选择」弹窗：从宿主报告的可用模型里挑一个，底部「使用」才是提交点 | `web/src/page/mainPage/components/dialog/ModelPickerDialog.tsx` | 改模型列表或选择流程 |
-| `SessionDialog.tsx` | `/sessions` 的居中选择弹窗；左侧栏的历史会话列表是同一件事的常驻入口，共用 `orderSessions` 的修改时间倒序、同样不列草稿会话，底部「切换」才是提交点 | `web/src/page/mainPage/components/dialog/SessionDialog.tsx` | 改会话选择弹窗 |
+| `SessionDialog.tsx` | 已删除：`/sessions` 命令移除后该弹窗没有入口，历史会话改由侧栏列表直接切换 | — | 恢复会话选择弹窗时重建 |
 
 ### overlays/ —— 浮层挂载
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `DialogStage.tsx` | 两个弹窗（settings / sessions）的挂载点与「留场」管理：按 `DIALOG_IDS` 固定顺序生成 key，关闭即卸载（与 `Modal` 的入场动画配合，不等待动画播完） | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 3 个弹窗；改弹窗挂载或卸载时机 |
+| `DialogStage.tsx` | 设置弹窗的挂载点与「留场」管理：关闭即卸载（与 `Modal` 的入场动画配合，不等待动画播完） | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改弹窗挂载或卸载时机 |
 | `Toast.tsx` | 一次性提示（toast）：内容来自 store，出现即计时（4 秒），过期由 store 的动作清除 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态或停留时间 |
 
 ### hero/ —— 首屏

@@ -1,30 +1,26 @@
 /**
  * 浮层挂载点
  *
- * 职责：承载设置与会话两个弹窗并管理进退场。
- * 边界：不渲染弹窗内容，内容由各弹窗提供。
+ * 职责：承载设置弹窗并管理进退场。
+ * 边界：不渲染弹窗内容，内容由弹窗提供。
  */
 import { useState, type ReactNode } from 'react';
 import { useAppSelector } from '../../../../store/hooks';
-import { selectSettingsOpen, selectSessionsOpen } from '../../../../store/selectors';
+import { selectSettingsOpen } from '../../../../store/selectors';
 import { DialogPresenceProvider } from '../dialog/Modal';
-import { SessionDialog } from '../dialog/SessionDialog';
 import { SettingsDialog } from '../dialog/SettingsDialog';
 
-/** 弹窗固定顺序 */
-const DIALOG_IDS = ['settings', 'sessions'] as const;
 /** 弹窗标识 */
-type DialogId = typeof DIALOG_IDS[number];
+type DialogId = 'settings';
 
 /** 从未打开过的标记 */
-const NEVER_OPENED: Record<string, true> = Object.fromEntries(DIALOG_IDS.map(id => [id, true]));
+const NEVER_OPENED: Record<string, true> = { settings: true };
 
 /** 浮层挂载点 */
 export function DialogStage(): ReactNode {
   const settingsOpen = useAppSelector(selectSettingsOpen);
-  const sessionsOpen = useAppSelector(selectSessionsOpen);
 
-  const activeId: DialogId | null = settingsOpen ? 'settings' : sessionsOpen ? 'sessions' : null;
+  const activeId: DialogId | null = settingsOpen ? 'settings' : null;
 
   const [exited, setExited] = useState<Record<string, true>>(NEVER_OPENED);
 
@@ -46,10 +42,8 @@ export function DialogStage(): ReactNode {
     const wrap = (node: ReactNode): ReactNode => (
       <DialogPresenceProvider key={id} leaving={leaving} onExited={onExited}>{node}</DialogPresenceProvider>
     );
-    if (id === 'settings') return wrap(<SettingsDialog leaving={leaving} onExited={onExited} />);
-    if (id === 'sessions') return wrap(<SessionDialog leaving={leaving} onExited={onExited} />);
-    return null;
+    return wrap(<SettingsDialog leaving={leaving} onExited={onExited} />);
   };
 
-  return <>{DIALOG_IDS.map(render)}</>;
+  return <>{render('settings')}</>;
 }

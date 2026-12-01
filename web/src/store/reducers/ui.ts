@@ -23,15 +23,11 @@ export interface UiState {
   settingsPane: SettingsPane | null;
   /** 屏幕上已渲染的设置屏 */
   lastSettingsPane: SettingsPane | null;
-  /** 会话弹窗是否打开 */
-  sessionsOpen: boolean;
   /** 侧栏是否收起 */
   collapsed: boolean;
   /** 置顶的会话 id，按置顶顺序 */
   pinned: string[];
-  /** 过程区展开计数 */
-  reveal: number;
-  /** 过程区展开状态，键为轮次或轮次加条目 */
+  /** 过程区展开状态，键为会话与轮次 */
   processOpen: Record<string, boolean>;
   /** 即时提示 */
   notice: string | null;
@@ -49,10 +45,8 @@ export const INITIAL_UI_STATE: UiState = {
   settingsOpen: false,
   settingsPane: null,
   lastSettingsPane: null,
-  sessionsOpen: false,
   collapsed: false,
   pinned: [],
-  reveal: 0,
   processOpen: {},
   notice: null,
   problem: null,
@@ -68,12 +62,9 @@ export type UiAction =
   | { type: 'ui/problem'; message: string | null }
   | { type: 'ui/settingsOpened'; pane: SettingsPane | null }
   | { type: 'ui/settingsClosed' }
-  | { type: 'ui/sessionsOpened' }
-  | { type: 'ui/sessionsClosed' }
   | { type: 'ui/collapsedSet'; collapsed: boolean }
   | { type: 'ui/collapsedToggled' }
   | { type: 'ui/pinnedToggled'; sessionId: string }
-  | { type: 'ui/revealIncremented' }
   | { type: 'ui/processToggled'; key: string; open: boolean }
   | { type: 'ui/credentialProviderSet'; provider: string };
 
@@ -92,13 +83,9 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
     case 'ui/problem':
       return { ...state, problem: action.message };
     case 'ui/settingsOpened':
-      return { ...state, settingsOpen: true, settingsPane: action.pane, lastSettingsPane: action.pane, sessionsOpen: false };
+      return { ...state, settingsOpen: true, settingsPane: action.pane, lastSettingsPane: action.pane };
     case 'ui/settingsClosed':
       return { ...state, settingsOpen: false, settingsPane: null };
-    case 'ui/sessionsOpened':
-      return { ...state, sessionsOpen: true, settingsOpen: false, settingsPane: null, lastSettingsPane: null };
-    case 'ui/sessionsClosed':
-      return { ...state, sessionsOpen: false };
     case 'ui/collapsedSet':
       return state.collapsed === action.collapsed ? state : { ...state, collapsed: action.collapsed };
     case 'ui/collapsedToggled':
@@ -109,8 +96,6 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
         : [action.sessionId, ...state.pinned];
       return { ...state, pinned };
     }
-    case 'ui/revealIncremented':
-      return { ...state, reveal: state.reveal + 1 };
     case 'ui/processToggled':
       return state.processOpen[action.key] === action.open
         ? state

@@ -22,7 +22,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `commands.ts` | 命令候选：`LOCAL_COMMANDS`（只有前端能做的几条）+ `mergeCommands`（把 `CatalogView.commands` 合进来，同名以本地为准）+ `helpText` | `web/src/utils/commands.ts` | 改命令候选表、本地命令，或与宿主命令的合并规则 |
+| `commands.ts` | 命令候选：`mergeCommands`（只把 `CatalogView.commands` 的宿主命令转成候选）+ `matchCommands`（按前缀过滤） | `web/src/utils/commands.ts` | 改宿主命令的候选形态与过滤规则 |
 
 ### 过程与轮次派生
 
@@ -54,7 +54,7 @@
 
 **2. 不维护宿主命令的副本。**
 
-- **规则**：`LOCAL_COMMANDS` 只放**只有前端能做**的命令（本地菜单、展开过程、关标签页等）；其余命令一律来自 `CatalogView.commands`，由 `mergeCommands` 合并，同名以本地为准。
+- **规则**：命令候选**全部**来自 `CatalogView.commands`，由 `mergeCommands` 转换、同名去重；前端不再保留本地命令表，`/` 开头的输入一律交给宿主。
 - **为什么**：命令的名字、说明与可用性由宿主决定，前端复制一份必然滞后。
 - **后果**：补全列表出现宿主已经不认的命令，用户点下去没有反应。
 

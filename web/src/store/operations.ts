@@ -20,8 +20,6 @@ import {
   submitInput,
   rememberSession,
 } from '../utils/api';
-import { helpText } from '../utils/commands';
-import type { CommandHint } from '../types/commands';
 import {
   answerStarted,
   answerSettled,
@@ -32,9 +30,6 @@ import {
   pendingEchoSet,
   pinnedToggled,
   problemSet,
-  revealIncremented,
-  sessionsClosed,
-  sessionsOpened,
   settingsClosed,
   settingsOpened,
   frameReceived,
@@ -70,8 +65,6 @@ export interface Actions {
   pickSession(session: SessionOptionView): void;
   /** 打开设置弹窗 */
   openSettings(pane: SettingsPane | null): Promise<void>;
-  /** 打开会话弹窗 */
-  openSessions(): Promise<void>;
   /** 打开密钥子屏 */
   openCredentialPane(provider: string): void;
   /** 切换设置子屏 */
@@ -80,14 +73,10 @@ export interface Actions {
   closePane(): void;
   /** 关闭设置弹窗 */
   closeSettings(): void;
-  /** 关闭会话弹窗 */
-  closeSessions(): void;
   /** 切换侧栏收起 */
   toggleSidebar(): void;
   /** 置顶或取消置顶 */
   togglePinned(sessionId: string): void;
-  /** 执行本地命令 */
-  localCommand(command: CommandHint): void;
   /** 接受确认 */
   confirm(id: string): void;
   /** 拒绝确认 */
@@ -198,23 +187,6 @@ export function createActions(store: AppStore): Actions {
     dispatch(settingsOpened(pane));
   };
 
-  const openSessions = async (): Promise<void> => {
-    try { await loadCatalog(); } catch { /* 同上 */ }
-    dispatch(sessionsOpened());
-  };
-
-  const localCommand = (command: CommandHint): void => {
-    switch (command.action) {
-      case 'help': dispatch(noticeSet(helpText(state().catalog.commands))); return;
-      case 'details': dispatch(revealIncremented()); return;
-      case 'exit': dispatch(noticeSet('Web 终端不需要 /exit；直接关闭标签页即可，宿主仍在运行。')); return;
-      case 'new': void newSession().catch(() => { /* 失败已提示 */ }); return;
-      case 'model': void openSettings('model'); return;
-      case 'sessions': void openSessions(); return;
-      default: return;
-    }
-  };
-
   const answer = (id: string, accepted: boolean): void => {
     dispatch(answerStarted(id));
     void answerConfirmation(id, accepted)
@@ -229,12 +201,10 @@ export function createActions(store: AppStore): Actions {
     newSession,
     resumeSession,
     pickSession: session => {
-      dispatch(sessionsClosed());
       void resumeSession(session).catch(() => { /* 失败已提示 */ });
     },
 
     openSettings,
-    openSessions,
     openCredentialPane: provider => {
       dispatch(credentialProviderSet(provider));
       dispatch(settingsOpened('credential'));
@@ -242,11 +212,9 @@ export function createActions(store: AppStore): Actions {
     switchPane: pane => { dispatch(settingsOpened(pane)); },
     closePane: () => { dispatch(settingsOpened(null)); },
     closeSettings: () => { dispatch(settingsClosed()); },
-    closeSessions: () => { dispatch(sessionsClosed()); },
     toggleSidebar: () => { dispatch(collapsedToggled()); },
     togglePinned: sessionId => { dispatch(pinnedToggled(sessionId)); },
 
-    localCommand,
     confirm: id => { answer(id, true); },
     reject: id => { answer(id, false); },
     stopRound: () => { void cancelRound().catch(notifyOnly); },

@@ -39,12 +39,8 @@ export const selectSettingsOpen = (state: RootState) => state.ui.settingsOpen;
 export const selectSettingsPane = (state: RootState) => state.ui.settingsPane;
 /** 屏幕上已渲染的设置屏 */
 export const selectLastSettingsPane = (state: RootState) => state.ui.lastSettingsPane;
-/** 会话弹窗是否打开 */
-export const selectSessionsOpen = (state: RootState) => state.ui.sessionsOpen;
 /** 侧栏是否收起 */
 export const selectCollapsed = (state: RootState) => state.ui.collapsed;
-/** 过程区展开计数 */
-export const selectReveal = (state: RootState) => state.ui.reveal;
 /** 即时提示 */
 export const selectNotice = (state: RootState) => state.ui.notice;
 /** 错误提示 */
