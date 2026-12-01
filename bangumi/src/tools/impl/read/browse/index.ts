@@ -16,5 +16,6 @@ export const browseTool = defineTool({
   presentation: { title: '浏览', family: 'calendar', summaryKeys: ['mode'] },
   input: schema,
   api: browseApi,
+  results: ['calendar', 'subject_browse'],
   execute,
 });

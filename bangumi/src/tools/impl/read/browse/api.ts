@@ -5,6 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
+import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
 
 export const browseApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -15,6 +16,7 @@ export const browseApi: ToolApiView = {
       label: '每日放送',
       method: 'GET',
       path: '/calendar',
+      resultKind: 'calendar',
       query: [],
       body: [],
       params: [
@@ -45,7 +47,7 @@ export const browseApi: ToolApiView = {
     }
   ]
 }`,
-      pageUrl: 'https://bgm.tv/calendar',
+      pageUrl: renderSitePage(RESULT_SPECS.calendar.site, {}),
       pageNote: '整页对应；weekday 与 limit 是宿主侧过滤与截断，不是请求参数',
     },
     {
@@ -53,6 +55,7 @@ export const browseApi: ToolApiView = {
       label: '分类浏览',
       method: 'GET',
       path: '/v0/subjects',
+      resultKind: 'subject_browse',
       query: ['type', 'cat', 'series', 'platform', 'sort', 'year', 'month', 'limit', 'offset'],
       body: [],
       params: [
@@ -96,7 +99,7 @@ export const browseApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/anime/browser?sort=rank&year=2024',
+      pageUrl: renderSitePage(RESULT_SPECS.subject_browse.site, { typePath: 'anime', year: '2024' }),
       pageNote: '分类浏览页；type 1/2/3/4/6 对应 /book /anime /music /game /real',
     },
   ],

@@ -5,6 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
+import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
 
 export const detailsApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -15,6 +16,7 @@ export const detailsApi: ToolApiView = {
       label: '作品详情',
       method: 'GET',
       path: '/v0/subjects/{id}',
+      resultKind: 'subject_details',
       query: [],
       body: [],
       params: [
@@ -55,7 +57,7 @@ export const detailsApi: ToolApiView = {
     ]
   }
 }`,
-      pageUrl: 'https://bgm.tv/subject/1424',
+      pageUrl: renderSitePage(RESULT_SPECS.subject_details.site, { data: { id: 1424 } }),
       pageNote: '详情页，一对一；URL 由宿主按 ID 生成',
     },
     {
@@ -63,6 +65,7 @@ export const detailsApi: ToolApiView = {
       label: '人物详情',
       method: 'GET',
       path: '/v0/persons/{id}',
+      resultKind: 'person_details',
       query: [],
       body: [],
       params: [
@@ -96,7 +99,7 @@ export const detailsApi: ToolApiView = {
     ]
   }
 }`,
-      pageUrl: 'https://bgm.tv/person/13565',
+      pageUrl: renderSitePage(RESULT_SPECS.person_details.site, { data: { id: 13565 } }),
       pageNote: '详情页，一对一',
     },
     {
@@ -104,6 +107,7 @@ export const detailsApi: ToolApiView = {
       label: '角色详情',
       method: 'GET',
       path: '/v0/characters/{id}',
+      resultKind: 'character_details',
       query: [],
       body: [],
       params: [
@@ -133,7 +137,7 @@ export const detailsApi: ToolApiView = {
     "summary": "…"
   }
 }`,
-      pageUrl: 'https://bgm.tv/character/12345',
+      pageUrl: renderSitePage(RESULT_SPECS.character_details.site, { data: { id: 12345 } }),
       pageNote: '详情页，一对一',
     },
     {
@@ -141,6 +145,7 @@ export const detailsApi: ToolApiView = {
       label: '单集详情',
       method: 'GET',
       path: '/v0/episodes/{id}',
+      resultKind: 'episode_details',
       query: [],
       body: [],
       params: [
@@ -169,7 +174,7 @@ export const detailsApi: ToolApiView = {
     "description": "…"
   }
 }`,
-      pageUrl: 'https://bgm.tv/ep/1024',
+      pageUrl: renderSitePage(RESULT_SPECS.episode_details.site, { data: { id: 1024 } }),
       pageNote: '单集页，一对一',
     },
   ],

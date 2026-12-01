@@ -15,5 +15,6 @@ export const collectionsTool = defineTool({
   presentation: { title: '读取收藏', family: 'list', summaryKeys: ['username'] },
   input: schema,
   api: collectionsApi,
+  results: ['user_collections'],
   execute,
 });

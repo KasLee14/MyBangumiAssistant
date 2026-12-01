@@ -34,6 +34,7 @@ export function runtimeFor(
       proxyManager: proxyManager(),
       tools: ctx.capability.tools,
       toolPrompts: ctx.capability.toolPrompts,
+      promptNotes: ctx.capability.promptNotes,
     }),
     ...(ctx.args.provider === undefined ? {} : { provider: ctx.args.provider }),
     ...(ctx.args.model === undefined ? {} : { model: ctx.args.model }),

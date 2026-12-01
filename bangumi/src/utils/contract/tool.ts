@@ -5,10 +5,10 @@
  * 边界：只放类型，不含实现与运行时依赖；工具族词汇归这里，不归某一侧。
  */
 import type * as z from 'zod';
-import type { ToolApiView, ToolFamily } from '@bgm/contract';
+import type { ToolApiView, ToolFamily, ToolResultKind } from '@bgm/contract';
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
 import type { ContentKind } from '../generated/index.js';
-import type { PromptSection } from './prompt.js';
+import type { PromptNoteRule, PromptSection } from './prompt.js';
 
 /** 工具族词汇定义在跨端契约包（`@bgm/contract`），这里只转发给宿主内部。 */
 export type { ToolFamily };
@@ -38,6 +38,8 @@ export interface BangumiTool {
   readonly input: z.ZodRawShape;
   /** 上游 API 事实；查询工具才有，展示工具省略。 */
   readonly api?: ToolApiView;
+  /** 执行可能产出的结果种类；查询工具必填，展示工具省略。 */
+  readonly results?: readonly ToolResultKind[];
   /** 执行后跳过自动追随的模型请求（展示类工具用） */
   readonly terminate?: boolean;
   execute(client: BangumiClient, args: unknown, signal?: AbortSignal): Promise<JsonRecord>;
@@ -79,4 +81,6 @@ export interface HostCapability {
   readonly systemPrompt: string;
   /** 工具名到调用时披露段的映射；装配前对账，缺一个即启动失败。 */
   readonly toolPrompts: Readonly<Record<string, PromptSection>>;
+  /** 结果驱动的动态段；与工具段一起注入扩展。 */
+  readonly promptNotes: readonly PromptNoteRule[];
 }

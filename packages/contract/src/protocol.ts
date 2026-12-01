@@ -1,6 +1,7 @@
 // 浏览器经 web/src/types/protocol.ts 只引用类型，不能换成 error/index.js（会拉入 Ajv）。
 import type { ErrorDiagnostic } from './error.js';
 import type { ToolFamily } from './tool-family.js';
+import type { ToolResultKind } from './tool-results.js';
 
 export type { ToolFamily };
 
@@ -410,6 +411,8 @@ export interface ToolApiVariantView {
   method: 'GET' | 'POST';
   /** 上游路径，例如 `/v0/search/subjects` */
   path: string;
+  /** 该请求类型产出的结果种类；回链与视图都由它取 */
+  resultKind: ToolResultKind;
   /** query 参数名 */
   query: string[];
   /** body 字段名 */

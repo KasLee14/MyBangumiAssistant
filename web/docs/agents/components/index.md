@@ -14,7 +14,7 @@
 
 ### content/ —— 正文与兜底
 
-11 种展示卡片与它们的注册表已经整体退场：工具结果不再进正文，改由 `views/` 按 `toolName + data.kind` 渲染。正文侧只剩文本块一条路径。
+11 种展示卡片与它们的注册表已经整体退场：工具结果不再进正文，改由 `views/` 按 `data.kind` 渲染。正文侧只剩文本块一条路径。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
@@ -31,15 +31,15 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `registry.tsx` | `TOOL_VIEWS`：工具名 → kind → 组件；六个查询工具下的 17 种 kind 全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
-| `markup.ts` | 视图标记：`parseViewMarkup` 解析、`buildPool` 建会话数据池（同 id 按非空字段合并、记录来源搜索词、源作品/人物与人物条目的来源工具）、`VIEW_SPECS` 按视图名合成组件入参、`viewKey` 去重；一个视图名可对应多种形态（`subject-list` 按数量、`person-list` 按条目来源），形态由合成规则决定 | `web/src/components/views/markup.ts` | 加 / 改视图名、合成规则、池合并或去重键 |
+| `registry.tsx` | `TOOL_VIEWS`：kind → 组件；17 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
+| `markup.ts` | 视图标记：`parseViewMarkup` 解析、`buildPool` 建会话数据池（同 id 按非空字段合并、记录来源搜索词、源作品/人物与人物条目的来源工具）、`VIEW_SPECS` 按视图名合成组件入参、`viewKey` 去重；视图名与 `ViewName` 来自 `@bgm/contract`，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查；一个视图名可对应多种形态（`subject-list` 按数量、`person-list` 按条目来源），形态由合成规则决定 | `web/src/components/views/markup.ts` | 加 / 改视图名、合成规则、池合并或去重键 |
 | `ToolResultView.tsx` | 容器：失败只显示 `errorText`、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
 | `parts/Poster.tsx` | 封面：六种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`，详情 `cover`，立绘 `figure`），加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、比例或加载/兜底状态 |
 | `parts/Badges.tsx` | 类型角标与文本、排名、评分数字与评分条 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分与排名的形态 |
 | `parts/Chips.tsx` | 标签片：超出上限显示 `+N` | `web/src/components/views/parts/Chips.tsx` | 改标签片的截断 |
 | `parts/Meta.tsx` | 排版零件：`MetaRow` / `Section` / `Kv` / `Bar` / `Group` / `Empty` | `web/src/components/views/parts/Meta.tsx` | 改元信息行、区块、键值表、条形、分组与空态 |
-| `parts/SiteLink.tsx` | 底部唯一外链：作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页（合成 data 里的 `sourceQuery`），其余按 kind 拼站点子页，拿不到退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
+| `parts/SiteLink.tsx` | 底部唯一外链：按 `data.kind` 取 `@bgm/contract` 的 `RESULT_SPECS.site` 模板渲染（作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页）；契约没有可用模板时退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
 
 十个视图单元覆盖 17 种 kind，单元内部按 `kind` 分支：
 
@@ -119,11 +119,11 @@
 - **为什么**：文本顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；视图单独成卡，正文才只有模型说过的话。
 - **后果**：绕开它会立刻出现两条渲染路径，随后任何正文形态调整都要改两处并逐渐漂移。
 
-**3. 工具结果只由 `toolName + data.kind` 决定视图。**
+**3. 工具结果只由 `data.kind` 决定视图。**
 
-- **规则**：路由表 `TOOL_VIEWS` 的第一层键是工具名、第二层是 `data.kind`；视图组件只读 `data`（`ToolResultOf<'kind'>`），不读 `text`、不自己拼 JSON。
-- **为什么**：结果是上游事实，展示是布局选择；按种类路由才允许同一个工具在不同参数下出不同形态，也才允许结果种类继续增加。
-- **后果**：把路由做成「工具名 → 一个组件」后，一个工具的多形态结果只能靠组件内部再分支，17 种结果会退化成 6 条互不相干的 if 链。
+- **规则**：路由表 `TOOL_VIEWS` 是 `kind → 组件` 的单层表，17 种 kind 全覆盖，漏一个 `tsc` 就报；视图组件只读 `data`（`ToolResultOf<'kind'>`），不读 `text`、不自己拼 JSON。kind 归属哪个工具由 `@bgm/contract` 的 `RESULT_SPECS[kind].tool` 给，需要反查时不再遍历路由表。
+- **为什么**：kind 全局唯一，双键只多一层命名空间、不提供额外区分；结果是上游事实，展示是布局选择，按种类路由才允许同一个工具在不同参数下出不同形态，也才允许结果种类继续增加。
+- **后果**：把路由做成「工具名 → 一个组件」后，一个工具的多形态结果只能靠组件内部再分支，17 种结果会退化成 6 条互不相干的 if 链；把键降回工具名同样丢掉这个能力。
 
 ### 模块边界
 
@@ -135,11 +135,11 @@
 
 ### 改动联动
 
-**5. 新增一种结果种类改三处。**
+**5. 新增一种结果种类改四处。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `views/impl/<单元>/index.tsx` 加分支 → `views/registry.tsx` 加一行映射。
-- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），路由表是运行期唯一入口；两处都改，`tsc` 才能保证「宿主有、前端也有」。
-- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、视图名与回链模板 → `views/impl/<单元>/index.tsx` 加分支 → `views/registry.tsx` 加一行映射。
+- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），`RESULT_SPECS` 是路由键与回链的唯一来源，路由表是运行期唯一入口；三处都改，`tsc` 才能保证「宿主有、前端也有」。
+- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错。
 
 ### 失败与降级
 

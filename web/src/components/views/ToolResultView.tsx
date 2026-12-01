@@ -5,7 +5,7 @@
  * 边界：不解释载荷字段，字段降级交给视图组件。
  */
 import type { ReactNode } from 'react';
-import type { QueryToolName, ToolResultKind } from '@bgm/contract';
+import type { ToolResultKind } from '@bgm/contract';
 import type { ToolItemView } from '../../types/protocol';
 import { ContentErrorBoundary } from '../content/ContentErrorBoundary';
 import { Empty } from './parts/Meta';
@@ -46,11 +46,10 @@ function isEmpty(data: Record<string, unknown>): boolean {
 }
 
 /** 取视图组件，未登记返回 undefined */
-function viewOf(tool: string, kind: string): ((props: { data: unknown }) => ReactNode) | undefined {
-  const table = TOOL_VIEWS[tool as QueryToolName];
-  if (table === undefined) return undefined;
-  const entry = table[kind as ToolResultKind];
-  return entry as unknown as ((props: { data: unknown }) => ReactNode) | undefined;
+function viewOf(kind: string): ((props: { data: unknown }) => ReactNode) | undefined {
+  return TOOL_VIEWS[kind as ToolResultKind] as unknown as
+    | ((props: { data: unknown }) => ReactNode)
+    | undefined;
 }
 
 /** 判为未登记时的一次性告警 */
@@ -77,7 +76,7 @@ export function ToolResultView({ item }: { item: ToolItemView }): ReactNode {
   }
   const data = result.data;
   const kind = kindOf(data);
-  const view = kind === null ? undefined : viewOf(item.name, kind);
+  const view = kind === null ? undefined : viewOf(kind);
   if (view === undefined) {
     if (data === undefined) return null;
     warnUnknown(item.name, kind);

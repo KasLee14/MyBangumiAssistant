@@ -15,5 +15,6 @@ export const commentsTool = defineTool({
   presentation: { title: '读取评论', family: 'tools', summaryKeys: ['subject_id'] },
   input: schema,
   api: commentsApi,
+  results: ['subject_comments'],
   execute,
 });

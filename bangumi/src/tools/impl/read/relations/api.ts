@@ -5,6 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
+import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
 
 export const relationsApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -15,6 +16,7 @@ export const relationsApi: ToolApiView = {
       label: '关联作品',
       method: 'GET',
       path: '/v0/subjects/{id}/subjects',
+      resultKind: 'subject_relations',
       query: [],
       body: [],
       params: [
@@ -49,7 +51,7 @@ export const relationsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/subject/1424/relations',
+      pageUrl: renderSitePage(RESULT_SPECS.subject_relations.site, { subjectId: 1424 }),
       pageNote: '详情页的关联 tab；filter_role 在页面上没有同名参数',
     },
     {
@@ -57,6 +59,7 @@ export const relationsApi: ToolApiView = {
       label: '角色与声优',
       method: 'GET',
       path: '/v0/subjects/{id}/characters',
+      resultKind: 'subject_characters',
       query: [],
       body: [],
       params: [
@@ -100,7 +103,7 @@ export const relationsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/subject/1424/characters',
+      pageUrl: renderSitePage(RESULT_SPECS.subject_characters.site, { subjectId: 1424 }),
       pageNote: '详情页的角色 tab',
     },
     {
@@ -108,6 +111,7 @@ export const relationsApi: ToolApiView = {
       label: '制作人员',
       method: 'GET',
       path: '/v0/subjects/{id}/persons',
+      resultKind: 'subject_persons',
       query: [],
       body: [],
       params: [
@@ -144,7 +148,7 @@ export const relationsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/subject/1424/persons',
+      pageUrl: renderSitePage(RESULT_SPECS.subject_persons.site, { subjectId: 1424 }),
       pageNote: '详情页的制作人员 tab',
     },
     {
@@ -152,6 +156,7 @@ export const relationsApi: ToolApiView = {
       label: '章节列表',
       method: 'GET',
       path: '/v0/episodes',
+      resultKind: 'episodes',
       query: ['subject_id', 'type', 'limit', 'offset'],
       body: [],
       params: [
@@ -191,7 +196,7 @@ export const relationsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/subject/1424/episodes',
+      pageUrl: renderSitePage(RESULT_SPECS.episodes.site, { subjectId: 1424 }),
       pageNote: '详情页的章节 tab；episode_type 对应页面上的章节类型筛选',
     },
     {
@@ -199,6 +204,7 @@ export const relationsApi: ToolApiView = {
       label: '参与作品',
       method: 'GET',
       path: '/v0/persons/{id}/subjects',
+      resultKind: 'person_subjects',
       query: [],
       body: [],
       params: [
@@ -234,7 +240,7 @@ export const relationsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/person/13565/works',
+      pageUrl: renderSitePage(RESULT_SPECS.person_subjects.site, { personId: 13565 }),
       pageNote: '参与作品页',
     },
     {
@@ -242,6 +248,7 @@ export const relationsApi: ToolApiView = {
       label: '配音角色',
       method: 'GET',
       path: '/v0/persons/{id}/characters',
+      resultKind: 'person_characters',
       query: [],
       body: [],
       params: [
@@ -286,7 +293,7 @@ export const relationsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/person/13565/works/voice',
+      pageUrl: renderSitePage(RESULT_SPECS.person_characters.site, { personId: 13565 }),
       pageNote: '配音角色页',
     },
   ],

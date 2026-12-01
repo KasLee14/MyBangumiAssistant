@@ -5,3 +5,4 @@
  * 边界：只做再导出；工具实现在 impl/read/ 与 impl/content/，清单在 lib/。
  */
 export { BANGUMI_TOOLS } from './lib/catalog.js';
+export { assertToolResultCoverage } from './lib/coverage.js';

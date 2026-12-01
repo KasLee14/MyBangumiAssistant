@@ -29,7 +29,7 @@
 
 **1. 工具与 API 都不在前端写第二份。**
 
-- **规则**：页面只调用 `fetchTools()`；工具名、说明、参数 JSON Schema、`exposure` / `defaultActive` / `executionMode` 与 `api` 都由宿主下发。`api` 的类型是 `ToolApiView`（`packages/contract/src/protocol.ts`），由查询工具目录下的 `api.ts` 声明，`launcher/tool-catalog.ts` 投影到目录。
+- **规则**：页面只调用 `fetchTools()`；工具名、说明、参数 JSON Schema、`exposure` / `defaultActive` / `executionMode` 与 `api` 都由宿主下发。`api` 的类型是 `ToolApiView`（`packages/contract/src/protocol.ts`），由查询工具目录下的 `api.ts` 声明，`launcher/tool-catalog.ts` 投影到目录。每个请求类型带 `resultKind` 挂到一种结果；`pageUrl` 不是手写字符串，而是宿主用 `RESULT_SPECS.site.page` 模板加样例参数渲染好的成品，页面只负责显示。
 - **为什么**：工具页要展示宿主真实注册结果与真实上游；在浏览器里再写一份端点或示例，工具改一次就要改两处。
 - **后果**：页面显示旧端点或旧示例，类型检查与注释检查都不会报错。
 

@@ -16,5 +16,6 @@ export const searchTool = defineTool({
   presentation: { title: '搜索', family: 'search', summaryKeys: ['keyword', 'target'] },
   input: schema,
   api: searchApi,
+  results: ['subject_search', 'person_search', 'character_search'],
   execute,
 });

@@ -6,13 +6,13 @@
 
 模型看到的全部能力都在这一层：**6 个只读查询工具 + 0 个展示工具**。这是日常迭代的主入口——加能力、改参数、改中文标题都从这里开始。
 
-查询工具一个工具一个文件夹（`impl/read/<工具>/`），固定四个文件：`index.ts` 只声明 `name`、`description`、`presentation` 并整合 `schema`、`api` 与 `execute`；`schema.ts` 只放 zod 输入契约；`execute.ts` 收纳全部执行逻辑（模式互斥、上游分派与载荷拼装）；`api.ts` 只声明上游 API 事实（端点、入参、出参示例与可回链页面）。
+查询工具一个工具一个文件夹（`impl/read/<工具>/`），固定四个文件：`index.ts` 只声明 `name`、`description`、`presentation`、`results` 并整合 `schema`、`api` 与 `execute`；`schema.ts` 只放 zod 输入契约；`execute.ts` 收纳全部执行逻辑（模式互斥、上游分派与载荷拼装）；`api.ts` 只声明上游 API 事实（端点、入参、出参示例、结果种类与可回链页面）。
 
 **11 个 `render_*` 展示工具已经整体退场**：查询结果由宿主投影成结构化 `data`，前端按 `toolName + data.kind` 直接渲染视图（见 [web 的 components 文档](../../../../web/docs/agents/components/index.md)）。`impl/content/index.ts` 仍在，但只装配 content 契约里 `exposed: true` 的卡片——当前一张都没有，因此 `CONTENT_TOOLS` 为空；生成物 `packages/contract/src/content/index.ts` 也退化成空契约。
 
 全部工具在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，`src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录；给模型的路由文案在 [prompt](../prompt/index.md)，不在这一层。
 
-工具的使用约定（渲染成哪种视图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation` 与 `schema`。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败。
+工具的使用约定（渲染成哪种视图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation`、`schema`、`results` 与 `api`。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败；`results` 必须与 `@bgm/contract` 的 `RESULT_SPECS` 对得上，`assertToolResultCoverage` 在启动时校验「每个声明都有契约、每个契约都有工具、每个请求类型都挂到一个结果上」。
 
 它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（`BangumiTool` 声明形状）与 `utils/generated`（content 契约，当前为空），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
 
@@ -45,11 +45,12 @@
 |---|---|---|
 | `bangumi/src/tools/index.ts` | 唯一导出面：`BANGUMI_TOOLS` | 入口注入 |
 | `bangumi/src/tools/lib/catalog.ts` | 有序清单：6 个查询工具 + `CONTENT_TOOLS`（当前为空） | 加查询工具、调声明顺序 |
-| `bangumi/src/tools/lib/contract.ts` | `defineTool`、`rejectUnexpectedFields`、`SUBJECT_TYPE` | 加共享输入原语 |
-| `bangumi/src/tools/impl/read/<工具>/index.ts` | 单工具声明：name、description、presentation，整合 schema 与 execute | 改工具名 / 中文标题 / 摘要字段 |
+| `bangumi/src/tools/lib/coverage.ts` | `assertToolResultCoverage`：工具声明的 `results` 与 `RESULT_SPECS` 双向对账，并校验每个 api 请求类型的 `resultKind` 归属 | 加结果种类、排查启动失败 |
+| `bangumi/src/tools/lib/contract.ts` | `defineTool`（含必填的 `results`）、`rejectUnexpectedFields`、`SUBJECT_TYPE` | 加共享输入原语 |
+| `bangumi/src/tools/impl/read/<工具>/index.ts` | 单工具声明：name、description、presentation、results，整合 schema 与 execute | 改工具名 / 中文标题 / 摘要字段 / 结果种类 |
 | `bangumi/src/tools/impl/read/<工具>/schema.ts` | 单工具 zod 输入契约与字段说明 | 改参数 |
 | `bangumi/src/tools/impl/read/<工具>/execute.ts` | 单工具执行：模式互斥、上游分派与载荷拼装 | 改行为 |
-| `bangumi/src/tools/impl/read/<工具>/api.ts` | 上游 API 事实：端点、入参、出参示例与可回链页面 | 改工具页 API 视图、改页面映射 |
+| `bangumi/src/tools/impl/read/<工具>/api.ts` | 上游 API 事实：端点、入参、出参示例、`resultKind` 与由模板渲染的页面 | 改工具页 API 视图、改页面映射 |
 | `bangumi/src/tools/impl/content/index.ts` | 按 `CONTENT_SPECS[kind].exposed` 装配展示工具；当前过滤结果为空 | 恢复展示卡片时改 `props` 包装、`terminate`、描述模式 |
 
 ## 规范
@@ -69,15 +70,20 @@
 - **规则**：`presentation`（中文标题、`family`、`summaryKeys`）写在 `impl/read/<工具>/index.ts`。
 - **为什么**：改名或换摘要字段时，声明与展示必须一起改；分两处就会漂成两个来源。漏改时过程区回退「工具调用」，且没有红灯。
 
-**4. 工具名与参数是模型契约，改它等于改协议。**
+**4. 工具名、参数与结果种类是模型契约，改它等于改协议。**
 
-- **规则**：6 个查询工具名与参数名逐字固定。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
-- **为什么**：模型按名字与参数调用，`TOOL_ROUTING`（见 [prompt](../prompt/index.md)）也按它们写，改名会让模型按旧路由调用。
+- **规则**：6 个查询工具名、参数名与 `results` 里的 kind 逐字固定。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
+- **为什么**：模型按名字与参数调用，`TOOL_ROUTING`（见 [prompt](../prompt/index.md)）也按它们写，改名会让模型按旧路由调用；kind 同时是前端路由与回链的键。改掉其中一个，都会让另一侧静默失配。
 
 **5. 工具面只增不改的能力边界。**
 
 - **规则**：不增加修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现；模型可见工具固定为 6 个查询工具。
 - **为什么**：匿名公开只读是既定产品口径，工具清单就是这条口径的可执行版本。
+
+**6. 结果种类只声明一次，并与跨端契约对账。**
+
+- **规则**：一个工具产出的每种 kind 写进它的 `results`；kind 的归属工具、视图名与站点回链只在 `packages/contract/src/results.ts` 的 `RESULT_SPECS` 写一次；api 的每个请求类型用 `resultKind` 挂到对应结果。`assertToolResultCoverage` 在启动时双向对账。
+- **为什么**：kind 是宿主产出、前端路由与回链的共同键；两边各写一份时，漏声明的 kind 会静默回落成 JSON 文本，漏挂的请求类型会让工具页指向错页面，而 `tsc` 不会报。
 
 ## 边界
 

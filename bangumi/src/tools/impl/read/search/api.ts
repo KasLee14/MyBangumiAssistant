@@ -5,6 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
+import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
 
 export const searchApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -15,6 +16,7 @@ export const searchApi: ToolApiView = {
       label: '作品搜索',
       method: 'POST',
       path: '/v0/search/subjects',
+      resultKind: 'subject_search',
       query: ['limit', 'offset'],
       body: ['keyword', 'sort', 'filter'],
       params: [
@@ -79,7 +81,7 @@ export const searchApi: ToolApiView = {
     "totalKind": "estimated"
   }
 }`,
-      pageUrl: 'https://bgm.tv/subject_search/轻音?cat=2',
+      pageUrl: renderSitePage(RESULT_SPECS.subject_search.site, { sourceQuery: '轻音', cat: '2' }),
       pageNote: '搜索结果页；cat 1/2/3/4/6 对应书籍/动画/音乐/游戏/三次元',
       note: '带 tags、rating、rank、air_date 或换排序时，站内没有准确对应页——只能给丢了条件的近似搜索页。',
     },
@@ -88,6 +90,7 @@ export const searchApi: ToolApiView = {
       label: '人物搜索',
       method: 'POST',
       path: '/v0/search/persons',
+      resultKind: 'person_search',
       query: ['limit', 'offset'],
       body: ['keyword', 'filter.career'],
       params: [
@@ -126,7 +129,7 @@ export const searchApi: ToolApiView = {
     "totalKind": "estimated"
   }
 }`,
-      pageUrl: 'https://bgm.tv/mono_search/花泽香菜?cat=prsn',
+      pageUrl: renderSitePage(RESULT_SPECS.person_search.site, { sourceQuery: '花泽香菜' }),
       pageNote: 'cat=prsn；翻页用 page=N；career 在页面上没有对应参数',
     },
     {
@@ -134,6 +137,7 @@ export const searchApi: ToolApiView = {
       label: '角色搜索',
       method: 'POST',
       path: '/v0/search/characters',
+      resultKind: 'character_search',
       query: ['limit', 'offset'],
       body: ['keyword', 'filter.nsfw'],
       params: [
@@ -171,7 +175,7 @@ export const searchApi: ToolApiView = {
     "totalKind": "estimated"
   }
 }`,
-      pageUrl: 'https://bgm.tv/mono_search/凉宫春日?cat=crt',
+      pageUrl: renderSitePage(RESULT_SPECS.character_search.site, { sourceQuery: '凉宫春日' }),
       pageNote: 'cat=crt；翻页用 page=N',
     },
   ],

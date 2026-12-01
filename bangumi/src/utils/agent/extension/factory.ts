@@ -18,7 +18,7 @@ export function createBangumiExtension(config: BangumiExtensionConfig): Extensio
     const scope = createAgentScope(pi, config);
     registerSessionTitles(pi, config.generateSessionTitle, (ctx, message, type) => ctx.ui.notify(message, type));
     // 工具契约只在调用后随结果披露，初始系统提示词里没有。
-    installToolPromptDisclosure(pi, config.toolPrompts);
+    installToolPromptDisclosure(pi, config.toolPrompts, config.promptNotes);
     const cache = new Map<string, string>();
     const shown = new Set<string>();
     pi.on('agent_start', () => {

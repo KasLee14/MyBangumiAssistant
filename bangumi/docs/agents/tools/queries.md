@@ -8,7 +8,7 @@
 
 工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md)。查询工具不抓页面，也不解析 HTML；页面 URL 只是给模型与用户的回链。
 
-同一份事实也供工具页的 API 视图：各工具目录的 `api.ts` 声明端点、入参、出参与页面，经 `launcher/tool-catalog.ts` 投影后由前端直接渲染，浏览器不写第二份。
+同一份事实也供工具页的 API 视图：各工具目录的 `api.ts` 声明端点、入参、出参与 `resultKind`，经 `launcher/tool-catalog.ts` 投影后由前端直接渲染，浏览器不写第二份。页面地址不写死在 `api.ts`：运行态回链与文档态样例的模板都在 `packages/contract/src/results.ts` 的 `RESULT_SPECS.site`，`api.ts` 只给样例参数（如 `{ subjectId: 1424 }`）。
 
 请求源只有两个：
 
@@ -118,7 +118,7 @@ GET https://api.bgm.tv/v0/characters/12345
 GET https://api.bgm.tv/v0/episodes/1024
 ```
 
-**页面**：能，一对一，URL 由宿主自己生成（`bangumi/src/utils/bangumi/entities.ts`）。
+**页面**：能，一对一。条目自身的 `url` 由宿主投影（`bangumi/src/utils/bangumi/entities.ts`）；工具页与「在 Bangumi 打开」的地址由 `RESULT_SPECS` 的模板生成。
 
 - 作品：`https://bgm.tv/subject/1424`
 - 人物：`https://bgm.tv/person/13565`

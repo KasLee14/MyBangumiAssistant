@@ -16,5 +16,6 @@ export const detailsTool = defineTool({
   presentation: { title: '读取详情', family: 'detail', summaryKeys: ['entity'] },
   input: schema,
   api: detailsApi,
+  results: ['subject_details', 'person_details', 'character_details', 'episode_details'],
   execute,
 });

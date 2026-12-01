@@ -4,14 +4,17 @@
 
 ## 功能介绍
 
-模型侧的文案分两层：
+模型侧的文案分两层，统一由 `prompt/index.ts` 的 `PROMPT_CONFIG` 描述：
 
 - **系统提示词**：七段，`parts/` 下每段一个 `PromptSection` 对象（`{ tag, text }`），由 `index.ts` 按「身份 → 路由 → 规则 → 结果协议 → 视图清单 → 展示口径 → 回答方式」渲染成 `<tag>\n正文\n</tag>` 再拼接，导出 `BANGUMI_SYSTEM_PROMPT`。每段必须常驻，因为模型在任何一轮都可能用到。
 - **工具契约**：`tools/` 下一个工具一个文件，同样是 `PromptSection`（标签如 `<search_contract>`）。它们**不进初始系统提示词**，由 `utils/agent/extension/disclosure.ts` 在该工具执行成功后追加到结果文本末尾，模型下一次请求才看到。
+- **动态段**：`parts/notes.ts` 的 `PromptNoteRule`，按工具名与结果字段命中才追加；目前只有 `search` 的 `<search_page_note>`（还有下一页时提示「其余条目未查看」）。
 
-视图知识按这两层分工：`parts/view.ts` 的 `VIEW_CATALOG` 常驻，给出**视图名与一句能力**、标记语法与选择原则，保证模型在没调用工具的一轮也知道有视图可用；每个工具契约再补**该工具配哪个视图、字段细节、裁剪要求与示例**，只在调用后付 token。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
+`PROMPT_CONFIG` 的三项分别是 `system`（段数组，顺序即渲染顺序）、`tool`（工具名到契约的映射）与 `notes`（动态段）。入口只从它取三样东西注入：渲染好的字符串、工具映射与动态段。
 
-`prompt/index.ts` 还导出 `BANGUMI_TOOL_PROMPTS`（工具名到契约的映射）与 `assertToolPromptCoverage`：`src/launcherMain.ts` 在注入前对账，工具清单与契约清单缺一个或多一个都直接失败。
+视图知识按这两层分工：`parts/view.ts` 的 `VIEW_CATALOG` 常驻，给出**视图名与一句能力**、标记语法与选择原则，保证模型在没调用工具的一轮也知道有视图可用；每个工具契约再补**该工具配哪个视图、字段细节、裁剪要求与示例**，只在调用后付 token。视图名清单不手写——`@bgm/contract` 的 `VIEW_NAMES` 与 `VIEW_SUMMARIES` 是唯一来源，`VIEW_CATALOG` 由它们渲染，前端 `VIEW_SPECS` 也由 `ViewName` 强制对齐。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
+
+`prompt/index.ts` 还导出 `BANGUMI_TOOL_PROMPTS`、`BANGUMI_PROMPT_NOTES` 与 `assertToolPromptCoverage`：`src/launcherMain.ts` 在注入前对账，工具清单与契约清单缺一个或多一个都直接失败。
 
 ## 读法
 
@@ -20,19 +23,21 @@
 3. 改「什么场景选哪个工具、选择顺序」→ `parts/instructions.ts` 的 `TOOL_ROUTING`。
 4. 改「跨工具的硬规则」→ `parts/instructions.ts` 的 `TOOL_RULES`。
 5. 改「工具结果里的标签与数据边界」→ `parts/instructions.ts` 的 `TOOL_RESULT_PROTOCOL`。
-6. 改「有哪些视图、标记语法与选择原则」→ `parts/view.ts` 的 `VIEW_CATALOG`。
+6. 改「有哪些视图、标记语法与选择原则」→ `parts/view.ts` 的 `VIEW_CATALOG`；视图名与一句能力在 `packages/contract/src/views.ts` 的 `VIEW_NAMES` / `VIEW_SUMMARIES`。
 7. 改「视图与正文的分工」→ `parts/view.ts` 的 `RESULT_VIEW`。
 8. 改单个工具的输出口径、可用视图与示例 → `tools/<工具>.ts`。
-9. 要确认模型实际收到什么，直接看 `BANGUMI_SYSTEM_PROMPT` 的渲染结果，不要跳着拼七段。
+9. 改「按结果追加的短提示」→ `parts/notes.ts` 的 `PROMPT_NOTES`。
+10. 要确认模型实际收到什么，直接看 `BANGUMI_SYSTEM_PROMPT` 的渲染结果，不要跳着拼七段。
 
 ## 索引
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/prompt/index.ts` | 段顺序、渲染与再导出：`SYSTEM_SECTIONS`、`BANGUMI_SYSTEM_PROMPT`、`BANGUMI_TOOL_PROMPTS` | 改注入顺序与总入口 |
+| `bangumi/src/prompt/index.ts` | `PROMPT_CONFIG`（系统段、工具段与动态段）与由它渲染的 `BANGUMI_SYSTEM_PROMPT` / `BANGUMI_TOOL_PROMPTS` / `BANGUMI_PROMPT_NOTES` | 改注入顺序与总入口 |
 | `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（结论先行、Markdown、长度、口径、出处、措辞） | 改人设、改回答方式 |
 | `bangumi/src/prompt/parts/instructions.ts` | `TOOL_ROUTING`（场景与选择顺序）、`TOOL_RULES`（跨工具硬规则）、`TOOL_RESULT_PROTOCOL`（结果标签与数据边界） | 改路由、改通用规则 |
-| `bangumi/src/prompt/parts/view.ts` | `VIEW_CATALOG`（视图名与一句能力、标记语法、选择原则）与 `RESULT_VIEW`（视图与正文分工） | 加 / 改视图、改展示口径 |
+| `bangumi/src/prompt/parts/view.ts` | `VIEW_CATALOG`（由 `VIEW_NAMES` 渲染的视图名与一句能力、标记语法、选择原则）与 `RESULT_VIEW`（视图与正文分工） | 加 / 改视图、改展示口径 |
+| `bangumi/src/prompt/parts/notes.ts` | `PROMPT_NOTES`：按工具结果追加的动态段，目前是 search 的 `<search_page_note>` | 加 / 改结果驱动提示 |
 | `bangumi/src/prompt/tools/index.ts` | `TOOL_PROMPTS` 与 `assertToolPromptCoverage`：工具名到契约的映射与对账 | 加工具时登记契约 |
 | `bangumi/src/prompt/tools/<工具>.ts` | 单工具契约：视图、字段口径、硬约束、可用视图与调用示例 | 改某工具的输出约束 |
 
@@ -50,8 +55,8 @@
 
 **3. 视图知识分两层，视图名对应展示能力而不是数据形态。**
 
-- **规则**：`VIEW_CATALOG` 常驻只写「视图名 + 一句能力 + 语法 + 选择原则」；字段细节、该工具配哪个视图、裁剪要求写在各工具契约里。一个视图名描述一种展示能力（作品列表、人物列表），具体形态可以按数量或条目来源在前端决定：`subject-list` 按数量出卡片墙或比较表，`person-list` 按来源出卡片或 Staff 分组。语义不同的能力仍分开（作品角色、声优作品、角色搜索是三个视图）。
-- **为什么**：全下放契约时，模型在没调用工具的一轮看不到任何视图清单，跨轮引用又依赖历史；全放常驻则每轮都为没用的视图付 token。分层后两边都成立；把形态从视图名里拿掉后，模型不必在一堆近义的视图名里选。
+- **规则**：`VIEW_CATALOG` 常驻只写「视图名 + 一句能力 + 语法 + 选择原则」；字段细节、该工具配哪个视图、裁剪要求写在各工具契约里。视图名与一句能力只在 `packages/contract/src/views.ts` 加值，`VIEW_CATALOG` 由 `VIEW_NAMES` / `VIEW_SUMMARIES` 渲染，前端 `VIEW_SPECS` 由 `ViewName` 强制对齐。一个视图名描述一种展示能力（作品列表、人物列表），具体形态可以按数量或条目来源在前端决定：`subject-list` 按数量出卡片墙或比较表，`person-list` 按来源出卡片或 Staff 分组。语义不同的能力仍分开（作品角色、声优作品、角色搜索是三个视图）。
+- **为什么**：全下放契约时，模型在没调用工具的一轮看不到任何视图清单，跨轮引用又依赖历史；全放常驻则每轮都为没用的视图付 token。分层后两边都成立；把形态从视图名里拿掉后，模型不必在一堆近义的视图名里选。名字手写两份时，加一个视图必然漏一处，且没有任何红灯。
 
 **4. 工具契约必须与工具清单一一对应。**
 
@@ -67,6 +72,11 @@
 
 - **规则**：写能力边界、匿名公开、分页与禁止编造 ID 这类承诺；文件路径、模块名、构建命令一律不写。
 - **为什么**：提示词随每次请求发给提供方，内部名词会被模型当成用户可用的概念复述出来。
+
+**7. 提示词配置只有一个维护面。**
+
+- **规则**：段清单、顺序、工具映射与动态段都挂在 `PROMPT_CONFIG` 上；入口只从它取渲染后的字符串、工具映射与动态段，不在别处拼段或维护第二份工具名列表。
+- **为什么**：段顺序、归属与注入时机是本层唯一的结构事实，散在两处时改顺序要同时改渲染与披露两个调用点。
 
 ## 边界
 

@@ -5,6 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
+import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
 
 export const commentsApi: ToolApiView = {
   origin: 'https://next.bgm.tv',
@@ -15,6 +16,7 @@ export const commentsApi: ToolApiView = {
       label: '作品评论',
       method: 'GET',
       path: '/p1/subjects/{id}/comments',
+      resultKind: 'subject_comments',
       query: ['limit', 'offset'],
       body: [],
       params: [
@@ -56,7 +58,7 @@ export const commentsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/subject/1424/comments',
+      pageUrl: renderSitePage(RESULT_SPECS.subject_comments.site, { subjectId: 1424 }),
       pageNote: '一对一；数据源是 p1 社区接口，页面是旧站渲染',
     },
   ],

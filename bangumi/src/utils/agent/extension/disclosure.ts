@@ -1,11 +1,11 @@
 /**
- * 工具契约与分页提示披露
+ * 工具契约与结果提示披露
  *
- * 职责：工具执行成功后，把契约与本次取回提示追加到结果文本末尾。
- * 边界：只改结果文本；契约文案在 src/prompt，注册在 factory。
+ * 职责：工具执行成功后，把契约段与命中的动态段追加到结果文本末尾。
+ * 边界：只改结果文本；文案在 src/prompt，注册在 factory。
  */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-import type { PromptSection } from '../../contract/prompt.js';
+import type { PromptNoteRule, PromptSection } from '../../contract/prompt.js';
 import { renderPromptSection } from '../../text/index.js';
 
 /** 取普通对象，非对象给空对象 */
@@ -15,30 +15,27 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** 生成 search 未取回条目的提示 */
-function unviewedNote(toolName: string, details: unknown): string {
-  if (toolName !== 'search') return '';
-  const value = record(record(details)['value']);
-  const page = record(value['page']);
-  const returned = page['returnedCount'];
-  if (page['hasMore'] !== true || typeof returned !== 'number' || !Number.isFinite(returned)) return '';
-  return `本次只返回 ${returned} 条；其余条目未查看，不要推断其类型或内容。`;
+/** 命中工具的动态段；正文为空的不渲染 */
+function noteSections(notes: readonly PromptNoteRule[], toolName: string, payload: Record<string, unknown>): string[] {
+  return notes
+    .filter((rule) => rule.tool === toolName)
+    .map((rule) => ({ tag: rule.tag, text: rule.text(payload) }))
+    .filter((section) => section.text !== '')
+    .map((section) => renderPromptSection(section));
 }
 
-/** 安装披露钩子：成功结果附带契约，失败与未知工具保持原样。 */
+/** 安装披露钩子：成功结果附带契约与动态段，失败与未知工具保持原样。 */
 export function installToolPromptDisclosure(
   pi: ExtensionAPI,
   prompts: Readonly<Record<string, PromptSection>>,
+  notes: readonly PromptNoteRule[] = [],
 ): void {
   pi.on('tool_result', (event) => {
     if (event.isError) return;
     const section = prompts[event.toolName];
     const contract = section === undefined ? '' : renderPromptSection(section);
-    const note = unviewedNote(event.toolName, event.details);
-    const suffix = [
-      contract,
-      note === '' ? '' : renderPromptSection({ tag: 'search_page_note', text: note }),
-    ]
+    const payload = record(record(event.details)['value']);
+    const suffix = [contract, ...noteSections(notes, event.toolName, payload)]
       .filter((part) => part !== '')
       .join('\n');
     if (suffix === '') return;

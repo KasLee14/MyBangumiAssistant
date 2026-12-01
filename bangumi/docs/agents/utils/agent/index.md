@@ -33,10 +33,10 @@
 |---|---|---|
 | `bangumi/src/utils/agent/extension/index.ts` | 子域唯一导出面 | 域外取扩展工厂与工具投影 |
 | `bangumi/src/utils/agent/extension/factory.ts` | 唯一装配入口，只表达顺序：建作用域 → 注册会话标题 → 装工具契约披露 → 按 `config.tools` 逐个 `registerTool` | 改注册顺序 |
-| `bangumi/src/utils/agent/extension/disclosure.ts` | `installToolPromptDisclosure`：`tool_result` 钩子把该工具的契约段追加到结果文本末尾，search 结果另附本次取回条数与未取回提示；保留 `details` 与 `structuredContent`，失败与未知工具原样返回 | 改披露时机、改结果包装 |
+| `bangumi/src/utils/agent/extension/disclosure.ts` | `installToolPromptDisclosure`：`tool_result` 钩子把该工具的契约段与命中的动态段追加到结果文本末尾；保留 `details` 与 `structuredContent`，失败与未知工具原样返回 | 改披露时机、改结果包装 |
 | `bangumi/src/utils/agent/extension/blueprint.ts` | 工具声明 → Pi `ToolDefinition`：zod 转 JSON Schema、`exposure: 'direct'`、`defaultActive: true`、参数校验与错误信封；`toolBlueprint` 另供目录页取注册形状 | 改模型可见形状 |
 | `bangumi/src/utils/agent/extension/scope.ts` | 作用域：配置、复用注入的客户端/代理、观察当前模型 | 找一个能力的持有者 |
-| `bangumi/src/utils/agent/extension/config.ts` | `BangumiExtensionConfig`：`timeoutMs`、必填的 `tools` 与 `toolPrompts`、可注入的 `generateSessionTitle` / `client` / `proxyManager` | 加入口注入项 |
+| `bangumi/src/utils/agent/extension/config.ts` | `BangumiExtensionConfig`：`timeoutMs`、必填的 `tools` / `toolPrompts` / `promptNotes`、可注入的 `generateSessionTitle` / `client` / `proxyManager` | 加入口注入项 |
 
 ### runtime/
 
@@ -92,12 +92,12 @@
 
 **7. 扩展不持有提示词文案。**
 
-- **规则**：系统提示词由 `src/prompt/` 渲染、经 `launcherMain` 注入，运行时在 `services.ts` 原样交给 Pi；工具契约同样由入口注入，`disclosure.ts` 只负责在调用成功后把对应段追加到结果文本，不写人设、不拼路由、不改契约文案。
+- **规则**：系统提示词由 `src/prompt/` 的 `PROMPT_CONFIG` 渲染、经 `launcherMain` 注入，运行时在 `services.ts` 原样交给 Pi；工具契约与动态段同样由入口注入，`disclosure.ts` 只负责在调用成功后把对应段追加到结果文本，不写人设、不拼路由、不改契约文案。
 - **为什么**：提示词一处写、一处渲染；扩展再写一份就成了第三个来源。
 
-**8. 工具契约只在调用后披露。**
+**8. 工具契约与动态段只在调用后披露。**
 
-- **规则**：披露只有一个注册点（`disclosure.ts` 的 `tool_result` 钩子）；成功结果追加契约，失败结果与表外工具原样返回；初始系统提示词里不预置任何工具契约。
+- **规则**：披露只有一个注册点（`disclosure.ts` 的 `tool_result` 钩子）；成功结果追加契约与命中的 `PromptNoteRule`，失败结果与表外工具原样返回；初始系统提示词里不预置任何工具契约。
 - **为什么**：失败结果已经带 `message` 与 `hint`，再附加口径会把「参数错了」和「数据口径」混在一起；表外工具（Pi 内置工具）不该被本项目改写结果。
 
 ## 边界

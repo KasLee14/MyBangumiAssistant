@@ -13,26 +13,15 @@ import type {
   SubjectCharacter,
   SubjectComment,
   SubjectSummary,
+  ToolResultKind,
   TranscriptItemView,
   UserCollection,
+  ViewName,
 } from '@bgm/contract';
-import { TOOL_VIEWS } from './registry';
+import { RESULT_SPECS } from '@bgm/contract';
 
-/** 视图名：语义名，决定用哪个组件与哪种形态 */
-export type ViewName =
-  | 'subject-list'
-  | 'person-list'
-  | 'character-list'
-  | 'subject-characters'
-  | 'person-characters'
-  | 'episode-list'
-  | 'subject-detail'
-  | 'person-detail'
-  | 'character-detail'
-  | 'episode-detail'
-  | 'comment-stream'
-  | 'collection-list'
-  | 'calendar';
+/** 视图名：由跨端契约给，决定用哪个组件与哪种形态 */
+export type { ViewName } from '@bgm/contract';
 
 /** 一条解析后的标记 */
 export interface ViewMarkup {
@@ -469,9 +458,5 @@ export function viewKey(markup: ViewMarkup): string {
 
 /** 找拥有该结果种类的工具名，供 ToolResultView 复用 */
 export function toolNameForKind(kind: string): string | undefined {
-  const table = TOOL_VIEWS as Record<string, Record<string, unknown> | undefined>;
-  for (const [tool, views] of Object.entries(table)) {
-    if (views !== undefined && kind in views) return tool;
-  }
-  return undefined;
+  return kind in RESULT_SPECS ? RESULT_SPECS[kind as ToolResultKind].tool : undefined;
 }

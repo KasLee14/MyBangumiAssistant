@@ -16,5 +16,13 @@ export const relationsTool = defineTool({
   presentation: { title: '读取关联', family: 'list', summaryKeys: ['kind'] },
   input: schema,
   api: relationsApi,
+  results: [
+    'subject_relations',
+    'subject_characters',
+    'subject_persons',
+    'episodes',
+    'person_subjects',
+    'person_characters',
+  ],
   execute,
 });

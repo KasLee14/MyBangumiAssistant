@@ -5,6 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
+import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
 
 export const collectionsApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -15,6 +16,7 @@ export const collectionsApi: ToolApiView = {
       label: '公开收藏',
       method: 'GET',
       path: '/v0/users/{username}/collections',
+      resultKind: 'user_collections',
       query: ['subject_type', 'type', 'limit', 'offset'],
       body: [],
       params: [
@@ -61,7 +63,7 @@ export const collectionsApi: ToolApiView = {
     "totalKind": "exact"
   }
 }`,
-      pageUrl: 'https://bgm.tv/user/sai/collections',
+      pageUrl: renderSitePage(RESULT_SPECS.user_collections.site, { username: 'sai' }),
       pageNote: '用户收藏页；subject_type 与 type 大致对应页面上的类型与状态 tab',
     },
   ],
