@@ -285,7 +285,7 @@ export interface PersonCharacter {
 
 /** 工具结果的完整映射：宿主 execute 的返回类型与前端视图的入参都从这里取 */
 export interface ToolResultMap {
-  subject_search: { visibility: string; data: SubjectSummary[]; page: PageMeta };
+  subject_search: { visibility: string; data: SubjectSummary[]; typeCounts?: Record<string, number>; page: PageMeta };
   person_search: { data: PersonSummary[]; page: PageMeta };
   character_search: { visibility: string; data: CharacterSummary[]; page: PageMeta };
   calendar: {

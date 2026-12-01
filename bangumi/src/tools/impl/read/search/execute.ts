@@ -160,11 +160,17 @@ async function handleSearchSubjects(
 
   const data = asArray(raw.data).map((item) => formatSubjectSummary(item));
   const total = typeof raw.total === 'number' ? raw.total : null;
+  const typeCounts = data.reduce<Record<string, number>>((counts, item) => {
+    const label = item.typeLabel ?? '其他';
+    counts[label] = (counts[label] ?? 0) + 1;
+    return counts;
+  }, {});
 
   return {
     kind: 'subject_search',
     visibility: 'public_sfw',
     data,
+    typeCounts,
     page: buildPageMeta({
       total,
       limit: args.limit,
