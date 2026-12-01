@@ -81,6 +81,17 @@ const STOP_TIMEOUT_MS = 5000;
  * 与 Windows 的图形栈初始化。超时不算失败：窗口可能已经显示，只是日志没赶上。
  */
 const DESKTOP_READY_TIMEOUT_MS = 30_000;
+/**
+ * 等 Vite 打印本地地址的上限。
+ *
+ * 这个等待是为了「对齐实际端口」，不是保险丝：Vite 的 strictPort 为 false，5173 被占
+ * 时会自己换端口，只有它打印的那一行才是真地址。原来只给 1.5 秒，冷启动、杀软扫描或
+ * 宿主启动后磁盘抖动时经常赶在打印之前，桌面壳就会去连候选端口（默认 5173）——现象
+ * 正是「端口不是 5173 就打不开」。超时后仍会真连一次候选地址做兜底。
+ */
+const WEB_READY_TIMEOUT_MS = 10_000;
+/** 启动桌面壳前确认前端地址可连接的等待上限；Vite 已打印地址时通常首轮即通。 */
+const WEB_TARGET_TIMEOUT_MS = 10_000;
 
 const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 
@@ -299,6 +310,26 @@ function forward(child, progress, onChunk) {
 }
 
 /**
+ * 探测一个本机地址是否真的能连上。
+ *
+ * 用真实请求而不是端口探测：Vite 打印地址时 socket 可能还没开始 accept，端口也可能
+ * 刚被别的进程抢走。连不上就隔一会儿重试，既覆盖冷启动的抖动，也避免把「暂时没就绪」
+ * 误判成失败。
+ */
+async function waitReachable(url, timeoutMs) {
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
+    try {
+      const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(2000) });
+      await response.body?.cancel();
+      if (response.status < 500) return true;
+    } catch { /* 还没开始监听：等下一轮。 */ }
+    await new Promise(accept => setTimeout(accept, 250));
+  }
+  return false;
+}
+
+/**
  * 等一个子进程退出；已经退出过就立即返回。
  *
  * `exit` 只触发一次，晚绑的监听永远收不到——收尾阶段等的往往正是那个刚退出的进程，
@@ -341,11 +372,24 @@ function joinNames(names) {
 /**
  * 启动桌面壳并等它就绪。
  *
- * 返回子进程与判定结果（`ready` / `failed` / `exited` / `timeout`）；判定只用
- * `shell/log.cjs` 定义的两个标记，不解析其余输出。
+ * `getUrl` 每次调用都返回「当前认定的前端地址」：Vite 可能在超时之后才打印真实端口，
+ * 所以起窗口前要再取一次，别拿一个过期地址去开窗。
+ * 返回子进程与判定结果（`ready` / `failed` / `exited` / `timeout` / `unreachable`）；
+ * 判定只用 `shell/log.cjs` 定义的两个标记，不解析其余输出。
  */
-async function startDesktop(progress, electron, url) {
+async function startDesktop(progress, electron, getUrl) {
   progress.begin('启动桌面窗口（Electron 壳）');
+  let url = getUrl();
+  // 地址是 Vite 打印出来的，但「打印」不等于「已经能连」：Vite 可能刚换过端口，
+  // 或上一次的进程还在收尾。先真连一次，连不上就别开一个只会显示错误页的窗口。
+  if (!(await waitReachable(url, WEB_TARGET_TIMEOUT_MS))) {
+    const latest = getUrl();
+    if (latest !== url && await waitReachable(latest, WEB_TARGET_TIMEOUT_MS)) url = latest;
+    else {
+      progress.fail(`前端地址 ${url} 连不上：端口可能被其它程序占用，或 Vite 换到了别的端口（见上方前端日志）`);
+      return { desktop: undefined, outcome: 'unreachable' };
+    }
+  }
   // Electron 见到 `ELECTRON_RUN_AS_NODE` 就退化成纯 Node，窗口不会出现，而
   // `require('electron')` 还会解析成 npm 包（拿到路径字符串）。DSH 之类的宿主环境
   // 会带这个变量，所以启动前显式剔除，而不是依赖调用者记得清掉。
@@ -501,17 +545,18 @@ async function main() {
   let settleWeb;
   const webReady = new Promise(accept => { settleWeb = accept; });
   forward(web, progress, chunk => {
-    if (webSettled) return;
     webSeen = (webSeen + chunk.toString('utf8')).slice(-4096);
-    const match = /http:\/\/127\.0\.0\.1:(\d+)\//.exec(webSeen);
-    if (!match) return;
+    const urls = [...webSeen.matchAll(/http:\/\/127\.0\.0\.1:(\d+)\//g)];
+    if (urls.length === 0) return;
+    // Vite 的 strictPort 为 false：端口被占时它会自己顺延，以它最后打印的为准。
+    // 超时之后再打印也照样更新——起窗口前会再取一次，别让地址停在候选端口。
+    debugUrl = urls[urls.length - 1][0];
+    if (webSettled) return;
     webSettled = true;
-    // Vite 的 strictPort 为 false：端口被占时它会自己顺延，以它打印的为准。
-    debugUrl = match[0];
     settleWeb();
   });
-  // Vite 起不来时不要让「前端」阶段永远挂着；1.5 秒足够它打印地址。
-  const settleTimer = setTimeout(() => { if (!webSettled) { webSettled = true; settleWeb(); } }, 1500);
+  // 超时后按候选端口继续，别让「前端」阶段永远挂着；地址对齐不了时由起窗口前的真连兜底。
+  const settleTimer = setTimeout(() => { if (!webSettled) { webSettled = true; settleWeb(); } }, WEB_READY_TIMEOUT_MS);
   settleTimer.unref();
   web.once('exit', () => { if (!webSettled) { webSettled = true; settleWeb(); } });
   await webReady;
@@ -521,8 +566,13 @@ async function main() {
   // 桌面壳最后起：它只加载已经就绪的地址，前面任何一步失败都不必开一个空窗口。
   let desktop;
   if (desktopMode) {
-    const started = await startDesktop(progress, electron, debugUrl);
+    const started = await startDesktop(progress, electron, () => debugUrl);
     desktop = started.desktop;
+    if (started.outcome === 'unreachable') {
+      killTree(host);
+      killTree(web);
+      return 1;
+    }
     if (started.outcome === 'failed') progress.fail('桌面窗口未能加载页面（原因见上方 electron 日志）');
     else if (started.outcome === 'exited') progress.fail('桌面窗口启动后立即退出');
     else if (started.outcome === 'timeout') progress.fail(`${DESKTOP_READY_TIMEOUT_MS / 1000} 秒内未收到窗口加载完成的日志`);

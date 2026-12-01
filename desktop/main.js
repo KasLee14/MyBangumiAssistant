@@ -27,16 +27,31 @@ app.setPath('userData', dataDir);
 /** 当前窗口；第二实例请求聚焦时用它。 */
 let mainWindow;
 
-/** 加载启动地址；失败时换成错误页，并留下可被编排进程读到的日志行。 */
+/**
+ * 加载失败后的重试间隔（毫秒）。
+ *
+ * Vite 刚打印地址时 socket 可能还没开始接受连接，冷启动或杀软扫描会把这段窗口拉长；
+ * 一次失败就换成错误页，会让「端口不是 5173」看起来像彻底打不开。重试完仍失败才是真失败。
+ */
+const LOAD_RETRY_DELAYS = [400, 1200, 2500];
+
+/**
+ * 加载启动地址；失败时先重试几次，仍失败才换成错误页，并留下可被编排进程读到的日志行。
+ */
 async function load(contents, url) {
-  try {
-    await contents.loadURL(url);
-    desktopLog(`${DESKTOP_READY_MARK} ${url}`);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    desktopError(`${DESKTOP_FAILED_MARK} ${reason}`);
-    await contents.loadURL(failurePage(url, reason)).catch(() => { /* 连错误页都打不开时保持空白。 */ });
+  let reason = '';
+  for (const delay of [0, ...LOAD_RETRY_DELAYS]) {
+    if (delay > 0) await new Promise(accept => setTimeout(accept, delay));
+    try {
+      await contents.loadURL(url);
+      desktopLog(`${DESKTOP_READY_MARK} ${url}`);
+      return;
+    } catch (error) {
+      reason = error instanceof Error ? error.message : String(error);
+    }
   }
+  desktopError(`${DESKTOP_FAILED_MARK} ${reason}`);
+  await contents.loadURL(failurePage(url, reason)).catch(() => { /* 连错误页都打不开时保持空白。 */ });
 }
 
 /** 建窗口并加载地址；返回窗口以便第二实例聚焦。 */
