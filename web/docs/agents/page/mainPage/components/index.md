@@ -17,16 +17,15 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Shell.tsx` | 主界面外壳：**唯一的装配点**；只做两件事——从 store 取数、按槽位交给组件，业务逻辑一律不在这里（唯一例外是首屏两枚入口的回调注入） | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合；加一个新的界面区域 |
-| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / 分组会话列表 / 底部入口行（工具管理入口与设置入口）；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；会话行尾「···」是侧栏里唯一的菜单 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
+| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / 分组会话列表 / 底部入口行（工具管理入口与设置入口）；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；未发送的草稿会话只在**当前**时以「新对话」占位行显示在最前（无时间、无菜单），其余草稿行一律不列；行入场由 motion 在挂载时播一次，列表重排不重播；会话行尾「···」是侧栏里唯一的菜单 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
 | `CollapseBubbles.tsx` | 收起态左上角的两个入口气泡；绝对定位在 `.appFrame` 上（不参与 grid），只在收起态可见 | `web/src/page/mainPage/components/shell/CollapseBubbles.tsx` | 改收起态入口 |
-| `Stagger.tsx` | 逐项错峰入场容器（短列表用）；参数全部来自令牌，不写死数值 | `web/src/page/mainPage/components/shell/Stagger.tsx` | 改列表入场节奏 |
 | `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px；含工具管理扳手 | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |
 
 ### composer/ —— 输入区
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Composer.tsx` | 输入卡 + 命令候选：卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存，提交标记与补全状态留在组件内 | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全 |
+| `Composer.tsx` | 输入卡 + 命令候选：卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存，提交标记与补全状态留在组件内；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全 |
 | `ComposerSeat.tsx` | 输入区座位：决定「此刻输入位置该放什么」（输入卡 / 接管卡）；输入卡挂载在唯一位置 `.appSeat`，按 `sessionId` 重建 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 加一种接管形态（如新的确认卡） |
 | `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
 | `NumberTween.tsx` | 数值从 0 递增到目标值，rAF 驱动、减少动效时直接落终值 | `web/src/page/mainPage/components/composer/NumberTween.tsx` | 改读数递增 |
@@ -42,7 +41,7 @@
 | `SettingGrid.tsx` | 设置弹窗的两列网格与可点卡片（`SettingGrid` / `SettingCard`）：高卡跨两行、动作文案悬停浮出 | `web/src/page/mainPage/components/dialog/SettingGrid.tsx` | 改两格布局或卡片形态 |
 | `ModelDialog.tsx` | 「模型配置」弹窗：为某个提供方填入或清除 API Key；「保存到本机」决定写 `auth.json` 还是只注入本次运行 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、保存方式或提供方下拉 |
 | `ModelPickerDialog.tsx` | 「模型选择」弹窗：从宿主报告的可用模型里挑一个，底部「使用」才是提交点 | `web/src/page/mainPage/components/dialog/ModelPickerDialog.tsx` | 改模型列表或选择流程 |
-| `SessionDialog.tsx` | `/sessions` 的居中选择弹窗；左侧栏的历史会话列表是同一件事的常驻入口，底部「切换」才是提交点 | `web/src/page/mainPage/components/dialog/SessionDialog.tsx` | 改会话选择弹窗 |
+| `SessionDialog.tsx` | `/sessions` 的居中选择弹窗；左侧栏的历史会话列表是同一件事的常驻入口，共用 `orderSessions` 的修改时间倒序、同样不列草稿会话，底部「切换」才是提交点 | `web/src/page/mainPage/components/dialog/SessionDialog.tsx` | 改会话选择弹窗 |
 
 ### overlays/ —— 浮层挂载
 

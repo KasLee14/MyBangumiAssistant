@@ -1,13 +1,13 @@
 # types：跨模块类型层
 
-> 覆盖 `web/src/types/` ｜ 核对 2026-11-25
+> 覆盖 `web/src/types/` ｜ 核对 2026-12-01
 
 ## 功能介绍
 
 `web/src/types/` 放**跨模块**的类型定义，是叶子层：谁都可以引用，它自己不引业务模块（只引其它 `types/` 或跨端契约包）。内容分两类：
 
 - **跨端协议的中转**：`web/src/types/protocol.ts` 只做 `export type *` 转发，真正的定义在跨端契约包 `packages/contract/`（包名 `@bgm/contract`）；
-- **前端内部的跨模块形状**：轮次分组、过程汇总、命令候选、事件流回调、工具展开体。
+- **前端内部的跨模块形状**：轮次分组、过程汇总、命令候选、事件流回调。
 
 判据是「谁消费它」：页面私有的类型在 `web/src/page/<页面>/types/`，模块私有的 Props 就地留在组件文件里。
 
@@ -27,7 +27,6 @@
 |---|---|---|---|
 | `turns.ts` | `ProcessItem`（思考行 `ReasoningItemView` \| 工具行 `ToolItemView`）、`TurnGroup`（`meta` + `user` + `process` + `body`）；内部的 `TextItem` 只含 `user` / `notice` / `error`，**助手条目不在其中**（它的正文是文本块数组 `content: MessageBlock[]`） | `web/src/types/turns.ts` | 改「平铺条目 → 轮次」的产物形状 |
 | `process.ts` | `ProcessKind`（`ToolFamily \| 'reasoning'`）、`ProcessSummary`（`total` / `counts` 按数量降序 / `active` 为进行中的项或 `null`） | `web/src/types/process.ts` | 改过程区汇总（计数、活跃项） |
-| `tools.ts` | `ToolBodyKind`：工具行展开体渲染什么——`'blocks' \| 'text' \| 'empty'` | `web/src/types/tools.ts` | 改工具行展开体的三种类型 |
 
 ### 命令与事件流
 

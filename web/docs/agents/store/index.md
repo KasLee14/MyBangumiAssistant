@@ -23,14 +23,14 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `actions.ts` | action creator 的集中出口，按会话流 / 目录 / 界面三组排列；`AppAction` 从 `reducers` 转出 | `web/src/store/actions.ts` | 加一个同步动作 |
-| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、确认、模型、思考、凭据、会话切换、目录加载等） | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
+| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、确认、模型、思考、凭据、会话切换、目录加载等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
 
 ### 读取与订阅
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `selectors.ts` | 状态读取入口，按会话流 / 目录 / 界面分组；含 `selectDisplayedContent`（读显示投影）与 `selectPacedTail`（收尾播放） | `web/src/store/selectors.ts` | 查某个字段该从哪个 selector 取 |
-| `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与三个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取，标题与运行态由 SSE 的 `sessions` 帧补）/ `useResponsiveCollapse` / `useEscapeShortcut` | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放、Esc 行为 |
+| `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与三个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取；首帧为空时立刻取，否则先等 800ms，让 SSE 的 `sessions` 帧把刚建的会话补进列表再决定）/ `useResponsiveCollapse` / `useEscapeShortcut`（只拒绝待确认，不停止本轮） | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放、Esc 行为 |
 | `stream.ts` | `useStreamSubscription`：订阅宿主事件流，把每一帧交给 `frames.ts` 派发，并在 `state` / `stream` 帧上记住会话 id；不做分派或合并 | `web/src/store/stream.ts` | 改宿主事件流的订阅、重连与会话记忆 |
 | `frames.ts` | `frameActions(frame)`：一帧 SSE 事件 → 要派发的 action 列表（`fatal` / `sessions` / `stream` 增量 / `state` 全量）的**唯一分派处**；纯函数，任何接入方都用同一份判断 | `web/src/store/frames.ts` | 改「帧类型 → action」的映射 |
 | `pacing.ts` | `usePacing`：把突发到达的正文按**时间**摊平（约 60 字/秒），流式结束后把剩余字播完；含积压追赶与单帧上限 | `web/src/store/pacing.ts` | 改逐字显示速度、积压追赶或播放节奏 |

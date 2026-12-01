@@ -27,7 +27,7 @@
 
 ### views/ —— 工具结果视图
 
-宿主只下发结构化结果（`ToolResultView.data`），视图由前端按「工具名 + 结果种类」查表得到。**一个结果只渲染一次，视图只出现在过程区，不进正文。**
+宿主只下发结构化结果（`ToolResultView.data`），视图由前端按「工具名 + 结果种类」查表得到。**一个结果只渲染一次：视图按步序号织进轮次正文（同一步里正文在前、结果在后），默认可见；过程区只留思考与工具状态。**
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
@@ -47,7 +47,7 @@
 | `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | 搜索按量切换（≤4 封面墙 / >4 比较表）、榜单表、按关系分组横滑、按职位分组封面墙 |
 | `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | ≤4 矩形卡网格 / >4 横条卡；按职位分组的人名行（人名用「、」连） |
 | `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | ≤6 角色墙 / >6 矩形行；立绘卡（声优用「 / 」并列）；立绘 + 作品列表 |
-| `impl/Calendar/index.tsx` | `calendar` | 七列等高，每列 4 张 + 「+N」，标题两行、评分贴底 |
+| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三 + 「+N」，列头「周X」，标题两行、评分贴底 |
 | `impl/EpisodeList/index.tsx` | `episodes` | 按类型分组，「方格 + 标题」两行，不依赖悬停 |
 | `impl/SubjectDetail/index.tsx` | `subject_details` | 两栏：主栏摘要 + 评分分布 + 标签；侧栏资料前 10 行 + 收藏构成 |
 | `impl/PersonDetail/index.tsx` | `person_details` · `character_details` | 人物紧凑卡；角色大立绘左栏（`contain` 不裁切） |
@@ -63,13 +63,14 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；同时算出「全对话最后一个带结果的工具行」交给下方默认展开 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
+| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
 
 #### 轮次与流式
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 主体（正文/通知/错误/确认卡）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 主体 / 状态 / 轮尾） |
+| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文与结果卡（按步序号交织）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与视图 / 状态 / 轮尾） |
+| `ToolResultCard.tsx` | 单条工具结果卡：`hasVisibleResult` 判定工具有没有可展示结果（失败或有 `data`），`ToolResultCard` 把一条工具交给 `ToolResultView` 渲染成可见视图 | `web/src/components/conversation/ToolResultCard.tsx` | 改工具结果卡的筛选条件与在轮次里的位置 |
 | `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `MessageBlocks`，末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
@@ -82,8 +83,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`；流式思考以合成行挂在列表末尾；单行默认展开由「最后一个带结果的工具行键」决定 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时、默认展开 |
-| `ProcessRows.tsx` | 过程区原子行：思考行与工具行；展开体顺序是「视图 → 参数 → 子调用」，`useUntilFound` 维护 `hidden="until-found"` | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
+| `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`，默认收起；流式思考以合成行挂在列表末尾 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时 |
+| `ProcessRows.tsx` | 过程区原子行：思考行与工具行；工具行的展开体只剩结构化块（`result.blocks`）与子调用，不带参数、也不再渲染视图，`useUntilFound` 维护 `hidden="until-found"` | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
 | `ProcessIcons.tsx` | 过程区图标：14px 自绘 SVG，按工具族区分（与侧栏图标不是一套） | `web/src/components/conversation/ProcessIcons.tsx` | 改过程区图标 |
 
 ### motion/ —— 动效封装
@@ -112,8 +113,8 @@
 
 **2. 助手正文只走 `MessageBlocks`。**
 
-- **规则**：流式正文与历史条目的助手正文都渲染 `<MessageBlocks>`，不在别处直接遍历 `content` 数组；工具结果视图**不**进正文。
-- **为什么**：文本顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；视图留在过程区，正文才只有模型说过的话。
+- **规则**：流式正文与历史条目的助手正文都渲染 `<MessageBlocks>`，不在别处直接遍历 `content` 数组；工具结果视图不进正文，由 `ToolResultCard` 按步序号织进轮次。
+- **为什么**：文本顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；视图单独成卡，正文才只有模型说过的话。
 - **后果**：绕开它会立刻出现两条渲染路径，随后任何正文形态调整都要改两处并逐渐漂移。
 
 **3. 工具结果只由 `toolName + data.kind` 决定视图。**

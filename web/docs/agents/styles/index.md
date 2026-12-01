@@ -7,7 +7,7 @@
 `web/src/styles/` 是**跨页面通用**的样式与令牌层，手写 CSS（无 Tailwind、无 CSS-in-JS、无 CSS Modules、无预处理器）。分两块：
 
 - `web/src/styles/base/` 是**令牌层**，按族分七个目录（color / typography / motion / space / elevation / shape / interaction），只写 `:root` 变量与全局伪元素规则；
-- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签、错峰入场），`web/src/styles/views.css` 是**工具结果视图样式**（`v*` 前缀，与 `web/src/components/views/` 的组件一一对应）。
+- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签），`web/src/styles/views.css` 是**工具结果视图样式**（`v*` 前缀，与 `web/src/components/views/` 的组件一一对应）。
 
 页面专有的样式在 `web/src/page/<页面>/styles/`。令牌是全局的，不属于任何页面。
 
@@ -33,7 +33,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊、逐项错峰入场；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、空态、微标签等共享原语 |
+| `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、空态、微标签等共享原语 |
 | `views.css` | 工具结果视图样式：`.v*` 前缀，与 `web/src/components/views/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/views.css` | 改工具结果视图（条目墙、榜单表、日历、详情面板、评论卡…）的样式 |
 
 ### 样式引入链与页面皮肤

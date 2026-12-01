@@ -1,6 +1,6 @@
 # utils：通用工具函数层
 
-> 覆盖 `web/src/utils/` ｜ 核对 2026-11-25
+> 覆盖 `web/src/utils/` ｜ 核对 2026-12-01
 
 ## 功能介绍
 
@@ -29,8 +29,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `turns.ts` | `projectTurns`：把宿主下发的平铺条目投影成轮次；轮次边界来自宿主的 `kind === 'turn'` 条目，`user` 开新轮只是回退规则 | `web/src/utils/turns.ts` | 改「平铺条目 → 轮次」的投影 |
-| `process.ts` | 过程组汇总与文案：`processKind` / `isProcessRunning` / `summarizeProcess` / `liveProcessTitle` / `liveHeadTitle` / `settledProcessTitle` / `formatDuration` / `processRowKey` / `lastResultRowKey`（全对话最后一个带结果的工具行）/ `firstLine` / `turnProcessKey` | `web/src/utils/process.ts` | 改过程区的汇总、活动词、头行标题、耗时文案、默认展开判定 |
-| `toolViews.ts` | 工具行视觉判定：`toolBodyKind`（`blocks` > `text` > `empty` 的信息量优先级）、`toolExpandable` | `web/src/utils/toolViews.ts` | 改工具行是否可展开、展开体算什么类型 |
+| `process.ts` | 过程组汇总与文案：`processKind` / `isProcessRunning` / `summarizeProcess` / `liveProcessTitle` / `liveHeadTitle` / `settledProcessTitle` / `formatDuration` / `processRowKey` / `firstLine` / `turnProcessKey` | `web/src/utils/process.ts` | 改过程区的汇总、活动词、头行标题与耗时文案 |
+| `toolViews.ts` | 工具行视觉判定：`toolExpandable`（只看结构化块与子调用，参数与纯文本不再参与） | `web/src/utils/toolViews.ts` | 改工具行是否可展开 |
 | `runBanner.ts` | 运行中的梗文案：`RUN_BANNERS` 三条 + `runBannerFor(startedAt)` 按秒取模选一条，同一轮内稳定 | `web/src/utils/runBanner.ts` | 改运行状态行的梗文案或轮换规则 |
 | `clock.ts` | 消息时钟：`formatClock` 当日给 `HH:mm`，跨日补 `M月D日`，跨年再补年份 | `web/src/utils/clock.ts` | 改轮尾时刻的格式 |
 
