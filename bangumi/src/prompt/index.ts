@@ -23,6 +23,9 @@ export const PROMPT_CONFIG: PromptConfig = {
 /** 模型实际收到的系统提示词正文（不含 Pi 追加的工作目录段）。 */
 export const BANGUMI_SYSTEM_PROMPT = renderPromptSections(PROMPT_CONFIG.system);
 
+/** 系统提示词的分段原文，/api/prompts 用。 */
+export const BANGUMI_PROMPT_SECTIONS = PROMPT_CONFIG.system;
+
 /** 工具名到调用时披露段的映射，由入口注入扩展。 */
 export const BANGUMI_TOOL_PROMPTS: Readonly<Record<string, PromptSection>> = PROMPT_CONFIG.tool;
 

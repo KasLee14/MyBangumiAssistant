@@ -14,8 +14,8 @@
 
 1. 要写一个新工具或改一个工具声明 → 先读 `BangumiTool` 与 `ToolPresentation`，它们规定了 `defineTool` 必须交出什么。
 2. 要改工具目录页或过程区显示 → 读 `ToolCatalogEntry` / `ToolCatalog` / `ToolPresentation` 的 `summaryKeys` 与 `group`。
-3. 要改入口注入项 → 读 `HostCapability`（`tools`、`systemPrompt`、`toolPrompts` 与 `promptNotes` 四项）。
-4. 要写一段提示词 → 读 `PromptSection`：`tag` 是小写蛇形标签名，`text` 是标签内正文；按结果追加的短提示用 `PromptNoteRule`；整套配置是 `PromptConfig`。渲染在 `utils/text/prompt.ts`，不在本目录。
+3. 要改入口注入项 → 读 `HostCapability`（`tools`、`systemPrompt`、`promptSections`、`toolPrompts` 与 `promptNotes` 五项）。
+4. 要写一段提示词 → 读 `PromptSection`：`tag` 是小写蛇形标签名，`text` 是标签内正文；按结果追加的短提示用 `PromptNoteRule`（含 `condition` / `when`）；整套配置是 `PromptConfig`。渲染在 `utils/text/prompt.ts`，不在本目录。
 5. 需要 `ToolFamily` 的合法值 → 去 `packages/contract/src/tool-family.ts`，不要在这里补字面量。
 
 ## 索引
@@ -27,9 +27,9 @@
 | `BangumiTool` | 一个工具的全部声明事实：`name`、`description`、`presentation`、`input`（`z.ZodRawShape`）、可选 `api`、可选 `results`（执行可能产出的结果种类）、可选 `terminate`、`execute` | `src/tools/` 声明、`utils/agent` 注册、`utils/web` 呈现 |
 | `ToolCatalogEntry` | 目录页里一个工具的注册事实：JSON Schema、`exposure`、`defaultActive`、`executionMode` 与呈现规格 | 工具目录、`/api/tools` |
 | `ToolCatalogGroup` / `ToolCatalog` | 一组工具的标题、说明、性质与成员；整张目录是只读数组 | 目录页、过程区分组 |
-| `HostCapability` | 宿主注入契约：`tools`（声明清单）、`systemPrompt`（完整提示词）、`toolPrompts`（工具名到调用时披露段的映射）与 `promptNotes`（结果驱动的动态段） | `launcherMain` → `utils/launcher` |
+| `HostCapability` | 宿主注入契约：`tools`（声明清单）、`systemPrompt`（完整提示词）、`promptSections`（系统段原文）、`toolPrompts`（工具名到调用时披露段的映射）与 `promptNotes`（结果驱动的动态段） | `launcherMain` → `utils/launcher` |
 | `PromptSection` | 一段提示词的形状：`tag`（小写蛇形，同时是 XML 标签名）与 `text`（标签内正文） | `src/prompt` 的文案、`utils/text` 的渲染、`utils/agent` 的披露 |
-| `PromptNoteRule` | 一条动态段：`tag`、命中的 `tool` 与从已解包结果生成正文的 `text` | `src/prompt/parts/notes.ts`、`utils/agent` 的披露 |
+| `PromptNoteRule` | 一条动态段：`tag`、命中的 `tool`、人读 `condition`、机器判定 `when`（字段路径 + 目标值）与从已解包结果生成正文的 `text` | `src/prompt/parts/notes.ts`、`utils/agent` 的披露 |
 | `PromptConfig` | 整套提示词配置：常驻 `system` 段数组、`tool` 映射与 `notes` 动态段 | `src/prompt/index.ts` 的 `PROMPT_CONFIG` |
 
 ## 规范
@@ -51,7 +51,7 @@
 
 **4. 注入项只加「入口能提供的事实」。**
 
-- **规则**：`HostCapability` 只放 `tools`、`systemPrompt`、`toolPrompts` 与 `promptNotes`——前者是工具声明清单，后三者是入口从 `src/prompt/` 渲染/取出的文案事实，且 `toolPrompts` 的键必须与 `tools` 的名字集合一致（对账在 `launcherMain`）。需要新事实时先问「它能不能由这四项投影出来」，能就不要加。
+- **规则**：`HostCapability` 只放 `tools`、`systemPrompt`、`promptSections`、`toolPrompts` 与 `promptNotes`——前者是工具声明清单，其余是入口从 `src/prompt/` 渲染/取出的文案事实，且 `toolPrompts` 的键必须与 `tools` 的名字集合一致（对账在 `launcherMain`）。需要新事实时先问「它能不能由这五项投影出来」，能就不要加。
 - **为什么**：入口是唯一注入点，注入项越多，底层越容易从「被注入」退回「自己知道」。
 
 ## 边界

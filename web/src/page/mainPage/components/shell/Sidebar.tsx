@@ -226,9 +226,9 @@ export function Sidebar(): ReactNode {
         <button
           type="button"
           className="appIconButton"
-          title="工具管理"
-          aria-label="工具管理"
-          onClick={() => { void navigate(PATH.tools); }}
+          title="Agent 配置"
+          aria-label="Agent 配置"
+          onClick={() => { void navigate(PATH.agent); }}
         >
           <WrenchIcon />
         </button>

@@ -8,7 +8,7 @@
 
 预览走**真实的 `ToolResultView` 容器**（`web/src/components/views/ToolResultView.tsx`），所以「空结果 / 调用失败 / 未登记种类 / 未登记工具」这四类回落和线上完全一致；改视图组件后刷新即可看到效果。
 
-示例载荷是 17 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放：
+示例载荷是 17 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放。示例已上提到共享预览目录（`web/src/components/views/preview/samples/`），因为 Agent 配置页也要用同一份：
 
 | 示例 | 对应 kind |
 |---|---|
@@ -37,21 +37,21 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.tsx` | 页面装配：种类状态、载荷状态、边界状态与三列布局 | `web/src/page/lab/index.tsx` | 改实验室布局或状态切换 |
-| `constants/views.ts` | 17 条 `LabView`（kind / 中文名 / 分组 / 工具名 / 示例）与 5 种边界状态 | `web/src/page/lab/constants/views.ts` | 加一种结果、改分组或状态文案 |
-| `types/index.ts` | `LabView` 与 `LabCase` | `web/src/page/lab/types/index.ts` | 改实验室的数据形状 |
+| `constants/views.ts` | 引用共享 `PREVIEW_VIEWS`，并列出 5 种边界状态 | `web/src/page/lab/constants/views.ts` | 改分组或状态文案 |
+| `types/index.ts` | 转发共享 `PreviewView` 为 `LabView`，并定义 `LabCase` | `web/src/page/lab/types/index.ts` | 改实验室的数据形状 |
 | `utils/payload.ts` | `isRecord` 与 `cloneSample`（示例深拷贝，避免表单改到模块常量） | `web/src/page/lab/utils/payload.ts` | 改示例拷贝或对象收窄 |
 | `components/LabKindList.tsx` | 左列：按分组列出种类并高亮当前项 | `web/src/page/lab/components/LabKindList.tsx` | 改左列分组与导航 |
 | `components/LabPreview.tsx` | 把载荷与状态装配成假 `ToolItemView`，交给 `ToolResultView` | `web/src/page/lab/components/LabPreview.tsx` | 改预览的装配方式或失败文案 |
 | `components/LabPayloadForm.tsx` | 字段表单：文本 / 数字 / 布尔 / JSON 控件；对象展开成子字段，对象数组按项编辑 | `web/src/page/lab/components/LabPayloadForm.tsx` | 改字段控件或数组编辑 |
 | `components/LabRawPayload.tsx` | 整段 JSON 编辑（语法错时保留上一份载荷）与重置示例 | `web/src/page/lab/components/LabRawPayload.tsx` | 改原始载荷编辑 |
 | `styles/lab.css` | 三列框架、左列列表、字段控件、数组子卡与按钮 | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |
-| `samples/*.json` | 17 份真实载荷快照 | `web/src/page/lab/samples/` | 改示例数据 |
+| `samples/*.json` | 17 份真实载荷快照（共享预览目录） | `web/src/components/views/preview/samples/` | 改示例数据 |
 
 ## 规则
 
 **1. 示例载荷是契约的形状，契约改了示例要跟着改。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 增删字段后，同步改对应的 `samples/*.json`；新增一种 kind 时，契约 → `web/src/components/views/registry.tsx` → 本页 `constants/views.ts` 加一行、`samples/` 加一份。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 增删字段后，同步改对应的 `samples/*.json`；新增一种 kind 时，契约 → `web/src/components/views/registry.tsx` → `web/src/components/views/preview/index.tsx` 加一行（`LAB_VIEWS` 直接引用它）、`samples/` 加一份。
 - **为什么**：示例没有类型检查（JSON 导入只推断结构），字段名写错不会报错，只会在预览里静默缺一段。
 - **后果**：实验室看着正常，线上视图却因为字段对不上而整段省略。
 
@@ -69,7 +69,7 @@
 
 **4. 实验室不进主包。**
 
-- **规则**：路由用 `lazy` 动态加载，示例 JSON 随页面 chunk 走；不要把 lab 的组件或示例引到主界面。
+- **规则**：路由用 `lazy` 动态加载，示例 JSON 随共享预览 chunk 走；不要把 lab 的组件或示例引到主界面。
 - **为什么**：132KB 的示例载荷对聊天页是纯负担，而实验室是开发期工具。
 - **后果**：主包变大、首屏变慢，且没有任何功能收益。
 

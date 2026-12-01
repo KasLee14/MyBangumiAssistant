@@ -10,6 +10,7 @@ import { SECURITY_HEADERS, sendJson, sendText } from './http-response.js';
 import type {
   ChatStateView,
   MessageBlock,
+  PromptCatalogView,
   ServerEvent,
   StreamDeltaView,
   ToolCatalogView,
@@ -22,6 +23,8 @@ export interface WebTerminalOptions {
   sessions: WebSessionManager;
   /** 工具目录，启动时由注册表生成 */
   tools: ToolCatalogView;
+  /** 提示词目录，启动时由入口注入的提示词事实生成 */
+  prompts: PromptCatalogView;
   /** 仅监听回环地址上的该端口。 */
   port: number;
   /** 启动后用默认浏览器打开带一次性令牌的地址。 */
@@ -295,6 +298,10 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
       }
       if (req.method === 'GET' && url.pathname === '/api/tools') {
         sendJson(res, 200, options.tools);
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/prompts') {
+        sendJson(res, 200, options.prompts);
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/events') {

@@ -16,7 +16,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `paths.ts` | `PATH`（`home` / `lab` / `tools`）；**零 import 的叶子模块**——它被 router / page / components 三层消费，所以从 `web/src/router/` 提到 `web/src/constants/`，依赖环随之消失 | `web/src/constants/paths.ts` | 加 / 改页面地址 |
+| `paths.ts` | `PATH`（`home` / `lab` / `tools` / `agent`）；**零 import 的叶子模块**——它被 router / page / components 三层消费，所以从 `web/src/router/` 提到 `web/src/constants/`，依赖环随之消失 | `web/src/constants/paths.ts` | 加 / 改页面地址 |
 
 ### 工具行视觉表
 

@@ -41,6 +41,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `main.tsx`（在 `web/src/`） | 样式引入链的**唯一**定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
+| `page/agent/styles/agent.css` | Agent 配置页皮肤：整页框架、侧栏、橡皮分段、分支菜单、卡片与预览 | `web/src/page/agent/styles/agent.css` | 改配置页外观 |
 | `page/<页面>/styles/` | 页面专有皮肤（主界面的 `frame*` / `composer*`、实验室的 `lab*`、工具管理页的 `tools*`，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
 
 ## 规则
@@ -90,7 +91,7 @@
 - **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
 
   ```
-  base 七族令牌 → common.css → 主界面四件（frame / composer / cards / modal）→ views.css → lab.css → tools.css
+  base 七族令牌 → common.css → 主界面四件（frame / composer / cards / modal）→ views.css → lab.css → tools.css → agent.css
   ```
 
 - **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）。

@@ -17,10 +17,12 @@ function record(value: unknown): Record<string, unknown> {
 const SEARCH_PAGE_NOTE: PromptNoteRule = {
   tag: 'search_page_note',
   tool: 'search',
+  condition: '结果里 page.hasMore = true，且 page.returnedCount 是数字',
+  when: { field: 'page.hasMore', equals: true },
   text: (result) => {
     const page = record(result['page']);
     const returned = page['returnedCount'];
-    if (page['hasMore'] !== true || typeof returned !== 'number' || !Number.isFinite(returned)) return '';
+    if (typeof returned !== 'number' || !Number.isFinite(returned)) return '';
     return `本次只返回 ${returned} 条；其余条目未查看，不要推断其类型或内容。`;
   },
 };

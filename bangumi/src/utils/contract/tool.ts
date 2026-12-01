@@ -79,6 +79,8 @@ export interface HostCapability {
   readonly tools: readonly BangumiTool[];
   /** 完整系统提示词：入口渲染好后注入，宿主只透传不修改。 */
   readonly systemPrompt: string;
+  /** 系统提示词的分段原文：入口注入，/api/prompts 投影用。 */
+  readonly promptSections: readonly PromptSection[];
   /** 工具名到调用时披露段的映射；装配前对账，缺一个即启动失败。 */
   readonly toolPrompts: Readonly<Record<string, PromptSection>>;
   /** 结果驱动的动态段；与工具段一起注入扩展。 */

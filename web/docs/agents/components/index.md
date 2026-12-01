@@ -32,6 +32,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `registry.tsx` | `TOOL_VIEWS`：kind → 组件；17 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
+| `preview/index.tsx` | 共享预览：`PreviewView` 描述 17 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
+| `preview/samples/*.json` | 17 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
 | `markup.ts` | 视图标记：`parseViewMarkup` 解析、`buildPool` 建会话数据池（同 id 按非空字段合并、记录来源搜索词、源作品/人物与人物条目的来源工具）、`VIEW_SPECS` 按视图名合成组件入参、`viewKey` 去重；视图名与 `ViewName` 来自 `@bgm/contract`，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查；一个视图名可对应多种形态（`subject-list` 按数量、`person-list` 按条目来源），形态由合成规则决定 | `web/src/components/views/markup.ts` | 加 / 改视图名、合成规则、池合并或去重键 |
 | `ToolResultView.tsx` | 容器：失败只显示 `errorText`、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |

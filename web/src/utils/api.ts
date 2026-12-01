@@ -6,7 +6,7 @@
  */
 import type {
   ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
-  ModelPayload, ServerEvent, SessionPayload, SubmitPayload,
+  ModelPayload, PromptCatalogView, ServerEvent, SessionPayload, SubmitPayload,
   ThinkingPayload, ToolCatalogView,
 } from '../types/protocol';
 import type { StreamHandlers } from '../types/api';
@@ -96,6 +96,13 @@ export async function fetchTools(): Promise<ToolCatalogView> {
   const response = await fetch('./api/tools', { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取工具目录（HTTP ${response.status}）。`);
   return await response.json() as ToolCatalogView;
+}
+
+/** 读取宿主提示词目录 */
+export async function fetchPrompts(): Promise<PromptCatalogView> {
+  const response = await fetch('./api/prompts', { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取提示词目录（HTTP ${response.status}）。`);
+  return await response.json() as PromptCatalogView;
 }
 
 /** 打开事件流，返回关闭函数 */

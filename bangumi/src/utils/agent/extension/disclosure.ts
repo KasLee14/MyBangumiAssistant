@@ -15,10 +15,22 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** 命中工具的动态段；正文为空的不渲染 */
+/** 取 `a.b.c` 形式的嵌套字段；任一段缺失即 undefined */
+function valueAt(source: Record<string, unknown>, path: string): unknown {
+  let current: unknown = source;
+  for (const segment of path.split('.')) {
+    if (current === null || typeof current !== 'object' || Array.isArray(current)) return undefined;
+    const holder = current as Record<string, unknown>;
+    if (!(segment in holder)) return undefined;
+    current = holder[segment];
+  }
+  return current;
+}
+
+/** 命中工具与 when 条件的动态段；正文为空的不渲染 */
 function noteSections(notes: readonly PromptNoteRule[], toolName: string, payload: Record<string, unknown>): string[] {
   return notes
-    .filter((rule) => rule.tool === toolName)
+    .filter((rule) => rule.tool === toolName && valueAt(payload, rule.when.field) === rule.when.equals)
     .map((rule) => ({ tag: rule.tag, text: rule.text(payload) }))
     .filter((section) => section.text !== '')
     .map((section) => renderPromptSection(section));

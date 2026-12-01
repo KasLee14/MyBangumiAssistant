@@ -12,7 +12,7 @@
 
 全部工具在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，`src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录；给模型的路由文案在 [prompt](../prompt/index.md)，不在这一层。
 
-工具的使用约定（渲染成哪种视图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation`、`schema`、`results` 与 `api`。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败；`results` 必须与 `@bgm/contract` 的 `RESULT_SPECS` 对得上，`assertToolResultCoverage` 在启动时校验「每个声明都有契约、每个契约都有工具、每个请求类型都挂到一个结果上」。
+工具的使用约定（渲染成哪种视图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation`、`schema`、`results` 与 `api`。6 个工具的场景文案在 `@bgm/contract` 的 `TOOL_SCENARIOS`，系统提示词的 `<tool_routing>` 由它渲染（同源），配置页也直接读它。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败；`results` 必须与 `@bgm/contract` 的 `RESULT_SPECS` 对得上，`assertToolResultCoverage` 在启动时校验「每个声明都有契约、每个契约都有工具、每个请求类型都挂到一个结果上」。
 
 它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（`BangumiTool` 声明形状）与 `utils/generated`（content 契约，当前为空），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
 

@@ -19,6 +19,10 @@ export interface PromptNoteRule {
   readonly tag: string;
   /** 触发该规则的工具名 */
   readonly tool: string;
+  /** 人读条件，工具页与提示词页直接展示 */
+  readonly condition: string;
+  /** 机器判定：字段点路径与目标值 */
+  readonly when: { readonly field: string; readonly equals: unknown };
   /** 从已解包的工具结果生成正文；空串表示不追加 */
   readonly text: (result: Record<string, unknown>) => string;
 }

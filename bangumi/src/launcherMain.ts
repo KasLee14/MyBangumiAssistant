@@ -7,6 +7,7 @@
 import {
   assertToolPromptCoverage,
   BANGUMI_PROMPT_NOTES,
+  BANGUMI_PROMPT_SECTIONS,
   BANGUMI_SYSTEM_PROMPT,
   BANGUMI_TOOL_PROMPTS,
 } from './prompt/index.js';
@@ -24,6 +25,7 @@ export function launcherMain(
   return runHost(argv, {
     tools: BANGUMI_TOOLS,
     systemPrompt,
+    promptSections: BANGUMI_PROMPT_SECTIONS,
     toolPrompts: BANGUMI_TOOL_PROMPTS,
     promptNotes: BANGUMI_PROMPT_NOTES,
   });

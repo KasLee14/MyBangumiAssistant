@@ -8,13 +8,13 @@
 
 - **系统提示词**：七段，`parts/` 下每段一个 `PromptSection` 对象（`{ tag, text }`），由 `index.ts` 按「身份 → 路由 → 规则 → 结果协议 → 视图清单 → 展示口径 → 回答方式」渲染成 `<tag>\n正文\n</tag>` 再拼接，导出 `BANGUMI_SYSTEM_PROMPT`。每段必须常驻，因为模型在任何一轮都可能用到。
 - **工具契约**：`tools/` 下一个工具一个文件，同样是 `PromptSection`（标签如 `<search_contract>`）。它们**不进初始系统提示词**，由 `utils/agent/extension/disclosure.ts` 在该工具执行成功后追加到结果文本末尾，模型下一次请求才看到。
-- **动态段**：`parts/notes.ts` 的 `PromptNoteRule`，按工具名与结果字段命中才追加；目前只有 `search` 的 `<search_page_note>`（还有下一页时提示「其余条目未查看」）。
+- **动态段**：`parts/notes.ts` 的 `PromptNoteRule`，带人读 `condition` 与机器判定 `when`（字段路径 + 目标值），工具成功后按 `when` 判定再追加；目前只有 `search` 的 `<search_page_note>`（`page.hasMore = true` 时提示「其余条目未查看」）。
 
 `PROMPT_CONFIG` 的三项分别是 `system`（段数组，顺序即渲染顺序）、`tool`（工具名到契约的映射）与 `notes`（动态段）。入口只从它取三样东西注入：渲染好的字符串、工具映射与动态段。
 
 视图知识按这两层分工：`parts/view.ts` 的 `VIEW_CATALOG` 常驻，给出**视图名与一句能力**、标记语法与选择原则，保证模型在没调用工具的一轮也知道有视图可用；每个工具契约再补**该工具配哪个视图、字段细节、裁剪要求与示例**，只在调用后付 token。视图名清单不手写——`@bgm/contract` 的 `VIEW_NAMES` 与 `VIEW_SUMMARIES` 是唯一来源，`VIEW_CATALOG` 由它们渲染，前端 `VIEW_SPECS` 也由 `ViewName` 强制对齐。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
 
-`prompt/index.ts` 还导出 `BANGUMI_TOOL_PROMPTS`、`BANGUMI_PROMPT_NOTES` 与 `assertToolPromptCoverage`：`src/launcherMain.ts` 在注入前对账，工具清单与契约清单缺一个或多一个都直接失败。
+`prompt/index.ts` 还导出 `BANGUMI_TOOL_PROMPTS`、`BANGUMI_PROMPT_SECTIONS`、`BANGUMI_PROMPT_NOTES` 与 `assertToolPromptCoverage`：`src/launcherMain.ts` 在注入前对账，工具清单与契约清单缺一个或多一个都直接失败；前三项同时供 `/api/prompts` 投影。
 
 ## 读法
 

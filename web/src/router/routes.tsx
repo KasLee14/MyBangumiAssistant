@@ -17,6 +17,12 @@ const LabPage = lazy(async () => {
   return { default: module.LabPage };
 });
 
+/** Agent 配置按需加载：提示词与工具目录不进主包 */
+const AgentPage = lazy(async () => {
+  const module = await import('../page/agent');
+  return { default: module.AgentPage };
+});
+
 /** 按需加载页面的占位 */
 function LazyPage({ children }: { children: ReactNode }): ReactNode {
   return <Suspense fallback={null}>{children}</Suspense>;
@@ -27,5 +33,6 @@ export const routes: RouteObject[] = [
   { path: PATH.home, element: <MainPage /> },
   { path: PATH.lab, element: <LazyPage><LabPage /></LazyPage> },
   { path: PATH.tools, element: <ToolsPage /> },
+  { path: PATH.agent, element: <LazyPage><AgentPage /></LazyPage> },
   { path: '*', element: <NotFoundPage /> },
 ];

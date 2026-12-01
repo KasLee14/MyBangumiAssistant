@@ -489,6 +489,52 @@ export interface ToolCatalogView {
   groups: ToolCatalogGroupView[];
 }
 
+/** 一段常驻系统提示词 */
+export interface SystemPromptSectionView {
+  /** 渲染顺序，从 1 开始 */
+  order: number;
+  /** 标签名，同时是 XML 标签 */
+  tag: string;
+  /** 标签内正文 */
+  text: string;
+  /** 正文长度 */
+  chars: number;
+}
+
+/** 一段工具契约 */
+export interface ToolPromptSectionView {
+  /** 归属工具 */
+  tool: string;
+  /** 标签名 */
+  tag: string;
+  /** 标签内正文 */
+  text: string;
+  /** 正文长度 */
+  chars: number;
+}
+
+/** 一条结果驱动的动态段 */
+export interface PromptNoteView {
+  /** 标签名 */
+  tag: string;
+  /** 触发工具 */
+  tool: string;
+  /** 人读条件 */
+  condition: string;
+  /** 条件命中时的示例正文 */
+  sample: string;
+}
+
+/** 提示词目录：给提示词页的三类段 */
+export interface PromptCatalogView {
+  /** 常驻系统段，按渲染顺序 */
+  system: SystemPromptSectionView[];
+  /** 工具契约 */
+  tool: ToolPromptSectionView[];
+  /** 结果驱动的动态段 */
+  notes: PromptNoteView[];
+}
+
 export interface ApiErrorView { code: string; message: string; diagnostic?: ErrorDiagnostic }
 
 /**

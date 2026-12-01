@@ -4,15 +4,17 @@
  * 职责：有哪些工具、什么场景用哪个、所有工具共同遵守的硬规则与结果标签协议。
  * 边界：不写参数名与枚举（在工具的 schema 里）；单个工具的口径在 ../tools/。
  */
+import { TOOL_SCENARIOS } from '@bgm/contract';
+import type { QueryToolName } from '@bgm/contract';
 import type { PromptSection } from '../../utils/contract/prompt.js';
 
+/** 六行工具路由：工具名与场景都来自跨端契约 */
+const TOOL_ROUTING_ITEMS = (Object.entries(TOOL_SCENARIOS) as [QueryToolName, string][])
+  .map(([name, scenario]) => `- ${name}：${scenario}`)
+  .join('\n');
+
 const TOOL_ROUTING_TEXT = `你有 6 个 Bangumi 只读查询工具：
-- search：有明确关键词，找作品、人物或角色
-- browse：没有关键词，看当季放送表，或按类型、分类、年月、排行浏览
-- get_details：已知 ID，看单个作品、人物、角色或章节的详情
-- get_relations：已知 ID，看关联作品、角色、制作人员或章节列表
-- get_subject_comments：已知作品 ID，看公开吐槽
-- get_user_collections：已知用户名，看公开收藏
+${TOOL_ROUTING_ITEMS}
 选择顺序：
 1. 需要 ID 而手上没有时，先 search 或 browse 拿到 ID；ID 已明确就直接调用目标工具，不要先查详情确认。
 2. 问「当季、本季、这周有什么」用 browse 的放送表；问「某年某月的动画」用 browse 的分类浏览，不要先搜关键词。

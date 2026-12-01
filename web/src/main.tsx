@@ -25,6 +25,7 @@ import './page/mainPage/styles/modal.css';
 import './styles/views.css';
 import './page/lab/styles/lab.css';
 import './page/tools/styles/tools.css';
+import './page/agent/styles/agent.css';
 
 /** 挂载容器 */
 const container = document.getElementById('root');

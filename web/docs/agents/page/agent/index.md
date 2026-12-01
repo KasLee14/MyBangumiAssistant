@@ -1,0 +1,52 @@
+# agent：Agent 配置浏览
+
+> 覆盖 `web/src/page/agent/` ｜ 核对 2026-12-02
+
+## 功能介绍
+
+`/agent` 是**宿主 Agent 配置的只读页面**，两个视图用顶部分段切换：
+
+- **提示词**：左侧按「系统提示词 / 工具契约 / 动态段」列出全部段；右侧只展示两件事——注入时机与正文。系统段是「每轮携带」，工具契约是「调用 `<工具>` 成功后追加」，动态段是「`<工具>` 返回结果满足条件时追加」并直接写出条件。
+- **工具**：左侧列出 6 个工具；右侧先给总览（`name` 与 `description` 各占一块，下面按 `01 作品搜索 / 02 人物搜索 …` 列出该工具的 API），点任一 API 进入详情——中间是结果预览，右侧是当前 API、产出 kind / 视图 / 组件、响应示例，以及回链模板与要拼的字段。
+
+数据只有两个来源：`GET /api/prompts`（宿主按 `PROMPT_CONFIG` 投影）与 `GET /api/tools`（宿主按工具注册表投影）。回链模板与视图名来自 `@bgm/contract` 的 `RESULT_SPECS`，页面不写 URL、不写字段名。
+
+## 索引
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `index.tsx` | 页面装配：并行拉取两个目录、分段状态、侧栏选中、面板分流 | `web/src/page/agent/index.tsx` | 改页面骨架或状态 |
+| `components/BranchMenu.tsx` | 分支菜单：分组展开、活动项沿分支高亮、左侧滑块 | `web/src/page/agent/components/BranchMenu.tsx` | 改树形导航或分支动画 |
+| `components/Segment.tsx` | 橡皮分段：切换时滑块先拉长跨两槽再收缩 | `web/src/page/agent/components/Segment.tsx` | 改顶部切换的手感 |
+| `components/PromptPanel.tsx` | 提示词详情：注入时机两行 + 正文大卡 | `web/src/page/agent/components/PromptPanel.tsx` | 改提示词详情的展示 |
+| `components/ToolPanel.tsx` | 工具总览与 API 详情：信息块、API 大块、预览、说明与回链 | `web/src/page/agent/components/ToolPanel.tsx` | 改工具页布局 |
+| `styles/agent.css` | 整页框架、侧栏、分段、分支菜单、卡片与预览样式 | `web/src/page/agent/styles/agent.css` | 改页面皮肤 |
+
+## 规则
+
+**1. 页面只读宿主目录，不写第二份提示词或工具事实。**
+
+- **规则**：提示词段、工具名、description、API 端点与参数都来自 `/api/prompts` / `/api/tools`；页面不缓存常量表，也不从源码里抄文案。
+- **为什么**：宿主改了提示词或工具声明，页面应立刻反映；抄第二份后改一处就会留下旧文本。
+- **后果**：页面显示旧文案，类型检查与注释检查都不会报错。
+
+**2. 预览必须走共享 `PreviewStage`。**
+
+- **规则**：API 详情的中间区用 `web/src/components/views/preview/index.tsx` 的 `PreviewStage` + `previewViewOf(kind)`，与实验室共用同一份示例载荷与 `ToolResultView` 容器；不要在新页面直接调视图组件或贴截图。
+- **为什么**：预览要等价于线上渲染路径；两处各写一套装配，回落行为（空结果、失败、未登记）就会分叉。
+- **后果**：配置页看着正常，线上视图却走了另一条路径。
+
+**3. 回链只展示模板与字段，不手写 URL。**
+
+- **规则**：回链读 `@bgm/contract` 的 `RESULT_SPECS[kind].site.page`，把 `{字段}` 高亮显示，并在下方列出要拼的字段；不写 `https://bgm.tv/...` 字面量。
+- **为什么**：模板是唯一来源，宿主改映射时页面自动跟随。
+- **后果**：页面显示旧链接，且与工具页、正文外链不一致。
+
+**4. 页面懒加载。**
+
+- **规则**：`web/src/router/routes.tsx` 用 `lazy(import('../page/agent'))`；示例载荷随共享预览 chunk 走，不进主包。
+- **为什么**：配置页是低频入口，示例 JSON 对聊天首屏是纯负担。
+
+## 边界
+
+不覆盖：提示词文案与注入时机（宿主 `bangumi/src/prompt/`）；工具声明与上游 API（`bangumi/src/tools/`）；结果视图与示例载荷（`web/src/components/views/preview/`）；路由与路径常量（`web/src/router/`、`web/src/constants/paths.ts`）。
