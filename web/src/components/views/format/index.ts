@@ -52,10 +52,9 @@ export function scoreText(value: number | null | undefined): string | null {
   return value.toFixed(1);
 }
 
-/** 计数：万位以上折成「x.x 万」 */
+/** 计数：原样输出，不折算单位 */
 export function countText(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  if (value >= 10000) return `${(value / 10000).toFixed(1)} 万`;
   return String(value);
 }
 

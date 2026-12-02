@@ -8,7 +8,7 @@
 
 预览走**真实的 `ToolResultView` 容器**（`web/src/components/views/ToolResultView.tsx`），所以「空结果 / 调用失败 / 未登记种类 / 未登记工具」这四类回落和线上完全一致；改视图组件后刷新即可看到效果。
 
-示例载荷是 17 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放。示例已上提到共享预览目录（`web/src/components/views/preview/samples/`），因为 Agent 配置页也要用同一份：
+示例载荷是 17 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放。`person-subjects` 的 `image` 是后补的：人物作品接口给的是字符串 `image`，原先宿主只认 `images` 对象，快照里因此缺封面。示例已上提到共享预览目录（`web/src/components/views/preview/samples/`），因为 Agent 配置页也要用同一份：
 
 | 示例 | 对应 kind |
 |---|---|

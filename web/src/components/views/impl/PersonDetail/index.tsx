@@ -1,7 +1,7 @@
 /**
  * 人物与角色详情视图
  *
- * 职责：按 kind 渲染人物紧凑卡与大立绘角色档案。
+ * 职责：按统一档案布局渲染立绘左栏、标题行资料与简介。
  * 边界：只读详情载荷，缺字段整行省略。
  */
 import type { ReactNode } from 'react';
@@ -9,9 +9,10 @@ import type {
   Bio, CharacterDetails, InfoboxItem, PersonDetails, ToolResultOf,
 } from '@bgm/contract';
 import { careerText, characterTypeText, countText, genderText, personTypeText } from '../../format';
-import { Kv, MetaRow, Section } from '../../parts/Meta';
+import { Kv, Section } from '../../parts/Meta';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
+import { TextLink } from '../../parts/TextLink';
 
 /** 人物详情入参 */
 export type PersonDetailData =
@@ -30,11 +31,12 @@ function birthText(bio: Bio): string | null {
 
 /** 资料值转成节点 */
 function infoboxValue(value: InfoboxItem['value']): ReactNode {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return value === '' ? null : <TextLink text={value} />;
+  if (value.length === 0) return null;
   return value.map((pair, index) => (
     <span className="vIbPair" key={index}>
       {pair.k === undefined || pair.k === '' ? null : `${pair.k}：`}
-      {pair.v}
+      {pair.v === '' ? null : <TextLink text={pair.v} />}
     </span>
   ));
 }
@@ -56,63 +58,60 @@ function profileRows(
   return rows;
 }
 
+/** 标题旁的收藏数 */
+function collectText(item: PersonDetails | CharacterDetails): string | null {
+  return item.stats === null ? null : `${countText(item.stats.collects) ?? '0'} 人收藏`;
+}
+
+/** 职业行：人物取职业，角色取类型名 */
+function roleText(data: PersonDetailData): string | null {
+  if (data.kind === 'person_details') return careerText(data.data.career);
+  return data.data.typeLabel ?? characterTypeText(data.data.type);
+}
+
+/** 人物类型行：角色没有这一行 */
+function personKindText(data: PersonDetailData): string | null {
+  return data.kind === 'person_details' ? personTypeText(data.data.type) : null;
+}
+
 /** 截断提示文本 */
 function summaryNote(item: PersonDetails | CharacterDetails): string | null {
   if (item.summaryTruncated !== true) return null;
   return `已截断（原文 ${countText(item.summaryTotalChars) ?? '未知'} 字）`;
 }
 
-/** 人物紧凑卡 */
-function personCard(item: PersonDetails): ReactNode {
-  const career = careerText(item.career);
+/** 人物与角色共用的档案布局 */
+function dossier(data: PersonDetailData): ReactNode {
+  const item = data.data;
   const summary = item.summary ?? '';
+  const role = roleText(data);
+  const kind = personKindText(data);
+  const collects = collectText(item);
   const rows = profileRows(item, [
     ['性别', genderText(item.bio.gender)],
     ['生日', birthText(item.bio)],
   ]);
-  return (
-    <div className="vPersonHead">
-      <a className="vPersonHeadLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-        <span className="vPersonMedia"><Poster src={item.image} name={item.name} fit="contain" /></span>
-      </a>
-      <div className="vPersonHeadBody">
-        <h3 className="vDetailName">
-          <a className="vDetailNameLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">{item.name}</a>
-        </h3>
-        <div className="vDetailFacts">
-          {career === null ? null : <span className="vRel">{career}</span>}
-          <MetaRow parts={[
-            personTypeText(item.type),
-            item.stats === null ? null : `${countText(item.stats.collects) ?? '0'} 人收藏`,
-          ]} />
-        </div>
-        {summary === '' ? null : <p className="vDetailSummary">{summary}</p>}
-        {summaryNote(item) === null ? null : <p className="vSectionNote">{summaryNote(item)}</p>}
-        <Kv rows={rows} />
-      </div>
-    </div>
-  );
-}
-
-/** 角色大立绘档案 */
-function characterDossier(item: CharacterDetails): ReactNode {
-  const summary = item.summary ?? '';
-  const rows = profileRows(item, [
-    ['性别', genderText(item.bio.gender)],
-    ['生日', birthText(item.bio)],
-    ['收藏', item.stats === null ? null : `${countText(item.stats.collects) ?? '0'} 人`],
-  ]);
-  const role = item.typeLabel ?? characterTypeText(item.type) ?? '角色';
+  const link = item.url ?? undefined;
   return (
     <div className="vDossierCols vDossierColsWide">
       <div className="vFigureCol">
-        <Poster src={item.image} name={item.name} shape="figure" fit="contain" />
+        <a className="vMediaLink" href={link} target="_blank" rel="noreferrer">
+          <Poster src={item.image} name={item.name} shape="figure" fit="contain" />
+        </a>
       </div>
       <div className="vDossierCol">
-        <h3 className="vDetailName">
-          <a className="vDetailNameLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">{item.name}</a>
-        </h3>
-        <p className="vPersonRole">{role}</p>
+        <div className="vNameRow">
+          <h3 className="vDetailName">
+            <a className="vDetailNameLink" href={link} target="_blank" rel="noreferrer">{item.name}</a>
+          </h3>
+          {collects === null ? null : <span className="vCollectCount">{collects}</span>}
+        </div>
+        {role === null && kind === null ? null : (
+          <div className="vDetailFacts">
+            {role === null ? null : <span className="vRel">{role}</span>}
+            {kind === null ? null : <span>{kind}</span>}
+          </div>
+        )}
         <Kv rows={rows} />
         {summary === '' ? null : (
           <Section title="简介" note={summaryNote(item)}><p className="vProse">{summary}</p></Section>
@@ -126,7 +125,7 @@ function characterDossier(item: CharacterDetails): ReactNode {
 export function PersonDetail({ data }: { data: PersonDetailData }): ReactNode {
   return (
     <>
-      {data.kind === 'person_details' ? personCard(data.data) : characterDossier(data.data)}
+      {dossier(data)}
       <SiteLink data={data} />
     </>
   );

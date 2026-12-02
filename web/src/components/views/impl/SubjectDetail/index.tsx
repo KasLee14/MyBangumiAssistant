@@ -1,23 +1,23 @@
 /**
  * 作品详情视图
  *
- * 职责：渲染主栏摘要评分标签与侧栏资料收藏构成。
- * 边界：只读详情载荷，缺字段整段省略。
+ * 职责：渲染主栏摘要评分与侧栏固定资料、收藏构成。
+ * 边界：只读详情载荷，缺字段整行省略。
  */
 import type { ReactNode } from 'react';
 import type { InfoboxItem, SubjectDetails, ToolResultOf } from '@bgm/contract';
 import { countText, dateText, scoreText } from '../../format';
-import { RankChip, TypeBadge } from '../../parts/Badges';
-import { Chips } from '../../parts/Chips';
+import { RankTag, TypeTag } from '../../parts/Badges';
 import { Bar, Kv, MetaRow, Section } from '../../parts/Meta';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
+import { TextLink } from '../../parts/TextLink';
 
-/** 侧栏资料的行数上限 */
-const INFOBOX_LIMIT = 10;
+/** 侧栏资料的固定键，按此顺序展示 */
+const SPEC_KEYS = ['中文名', '话数', '放送开始', '原作', '导演', '动画制作', '官方网站'] as const;
 
-/** 标签片的显示上限 */
-const TAG_LIMIT = 12;
+/** 评分分布里最长一条占轨道的比例 */
+const BAR_FULL = 0.8;
 
 /** 收藏五档的取值键与中文名 */
 const COLLECT_KEYS = [
@@ -30,41 +30,54 @@ const COLLECT_KEYS = [
 
 /** 资料值转成节点 */
 function infoboxValue(value: InfoboxItem['value']): ReactNode {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return value === '' ? null : <TextLink text={value} />;
+  if (value.length === 0) return null;
   return value.map((pair, index) => (
     <span className="vIbPair" key={index}>
       {pair.k === undefined || pair.k === '' ? null : `${pair.k}：`}
-      {pair.v}
+      {pair.v === '' ? null : <TextLink text={pair.v} />}
     </span>
   ));
 }
 
-/** 资料前 N 行转成键值行 */
-function infoboxRows(items: readonly InfoboxItem[], limit: number): (readonly [string, ReactNode])[] {
-  return items.slice(0, limit).map(item => [item.key, infoboxValue(item.value)] as const);
+/** 按资料键取值，取不到返回 null */
+function infoboxOf(items: readonly InfoboxItem[], key: string): ReactNode {
+  const hit = items.find(entry => entry.key === key);
+  return hit === undefined ? null : infoboxValue(hit.value);
 }
 
-/** 评分分布转条形，比例是该档人数占总和 */
+/** 侧栏固定资料行，按 SPEC_KEYS 顺序给值 */
+function specRows(item: SubjectDetails): (readonly [string, ReactNode])[] {
+  const infobox = item.infobox ?? [];
+  const episodes = item.totalEpisodes !== null && item.totalEpisodes > 0
+    ? `${item.totalEpisodes} 话`
+    : infoboxOf(infobox, '话数');
+  const values: Record<(typeof SPEC_KEYS)[number], ReactNode> = {
+    中文名: item.nameCn === null || item.nameCn === '' ? null : item.nameCn,
+    话数: episodes,
+    放送开始: dateText(item.date) ?? infoboxOf(infobox, '放送开始'),
+    原作: infoboxOf(infobox, '原作'),
+    导演: infoboxOf(infobox, '导演'),
+    动画制作: infoboxOf(infobox, '动画制作'),
+    官方网站: infoboxOf(infobox, '官方网站'),
+  };
+  return SPEC_KEYS.map(key => [key, values[key]] as const);
+}
+
+/** 评分分布转条形，最长一条占八成，其余按人数等比 */
 function ratingBars(distribution: Record<string, number> | null | undefined): ReactNode {
   if (distribution === null || distribution === undefined) return null;
   const keys = Object.keys(distribution).sort((left, right) => Number(right) - Number(left));
-  const total = keys.reduce((sum, key) => sum + (distribution[key] ?? 0), 0);
-  if (total === 0) return null;
+  const peak = keys.reduce((max, key) => Math.max(max, distribution[key] ?? 0), 0);
+  if (peak === 0) return null;
   return keys.map(key => (
     <Bar
       key={key}
       label={`${key} 分`}
       value={String(distribution[key] ?? 0)}
-      ratio={(distribution[key] ?? 0) / total}
+      ratio={((distribution[key] ?? 0) / peak) * BAR_FULL}
     />
   ));
-}
-
-/** 标签按人数降序 */
-function tagNames(details: SubjectDetails): string[] {
-  return [...(details.tagStats ?? [])]
-    .sort((left, right) => (right.count ?? 0) - (left.count ?? 0))
-    .map(entry => entry.name);
 }
 
 /** 收藏构成五档 */
@@ -83,29 +96,34 @@ function collectionStats(stats: SubjectDetails['collectionStats']): ReactNode {
 export function SubjectDetail({ data }: { data: ToolResultOf<'subject_details'> }): ReactNode {
   const item = data.data;
   const summary = item.summary ?? '';
-  const infobox = item.infobox ?? [];
-  const tags = tagNames(item);
-  const score = scoreText(item.score);
-  const episodes = item.totalEpisodes !== null && item.totalEpisodes > 0 ? `${item.totalEpisodes} 话` : null;
   const bars = ratingBars(item.ratingDistribution);
   const stats = collectionStats(item.collectionStats);
+  const score = scoreText(item.score);
+  const episodes = item.totalEpisodes !== null && item.totalEpisodes > 0 ? `${item.totalEpisodes} 话` : null;
+  const link = item.url ?? undefined;
   return (
     <>
       <div className="vDetailPanel">
         <div className="vDetailColMain">
           <div className="vDetailHeaderRow">
-            <span className="vDetailMedia"><Poster src={item.image} name={item.name} /></span>
+            <span className="vDetailMedia">
+              <a className="vMediaLink" href={link} target="_blank" rel="noreferrer">
+                <Poster src={item.image} name={item.name} />
+              </a>
+            </span>
             <div>
-              <h3 className="vDetailName">{item.name}</h3>
+              <h3 className="vDetailName">
+                <a className="vDetailNameLink" href={link} target="_blank" rel="noreferrer">{item.name}</a>
+              </h3>
               <div className="vDetailFacts">
-                <TypeBadge type={item.type} label={item.typeLabel} />
+                <TypeTag type={item.type} label={item.typeLabel} />
                 <MetaRow parts={[dateText(item.date), episodes]} />
               </div>
               {score === null ? null : (
                 <div className="vDetailScoreBig">
                   {score}
                   <small>分</small>
-                  <RankChip value={item.rank} />
+                  <RankTag value={item.rank} />
                 </div>
               )}
             </div>
@@ -117,19 +135,9 @@ export function SubjectDetail({ data }: { data: ToolResultOf<'subject_details'> 
             {summary === '' ? <p className="vProse">暂无简介</p> : <p className="vDetailSummary">{summary}</p>}
           </Section>
           {bars === null ? null : <Section title="评分分布"><div className="vBars">{bars}</div></Section>}
-          {tags.length === 0 ? null : <Section title="标签"><Chips items={tags} limit={TAG_LIMIT} /></Section>}
         </div>
         <aside className="vDetailColSide">
-          {infobox.length === 0 ? null : (
-            <Section
-              title="资料"
-              note={item.infoboxTruncated === true || infobox.length > INFOBOX_LIMIT
-                ? `共 ${infobox.length} 行，此处显示前 ${INFOBOX_LIMIT} 行`
-                : null}
-            >
-              <Kv rows={infoboxRows(infobox, INFOBOX_LIMIT)} />
-            </Section>
-          )}
+          <Section title="资料"><Kv rows={specRows(item)} /></Section>
           {stats === null ? null : <Section title="收藏">{stats}</Section>}
         </aside>
       </div>

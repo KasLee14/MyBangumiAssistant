@@ -13,9 +13,9 @@ import { SiteLink } from '../../parts/SiteLink';
 /** 每列最多显示的条目数 */
 const COL_LIMIT = 3;
 
-/** 封面换成小尺寸版本 */
-function thumbUrl(src: string | undefined): string | undefined {
-  return typeof src === 'string' ? src.replace('/pic/cover/l/', '/pic/cover/s/') : src;
+/** 封面换到 c 档：150×212，够列宽且只有几 KB */
+function coverUrl(src: string | undefined): string | undefined {
+  return typeof src === 'string' ? src.replace('/pic/cover/l/', '/pic/cover/c/') : src;
 }
 
 /** 周几：星期X 缩成 周X */
@@ -39,7 +39,7 @@ function DayColumn({ day }: { day: CalendarDay }): ReactNode {
         {shown.map((item, index) => (
           <li className="vCalCard" key={`${item.id ?? 'x'}-${index}`}>
             <a className="vCalLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-              <Poster src={thumbUrl(item.image)} name={item.name} />
+              <Poster src={coverUrl(item.image)} name={item.name} />
               <span className="vCalName">{item.name}</span>
               <span className="vCalScore">{scoreText(item.score) ?? ''}</span>
             </a>

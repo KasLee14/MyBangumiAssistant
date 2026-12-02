@@ -1,12 +1,12 @@
 /**
  * 角色列表视图
  *
- * 职责：渲染角色墙、矩形行、立绘卡与配音作品行。
+ * 职责：渲染角色墙、立绘卡与配音作品行。
  * 边界：只读角色与声优字段，不判空、不做分页。
  */
 import type { ReactNode } from 'react';
 import type { CharacterSummary, PersonCharacter, SubjectCharacter, ToolResultOf } from '@bgm/contract';
-import { TypeText } from '../../parts/Badges';
+import { TypeTag, TypeText } from '../../parts/Badges';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
 
@@ -15,9 +15,6 @@ export type CharacterListData =
   | ToolResultOf<'character_search'>
   | ToolResultOf<'subject_characters'>
   | ToolResultOf<'person_characters'>;
-
-/** 多角色结果走矩形行的阈值 */
-const WALL_LIMIT = 6;
 
 /** 角色墙卡片 */
 function CharacterCard({ item }: { item: CharacterSummary }): ReactNode {
@@ -32,35 +29,11 @@ function CharacterCard({ item }: { item: CharacterSummary }): ReactNode {
   );
 }
 
-/** 矩形行里的角色 */
-function CharacterLine({ item }: { item: CharacterSummary }): ReactNode {
-  return (
-    <li className="vLine">
-      <Poster src={item.image} name={item.name} shape="rectSm" fit="contain" />
-      <span className="vLineBody">
-        <span className="vLineTitle">
-          <a className="vLineLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-            <span className="vTitleMain">{item.name}</span>
-          </a>
-        </span>
-        <span className="vLineMeta"><TypeText type={item.type} label={item.typeLabel} /></span>
-      </span>
-    </li>
-  );
-}
-
-/** 角色搜索：少量角色墙，多量矩形行 */
+/** 角色搜索：统一大图网格 */
 function searchBody(items: readonly CharacterSummary[]): ReactNode {
-  if (items.length <= WALL_LIMIT) {
-    return (
-      <ul className="vCharGrid">
-        {items.map((item, index) => <CharacterCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
-      </ul>
-    );
-  }
   return (
-    <ul className="vLines">
-      {items.map((item, index) => <CharacterLine key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+    <ul className="vCharGrid">
+      {items.map((item, index) => <CharacterCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
     </ul>
   );
 }
@@ -87,7 +60,7 @@ function subjectCharacters(items: readonly SubjectCharacter[]): ReactNode {
   );
 }
 
-/** 配音角色：立绘加作品列表 */
+/** 配音角色：立绘加作品行 */
 function personCharacters(items: readonly PersonCharacter[]): ReactNode {
   return (
     <ul className="vCharFigList">
@@ -104,9 +77,9 @@ function personCharacters(items: readonly PersonCharacter[]): ReactNode {
                 </a>
                 {item.staff === null || item.staff === '' ? null : <span className="vRel">{item.staff}</span>}
               </span>
-              <span className="vCharFigMeta">
-                <a className="vLineLink" href={subject.url ?? undefined} target="_blank" rel="noreferrer">{title}</a>
-                {subject.typeLabel === null || subject.typeLabel === '' ? null : ` · ${subject.typeLabel}`}
+              <span className="vCharFigWork">
+                <a className="vSubjectLink" href={subject.url ?? undefined} target="_blank" rel="noreferrer">{title}</a>
+                <TypeTag type={subject.type} label={subject.typeLabel} />
               </span>
             </span>
           </li>

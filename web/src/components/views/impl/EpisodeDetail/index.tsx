@@ -37,7 +37,9 @@ export function EpisodeDetail({ data }: { data: ToolResultOf<'episode_details'> 
         {no === null ? null : <span className="vEpNo">{no}</span>}
         <span className="vEpBody">
           <span className="vEpName">
-            {item.name}
+            <a className="vEpNameLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
+              {item.name}
+            </a>
             {item.nameCn === null || item.nameCn === '' || item.nameCn === item.name
               ? null
               : <span className="vEpCn">{item.nameCn}</span>}

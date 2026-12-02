@@ -1,13 +1,13 @@
 /**
  * 条目列表视图
  *
- * 职责：渲染条目封面墙、榜单表、关系分组与参与作品。
+ * 职责：渲染条目比较表、关系分组与参与作品。
  * 边界：只消费条目摘要，不判空、不拼分页。
  */
 import type { ReactNode } from 'react';
 import type { SubjectSummary, ToolResultOf } from '@bgm/contract';
 import { countText, dateText, scoreText } from '../../format';
-import { RankChip, ScoreBar, ScoreChip, TypeBadge, TypeText } from '../../parts/Badges';
+import { RankTag, ScoreBar, TypeTag } from '../../parts/Badges';
 import { Group } from '../../parts/Meta';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
@@ -19,9 +19,6 @@ export type SubjectListData =
   | ToolResultOf<'subject_relations'>
   | ToolResultOf<'person_subjects'>;
 
-/** 少量结果走封面墙的阈值 */
-const WALL_LIMIT = 4;
-
 /** 分组封面墙的列数 */
 const WALL_COLS = 6;
 
@@ -29,11 +26,6 @@ const WALL_COLS = 6;
 function cnOf(item: SubjectSummary): string | null {
   const cn = item.nameCn;
   return cn !== null && cn !== '' && cn !== item.name ? cn : null;
-}
-
-/** 名次文本，未上榜给破折号 */
-function rankText(value: number | null): string {
-  return value !== null && value > 0 ? `#${value}` : '—';
 }
 
 /** 按字段分桶，保持出现顺序 */
@@ -52,27 +44,6 @@ function bucketsOf<T>(
   return map;
 }
 
-/** 封面墙卡片 */
-function SubjectCard({ item }: { item: SubjectSummary }): ReactNode {
-  const cn = cnOf(item);
-  return (
-    <li className="vCard">
-      <a className="vCardLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-        <Poster src={item.image} name={item.name} />
-        <span className="vCardBody">
-          <span className="vCardName">{item.name}</span>
-          {cn === null ? null : <span className="vCardCn">{cn}</span>}
-          <span className="vCardFacts">
-            <TypeBadge type={item.type} label={item.typeLabel} />
-            <ScoreChip value={item.score} />
-            <RankChip value={item.rank} />
-          </span>
-        </span>
-      </a>
-    </li>
-  );
-}
-
 /** 分组封面墙卡片 */
 function SubjectMiniCard({ item }: { item: SubjectSummary }): ReactNode {
   return (
@@ -81,19 +52,10 @@ function SubjectMiniCard({ item }: { item: SubjectSummary }): ReactNode {
         <Poster src={item.image} name={item.name} />
         <span className="vCardBody">
           <span className="vCardName">{item.name}</span>
-          <span className="vCardFacts"><TypeBadge type={item.type} label={item.typeLabel} /></span>
+          <span className="vCardFacts"><TypeTag type={item.type} label={item.typeLabel} /></span>
         </span>
       </a>
     </li>
-  );
-}
-
-/** 四列封面墙 */
-function subjectWall(items: readonly SubjectSummary[]): ReactNode {
-  return (
-    <ul className="vGrid" data-cols="4">
-      {items.map((item, index) => <SubjectCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
-    </ul>
   );
 }
 
@@ -106,14 +68,17 @@ function subjectGroupWall(items: readonly SubjectSummary[]): ReactNode {
   );
 }
 
-/** 作品单元格 */
+/** 作品单元格：标题后跟排名标签 */
 function SubjectCell({ item }: { item: SubjectSummary }): ReactNode {
   const cn = cnOf(item);
   return (
     <span className="vCellTitle">
       <Poster src={item.image} name={item.name} shape="thumb" />
       <a className="vCellLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-        <span className="vCellName">{item.name}</span>
+        <span className="vCellNameRow">
+          <span className="vCellName">{item.name}</span>
+          <RankTag value={item.rank} />
+        </span>
         {cn === null ? null : <span className="vCellCn">{cn}</span>}
       </a>
     </span>
@@ -130,9 +95,8 @@ function ScoreCell({ value }: { value: number | null }): ReactNode {
   );
 }
 
-/** 搜索结果：少量封面墙，多量比较表 */
+/** 搜索结果表 */
 function searchBody(items: readonly SubjectSummary[]): ReactNode {
-  if (items.length <= WALL_LIMIT) return subjectWall(items);
   return (
     <div className="vTableShell">
       <table className="vTable">
@@ -142,7 +106,6 @@ function searchBody(items: readonly SubjectSummary[]): ReactNode {
             <th>类型</th>
             <th>日期</th>
             <th>评分</th>
-            <th data-align="right">排名</th>
             <th data-align="right">评分人数</th>
           </tr>
         </thead>
@@ -150,10 +113,9 @@ function searchBody(items: readonly SubjectSummary[]): ReactNode {
           {items.map((item, index) => (
             <tr key={`${item.id ?? 'x'}-${index}`}>
               <td><SubjectCell item={item} /></td>
-              <td><TypeText type={item.type} label={item.typeLabel} /></td>
+              <td><TypeTag type={item.type} label={item.typeLabel} /></td>
               <td>{dateText(item.date) ?? '—'}</td>
               <td><ScoreCell value={item.score} /></td>
-              <td data-align="right">{rankText(item.rank)}</td>
               <td data-align="right">{countText(item.ratingCount) ?? '—'}</td>
             </tr>
           ))}
@@ -163,14 +125,13 @@ function searchBody(items: readonly SubjectSummary[]): ReactNode {
   );
 }
 
-/** 榜单表：名次 / 作品 / 评分条 / 人数 */
+/** 榜单表：名次并进标题 */
 function browseTable(items: readonly SubjectSummary[]): ReactNode {
   return (
     <div className="vTableShell">
       <table className="vTable">
         <thead>
           <tr>
-            <th>#</th>
             <th>作品</th>
             <th>评分</th>
             <th data-align="right">评分人数</th>
@@ -179,7 +140,6 @@ function browseTable(items: readonly SubjectSummary[]): ReactNode {
         <tbody>
           {items.map((item, index) => (
             <tr key={`${item.id ?? 'x'}-${index}`}>
-              <td>{rankText(item.rank)}</td>
               <td><SubjectCell item={item} /></td>
               <td><ScoreCell value={item.score} /></td>
               <td data-align="right">{countText(item.ratingCount) ?? '—'}</td>

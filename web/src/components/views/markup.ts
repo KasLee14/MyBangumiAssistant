@@ -269,7 +269,17 @@ export function buildPool(items: readonly TranscriptItemView[]): ViewPool {
       pool.collections.set(username, current);
       continue;
     }
-    if (kind === 'calendar') pool.calendar = data;
+    if (kind === 'calendar') {
+      pool.calendar = data;
+      for (const day of asArray(data.days)) {
+        if (!isRecord(day)) continue;
+        for (const entry of asArray(day.subjects)) {
+          const subject = entry as SubjectSummary;
+          if (typeof subject.id !== 'number') continue;
+          pool.subjects.set(subject.id, mergeRecord(pool.subjects.get(subject.id), subject));
+        }
+      }
+    }
   }
   return pool;
 }
