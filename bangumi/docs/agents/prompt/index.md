@@ -34,9 +34,9 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/prompt/index.ts` | `PROMPT_CONFIG`（系统段、工具契约与动态段）与由它渲染的 `BANGUMI_SYSTEM_PROMPT` / `BANGUMI_TOOL_CONTRACTS` / `BANGUMI_PROMPT_NOTES` | 改注入顺序与总入口 |
-| `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（结论先行、Markdown、长度、口径、出处、措辞） | 改人设、改回答方式 |
+| `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（结论先行、Markdown、长度、口径、出处、措辞，以及列表类只写一句结论、不写「几点说明」这类防御性段落） | 改人设、改回答方式 |
 | `bangumi/src/prompt/parts/instructions.ts` | `TOOL_ROUTING`（场景与选择顺序）、`TOOL_RULES`（跨工具硬规则）、`TOOL_RESULT_PROTOCOL`（结果标签与数据边界） | 改路由、改通用规则 |
-| `bangumi/src/prompt/parts/view.ts` | `VIEW_CATALOG`（由 `VIEW_NAMES` 渲染的视图名与一句能力、标记语法、选择原则）与 `RESULT_VIEW`（视图与正文分工） | 加 / 改视图、改展示口径 |
+| `bangumi/src/prompt/parts/view.ts` | `VIEW_CATALOG`（由 `VIEW_NAMES` 渲染的视图名与一句能力、标记语法、选择原则，含「视图已展示的条目正文不重复列名」）与 `RESULT_VIEW`（视图与正文分工） | 加 / 改视图、改展示口径 |
 | `bangumi/src/prompt/parts/notes.ts` | `PROMPT_NOTES`：按工具结果追加的动态段，目前是 search 的 `<search_page_note>` | 加 / 改结果驱动提示 |
 | `bangumi/src/prompt/tools/index.ts` | `TOOL_CONTRACTS` 与 `buildToolPrompts`：工具名到契约对象的映射，以及「清单对账 + 示例校验 + 渲染」的注入前准备 | 加工具时登记契约 |
 | `bangumi/src/prompt/tools/render.ts` | `renderToolContract`：把契约对象与工具声明的结果种类渲染成 `<xxx_contract>`，六段格式的唯一来源 | 改契约的排版格式 |

@@ -65,7 +65,7 @@ export const RESULT_SPECS = {
     site: {
       templates: [],
       page: 'https://bgm.tv/calendar',
-      fallback: 'https://bgm.tv/anime/calendar',
+      fallback: 'https://bgm.tv/calendar',
     },
   },
   subject_browse: {

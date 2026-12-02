@@ -30,8 +30,10 @@ import {
   SUBJECT_TYPE_LABELS,
 } from './records.js';
 
-/** 取 Bangumi 图床地址，http 转 https */
+/** 取 Bangumi 图床地址，兼容 images 对象与 image 字符串，http 转 https */
 export function imageUrlOf(rawImages: unknown): string | null {
+  const direct = asString(rawImages);
+  if (direct !== null) return direct.replace(/^http:\/\//i, 'https://');
   const images = asRecord(rawImages);
   for (const key of ['large', 'common', 'medium', 'grid', 'small']) {
     const value = asString(images[key]);
@@ -45,7 +47,7 @@ export function formatSubjectSummary(rawInput: unknown): SubjectSummary {
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
   const rating = asRecord(raw.rating);
-  const image = imageUrlOf(raw.images);
+  const image = imageUrlOf(raw.images) ?? imageUrlOf(raw.image);
 
   const score = asNumber(rating.score) ?? asNumber(raw.score);
   const rank = asNumber(rating.rank) ?? asNumber(raw.rank);
@@ -205,7 +207,7 @@ export function formatPersonSummary(rawInput: unknown): PersonSummary {
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
   const career = asArray(raw.career).filter((c): c is string => typeof c === 'string');
-  const image = imageUrlOf(raw.images);
+  const image = imageUrlOf(raw.images) ?? imageUrlOf(raw.image);
   return {
     id,
     name: asString(raw.name) ?? '',
@@ -261,7 +263,7 @@ export function formatCharacterSummary(rawInput: unknown): CharacterSummary {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
   const type = asNumber(raw.type);
-  const image = imageUrlOf(raw.images);
+  const image = imageUrlOf(raw.images) ?? imageUrlOf(raw.image);
   return {
     id,
     name: asString(raw.name) ?? '',
