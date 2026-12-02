@@ -1,0 +1,174 @@
+/* 分支菜单：分组折叠 + 分支线高亮，agent 页与测试台共用 */
+.branched-menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 12px;
+}
+
+/* 菜单里的按钮按类名重绘；不写 padding，缩进由各自的类决定 */
+.branched-menu button {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+/* 左侧主干 */
+.branched-menu::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, var(--bgm-border) 0%, var(--bgm-border) 55%, transparent 100%);
+}
+
+/* 当前分组的滑块 */
+.branched-menu__marker {
+  position: absolute;
+  top: var(--marker-top, 0);
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--bgm-primary), #ff9aa4);
+  box-shadow: 0 0 10px rgb(236 101 112 / 70%);
+  opacity: var(--marker-opacity, 0);
+  transition: top 0.22s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.15s ease;
+}
+
+/* 一个分组 */
+.branched-menu__section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 分组标题 */
+.branched-menu .branched-menu__head {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  color: var(--bgm-text-weak);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+/* 分组标题悬停与展开态 */
+.branched-menu .branched-menu__head:hover,
+.branched-menu__section[data-open] .branched-menu .branched-menu__head {
+  color: var(--bgm-text-strong);
+}
+
+/* 折叠容器 */
+.branched-menu__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 展开后的折叠容器 */
+.branched-menu__section[data-open] .branched-menu__body {
+  grid-template-rows: 1fr;
+}
+
+/* 裁剪层 */
+.branched-menu__fold {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 叶子列表 */
+.branched-menu__tree {
+  position: relative;
+  height: var(--tree-height, auto);
+  padding: 5px 0;
+}
+
+/* 分支线画布 */
+.branched-menu__lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+/* 展开后的分支线 */
+.branched-menu__section[data-open] .branched-menu__lines {
+  opacity: 1;
+}
+
+/* 基础分支线与高亮分支线 */
+.branched-menu__base,
+.branched-menu__reach {
+  fill: none;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 基础分支线：中性灰，和被选中的红色分支区分开 */
+.branched-menu__base {
+  stroke: color-mix(in srgb, var(--bgm-text-weak) 38%, #fff);
+}
+
+/* 高亮分支线 */
+.branched-menu__reach {
+  stroke: var(--bgm-primary);
+  stroke-dasharray: var(--dash);
+  stroke-dashoffset: var(--offset);
+  transition: stroke-dashoffset 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 一个叶子 */
+.branched-menu .branched-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 0 0 38px;
+  border-radius: 7px;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+/* 叶子文案 */
+.branched-menu .branched-menu__item > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 叶子悬停 */
+.branched-menu .branched-menu__item:hover {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-strong);
+}
+
+/* 选中的叶子：只高亮文字，不加底色 */
+.branched-menu .branched-menu__item[data-active] {
+  color: var(--bgm-primary-deep);
+  font-weight: 600;
+}
+
+/* 行尾计数 */
+.branched-menu__count {
+  flex: none;
+  margin-left: auto;
+  padding-right: 8px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}

@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { PromptCatalogView, ToolCatalogView } from '../../types/protocol';
 import { fetchPrompts, fetchTools } from '../../utils/api';
-import { BranchMenu, type BranchSection } from './components/BranchMenu';
+import { BranchMenu, type BranchSection } from '../../components/branchMenu';
 import { PromptPanel } from './components/PromptPanel';
 import { Segment } from './components/Segment';
 import { ToolPanel } from './components/ToolPanel';
