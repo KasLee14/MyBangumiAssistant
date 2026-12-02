@@ -19,7 +19,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '@bgm/contract'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`（只剩文本块）、`ToolResultOf` 与 17 种工具结果载荷、`ChatScalarsView` / `ChatStateView`、`ServerEvent`、全部客户端命令载荷与 `ToolCatalogView`；本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、工具结果载荷、命令载荷、工具目录） |
+| `protocol.ts` | 跨端协议的**唯一入口**：`export type * from '@bgm/contract'`，转发 `TranscriptItemView`（9 种 kind）、`MessageBlock`（只剩文本块）、`ToolResultOf` 与 17 种工具结果载荷、`ChatScalarsView` / `ChatStateView`、`ServerEvent`、`TurnMetricsView`（轮次分段指标）、评估类型（`EvalCaseView` / `EvalRunView` / `EvalCheckResultView`）、全部客户端命令载荷与 `ToolCatalogView`；本文件不产生第二份定义 | `web/src/types/protocol.ts` | 查跨端协议（帧、条目、工具结果载荷、指标、评估结果、命令载荷、工具目录） |
 
 ### 轮次与内容块形状
 

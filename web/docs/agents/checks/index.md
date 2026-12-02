@@ -8,6 +8,8 @@
 
 三端是同一个 npm workspaces monorepo：仓库根的 `npm run check:web` 等价于在 `web/` 下跑 `npm run check`，`npm run check` 则是「宿主 typecheck + 本链」。
 
+**评估不在门禁里**：`npm run check:eval`（宿主侧 18 条回放契约用例）与主界面测试台里的对话用例都只手动跑。对话用例要模型与真实上游，跑一次几十秒到两分钟，放进门禁会让每次提交都被额度和网络卡住；摘出来之后，门禁只回答「代码还能不能编译、文档路径有没有断」这一件事。
+
 规范本身不在这里：注释怎么写看 [code-style/comments](../code-style/comments.md)，脚本目录与生成物约定看 [tools](../tools/index.md)，检查链本身没有 CI 与 git hook 兜底，只能靠人跑。
 
 ## 索引
@@ -18,8 +20,7 @@
 | [typecheck](typecheck.md) | 2 | `tsc --noEmit` 全量类型检查 | 改类型、改协议、判断某处该由 tsc 还是 lint 管 |
 | [check-docs](check-docs.md) | 3 | 知识库的「覆盖」目录、正文路径、相对链接是否可达 | 删 / 改名文件后报红、改知识库路径或链接 |
 | [check-cards](check-cards.md) | 4 | 生成器产出的宿主 content 契约是否最新（当前没有卡片源，产出空契约） | 改生成器、`check:cards` 报「与源码不一致」 |
-| [check-comments](check-comments.md) | 5 | 注释位置、行数、字数；CSS 规则注释 | `check:comments` 报红、只查某个子目录 |
-| [build](build.md) | 6 | 能否用 Vite 打出 `web/dist` | 打包报错、排查产物问题 |
+| [check-comments](check-comments.md) | 5 | 注释位置、行数、字数；CSS 规则注释 | `check:comments` 报红、只查某个子目录 || [build](build.md) | 6 | 能否用 Vite 打出 `web/dist` | 打包报错、排查产物问题 |
 
 ## 检查链
 
@@ -34,16 +35,18 @@
 
 顺序不是随意的：前五步都能秒级失败，把构建放在最后，避免为一个错别字等一次打包。`gen:cards` 是第 4 步的写盘模式（内容没变则不写）。
 
+**不在链上的一步**：`npm run check:eval` 用宿主产物跑 18 条回放用例，覆盖 6 个工具的结果结构与错误码。它要宿主先构建、也不属于 `web/` 的六步，因此不进 `npm run check`；行为回归要人主动跑。
+
 ## 触发方式
 
-- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。
+- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。根 `npm run check` 先跑 `npm run check:host`，再跑本链；`npm run check:eval` 不在其中，要行为回归时单独跑。
 - **单步**：`npm run lint` / `typecheck` / `check:docs` / `check:cards` / `check:comments` / `build`，改哪一层跑哪一步。
 - **绕开 npm**：`node tools/check-docs.mjs`、`node tools/check-comments.mjs [子路径]`、`node ../tools/gen-content.mjs [--check]`（在 web/ 下）可直接跑。
 - **没有自动触发**：仓库无 CI 工作流、无 git hook、也无 husky / lint-staged。仓库根的 `npm run dev` 只起进程不跑检查，`npm run setup` 负责安装依赖并构建宿主与前端。
 
 ## 边界
 
-**这条链拦不住的东西**：运行时行为、渲染结果、交互与观感——前端没有测试运行器，全绿只等于「类型对、文档引用没断、生成物一致、能打包」。
+**这条链拦不住的东西**：运行时行为、渲染结果、交互与观感——前端没有测试运行器，本链全绿只等于「类型对、文档引用没断、生成物一致、能打包」。行为回归要手动跑 `npm run check:eval`（6 个工具的结果结构、错误码与耗时上限），界面则只能靠主界面的测试台浮窗点一遍。
 
 `web/tools/*.mjs`、根 `tools/gen-content.mjs`、`web/vite.config.ts`、`web/eslint.config.js` 自身不在 `lint` 与 `typecheck` 覆盖内（`lint` 只跑 `eslint src`），改它们只能靠人读。引用链方向（路由 → 页面 → 组件 → 工具）也只有 [../../../AGENTS.md](../../../AGENTS.md) 的约定，没有脚本兜底。
 

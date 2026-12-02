@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-`web/src/utils/` 是**跨页面通用**的工具层，以纯函数为主。它是唯一与宿主通信的地方（`web/src/utils/api.ts`），也承担「宿主下发的条目 → 界面结构」的派生（`web/src/utils/turns.ts` / `web/src/utils/process.ts` / `web/src/utils/toolViews.ts`）、运行期文案（`runBanner.ts` / `clock.ts`）与少量本地持久化（`web/src/utils/pinnedStorage.ts`）。
+`web/src/utils/` 是**跨页面通用**的工具层，以纯函数为主。它是唯一与宿主通信的地方（`web/src/utils/api.ts`），也承担「宿主下发的条目 → 界面结构」的派生（`web/src/utils/turns.ts` / `web/src/utils/process.ts` / `web/src/utils/toolViews.ts`）、运行期文案（`runBanner.ts` / `clock.ts`）与少量本地持久化（`web/src/utils/pinnedStorage.ts` / `web/src/utils/suggestPref.ts` / `web/src/utils/evalStorage.ts`）。
 
 本层可以被任何层引用（页面、组件、store），但**自己不引用** `web/src/page/` 与 `web/src/components/`——那样会形成逆向引用。
 
@@ -16,7 +16,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`fetchCatalog`、`fetchTools`、`fetchPrompts`、`openStream`（`EventSource`，自带重连） | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、目录、工具目录、提示词目录）；改事件流（SSE）订阅 |
+| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`fetchCatalog`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自带重连） | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、目录、工具目录、提示词目录、评估用例与进度）；改事件流（SSE）订阅 |
 
 ### 命令候选
 
@@ -39,6 +39,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `pinnedStorage.ts` | 置顶会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.pinned-sessions'`），每层容错、失败按「没有置顶」处理 | `web/src/utils/pinnedStorage.ts` | 改置顶会话的本地读写 |
+| `suggestPref.ts` | 追问开关的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.suggest-followups'`，存 `on` / `off`），缺省为开 | `web/src/utils/suggestPref.ts` | 改「回答后推荐追问」开关的本地读写 |
+| `evalStorage.ts` | 测试台浮标的位置读写（`bgm-assistant.eval-dock`），坐标解析失败回落 `null`；面板开合不落盘，每次加载都收起 | `web/src/utils/evalStorage.ts` | 改测试台浮标的位置记忆 |
 
 ## 规则
 
@@ -74,8 +76,8 @@
 - **为什么**：身份头（`x-bgm-client` / `x-bgm-session`）与错误信封（非 2xx 时取 `ApiErrorView.message`）只在这一处维护。
 - **后果**：绕过它会丢掉身份头，宿主按空 `clientId` / 旧 `sessionId` 处理，症状是「命令发给了别的会话」或确认卡收不到回执。
 
-**5. 本地持久化只走 `pinnedStorage.ts`。**
+**5. 本地持久化只走 `utils/*Storage.ts`。**
 
-- **规则**：组件与 reducer 都不碰 `localStorage`；读写集中在此文件，落盘由 `web/src/store/index.ts` 的一处订阅触发。
+- **规则**：组件与 reducer 都不碰 `localStorage`；读写集中在 `pinnedStorage.ts` / `suggestPref.ts`，落盘由 `web/src/store/index.ts` 的订阅触发。
 - **为什么**：`localStorage` 在隐私模式下会直接抛异常，容错逻辑只写一遍。
 - **后果**：分散读写会让首屏在隐私模式下崩溃，或让 reducer 变成有副作用的函数。

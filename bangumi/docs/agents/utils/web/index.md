@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。9 个文件，分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。16 个文件（含 `eval/` 子目录 5 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关。
 
@@ -26,14 +26,17 @@
 | `packages/contract/src/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView` | 改协议 |
 | `packages/contract/src/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent` / `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
 | `bangumi/src/utils/web/server.ts` | 连接、鉴权、帧下发与只读 GET（`/api/state`、`/api/catalog`、`/api/tools`、`/api/prompts`、`/api/events`）；`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` | 改 SSE、鉴权与工具/提示词目录接口 |
-| `bangumi/src/utils/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥）。`ToolResultView.data` 承载工具结构化载荷，宿主不解释；`text` 仍是降级通道。`blank`（两侧都没有内容）是草稿会话的唯一口径，`summary()` 把它随会话列表下发 | 改条目、历史重建、命令行为 |
+| `bangumi/src/utils/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥）。`ToolResultView.data` 承载工具结构化载荷，宿主不解释；`text` 仍是降级通道。`blank`（两侧都没有内容）是草稿会话的唯一口径，`summary()` 把它随会话列表下发。`agent_settled` 后触发一次追问推荐，`openTurn()` 清掉旧轮次的推荐。评估脚本也在这里：`runEvalCase` 逐轮提交，每轮把步骤与指标记进 `evalProgress`，`evalProgressView()` 供弹窗轮询 | 改条目、历史重建、命令行为、追问推荐触发、评估进度 |
 | `bangumi/src/utils/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime`；`new` 请求先复用已有草稿会话，没有才建 | 改开会话、切会话 |
 | `bangumi/src/utils/web/api-routes.ts` | **POST 命令表**：`GLOBAL_API_ROUTES` 只有 `/api/session`，`SESSION_API_ROUTES` 6 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear`） | 加命令、改字段上限 |
 | `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
 | `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`contentResultOf` 把展示工具结果投影成正文内容块；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data` | 改过程区显示、改展示工具投影 |
+| `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
+| `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts`，18 条直调 + 8 条对话脚本）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
 | `bangumi/src/utils/web/error-view.ts` | `exceptionErrorView`：异常 → 脱敏文本 + 结构化诊断 | 改错误呈现 |
+| `bangumi/src/utils/web/suggest.ts` | **追问推荐**：固定系统提示词、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
 
 ## 规范
 
@@ -67,6 +70,32 @@
 - **规则**：心跳 15s 同时承担探活；`writableEnded` / `destroyed` 或写入失败的客户端立即 `dropClient`。
 - **为什么**：只发不摘会让客户端清单一直留着已关闭的标签页，后续广播与计数全部失真。
 
+**7. 追问推荐挂在 `agent_settled`，与主对话隔离。**
+
+- **规则**：`suggest.ts` 用一次独立模型调用产出候选，写进 `turn` 条目的 `suggestions`；`openTurn()` 递增代数、abort 旧请求并清空旧轮次的推荐；开关随 `/api/submit` 的 `suggest` 字段按轮携带。
+- **为什么**：推荐是可选的附加信息，混进主对话会与回答质量互相拉扯；只有静默点能保证这一轮真的结束了（重试与压缩都已收尾）。
+- **后果**：把生成放进主 loop 或 `agent_end`，会在重试/压缩期间产出过期建议，且无法单独超时与取消。
+
+**8. 指标只在轮次收尾算一次，前端不重算。**
+
+- **规则**：`TurnMetricsView` 由 `session.ts` 的 `closeTurn` 调 `turnMetrics` 生成；思考与工具先做区间并集再求和，`modelMs` 取余量。前端只渲染，不重算分段。
+- **为什么**：进行中的轮次时长还在增长，逐帧遍历全部条目是 O(n) 的重复开销；两处各算一份必然分叉，分叉后「界面数字」与「用例断言」说的不是同一件事。
+- **后果**：分段之和大于总时长（重叠区间被重复计时），表现为比例条超过 100%；或流式期帧变粗、前端出现第二套口径。
+
+**9. 评估只做机械判定。**
+
+- **规则**：断言只留 `tool-used` / `tool-count` / `result-kind` / `result-contains` / `error-code` / `duration-ms` / `no-duplicate` 这几种；不引入模型评分与语义相似度。`tool` 用例直调 `execute` 并注入回放，`turn` 用例才经过模型，且不进 `check` 链。
+- **为什么**：回归门禁要的是确定性——同样输入必然同样输出，红灯才可信；模型评分会随模型版本漂移，把它放进 `check` 链等于每次升级模型都变红。
+- **后果**：把需要模型的用例塞进 `check` 链，本地提交被网络与额度卡住，红灯变成环境噪音。
+
+**10. 步骤只给一行摘要，不返正文。**
+
+- **规则**：`stepsOf` 把一轮压成「输入 → 思考 → 工具 → 回答」，每步只带标题、首行摘要（≤60 字）与耗时；不返工具结果正文。评估进度按轮累积，`/api/eval/progress` 每次返回已完成的轮次。
+- **为什么**：弹窗一屏要放两轮以上，长文本会把「步骤」挤成文字流；进度按轮更新而不是等整套脚本，是因为模型跑一轮就可能十几秒，用户需要看到它确实在走。
+- **后果**：把工具结果整包下发，弹窗响应体会涨几倍，且首屏渲染被长文本拖慢。
+
 ## 边界
 
 不覆盖：前端渲染与样式（`web/src/**`，前端知识库在 `web/docs/agents/`）；工具实现（[tools](../../tools/index.md)）；模型请求与运行时装配（[agent](../agent/index.md)）；启动参数与 Web 入口分派（[launcher](../launcher/index.md)）。
+
+评估用例的执行入口还有一条不进 HTTP 的路径：`bangumi/scripts/run-eval.mjs` 直接 import `dist` 里的执行器，供 `npm run check:eval` 手动跑；它只跑带回放的 `tool` 用例。评估**不进门禁**——对话用例要模型与真实上游，只在主界面的测试台浮窗里手动触发。

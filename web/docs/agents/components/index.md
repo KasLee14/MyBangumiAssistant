@@ -6,7 +6,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分四块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）。
+本层分五块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）。
 
 ## 索引
 
@@ -34,11 +34,12 @@
 | `registry.tsx` | `TOOL_VIEWS`：kind → 组件；17 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 17 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
 | `preview/samples/*.json` | 17 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
-| `markup.ts` | 视图标记：`parseViewMarkup` 解析、`buildPool` 建会话数据池（同 id 按非空字段合并、记录来源搜索词、源作品/人物与人物条目的来源工具）、`VIEW_SPECS` 按视图名合成组件入参、`viewKey` 去重；视图名与 `ViewName` 来自 `@bgm/contract`，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查；一个视图名可对应多种形态（`subject-list` 按数量、`person-list` 按条目来源），形态由合成规则决定 | `web/src/components/views/markup.ts` | 加 / 改视图名、合成规则、池合并或去重键 |
+| `markup.ts` | 视图标记：`parseViewMarkup` 解析、`buildPool` 建会话数据池（同 id 按非空字段合并、记录来源搜索词、源作品/人物与人物条目的来源工具；放送表里的作品也按摘要进作品池，供 `subject-list` 引用）、`VIEW_SPECS` 按视图名合成组件入参、`viewKey` 去重；视图名与 `ViewName` 来自 `@bgm/contract`，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查；一个视图名可对应多种形态（`subject-list` 按数量、`person-list` 按条目来源），形态由合成规则决定 | `web/src/components/views/markup.ts` | 加 / 改视图名、合成规则、池合并或去重键 |
 | `ToolResultView.tsx` | 容器：失败只显示 `errorText`、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
-| `format/index.ts` | 文本化：评分、计数、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
+| `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
 | `parts/Poster.tsx` | 封面：六种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`，详情 `cover`，立绘 `figure`），加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、比例或加载/兜底状态 |
-| `parts/Badges.tsx` | 类型角标与文本、排名、评分数字与评分条 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分与排名的形态 |
+| `parts/Badges.tsx` | 类型标签（完整文案，按作品类型配色）、类型文本、排名标签 `Rank N`、评分数字与评分条、五星评分 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分、排名或五星的形态 |
+| `parts/TextLink.tsx` | 资料值里的裸地址切成文本与外链片段，`资料` 与 `简介` 共用 | `web/src/components/views/parts/TextLink.tsx` | 改资料里地址的识别与渲染 |
 | `parts/Chips.tsx` | 标签片：超出上限显示 `+N` | `web/src/components/views/parts/Chips.tsx` | 改标签片的截断 |
 | `parts/Meta.tsx` | 排版零件：`MetaRow` / `Section` / `Kv` / `Bar` / `Group` / `Empty` | `web/src/components/views/parts/Meta.tsx` | 改元信息行、区块、键值表、条形、分组与空态 |
 | `parts/SiteLink.tsx` | 底部唯一外链：按 `data.kind` 取 `@bgm/contract` 的 `RESULT_SPECS.site` 模板渲染（作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页）；契约没有可用模板时退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
@@ -47,16 +48,16 @@
 
 | 单元 | 覆盖的 kind | 定稿形态 |
 |---|---|---|
-| `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | 搜索按量切换（≤4 封面墙 / >4 比较表）、榜单表、按关系分组横滑、按职位分组封面墙 |
+| `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | 比较表（行即卡片，排名并进标题）、榜单表、按关系分组横滑、按职位分组封面墙 |
 | `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | 来源是 Staff 时按职位分组的人名行（人名用「、」连），否则 ≤4 矩形卡网格 / >4 横条卡 |
-| `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | ≤6 角色墙 / >6 矩形行；立绘卡（声优用「 / 」并列）；立绘 + 作品列表 |
-| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三 + 「+N」，列头「周X」，标题两行、评分贴底 |
+| `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | 大图角色网格（不再按数量切矩形行）；立绘卡（声优用「 / 」并列）；立绘 + 作品行（作品名作次要文本，类型用标签） |
+| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三 + 「+N」，列头「周X」；封面取 `c` 档（150×212 对得上列宽），标题两行、评分贴底 |
 | `impl/EpisodeList/index.tsx` | `episodes` | 按类型分组，「方格 + 标题」两行，不依赖悬停 |
-| `impl/SubjectDetail/index.tsx` | `subject_details` | 两栏：主栏摘要 + 评分分布 + 标签；侧栏资料前 10 行 + 收藏构成 |
-| `impl/PersonDetail/index.tsx` | `person_details` · `character_details` | 人物紧凑卡；角色大立绘左栏（`contain` 不裁切） |
-| `impl/EpisodeDetail/index.tsx` | `episode_details` | 一行交代集号、标题、时长、评论数，简介作正文 |
+| `impl/SubjectDetail/index.tsx` | `subject_details` | 两栏：主栏摘要 + 评分分布（最长条占八成）+ 收藏构成；侧栏只有固定的七行资料 |
+| `impl/PersonDetail/index.tsx` | `person_details` · `character_details` | 人物与角色共用同一档案：大立绘左栏（`contain` 不裁切）、收藏数在标题旁、资料与简介在右栏 |
+| `impl/EpisodeDetail/index.tsx` | `episode_details` | 一行交代集号、可点标题、时长、评论数，简介作正文 |
 | `impl/CommentStream/index.tsx` | `subject_comments` | 评论卡，正文超 3 行折叠，底部写数据源 |
-| `impl/CollectionList/index.tsx` | `user_collections` | 一行一部：封面 + 名 + 个人评分 + 两行短评 |
+| `impl/CollectionList/index.tsx` | `user_collections` | 一行一部卡片：封面 + 名 + 五星评分 + 收藏状态 + 两行短评 |
 
 ### conversation/ —— 会话、轮次与过程区
 
@@ -66,20 +67,20 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
+| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；`onSendSuggestion` 只是透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
 
 #### 轮次与流式
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按标记穿插视图，只自动织入失败结果）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与视图 / 状态 / 轮尾） |
+| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按标记穿插视图，只自动织入失败结果）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文；`onSendSuggestion` 原样传给轮尾 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与视图 / 状态 / 轮尾） |
 | `ToolResultCard.tsx` | 单条工具结果卡：现在只承载失败结果（成功结果改由正文标记渲染），把一条工具交给 `ToolResultView` | `web/src/components/conversation/ToolResultCard.tsx` | 改失败结果的卡与位置 |
 | `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `AssistantBody`（文本与已闭合的视图标记），末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
-| `AssistantBody.tsx` | 助手正文：按行切分文本与视图标记（代码围栏内不解析），文本走 Markdown、标记交给 `ToolResultView`，同一轮重复标记显示「同上」 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、降级或去重 |
+| `AssistantBody.tsx` | 助手正文：按行切分文本与视图标记（代码围栏内不解析），文本走 Markdown、标记交给 `ToolResultView`，同一轮重复标记显示「同上」；合成失败给一句提示，原始标记只留在 `title` 与控制台 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、降级或去重 |
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
 | `ConfirmationCard.tsx` | 写入确认卡：待授权 / 已授权 / 已取消；`answering` 只用于防重复提交，不是宿主 `busy` | `web/src/components/conversation/ConfirmationCard.tsx` | 改写入确认卡 |
-| `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口与时刻 |
+| `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击直接发送，本地 `sending` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
 | `TurnUsage.tsx` | 本轮用量：胶囊（数据库图标 + `用量 57.8k tok`）与明细浮层（缓存命中 / 未缓存输入 / 缓存读取 / 缓存写入 / 输出，有费用时补一行） | `web/src/components/conversation/TurnUsage.tsx` | 改用量胶囊或浮层的字段与排版 |
 | `ActionIcons.tsx` | 轮尾与用量图标：复制、完成、用量三枚描边图标 | `web/src/components/conversation/ActionIcons.tsx` | 改轮尾图标形状或尺寸 |
 
@@ -102,6 +103,17 @@
 | `StatNumber.tsx` | 统计主数字逐位滚动到目标值；卡片退场后暂无消费方，保留为通用动效件 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动 |
 | `CalloutAura.tsx` | 提示卡背后的两条反向流光，纯装饰；同上暂无消费方 | `web/src/components/motion/CalloutAura.tsx` | 改提示卡外观 |
 | `HoverSheen.tsx` | 悬停掠光，移开不扫回；同上暂无消费方 | `web/src/components/motion/HoverSheen.tsx` | 改标签云式的悬停反馈 |
+
+### branchMenu/ —— 树形导航
+
+`web/src/components/branchMenu/` 是**分支菜单**：左侧主干 + 每行一条分支线，当前项沿分支描边高亮。原本只服务 agent 配置页，测试台的用例菜单也要用它，因此提到共享层；样式从 `agent.css` 拆出成独立文件。
+
+选中项**只高亮文字**（主色 + 半粗），不加整块底色——底色会和左侧主干、分支线争视觉。
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `index.tsx` | `BranchMenu`：分组折叠、活动项沿分支高亮、左侧滑块；分组与选中值由调用方传入 | `web/src/components/branchMenu/index.tsx` | 改树形导航或分支动画 |
+| `branchMenu.css` | 主干、分支线、滑块与选中态样式 | `web/src/components/branchMenu/branchMenu.css` | 改分支菜单外观 |
 
 ## 规则
 

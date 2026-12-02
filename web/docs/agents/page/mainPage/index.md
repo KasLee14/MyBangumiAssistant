@@ -6,6 +6,8 @@
 
 `web/src/page/mainPage/` 是**主界面**：侧栏 + 对话区两列（C01 删掉顶栏之后的形态），承载会话流、输入区、设置弹窗，以及空会话的首屏引导。
 
+它也是**测试台**的宿主页面：右下角的可拖动浮标（`components/eval/`）打开后是按主工具分组的用例菜单（共享 `BranchMenu`），点一条弹出双栏弹窗——左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏是指标验收与断言。点「开始执行」后由宿主新建会话、按脚本真实跑对话（主界面能看到逐轮输入与回答），弹窗轮询进度逐轮长出结果；**面板只负责选用例，不显示任何执行结果**。浮标只在主界面挂载（宿主侧能力见 `bangumi/docs/agents/utils/web/index.md`）。
+
 它是唯一的**全局状态消费入口**：五个生命周期订阅与全部 store 读取都发生在本页；`web/src/components/` 下的共享组件反过来一律 props 驱动（见 [../../components/index.md](../../components/index.md) 规则 1）。
 
 **读法**：先按「要改什么」定位到下面的功能模块与对应分层文档，只打开那一篇；页面入口 `index.tsx` 只在改订阅挂载点或整页装配时才需要读。
@@ -22,6 +24,7 @@
 | 设置 / 模型 / 模型选择 / 历史会话弹窗 | `web/src/page/mainPage/components/dialog/` | [components](components/index.md) |
 | 弹窗挂载与卸载、一次性提示 | `web/src/page/mainPage/components/overlays/` | [components](components/index.md) |
 | 空会话首屏引导 | `web/src/page/mainPage/components/hero/` | [components](components/index.md) |
+| 测试台浮窗（本轮指标、用例列表、执行结果） | `web/src/page/mainPage/components/eval/` | [components](components/index.md) |
 | 会话相对时间文案、凭据来源措辞 | `web/src/page/mainPage/utils/` | [utils](utils/index.md) |
 | 页面皮肤（框架 / 输入区 / 确认卡 / 弹窗四件） | `web/src/page/mainPage/styles/` | [styles](styles/index.md) |
 | 会话分组顺序 | `web/src/page/mainPage/constants/` | [constants](constants/index.md) |

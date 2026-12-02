@@ -4,13 +4,13 @@
 
 ## 功能介绍
 
-`web/src/page/mainPage/styles/` 是主界面专有的四件皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。
+`web/src/page/mainPage/styles/` 是主界面专有的五件皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。
 
-四件都只新增 `.app*` 类，不覆写共享原语（前缀分区见 [../../../styles/index.md](../../../styles/index.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
+五件都只新增 `.app*` / `.eval*` 类，不覆写共享原语（前缀分区见 [../../../styles/index.md](../../../styles/index.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
 
 ## 索引
 
-按场景找：骨架与会话流看 `frame.css`，输入区看 `composer.css`，确认卡看 `cards.css`，弹窗看 `modal.css`（见 [../index.md](../index.md) 的「按场景分流」）。
+按场景找：骨架与会话流看 `frame.css`，输入区看 `composer.css`，确认卡看 `cards.css`，弹窗看 `modal.css`，测试台看 `eval.css`（见 [../index.md](../index.md) 的「按场景分流」）。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
@@ -18,6 +18,7 @@
 | `composer.css` | 输入区与浮层：输入卡与 `.appGlow` 玻璃填充、上沿点阵猫娘、发送键、命令弹窗、思考强度菜单、读数浮层 | `web/src/page/mainPage/styles/composer.css` | 改输入卡形态或它的浮层 |
 | `cards.css` | 接管输入区的确认卡与会话内提示 | `web/src/page/mainPage/styles/cards.css` | 改确认卡或提示行形态 |
 | `modal.css` | 弹窗：`.modalOverlay` + `.modalSurface` 共享表面、`modalIn` 入场（关闭立即卸载，没有退场动画）、`.dlg*` 内容骨架 | `web/src/page/mainPage/styles/modal.css` | 改弹窗表面、入场或表单骨架 |
+| `eval.css` | 测试台：`.evalDock` 浮标（`touch-action: none`、`cursor: grab`）、`.evalPanel` 面板、三段比例条（宽度由 `--eval-share` 决定）、用例行状态点与结果卡 | `web/src/page/mainPage/styles/eval.css` | 改测试台浮标、面板或指标条形态 |
 
 ## 规则
 

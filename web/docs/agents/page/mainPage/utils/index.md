@@ -6,17 +6,18 @@
 
 `web/src/page/mainPage/utils/` 是主界面**页面专有**的逻辑，与 `web/src/utils/`（跨页面通用工具，见 [../../../utils/index.md](../../../utils/index.md)）的分工是「谁消费它」：只被主界面消费的放这里。
 
-三个文件都只输出**展示用文案、分档或顺序**，且都被同一件事的多个入口共用：目录里没有请求、没有持久化，是纯函数。
+四个文件都只输出**展示用文案、分档、顺序或坐标**，且都被同一件事的多个入口共用：目录里没有请求、没有持久化，是纯函数。
 
 ## 索引
 
-改时间分档或文案读第一行，改会话顺序读第二行，改凭据来源措辞读第三行（见 [../index.md](../index.md) 的「按场景分流」）。
+改时间分档或文案读第一行，改会话顺序读第二行，改凭据来源措辞读第三行，改浮标拖动与吸附读第四行（见 [../index.md](../index.md) 的「按场景分流」）。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `relativeTime.ts` | `relativeTimeLabel(modified, now)` 与 `sessionDayGroup(modified, now)`：会话的相对时间文案与日历日分档（<1 分钟「刚刚」、<1 小时「N分钟」、<1 天「N小时」、<30 天「N天」、<365 天「N个月」，更久「N年」） | `web/src/page/mainPage/utils/relativeTime.ts` | 改时间分档或文案 |
 | `orderSessions.ts` | `orderSessions(sessions)`：会话列表的唯一排序，`modified` 倒序、同刻按 `id` 兜底，返回新数组不改入参；侧栏与 `/sessions` 弹窗共用 | `web/src/page/mainPage/utils/orderSessions.ts` | 改会话行顺序 |
 | `credentialLabel.ts` | `AUTH_LABEL`：提供方凭据来源（`runtime` / `environment` / `stored` / `none`）到中文说明的唯一映射，类型为 `Record<ProviderOptionView['authSource'], string>` | `web/src/page/mainPage/utils/credentialLabel.ts` | 改「已保存在本机」这类措辞 |
+| `evalDrag.ts` | 测试台浮标几何：`clampDock`（钳在视口内）、`snapDock`（松手贴最近一侧）、`defaultDock`（右下角默认位）、`panelPoint`（面板摆浮标另一侧）、`sharesOf`（三段占比，总时长为 0 时全给 0） | `web/src/page/mainPage/utils/evalDrag.ts` | 改浮标拖动、吸附或面板定位 |
 
 ## 规则
 

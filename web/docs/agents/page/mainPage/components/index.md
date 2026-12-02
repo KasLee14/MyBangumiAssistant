@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-`web/src/page/mainPage/components/` 是主界面**页面专有**的可视组件，按功能模块分五个子目录：`shell/`（外壳）、`composer/`（输入区）、`dialog/`（弹窗）、`overlays/`（浮层挂载）、`hero/`（首屏）。
+`web/src/page/mainPage/components/` 是主界面**页面专有**的可视组件，按功能模块分六个子目录：`shell/`（外壳）、`composer/`（输入区）、`dialog/`（弹窗）、`overlays/`（浮层挂载）、`hero/`（首屏）、`eval/`（测试台）。
 
 判据是「只被主界面消费」——被两个及以上页面消费的组件在 `web/src/components/`（见 [../../../components/index.md](../../../components/index.md)）。本页的容器组件从 store 取数，展示组件 props 驱动（见 [../index.md](../index.md) 规则 1）。
 
@@ -16,7 +16,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Shell.tsx` | 主界面外壳：**唯一的装配点**；只做两件事——从 store 取数、按槽位交给组件，业务逻辑一律不在这里（唯一例外是首屏两枚入口的回调注入） | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合；加一个新的界面区域 |
+| `Shell.tsx` | 主界面外壳：**唯一的装配点**；只做两件事——从 store 取数、按槽位交给组件，业务逻辑一律不在这里（唯一例外是首屏入口与追问胶囊共用的发送回调注入） | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合；加一个新的界面区域 |
 | `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / 分组会话列表 / 底部入口行（工具管理入口与设置入口）；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；未发送的草稿会话只在**当前**时以「新对话」占位行显示在最前（无时间、无菜单），其余草稿行一律不列；行入场由 motion 在挂载时播一次，列表重排不重播；会话行尾「···」是侧栏里唯一的菜单 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
 | `CollapseBubbles.tsx` | 收起态左上角的两个入口气泡；绝对定位在 `.appFrame` 上（不参与 grid），只在收起态可见 | `web/src/page/mainPage/components/shell/CollapseBubbles.tsx` | 改收起态入口 |
 | `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px；含工具管理扳手 | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |
@@ -37,8 +37,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Modal.tsx` | 居中弹窗的共享表面：遮罩 + 玻璃表面 + 内容骨架（标题 / 副标题 / 内容 / 动作行）；入场由 CSS（`modalIn`）驱动，**关闭立即通知卸载、没有退场动画**；另提供「留场」context | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架或入场 |
-| `SettingsDialog.tsx` | 设置弹窗：两格 `SettingGrid` 状态总览（模型配置 / 模型选择），整格可点、无动作条 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置总览的两格或入口 |
-| `SettingGrid.tsx` | 设置弹窗的两列网格与可点卡片（`SettingGrid` / `SettingCard`）：高卡跨两行、动作文案悬停浮出 | `web/src/page/mainPage/components/dialog/SettingGrid.tsx` | 改两格布局或卡片形态 |
+| `SettingsDialog.tsx` | 设置弹窗：两格 `SettingGrid` 状态总览（模型配置 / 模型选择）+ 一行「回答后推荐追问」开关；整格可点、无动作条 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置总览的两格、入口或追问开关 |
+| `SettingGrid.tsx` | 设置弹窗的两列网格与可点卡片（`SettingGrid` / `SettingCard`）：高卡跨两行、动作文案悬停浮出；另含开关行 `SettingToggle`（`role="switch"`） | `web/src/page/mainPage/components/dialog/SettingGrid.tsx` | 改两格布局、卡片形态或开关行 |
 | `ModelDialog.tsx` | 「模型配置」弹窗：为某个提供方填入或清除 API Key；「保存到本机」决定写 `auth.json` 还是只注入本次运行 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、保存方式或提供方下拉 |
 | `ModelPickerDialog.tsx` | 「模型选择」弹窗：从宿主报告的可用模型里挑一个，底部「使用」才是提交点 | `web/src/page/mainPage/components/dialog/ModelPickerDialog.tsx` | 改模型列表或选择流程 |
 | `SessionDialog.tsx` | 已删除：`/sessions` 命令移除后该弹窗没有入口，历史会话改由侧栏列表直接切换 | — | 恢复会话选择弹窗时重建 |
@@ -54,8 +54,17 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Hero.tsx` | 首屏引导（空会话）：标题（`WordReveal` 逐词入场）+ 一句能力说明 + 三枚玻璃示例 + 「设置 · 模型与密钥」入口；示例点击由调用方注入 `onPick` | `web/src/page/mainPage/components/hero/Hero.tsx` | 改空会话首屏 |
+| `Hero.tsx` | 首屏引导（空会话）：标题（`WordReveal` 逐词入场）+ 一句能力说明 + 三枚玻璃示例 + 「设置 · 模型与密钥」入口；示例点击由调用方注入 `onPick`，调用方直接发送，不再填草稿 | `web/src/page/mainPage/components/hero/Hero.tsx` | 改空会话首屏 |
 | `WordReveal.tsx` | 标题按词拆开逐词淡入上移，错峰间隔由组件常量决定 | `web/src/page/mainPage/components/hero/WordReveal.tsx` | 改首屏标题入场 |
+
+### eval/ —— 测试台
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `EvalDock.tsx` | 测试台浮标：`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；面板坐标由 `evalDrag` 的 `panelPoint` 算出（浮标在哪半屏，面板就摆在另一侧） | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
+| `EvalPanel.tsx` | 测试台面板：按**主工具**分组列出 8 条对话用例（共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果** | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
+| `EvalCaseDialog.tsx` | 用例详情弹窗（共享 `Modal`，940 宽，窄屏折单栏）：左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏指标验收与断言；「开始执行」后由宿主新建会话跑真实对话，弹窗每 700ms 轮询 `/api/eval/progress` 逐轮长出结果，关闭弹窗不打断执行 | `web/src/page/mainPage/components/eval/EvalCaseDialog.tsx` | 改执行入口、流程展示或结果呈现 |
+| `EvalMetricTable.tsx` | 指标验收表：指标 / 标准 / 本次 / 判定；行来自宿主（标准来自用例预算，实测来自执行结果） | `web/src/page/mainPage/components/eval/EvalMetricTable.tsx` | 改验收表排版或数值格式 |
 
 ## 规则
 

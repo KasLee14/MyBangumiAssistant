@@ -43,6 +43,7 @@ npm run dev:app
 | `npm run check:content` | 校验两份生成物是否与源码一致（不写盘） | — | — |
 | `npm run typecheck` | 宿主与前端依次 `tsc --noEmit` | — | — |
 | `npm run lint` | 前端 ESLint（`web/src`） | — | — |
+| `npm run check:eval` | 手动：构建宿主后跑 18 条带回放的契约用例（不访问真实上游、不耗模型额度） | 否 | — |
 | `npm run check` | 宿主 typecheck + 前端六步检查链（lint → typecheck → docs → cards → comments → build） | — | — |
 
 **依赖只有一份**：根 `package-lock.json` 是唯一锁文件，`node_modules` 由根统一安装与提升。不要在各子目录单独 `npm install`，那会生成第二份锁文件并让版本各自漂移。
@@ -57,6 +58,7 @@ npm run dev:app
 |---|---|---|---|
 | `npm run web` | 起宿主 Web 终端（产物形态） | `bangumi/dist/src` + `web/dist` | 否 |
 | `npm run build` | 只构建宿主 -> `bangumi/dist/src` | 否 | — |
+| `npm run eval` | 手动跑 18 条回放用例（需先 `npm run build`） | — | — |
 | `npm run typecheck` | 宿主 `tsc --noEmit` | — | — |
 
 #### `web/`
