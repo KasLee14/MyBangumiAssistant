@@ -98,7 +98,7 @@ export function EvalDock(): ReactNode {
     <>
       <button
         type="button"
-        className="evalDock"
+        className="evalDock dockButton"
         style={dockStyle}
         data-open={open}
         aria-expanded={open}

@@ -82,13 +82,13 @@ export function EvalPanel({ left, top, onClose }: EvalPanelProps): ReactNode {
   };
 
   return (
-    <section className="evalPanel" style={style} role="dialog" aria-label="测试台">
-      <header className="evalHead">
-        <h2 className="evalTitle">测试台</h2>
-        <span className="evalSub">{cases === null ? '正在读取用例' : `${cases.length} 条对话用例`}</span>
-        <button type="button" className="evalClose" onClick={onClose} aria-label="收起测试台">×</button>
+    <section className="evalPanel dockPanel" style={style} role="dialog" aria-label="测试台">
+      <header className="dockPanelHead">
+        <h2 className="dockPanelTitle">测试台</h2>
+        <span className="dockPanelSub">{cases === null ? '正在读取用例' : `${cases.length} 条对话用例`}</span>
+        <button type="button" className="dockPanelClose" onClick={onClose} aria-label="收起测试台">×</button>
       </header>
-      <div className="evalBody">
+      <div className="dockPanelBody">
         {problem === null ? null : <p className="evalProblem">{problem}</p>}
         {cases === null ? null : (
           <BranchMenu

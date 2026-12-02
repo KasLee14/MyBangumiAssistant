@@ -19,6 +19,7 @@ import './styles/base/shape/shape.css';
 import './styles/base/interaction/interaction.css';
 import './styles/common.css';
 import './components/branchMenu/branchMenu.css';
+import './components/dock/dock.css';
 import './page/mainPage/styles/frame.css';
 import './page/mainPage/styles/composer.css';
 import './page/mainPage/styles/cards.css';
@@ -26,6 +27,7 @@ import './page/mainPage/styles/modal.css';
 import './page/mainPage/styles/eval.css';
 import './styles/views.css';
 import './page/lab/styles/lab.css';
+import './page/lab/styles/visual.css';
 import './page/tools/styles/tools.css';
 import './page/agent/styles/agent.css';
 

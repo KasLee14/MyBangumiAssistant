@@ -172,3 +172,12 @@
   color: var(--bgm-text-weak);
   font: var(--app-font-tiny);
 }
+
+/* 行尾自定义元素 */
+.branched-menu__trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  padding-right: 8px;
+}

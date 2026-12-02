@@ -6,7 +6,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分五块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）。
+本层分六块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/dock/`（浮标几何、位置存储与浮层面板样式，主界面与实验室共用）。
 
 ## 索引
 
@@ -114,6 +114,17 @@
 |---|---|---|---|
 | `index.tsx` | `BranchMenu`：分组折叠、活动项沿分支高亮、左侧滑块；分组与选中值由调用方传入 | `web/src/components/branchMenu/index.tsx` | 改树形导航或分支动画 |
 | `branchMenu.css` | 主干、分支线、滑块与选中态样式 | `web/src/components/branchMenu/branchMenu.css` | 改分支菜单外观 |
+
+### dock/ —— 浮标与浮层面板
+
+`web/src/components/dock/` 是**浮标与浮层面板**的共享层：钳制、吸附与面板定位的纯函数，按存储键参数化的位置读写，以及 `.dockButton` / `.dockPanel` 两个样式类。主界面测试台与实验室视觉测试台共用它；浮标的事件绑定与组件仍留在各自页面（`EvalDock` / `VisualDock`），两页用不同的位置键。
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `index.ts` | 统一出口：转发 `geometry` 与 `storage` | `web/src/components/dock/index.ts` | 加共享浮标能力 |
+| `geometry.ts` | 浮标几何：`clampDock`（钳在视口内）、`snapDock`（松手贴最近一侧）、`defaultDock`（右下默认位）、`panelPoint`（面板摆浮标另一侧）、`viewSize` 与尺寸常量 | `web/src/components/dock/geometry.ts` | 改拖动、吸附、面板定位 |
+| `storage.ts` | 浮标位置读写：`readDockPoint(key)` / `writeDockPoint(key, point)`，解析失败回落 `null` | `web/src/components/dock/storage.ts` | 改位置存储容错或键策略 |
+| `dock.css` | `.dockButton`（44px 玻璃圆钮）与 `.dockPanel`（360×560 玻璃浮层面板）及头部/主体骨架 | `web/src/components/dock/dock.css` | 改浮标与浮层的共用材质、尺寸 |
 
 ## 规则
 

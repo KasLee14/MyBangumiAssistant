@@ -35,6 +35,7 @@
 |---|---|---|---|
 | `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、空态、微标签等共享原语 |
 | `views.css` | 工具结果视图样式：`.v*` 前缀，与 `web/src/components/views/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/views.css` | 改工具结果视图（条目墙、榜单表、日历、详情面板、评论卡…）的样式 |
+| `components/dock/dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；主界面测试台与实验室视觉测试台共用 | `web/src/components/dock/dock.css` | 改浮标与浮层的共用材质、尺寸 |
 
 ### 样式引入链与页面皮肤
 
@@ -64,7 +65,7 @@
 
 **3. 类名按前缀分区。**
 
-- **规则**：共享原语用 `app*`（如 `.appNavRow`、`.appEmpty`、`.appFallbackPage`），工具结果视图用 `v*`，页面皮肤用该页前缀（`frame*` / `composer*` / `lab*` / `tools*`）。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
+- **规则**：共享原语用 `app*`（如 `.appNavRow`、`.appEmpty`、`.appFallbackPage`），浮标与浮层面板用 `dock*`（`.dockButton` / `.dockPanel`），工具结果视图用 `v*`，页面皮肤用该页前缀（`frame*` / `composer*` / `lab*` / `tools*`）。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
 - **为什么**：页面皮肤只应新增自己的类，不覆写既有组件的类——两个入口才能共用同一批组件而不互相污染。
 - **后果**：跨页覆写会导致「改工具管理页样式、主界面跟着变」，而且很难定位。
 
@@ -91,7 +92,7 @@
 - **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
 
   ```
-  base 七族令牌 → common.css → 主界面四件（frame / composer / cards / modal）→ views.css → lab.css → tools.css → agent.css
+  base 七族令牌 → common.css → branchMenu.css → dock.css → 主界面四件（frame / composer / cards / modal）→ eval.css → views.css → lab.css → visual.css → tools.css → agent.css
   ```
 
 - **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）。

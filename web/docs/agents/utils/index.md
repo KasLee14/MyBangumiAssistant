@@ -40,7 +40,7 @@
 |---|---|---|---|
 | `pinnedStorage.ts` | 置顶会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.pinned-sessions'`），每层容错、失败按「没有置顶」处理 | `web/src/utils/pinnedStorage.ts` | 改置顶会话的本地读写 |
 | `suggestPref.ts` | 追问开关的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.suggest-followups'`，存 `on` / `off`），缺省为开 | `web/src/utils/suggestPref.ts` | 改「回答后推荐追问」开关的本地读写 |
-| `evalStorage.ts` | 测试台浮标的位置读写（`bgm-assistant.eval-dock`），坐标解析失败回落 `null`；面板开合不落盘，每次加载都收起 | `web/src/utils/evalStorage.ts` | 改测试台浮标的位置记忆 |
+| `evalStorage.ts` | 测试台浮标的位置键封装：转发共享 `web/src/components/dock/storage.ts`，固定键 `bgm-assistant.eval-dock`；面板开合不落盘，每次加载都收起 | `web/src/utils/evalStorage.ts` | 改测试台浮标的位置记忆 |
 
 ## 规则
 

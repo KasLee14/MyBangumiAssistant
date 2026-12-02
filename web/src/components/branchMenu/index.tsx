@@ -14,6 +14,8 @@ export interface BranchLeaf {
   readonly label: string;
   /** 行尾计数 */
   readonly count?: string;
+  /** 行尾自定义元素；给了就顶替计数 */
+  readonly trailing?: ReactNode;
 }
 
 /** 树上的一个分组 */
@@ -127,7 +129,9 @@ export function BranchMenu({ sections, active, open, onToggle, onSelect }: Branc
                       onClick={() => { onSelect(leaf.value); }}
                     >
                       <span>{leaf.label}</span>
-                      {leaf.count === undefined ? null : <span className="branched-menu__count">{leaf.count}</span>}
+                      {leaf.trailing !== undefined
+                        ? <span className="branched-menu__trailing">{leaf.trailing}</span>
+                        : leaf.count === undefined ? null : <span className="branched-menu__count">{leaf.count}</span>}
                     </button>
                   ))}
                 </div>
