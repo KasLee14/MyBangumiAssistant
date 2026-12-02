@@ -1,26 +1,28 @@
 /**
  * 浮层挂载点
  *
- * 职责：承载设置弹窗并管理进退场。
+ * 职责：承载设置与评估用例两个弹窗，并管理各自的进退场。
  * 边界：不渲染弹窗内容，内容由弹窗提供。
  */
 import { useState, type ReactNode } from 'react';
 import { useAppSelector } from '../../../../store/hooks';
-import { selectSettingsOpen } from '../../../../store/selectors';
+import { selectEvalCaseId, selectSettingsOpen } from '../../../../store/selectors';
 import { DialogPresenceProvider } from '../dialog/Modal';
 import { SettingsDialog } from '../dialog/SettingsDialog';
+import { EvalCaseDialog } from '../eval/EvalCaseDialog';
 
 /** 弹窗标识 */
-type DialogId = 'settings';
+type DialogId = 'settings' | 'evalCase';
 
 /** 从未打开过的标记 */
-const NEVER_OPENED: Record<string, true> = { settings: true };
+const NEVER_OPENED: Record<string, true> = { settings: true, evalCase: true };
 
 /** 浮层挂载点 */
 export function DialogStage(): ReactNode {
   const settingsOpen = useAppSelector(selectSettingsOpen);
+  const evalCaseId = useAppSelector(selectEvalCaseId);
 
-  const activeId: DialogId | null = settingsOpen ? 'settings' : null;
+  const activeId: DialogId | null = settingsOpen ? 'settings' : evalCaseId === null ? null : 'evalCase';
 
   const [exited, setExited] = useState<Record<string, true>>(NEVER_OPENED);
 
@@ -42,8 +44,9 @@ export function DialogStage(): ReactNode {
     const wrap = (node: ReactNode): ReactNode => (
       <DialogPresenceProvider key={id} leaving={leaving} onExited={onExited}>{node}</DialogPresenceProvider>
     );
-    return wrap(<SettingsDialog leaving={leaving} onExited={onExited} />);
+    if (id === 'settings') return wrap(<SettingsDialog leaving={leaving} onExited={onExited} />);
+    return wrap(<EvalCaseDialog caseId={evalCaseId} leaving={leaving} onExited={onExited} />);
   };
 
-  return <>{render('settings')}</>;
+  return <>{render('settings')}{render('evalCase')}</>;
 }

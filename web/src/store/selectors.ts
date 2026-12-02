@@ -5,6 +5,7 @@
  * 边界：不做渲染，也不改状态。
  */
 import type { RootState } from './reducers';
+import type { TranscriptItemView } from '../types/protocol';
 
 /** 会话流切片 */
 export const selectStream = (state: RootState) => state.stream;
@@ -35,12 +36,18 @@ export const selectCommands = (state: RootState) => state.catalog.commands;
 export const selectCanPersistCredentials = (state: RootState) => state.catalog.canPersistCredentials;
 /** 设置弹窗是否打开 */
 export const selectSettingsOpen = (state: RootState) => state.ui.settingsOpen;
+/** 正在查看的评估用例；弹窗关闭时为 null */
+export const selectEvalCaseId = (state: RootState): string | null => state.ui.evalCaseId;
+/** 每条用例最近一次的执行结果，按用例 id */
+export const selectEvalRuns = (state: RootState) => state.ui.evalRuns;
 /** 用户要去的设置屏 */
 export const selectSettingsPane = (state: RootState) => state.ui.settingsPane;
 /** 屏幕上已渲染的设置屏 */
 export const selectLastSettingsPane = (state: RootState) => state.ui.lastSettingsPane;
 /** 侧栏是否收起 */
 export const selectCollapsed = (state: RootState) => state.ui.collapsed;
+/** 回答后是否推荐追问 */
+export const selectSuggestEnabled = (state: RootState) => state.ui.suggestEnabled;
 /** 即时提示 */
 export const selectNotice = (state: RootState) => state.ui.notice;
 /** 错误提示 */
@@ -58,3 +65,15 @@ export const selectCredentialProvider = (state: RootState): string =>
   ?? state.catalog.providers.find(provider => provider.current)?.id
   ?? state.catalog.providers[0]?.id
   ?? '';
+
+/** 最近一轮的轮次条目；还没有轮次时为 null */
+export const selectLastTurn = (state: RootState): Extract<TranscriptItemView, { kind: 'turn' }> | null => {
+  for (let index = state.stream.items.length - 1; index >= 0; index -= 1) {
+    const item = state.stream.items[index];
+    if (item !== undefined && item.kind === 'turn') return item;
+  }
+  return null;
+};
+
+/** 当前会话最后一轮的轮号；没有轮次时为 0，评估执行拿它记起点 */
+export const selectLastTurnNumber = (state: RootState): number => selectLastTurn(state)?.turn ?? 0;

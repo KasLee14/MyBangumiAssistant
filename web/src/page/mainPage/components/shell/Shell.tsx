@@ -12,9 +12,10 @@ import { Hero } from '../hero/Hero';
 import { Stage } from '../../../../components/conversation/Stage';
 import { DialogStage } from '../overlays/DialogStage';
 import { Toast } from '../overlays/Toast';
+import { EvalDock } from '../eval/EvalDock';
 import { CollapseBubbles } from './CollapseBubbles';
 import { Sidebar } from './Sidebar';
-import { draftSet, processToggled } from '../../../../store/actions';
+import { processToggled } from '../../../../store/actions';
 import { useActions, useAppDispatch, useAppSelector } from '../../../../store/hooks';
 import { selectDisplayedContent, selectHeroPhase, selectPacedTail } from '../../../../store/selectors';
 
@@ -36,10 +37,19 @@ export function Shell(): ReactNode {
   const collapsed = useAppSelector(state => state.ui.collapsed);
   const switching = useAppSelector(state => state.ui.switching);
   const heroPhase = useAppSelector(selectHeroPhase);
+  const ready = useAppSelector(state => state.stream.ready);
 
   const toggleProcess = useCallback((key: string, open: boolean): void => {
     dispatch(processToggled(key, open));
   }, [dispatch]);
+
+  /** 直接发送一段文本：首屏示例与追问胶囊共用 */
+  const sendNow = useCallback((text: string): void => {
+    if (!ready) { actions.notice('会话还在准备，请稍后再发送。'); return; }
+    if (switching) { actions.notice('正在切换会话，请稍后再发送。'); return; }
+    if (busy) { actions.notice('本轮尚未结束，结束后再发送。'); return; }
+    void actions.optimisticSend(text).catch(() => { /* 失败已提示 */ });
+  }, [actions, ready, switching, busy]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -62,11 +72,12 @@ export function Shell(): ReactNode {
             onToggleRow={toggleProcess}
             onConfirm={actions.confirm}
             onReject={actions.reject}
+            onSendSuggestion={sendNow}
             composer={<ComposerSeat />}
             hero={heroPhase
               ? (
                 <Hero
-                  onPick={text => { dispatch(draftSet(sessionId, text)); }}
+                  onPick={sendNow}
                   onOpenSettings={() => { void actions.openSettings(null).catch(() => { /* 失败已提示 */ }); }}
                 />
               )
@@ -76,6 +87,7 @@ export function Shell(): ReactNode {
         </main>
         <CollapseBubbles />
         <DialogStage />
+        <EvalDock />
         <Toast />
       </div>
     </MotionConfig>

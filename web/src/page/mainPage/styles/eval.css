@@ -1,0 +1,535 @@
+/* 浮标：固定定位，拖动只改 left/top */
+.evalDock {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--app-glass-stroke);
+  border-radius: 22px;
+  background: var(--app-glass-fill);
+  -webkit-backdrop-filter: var(--app-glass-blur);
+  backdrop-filter: var(--app-glass-blur);
+  box-shadow: var(--app-shadow-panel);
+  color: var(--bgm-primary-text);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+/* 按住时换手势 */
+.evalDock:active {
+  cursor: grabbing;
+}
+
+/* 浮标图标 */
+.evalDockIcon {
+  display: block;
+}
+
+/* 面板：固定在视口内，靠浮标定位 */
+.evalPanel {
+  position: fixed;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: min(560px, calc(100vh - 32px));
+  overflow: hidden;
+  background: var(--app-glass-fill);
+  -webkit-backdrop-filter: var(--app-glass-blur);
+  backdrop-filter: var(--app-glass-blur);
+  border: 1px solid var(--app-glass-stroke);
+  border-radius: var(--app-radius-float);
+  box-shadow: var(--app-shadow-panel);
+  color: var(--bgm-text);
+  font: var(--app-font-note);
+}
+
+/* 面板头部 */
+.evalHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 面板标题 */
+.evalTitle {
+  margin: 0;
+  font: var(--app-font-md-h4);
+  color: var(--bgm-text-strong);
+}
+
+/* 面板副标题 */
+.evalSub {
+  flex: 1;
+  color: var(--bgm-text-weak);
+}
+
+/* 收起按钮 */
+.evalClose {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--bgm-text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 面板主体：用例菜单的滚动容器 */
+.evalBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 14px 14px;
+}
+
+/* 面板里的菜单字号 */
+.evalBody .branched-menu__head {
+  font-size: 12px;
+}
+
+/* 面板里的叶子字号 */
+.evalBody .branched-menu__item {
+  font-size: 11.5px;
+}
+
+/* 说明性占位 */
+.evalHint {
+  margin: 0;
+  color: var(--bgm-text-weak);
+  font-size: 11.5px;
+}
+
+/* 出错提示 */
+.evalProblem {
+  margin: 0;
+  color: var(--bgm-danger);
+  font-size: 11.5px;
+}
+
+/* 测试台弹窗：比默认弹窗宽，内部自己滚动 */
+.evalDialogSurface {
+  width: min(940px, 100%);
+  max-height: min(88vh, 760px);
+}
+
+/* 弹窗内容区撑满，交给内部两栏各自滚动 */
+.evalDialogSurface .dlgPane {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 弹窗主体 */
+.evalDialog {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* 两栏：左流程、右判定 */
+.evalDialogGrid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: 18px;
+}
+
+/* 流程栏 */
+.evalDialogFlow {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* 轮卡片列表 */
+.evalFlow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 一轮 */
+.evalTurnCard {
+  overflow: hidden;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
+  background: var(--bgm-surface);
+}
+
+/* 轮头 */
+.evalTurnHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--app-hairline);
+  background: linear-gradient(180deg, var(--bgm-surface), var(--bgm-surface-alt));
+}
+
+/* 轮次序号 */
+.evalTurnNo {
+  flex: none;
+  color: var(--bgm-primary-deep);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 本轮输入 */
+.evalTurnInput {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 本轮耗时 */
+.evalTurnMs {
+  flex: none;
+  color: var(--bgm-text-weak);
+  font: 11px/1.5 var(--bgm-mono);
+}
+
+/* 步骤列表：左侧竖线串起来的流水 */
+.evalSteps {
+  position: relative;
+  margin: 0;
+  padding: 6px 12px 10px;
+  list-style: none;
+}
+
+/* 步骤竖线 */
+.evalSteps::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 23px;
+  width: 1.5px;
+  background: linear-gradient(to bottom, var(--bgm-border), var(--app-hairline));
+}
+
+/* 一步 */
+.evalStep {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 4px 0;
+}
+
+/* 步骤记号 */
+.evalStepDot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border: 1px solid var(--bgm-border);
+  border-radius: 8px;
+  background: var(--bgm-surface);
+  color: var(--bgm-primary-deep);
+  font-size: 11px;
+}
+
+/* 用户输入那一步的记号 */
+.evalStep[data-kind='input'] .evalStepDot {
+  border-color: var(--bgm-border-soft);
+  background: var(--bgm-primary-soft);
+}
+
+/* 回答那一步的记号 */
+.evalStep[data-kind='answer'] .evalStepDot {
+  border-color: var(--bgm-success-border);
+  background: var(--bgm-success-border);
+  color: var(--bgm-success);
+}
+
+/* 出错那一步的记号 */
+.evalStep[data-state='error'] .evalStepDot {
+  border-color: var(--bgm-danger-border);
+  color: var(--bgm-danger);
+}
+
+/* 步骤正文行 */
+.evalStepBody {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+/* 步骤标题 */
+.evalStepLabel {
+  flex: none;
+  color: var(--bgm-text-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 步骤摘要 */
+.evalStepText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bgm-text-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 步骤耗时 */
+.evalStepMs {
+  flex: none;
+  color: var(--bgm-text-weak);
+  font: 10.5px/1.5 var(--bgm-mono);
+}
+
+/* 判定栏 */
+.evalDialogSide {
+  min-height: 0;
+  overflow-y: auto;
+  padding-left: 18px;
+  border-left: 1px solid var(--app-hairline);
+}
+
+/* 判定栏的一节 */
+.evalSideBlock {
+  margin-bottom: 16px;
+}
+
+/* 判定栏的小标题 */
+.evalSideTitle {
+  margin: 0 0 7px;
+  color: var(--bgm-text-weak);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+/* 验收表 */
+.evalTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+/* 验收表的表头 */
+.evalTable th {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--app-hairline);
+  color: var(--bgm-text-weak);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* 验收表的数据行 */
+.evalTable td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 验收表的数值列 */
+.evalMetricValue {
+  color: var(--bgm-text);
+  font-family: var(--bgm-mono);
+  text-align: right;
+}
+
+/* 验收表的判定列 */
+.evalMetricMark {
+  color: var(--bgm-success);
+  text-align: center;
+}
+
+/* 未达标的判定列 */
+.evalTable tr[data-ok='false'] .evalMetricMark {
+  color: var(--bgm-danger);
+}
+
+/* 未达标的数据行 */
+.evalTable tr[data-ok='false'] td {
+  color: var(--bgm-danger);
+}
+
+/* 断言清单 */
+.evalChecks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+/* 一条断言 */
+.evalCheck {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+}
+
+/* 断言的勾叉 */
+.evalCheckMark {
+  flex: none;
+  color: var(--bgm-success);
+}
+
+/* 未通过的勾叉 */
+.evalCheck[data-ok='false'] .evalCheckMark {
+  color: var(--bgm-danger);
+}
+
+/* 断言名 */
+.evalCheckLabel {
+  flex: none;
+  color: var(--bgm-text-muted);
+}
+
+/* 断言的期望与实际 */
+.evalCheckDetail {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--bgm-text);
+}
+
+/* 弹窗动作行 */
+.evalDialogFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* 结果徽标 */
+.evalStatusChip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-sunken);
+  color: var(--bgm-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* 通过 */
+.evalStatusChip[data-status='pass'] {
+  background: var(--bgm-success-border);
+  color: var(--bgm-success);
+}
+
+/* 未达标 */
+.evalStatusChip[data-status='fail'] {
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+}
+
+/* 执行失败 */
+.evalStatusChip[data-status='error'] {
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-warn);
+}
+
+/* 执行中 */
+.evalStatusChip[data-status='running'] {
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-deep);
+}
+
+/* 徽标旁的数字说明 */
+.evalStatusMeta {
+  color: var(--bgm-text-weak);
+  font-size: 11.5px;
+}
+
+/* 占位撑开 */
+.evalSpacer {
+  flex: 1;
+}
+
+/* 主要按钮 */
+.evalRun {
+  padding: 5px 12px;
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  cursor: pointer;
+}
+
+/* 执行中与不可用 */
+.evalRun:disabled {
+  color: var(--bgm-text-disabled);
+  cursor: default;
+}
+
+/* 次要按钮 */
+.evalGhost {
+  padding: 5px 12px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-pill);
+  background: transparent;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+}
+
+/* 次要按钮悬停 */
+.evalGhost:hover {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-strong);
+}
+
+@media (max-width: 1080px) {
+  /* 窄屏：弹窗收窄成单栏，整页滚动 */
+  .evalDialogSurface {
+    width: min(620px, 100%);
+  }
+
+  /* 窄屏：内容区交还给 pane 滚动 */
+  .evalDialogSurface .dlgPane {
+    overflow-y: auto;
+  }
+
+  /* 窄屏：两栏改为纵向堆叠 */
+  .evalDialogGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* 窄屏：流程与判定都不再各自滚动 */
+  .evalDialogFlow,
+  .evalDialogSide {
+    overflow: visible;
+  }
+
+  /* 窄屏：判定栏的分隔线改成横线 */
+  .evalDialogSide {
+    padding-top: 12px;
+    padding-left: 0;
+    border-top: 1px solid var(--app-hairline);
+    border-left: 0;
+  }
+}

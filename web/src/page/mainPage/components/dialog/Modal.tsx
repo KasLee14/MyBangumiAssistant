@@ -38,6 +38,8 @@ interface ModalProps {
   eyebrow?: string | undefined;
   /** 是否加宽 */
   wide?: boolean;
+  /** 表面追加类名，宽弹窗用它改布局 */
+  className?: string;
   /** 关闭回调 */
   onClose(): void;
   /** 内容 */
@@ -51,7 +53,7 @@ interface ModalProps {
 }
 
 /** 居中弹窗容器 */
-export function Modal({ title, eyebrow, wide = false, onClose, children, footer, leaving, onExited }: ModalProps): ReactNode {
+export function Modal({ title, eyebrow, wide = false, className, onClose, children, footer, leaving, onExited }: ModalProps): ReactNode {
   const fallback = useDialogPresence();
   const isLeaving = leaving ?? fallback.leaving;
   const notifyExited = onExited ?? fallback.onExited;
@@ -91,7 +93,7 @@ export function Modal({ title, eyebrow, wide = false, onClose, children, footer,
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
     >
       <section
-        className="appGlass modalSurface"
+        className={`appGlass modalSurface${className === undefined ? '' : ` ${className}`}`}
         data-wide={wide}
         role="dialog"
         aria-modal="true"

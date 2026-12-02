@@ -6,6 +6,7 @@
  */
 import type {
   ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
+  EvalCatalogView, EvalProgressView, EvalRunView,
   ModelPayload, PromptCatalogView, ServerEvent, SessionPayload, SubmitPayload,
   ThinkingPayload, ToolCatalogView,
 } from '../types/protocol';
@@ -36,9 +37,9 @@ async function post<T, R = void>(path: string, body: T): Promise<R> {
   throw new Error(info?.message ?? `请求失败（HTTP ${response.status}）。`);
 }
 
-/** 提交一条输入 */
-export function submitInput(input: string): Promise<void> {
-  const payload: SubmitPayload = { input };
+/** 提交一条输入并带上追问开关 */
+export function submitInput(input: string, suggest = true): Promise<void> {
+  const payload: SubmitPayload = { input, suggest };
   return post('/submit', payload);
 }
 
@@ -103,6 +104,30 @@ export async function fetchPrompts(): Promise<PromptCatalogView> {
   const response = await fetch('./api/prompts', { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取提示词目录（HTTP ${response.status}）。`);
   return await response.json() as PromptCatalogView;
+}
+
+/** 用例清单缓存：同一页面会话内只取一次，面板与弹窗共用 */
+let evalCasesCache: EvalCatalogView | null = null;
+
+/** 读取评估用例清单 */
+export async function fetchEvalCases(): Promise<EvalCatalogView> {
+  if (evalCasesCache !== null) return evalCasesCache;
+  const response = await fetch('./api/eval/cases', { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取评估用例（HTTP ${response.status}）。`);
+  evalCasesCache = await response.json() as EvalCatalogView;
+  return evalCasesCache;
+}
+
+/** 执行一条评估用例；结果直接返回，不进事件流 */
+export function runEvalCase(caseId: string): Promise<EvalRunView> {
+  return post<{ caseId: string }, EvalRunView>('/eval/run', { caseId });
+}
+
+/** 读当前评估进度：每轮结束多一块，弹窗据此逐轮更新 */
+export async function fetchEvalProgress(): Promise<EvalProgressView> {
+  const response = await fetch('./api/eval/progress', { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取评估进度（HTTP ${response.status}）。`);
+  return await response.json() as EvalProgressView;
 }
 
 /** 打开事件流，返回关闭函数 */
