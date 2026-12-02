@@ -99,7 +99,7 @@ function ScoreCell({ value }: { value: number | null }): ReactNode {
 function searchBody(items: readonly SubjectSummary[]): ReactNode {
   return (
     <div className="vTableShell">
-      <table className="vTable">
+      <table className="vTable" data-layout="search">
         <thead>
           <tr>
             <th>作品</th>
@@ -129,7 +129,7 @@ function searchBody(items: readonly SubjectSummary[]): ReactNode {
 function browseTable(items: readonly SubjectSummary[]): ReactNode {
   return (
     <div className="vTableShell">
-      <table className="vTable">
+      <table className="vTable" data-layout="browse">
         <thead>
           <tr>
             <th>作品</th>

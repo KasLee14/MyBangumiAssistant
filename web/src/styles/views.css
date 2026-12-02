@@ -1354,16 +1354,38 @@
   padding: 4px 2px 2px;
 }
 
-/* 表格：只做栅格，卡片由行承担 */
+/* 表格：块级栅格容器 */
 .vTable {
+  display: block;
   width: 100%;
   font: var(--app-font-note);
   line-height: 1.5;
-  border-collapse: separate;
-  border-spacing: 0 8px;
 }
 
-/* 表格：子项 */
+/* 搜索表列宽模板 */
+.vTable[data-layout="search"] {
+  --vtable-cols: minmax(0, 1fr) 88px 100px 104px 96px;
+  min-width: 480px;
+}
+
+/* 榜单表列宽模板 */
+.vTable[data-layout="browse"] {
+  --vtable-cols: minmax(0, 1fr) 104px 96px;
+  min-width: 320px;
+}
+
+/* 表头：块级分区 */
+.vTable thead {
+  display: block;
+}
+
+/* 表头行：列模板 */
+.vTable thead tr {
+  display: grid;
+  grid-template-columns: var(--vtable-cols);
+}
+
+/* 表头单元格 */
 .vTable thead th {
   padding: 0 var(--app-space-12) 2px;
   text-align: left;
@@ -1372,9 +1394,21 @@
   color: var(--bgm-text-muted);
 }
 
-/* 表格行：卡片容器 */
+/* 表体：行间留缝 */
+.vTable tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* 表体行：卡片容器 */
 .vTable tbody tr {
+  display: grid;
+  grid-template-columns: var(--vtable-cols);
   background: var(--app-surface);
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
   box-shadow: var(--app-shadow-raised);
   transition:
     transform var(--app-dur-base) var(--app-ease-spring),
@@ -1382,43 +1416,37 @@
     background var(--app-dur-fast) var(--app-ease-out);
 }
 
-/* 表格行悬停：抬升 */
+/* 表体行悬停：抬升 */
 .vTable tbody tr:hover {
   transform: translateY(-2px);
   background: color-mix(in srgb, var(--bgm-primary) 3%, var(--app-surface));
   box-shadow: var(--app-shadow-card);
 }
 
-/* 表格行按下：回落 */
+/* 表体行按下：回落 */
 .vTable tbody tr:active {
   transform: translateY(0) scale(0.998);
   box-shadow: var(--app-shadow-raised);
 }
 
-/* 表格：子项 */
+/* 表体单元格：垂直居中 */
 .vTable tbody td {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   padding: var(--app-space-10) var(--app-space-12);
   color: var(--bgm-text);
   text-align: left;
-  vertical-align: middle;
-  border-top: 1px solid var(--app-hairline);
-  border-bottom: 1px solid var(--app-hairline);
 }
 
-/* 行首单元格：左圆角 */
-.vTable tbody td:first-child {
-  border-left: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-panel) 0 0 var(--app-radius-panel);
-}
-
-/* 行末单元格：右圆角 */
-.vTable tbody td:last-child {
-  border-right: 1px solid var(--app-hairline);
-  border-radius: 0 var(--app-radius-panel) var(--app-radius-panel) 0;
+/* 表体单元格子项：允许收缩 */
+.vTable tbody td > * {
+  min-width: 0;
 }
 
 /* 表格右对齐列 */
 .vTable [data-align="right"] {
+  justify-content: flex-end;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
