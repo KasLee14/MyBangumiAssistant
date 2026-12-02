@@ -27,6 +27,7 @@
     "build:web": "npm run build:contract && npm run build --workspace web",
     "lint": "npm run lint --workspace web",
     "check:host": "npm run build:contract && npm run typecheck --workspace bangumi",
+    "check:eval": "npm run build:host && node bangumi/scripts/run-eval.mjs",
     "check:web": "npm run build:contract && npm run check --workspace web",
     "check": "npm run check:host && npm run check:web",
     "web": "npm run web --workspace bangumi"

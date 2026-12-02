@@ -32,6 +32,8 @@ export async function startWeb(
     cwd: ctx.cwd,
     sessionDir: ctx.sessionDir,
     timeoutMs: ctx.timeoutMs,
+    // 评估器直调工具用的清单：与模型侧注入的是同一份，避免测试台跑的不是线上工具。
+    evalTools: ctx.capability.tools,
     // 新会话复用首个运行时的 modelRuntime：模型清单与密钥不必重读。
     createRuntime: (manager: SessionManager) =>
       runtimeFor(ctx, manager, runtime.services.modelRuntime),

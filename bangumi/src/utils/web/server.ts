@@ -18,6 +18,7 @@ import type {
 } from '@bgm/contract';
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
+import { evalCatalog } from './eval/index.js';
 
 export interface WebTerminalOptions {
   sessions: WebSessionManager;
@@ -148,6 +149,9 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   // 编译后本文件在 `bangumi/dist/src/web/server.js`，上四级回到仓库根，再进 `web/dist`。
   const assetsDir = resolve(options.assetsDir ?? fileURLToPath(new URL('../../../../web/dist/', import.meta.url)));
   const assets = createStaticAssets(assetsDir);
+  // 评估用例列表按主工具分组：分组标题用注册表里的中文名，不在这里另维护一张表。
+  const evalToolRefs = options.tools.groups.flatMap(group =>
+    group.tools.map(tool => ({ name: tool.name, title: tool.title })));
   const token = randomBytes(32).toString('hex');
   const instanceId = randomUUID();
   const clients = new Set<StreamClient>();
@@ -256,7 +260,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
    * 会话，此时还没有 `x-bgm-session`）；其余路径一律先解析会话归属，再查会话命令表，
    * 未知路径最后才拒绝。
    */
-  const dispatch = async (pathname: string, body: unknown, req: IncomingMessage): Promise<ServerEvent | undefined> => {
+  const dispatch = async (pathname: string, body: unknown, req: IncomingMessage): Promise<unknown> => {
     const clientId = textValue(req.headers['x-bgm-client'], '浏览器 ID', 80);
     const global = GLOBAL_API_ROUTES.get(pathname);
     if (global) return await global({ sessions, instanceId, req, clientId }, body);
@@ -304,6 +308,18 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         sendJson(res, 200, options.prompts);
         return;
       }
+      if (req.method === 'GET' && url.pathname === '/api/eval/cases') {
+        sendJson(res, 200, evalCatalog(evalToolRefs));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/eval/progress') {
+        const id = req.headers['x-bgm-session'];
+        const session = id === undefined
+          ? sessions.selected(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80))
+          : sessions.get(textValue(id, '会话 ID', 80));
+        sendJson(res, 200, session.evalProgressView());
+        return;
+      }
       if (req.method === 'GET' && url.pathname === '/api/events') {
         const clientId = textValue(url.searchParams.get('clientId'), '浏览器 ID', 80);
         // EventSource 断线重连时可恢复本标签页的选择，恢复失败则使用初始会话。
@@ -327,7 +343,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         return;
       }
       if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
-        let result: ServerEvent | undefined;
+        let result: unknown;
         try { result = await dispatch(url.pathname, await readJsonBody(req), req); }
         catch (error) { sendJson(res, 400, safeError(error)); return; }
         sendJson(res, 200, result ?? { ok: true });

@@ -21,6 +21,11 @@ import {
   toolCallsFrom,
 } from "@bgm/contract";
 import { contentResultOf, toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
+import { turnMetrics } from './metrics.js';
+import { stepsOf } from './eval/steps.js';
+import { EVAL_CASES, EVAL_TIMEOUT_MS, runToolCase, runTurnCase, toView, type TurnOutcome } from './eval/index.js';
+import type { BangumiTool } from '../contract/tool.js';
+import { generateSuggestions, shouldSuggest, SUGGEST_TIMEOUT_MS, type SuggestGenerator, type SuggestRequest } from "./suggest.js";
 import type {
   AssistantTimingView,
   CatalogView,
@@ -41,6 +46,7 @@ import type {
   TurnItemView,
   TurnUsageView,
 } from "@bgm/contract";
+import type { EvalProgressView, EvalRunView } from '@bgm/contract';
 
 /**
  * Pi 会话事件的类型标识，取自 `AgentSessionEvent` 的判别字段 `type`。
@@ -231,6 +237,10 @@ export interface WebSessionOptions {
   runtime: AgentSessionRuntime;
   cwd: string;
   sessionDir: string;
+  /** 追问推荐生成器；可注入离线实现 */
+  generateSuggestions?: SuggestGenerator;
+  /** 工具清单：评估器直调工具时用；不参与对话循环 */
+  evalTools?: readonly BangumiTool[];
 }
 
 /**
@@ -244,6 +254,24 @@ export class WebSession {
   private readonly runtime: AgentSessionRuntime;
   private readonly cwd: string;
   private readonly sessionDir: string;
+  /** 追问推荐的生成器 */
+  private readonly suggestFactory: SuggestGenerator;
+  /** 本轮是否生成追问推荐 */
+  private suggestEnabled = true;
+  /** 推荐代数：开新轮或切会话即作废旧结果 */
+  private suggestGeneration = 0;
+  /** 在飞的推荐请求 */
+  private suggestController: AbortController | undefined;
+  /** 工具清单：评估器直调工具时的查找表 */
+  private readonly evalTools: readonly BangumiTool[];
+  /** 整轮评估的等待者：`agent_settled` 或多个失败出口各问一次 */
+  private turnWaiter: (() => void) | undefined;
+  /**
+   * 当前评估的进度快照。
+   *
+   * 弹窗在执行中轮询它：每轮结束就多一块已完成的结果，不必等整套脚本跑完。
+   */
+  private evalProgress: EvalProgressView = { caseId: null, running: false, turns: [] };
 
   private items: TranscriptItemView[] = [];
   private nextItemId = 1;
@@ -294,11 +322,20 @@ export class WebSession {
 
   /** 本轮输入是否已经回显，用于避免真实 user 消息重复出现。 */
   private echoPending = false;
+  /**
+   * 回显代数：每提交一次递增。
+   *
+   * 评估用例会连着提交多轮，上一轮 `prompt` 的 `finally` 可能在下一轮 `submit` 之后才跑；
+   * 只用一个布尔会把下一轮刚设的标记清掉，于是第二条 user 消息又落一遍条目。
+   */
+  private echoGeneration = 0;
 
   constructor(options: WebSessionOptions) {
     this.runtime = options.runtime;
     this.cwd = options.cwd;
     this.sessionDir = options.sessionDir;
+    this.suggestFactory = options.generateSuggestions ?? generateSuggestions;
+    this.evalTools = options.evalTools ?? [];
   }
 
   /** 订阅事件、载入当前会话的历史，并判定一次当前线路。 */
@@ -320,6 +357,9 @@ export class WebSession {
   private bind(): void {
     this.unsubscribe?.();
     this.unsubscribe = this.runtime.session.subscribe(this.handleEvent);
+    this.suggestGeneration += 1;
+    this.suggestController?.abort();
+    this.suggestController = undefined;
     this.activities.clear();
     this.turnItems.clear();
     this.liveBlocks = [];
@@ -536,6 +576,9 @@ export class WebSession {
    * 于是前端不再需要「按 user 条目猜轮次」这条规则。
    */
   private openTurn(startedAt = Date.now()): void {
+    this.suggestGeneration += 1;
+    this.suggestController?.abort();
+    this.clearSuggestions();
     this.currentTurn += 1;
     this.currentStep = 0;
     this.turnUsage = emptyUsage();
@@ -556,13 +599,15 @@ export class WebSession {
     this.turnItems.set(this.currentTurn, item);
   }
 
-  /** 关一个用户回合：补齐结束时间、终态与累计用量。 */
+  /** 关一个用户回合：补齐结束时间、终态、累计用量与分段指标。 */
   private closeTurn(status: TurnItemView['status'], endedAt = Date.now()): void {
     const item = this.turnItems.get(this.currentTurn);
     if (item === undefined) return;
     item.endedAt = endedAt;
     item.status = status;
     item.usage = { ...this.turnUsage };
+    // 指标只在收尾算一次：进行中的轮次时长还在增长，逐帧重算等于每帧遍历全部条目。
+    item.metrics = turnMetrics(this.items, item);
     item.version += 1;
   }
 
@@ -628,6 +673,119 @@ export class WebSession {
   pushNotice(text: string, kind: "notice" | "error" = "notice"): void {
     this.push({ id: this.nextItemId++, kind, text });
     this.emit();
+  }
+
+  /** 清空所有已结束轮次的推荐 */
+  private clearSuggestions(): void {
+    for (const item of this.turnItems.values()) {
+      if (item.suggestions === undefined || item.suggestions.length === 0) continue;
+      item.suggestions = [];
+      item.version += 1;
+    }
+  }
+
+  /** 取某轮最后一条助手正文 */
+  private answerTextOf(turn: number): string {
+    for (let index = this.items.length - 1; index >= 0; index -= 1) {
+      const item = this.items[index];
+      if (item === undefined || item.kind !== "assistant" || item.turn !== turn) continue;
+      const text = item.content
+        .filter((block): block is Extract<typeof block, { type: "text" }> => block.type === "text")
+        .map((block) => block.text)
+        .join("")
+        .trim();
+      if (text !== "") return text;
+    }
+    return "";
+  }
+
+  /** 取某轮的工具调用摘要 */
+  private toolHintsOf(turn: number): string[] {
+    const hints: string[] = [];
+    for (const item of this.items) {
+      if (item.kind !== "tool" || item.turn !== turn) continue;
+      const hint = `${item.title} ${item.summary}`.trim();
+      if (hint !== "" && !hints.includes(hint)) hints.push(hint);
+    }
+    return hints;
+  }
+
+  /** 取最近一条用户问题 */
+  private lastQuestion(): string {
+    for (let index = this.items.length - 1; index >= 0; index -= 1) {
+      const item = this.items[index];
+      if (item?.kind === "user") return item.text.trim();
+    }
+    return "";
+  }
+
+  /** 取本轮之前的两条用户问题 */
+  private recentQuestions(): string[] {
+    const texts: string[] = [];
+    let seen = 0;
+    for (let index = this.items.length - 1; index >= 0; index -= 1) {
+      const item = this.items[index];
+      if (item?.kind !== "user") continue;
+      seen += 1;
+      if (seen === 1) continue;
+      texts.unshift(item.text.trim());
+      if (texts.length >= 2) break;
+    }
+    return texts;
+  }
+
+  /** 取会话首条用户问题 */
+  private topic(): string {
+    for (const item of this.items) {
+      if (item.kind === "user") return item.text.trim();
+    }
+    return "";
+  }
+
+  /** 一轮结束后请求一次追问推荐 */
+  private requestSuggestions(): void {
+    const turn = this.currentTurn;
+    const item = this.turnItems.get(turn);
+    if (item === undefined) return;
+    const model = this.runtime.session.model;
+    if (model === undefined) return;
+    const answer = this.answerTextOf(turn);
+    if (!shouldSuggest({
+      enabled: this.suggestEnabled,
+      status: item.status,
+      answerChars: answer.length,
+      modelUsable: model.provider !== "unknown",
+    })) return;
+    const question = this.lastQuestion();
+    if (question === "") return;
+    const generation = this.suggestGeneration;
+    const controller = new AbortController();
+    this.suggestController = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(SUGGEST_TIMEOUT_MS)]);
+    const request: SuggestRequest = {
+      topic: this.topic(),
+      question,
+      answer,
+      tools: this.toolHintsOf(turn),
+      recent: this.recentQuestions(),
+      signal,
+    };
+    void this.suggestFactory(request, model, this.runtime.session.modelRuntime)
+      .then((items) => {
+        if (signal.aborted || generation !== this.suggestGeneration) return;
+        const target = this.turnItems.get(turn);
+        if (target === undefined) return;
+        if (target.suggestions !== undefined && target.suggestions.length > 0) return;
+        target.suggestions = items;
+        target.version += 1;
+        this.emit();
+      })
+      .catch(() => {
+        // 推荐是附加能力，失败不打扰。
+      })
+      .finally(() => {
+        if (this.suggestController === controller) this.suggestController = undefined;
+      });
   }
 
   /**
@@ -973,7 +1131,9 @@ export class WebSession {
         this.startedAt = 0;
         this.status = "";
         this.closeTurn(this.turnStatus);
+        this.settle();
         this.scheduleTitleRefresh();
+        this.requestSuggestions();
         break;
       case AgentSessionEventType.CompactionStart:
         this.hostProcess(
@@ -1021,13 +1181,89 @@ export class WebSession {
     this.hostProcess(`${diagnostic.code}：当前响应未完成；已完成部分保留。${diagnostic.issues.map(issue => `${issue.path}：${issue.message}`).join('；')}`, at);
   }
 
-  async submit(input: string): Promise<void> {
+  /** 唤醒整轮评估的等待者；多个出口共用，重复调用无害。 */
+  private settle(): void {
+    const waiter = this.turnWaiter;
+    this.turnWaiter = undefined;
+    waiter?.();
+  }
+
+  /**
+   * 执行一条用例。
+   *
+   * `tool` 用例直调工具，不经过模型；`turn` 用例按脚本逐轮提交，每轮等静默后取
+   * 该轮指标——两条路径共用同一份用例与断言。
+   */
+  async runEvalCase(caseId: string): Promise<EvalRunView> {
+    const def = EVAL_CASES.find(item => item.id === caseId);
+    if (def === undefined) throw new AppError('INVALID_INPUT', `没有用例 ${caseId}。`);
+    const view = toView(def);
+    if (def.mode === 'tool') return await runToolCase(view, { tools: this.evalTools, timeoutMs: EVAL_TIMEOUT_MS, allowLive: true });
+    this.evalProgress = { caseId, running: true, turns: [] };
+    try {
+      return await runTurnCase(view, { runTurn: input => this.runEvalTurn(input) });
+    } finally {
+      this.evalProgress = { ...this.evalProgress, running: false };
+    }
+  }
+
+  /** 读当前评估进度；弹窗据此逐轮更新。 */
+  evalProgressView(): EvalProgressView {
+    return { ...this.evalProgress, turns: [...this.evalProgress.turns] };
+  }
+
+  /**
+   * 提交一句话并等本轮静默，返回该轮的终态、轨迹与指标。
+   *
+   * 等的是 `agent_settled` 而不是 `agent_end`：自动重试与压缩也属于这一轮，
+   * 提前收尾会把它们的耗时算到下一轮。
+   */
+  async runEvalTurn(input: string): Promise<TurnOutcome> {
+    if (this.busy) throw new AppError('WEB_BUSY', '会话正在运行，无法执行整轮用例。');
+    const turnNumber = this.currentTurn + 1;
+    const settled = new Promise<void>(resolve => { this.turnWaiter = resolve; });
+    await this.submit(input, false);
+    await Promise.race([
+      settled,
+      new Promise<never>((_, reject) => {
+        const timer = setTimeout(() => reject(new AppError('EVAL_TIMEOUT', '整轮用例超时未结束。')), EVAL_TIMEOUT_MS * 8);
+        timer.unref();
+        void settled.finally(() => clearTimeout(timer));
+      }),
+    ]);
+    const turn = this.turnItems.get(turnNumber);
+    if (turn === undefined) throw new AppError('EVAL_NO_TURN', '本轮没有产生轮次条目。');
+    const items = this.items.filter((item): item is ToolItemView => item.kind === 'tool' && item.turn === turnNumber);
+    const status = turn.status === 'aborted' ? 'aborted' : turn.status === 'error' ? 'error' : 'done';
+    const steps = stepsOf(this.items, turnNumber, input);
+    // 进度里补一块：弹窗轮询到它就把这一轮的步骤与指标画出来。
+    if (this.evalProgress.running) {
+      this.evalProgress.turns.push({
+        index: this.evalProgress.turns.length + 1,
+        input,
+        status,
+        metrics: turn.metrics ?? null,
+        steps,
+      });
+    }
+    return {
+      status,
+      calls: items.map(item => item.name),
+      steps,
+      ...(turn.metrics === undefined ? {} : { metrics: turn.metrics }),
+    };
+  }
+
+  async submit(input: string, suggest = true): Promise<void> {
     const text = input.trim();
     if (!text) throw new AppError("INVALID_INPUT", "输入不能为空。");
+    this.suggestEnabled = suggest;
     const session = this.runtime.session;
     // 先回显本轮输入：扩展命令（例如 /session-name）不产生 user 消息，
     // 若不回显，浏览器会一直停在首屏，命令结果也无处显示。
     this.echoPending = true;
+    this.echoGeneration += 1;
+    const generation = this.echoGeneration;
     this.push({ id: this.nextItemId++, kind: "user", text });
     this.emit();
     const options = session.isStreaming
@@ -1038,11 +1274,12 @@ export class WebSession {
       .catch((error) => {
         this.hostProcess(exceptionErrorView(error).text);
         this.closeTurn('error');
+        this.settle();
         this.emit();
       })
-      // 本轮结束后复位：user 消息一定在本轮内出现，残留标记会影响下一轮。
+      // 只有本代仍是当前代才复位：连着提交多轮时，上一轮的收尾不能清掉下一轮的标记。
       .finally(() => {
-        this.echoPending = false;
+        if (this.echoGeneration === generation) this.echoPending = false;
       });
   }
 
@@ -1286,6 +1523,8 @@ export class WebSession {
   async dispose(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
+    this.suggestController?.abort();
+    this.suggestController = undefined;
     for (const timer of this.titleRefreshTimers) clearTimeout(timer);
     this.titleRefreshTimers.clear();
     // 摘掉换会话钩子，避免运行结束后仍指向已释放的会话。

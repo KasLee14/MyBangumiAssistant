@@ -20,19 +20,21 @@ export interface SessionApiContext extends ApiContext {
 }
 
 /**
- * 命令结果：只有 `/api/session` 需要回一帧状态，其余命令的成功结果是「没有事件」。
- * 显式写 `undefined` 而不是 `void`，调用方才能用同一个类型判断要不要回 `{ ok: true }`。
+ * 命令结果：多数命令的成功结果是「没有事件」，`/api/session` 回一帧状态，
+ * `/api/eval/run` 回一条评估结果。统一用 `unknown`，由调用方原样回给浏览器。
  */
-export type ApiHandler = (context: ApiContext, body: unknown) => Promise<ServerEvent | undefined>;
-export type SessionApiHandler = (context: SessionApiContext, body: unknown) => Promise<ServerEvent | undefined>;
+export type ApiHandler = (context: ApiContext, body: unknown) => Promise<unknown>;
+export type SessionApiHandler = (context: SessionApiContext, body: unknown) => Promise<unknown>;
 
 /**
- * 不需要会话归属的命令：新建或切换会话本身。
+ * 不需要会话归属的命令：新建或切换会话本身，以及评估执行。
  *
- * 这张表里只有它——这条命令的作用就是选出一个会话，此时还没有 `x-bgm-session`。
+ * 评估执行先在这里切出一个干净会话，再交给该会话跑脚本——所以它自己也还没拿到
+ * `x-bgm-session`，只能放在全局表。
  */
 export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string, ApiHandler>([
   ['/api/session', handleSession],
+  ['/api/eval/run', handleEvalRun],
 ]);
 
 /**
@@ -66,7 +68,8 @@ async function handleSession({ sessions, instanceId, clientId }: ApiContext, bod
 /** 提交一条输入；上限 8000 字防止误贴大段文本。 */
 async function handleSubmit({ session }: SessionApiContext, body: unknown): Promise<ServerEvent | undefined> {
   const payload = objectValue(body, '提交内容');
-  await session.submit(textValue(payload.input, '输入', 8000));
+  const suggest = payload.suggest === undefined ? true : booleanValue(payload.suggest, '追问推荐');
+  await session.submit(textValue(payload.input, '输入', 8000), suggest);
   return undefined;
 }
 
@@ -101,9 +104,23 @@ async function handleCredentials({ session, sessions }: SessionApiContext, body:
 }
 
 /** 清除本机保存的模型密钥。 */
-async function handleClearCredentials({ session, sessions }: SessionApiContext, body: unknown): Promise<ServerEvent | undefined> {
+async function handleClearCredentials({ session, sessions }: SessionApiContext, body: unknown): Promise<unknown> {
   const payload = objectValue(body, '清除模型密钥');
   await session.clearCredential(textValue(payload.provider, '提供方', 200));
   sessions.notifySettingsChange();
   return undefined;
+}
+
+/**
+ * 执行一条评估用例。
+ *
+ * 先切到一个干净会话（复用未使用的草稿，没有就新建），再在该会话里按脚本跑：
+ * 测试对话落进单独会话，用户正在看的那一段不被写脏。结果直接作为响应体回给浏览器，
+ * 不写进事件流——测试台的结果不属于对话内容。
+ */
+async function handleEvalRun({ sessions, clientId }: ApiContext, body: unknown): Promise<unknown> {
+  const payload = objectValue(body, '评估执行');
+  const caseId = textValue(payload.caseId, '用例 ID', 120);
+  await sessions.select(clientId, 'new');
+  return await sessions.selected(clientId).runEvalCase(caseId);
 }
