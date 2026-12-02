@@ -5,11 +5,11 @@
  * 边界：只表达注入与对账；参数解析、装配、投影、分派与释放都在 utils/launcher。
  */
 import {
-  assertToolPromptCoverage,
   BANGUMI_PROMPT_NOTES,
   BANGUMI_PROMPT_SECTIONS,
   BANGUMI_SYSTEM_PROMPT,
-  BANGUMI_TOOL_PROMPTS,
+  BANGUMI_TOOL_CONTRACTS,
+  buildToolPrompts,
 } from './prompt/index.js';
 import { assertToolResultCoverage, BANGUMI_TOOLS } from './tools/index.js';
 import { runHost } from './utils/launcher/index.js';
@@ -19,14 +19,16 @@ export function launcherMain(
   argv = process.argv.slice(2),
   systemPrompt = BANGUMI_SYSTEM_PROMPT,
 ): Promise<number> {
-  // 清单与契约必须同源；缺一个就带病启动，宁可在入口停住。
-  assertToolPromptCoverage(BANGUMI_TOOLS.map((tool) => tool.name));
+  // 结果对账：声明的结果种类必须都有展示规格，否则渲染契约时取不到视图名。
   assertToolResultCoverage(BANGUMI_TOOLS);
+  // 契约渲染：清单对齐与示例校验都在这里，失败即启动失败。
+  const toolPrompts = buildToolPrompts(BANGUMI_TOOLS);
   return runHost(argv, {
     tools: BANGUMI_TOOLS,
     systemPrompt,
     promptSections: BANGUMI_PROMPT_SECTIONS,
-    toolPrompts: BANGUMI_TOOL_PROMPTS,
+    toolPrompts,
+    toolContracts: BANGUMI_TOOL_CONTRACTS,
     promptNotes: BANGUMI_PROMPT_NOTES,
   });
 }

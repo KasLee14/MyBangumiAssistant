@@ -27,12 +27,24 @@ export interface PromptNoteRule {
   readonly text: (result: Record<string, unknown>) => string;
 }
 
-/** 一套提示词配置：常驻段、工具段与动态段。 */
+/** 一个工具的调用约定：数据口径、展示补充与一条合法示例。 */
+export interface ToolContract {
+  /** 小写蛇形标签名，如 search_contract */
+  readonly tag: string;
+  /** 数据口径：结果字段怎么读、哪些不能推断；每项渲染成一行 */
+  readonly readings: readonly string[];
+  /** 展示补充：怎么用视图标记；结果种类与视图名由工具声明自动列出 */
+  readonly display: string;
+  /** 一条合法调用参数，入口按工具 schema 校验 */
+  readonly example: Readonly<Record<string, unknown>>;
+}
+
+/** 一套提示词配置：常驻段、工具契约与动态段。 */
 export interface PromptConfig {
   /** 常驻系统段：数组顺序即渲染顺序 */
   readonly system: readonly PromptSection[];
-  /** 工具名到调用成功后披露段的映射 */
-  readonly tool: Readonly<Record<string, PromptSection>>;
+  /** 工具名到调用约定的映射 */
+  readonly tool: Readonly<Record<string, ToolContract>>;
   /** 结果驱动的动态段 */
   readonly notes: readonly PromptNoteRule[];
 }

@@ -21,6 +21,8 @@ export interface SiteSpec {
 export interface ResultSpec {
   /** 产出该结果的查询工具 */
   readonly tool: QueryToolName;
+  /** 结果的中文名，工具契约首句由它渲染 */
+  readonly label: string;
   /** 正文标记使用的视图名 */
   readonly view: ViewName;
   /** 回链到 bgm.tv 的规则 */
@@ -31,6 +33,7 @@ export interface ResultSpec {
 export const RESULT_SPECS = {
   subject_search: {
     tool: 'search',
+    label: '作品列表',
     view: 'subject-list',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}'],
@@ -39,6 +42,7 @@ export const RESULT_SPECS = {
   },
   person_search: {
     tool: 'search',
+    label: '人物列表',
     view: 'person-list',
     site: {
       templates: ['https://bgm.tv/mono_search/{sourceQuery}?cat=prsn'],
@@ -47,6 +51,7 @@ export const RESULT_SPECS = {
   },
   character_search: {
     tool: 'search',
+    label: '角色列表',
     view: 'character-list',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}?cat=crt'],
@@ -55,6 +60,7 @@ export const RESULT_SPECS = {
   },
   calendar: {
     tool: 'browse',
+    label: '放送表',
     view: 'calendar',
     site: {
       templates: [],
@@ -64,6 +70,7 @@ export const RESULT_SPECS = {
   },
   subject_browse: {
     tool: 'browse',
+    label: '作品列表',
     view: 'subject-list',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}', 'https://bgm.tv/anime/browser'],
@@ -72,6 +79,7 @@ export const RESULT_SPECS = {
   },
   subject_details: {
     tool: 'get_details',
+    label: '作品详情',
     view: 'subject-detail',
     site: {
       templates: ['https://bgm.tv/subject/{data.id}'],
@@ -80,6 +88,7 @@ export const RESULT_SPECS = {
   },
   person_details: {
     tool: 'get_details',
+    label: '人物详情',
     view: 'person-detail',
     site: {
       templates: ['https://bgm.tv/person/{data.id}'],
@@ -88,6 +97,7 @@ export const RESULT_SPECS = {
   },
   character_details: {
     tool: 'get_details',
+    label: '角色详情',
     view: 'character-detail',
     site: {
       templates: ['https://bgm.tv/character/{data.id}'],
@@ -96,6 +106,7 @@ export const RESULT_SPECS = {
   },
   episode_details: {
     tool: 'get_details',
+    label: '单集详情',
     view: 'episode-detail',
     site: {
       templates: ['https://bgm.tv/ep/{data.id}'],
@@ -104,6 +115,7 @@ export const RESULT_SPECS = {
   },
   subject_relations: {
     tool: 'get_relations',
+    label: '关联作品',
     view: 'subject-list',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/relations'],
@@ -112,6 +124,7 @@ export const RESULT_SPECS = {
   },
   subject_characters: {
     tool: 'get_relations',
+    label: '作品角色',
     view: 'subject-characters',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/characters'],
@@ -120,6 +133,7 @@ export const RESULT_SPECS = {
   },
   subject_persons: {
     tool: 'get_relations',
+    label: 'Staff 名单',
     view: 'person-list',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/persons'],
@@ -128,6 +142,7 @@ export const RESULT_SPECS = {
   },
   episodes: {
     tool: 'get_relations',
+    label: '章节列表',
     view: 'episode-list',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/ep'],
@@ -136,6 +151,7 @@ export const RESULT_SPECS = {
   },
   person_subjects: {
     tool: 'get_relations',
+    label: '参与作品',
     view: 'subject-list',
     site: {
       templates: ['https://bgm.tv/person/{personId}/works'],
@@ -144,6 +160,7 @@ export const RESULT_SPECS = {
   },
   person_characters: {
     tool: 'get_relations',
+    label: '声优作品',
     view: 'character-list',
     site: {
       templates: ['https://bgm.tv/person/{personId}/works/voice'],
@@ -152,6 +169,7 @@ export const RESULT_SPECS = {
   },
   subject_comments: {
     tool: 'get_subject_comments',
+    label: '评论流',
     view: 'comment-stream',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/comments'],
@@ -160,6 +178,7 @@ export const RESULT_SPECS = {
   },
   user_collections: {
     tool: 'get_user_collections',
+    label: '收藏列表',
     view: 'collection-list',
     site: {
       templates: ['https://bgm.tv/user/{username}/collections'],

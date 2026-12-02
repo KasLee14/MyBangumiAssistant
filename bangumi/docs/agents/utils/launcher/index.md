@@ -24,11 +24,11 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/main.ts` | 进程引导：环境隔离 + 动态 import 入口；`package.json` 的 `bin` 指向 `dist/src/main.js` | 改进程引导、隔离时机 |
-| `bangumi/src/launcherMain.ts` | **唯一注入点**：`launcherMain(argv, systemPrompt = BANGUMI_SYSTEM_PROMPT)`，先对账工具清单与 `BANGUMI_TOOL_PROMPTS`、工具结果与 `RESULT_SPECS`，再把 `BANGUMI_TOOLS`、整段提示词、系统段原文、工具契约与动态段交给 `runHost` | 换工具集、换系统提示词、换工具契约 |
+| `bangumi/src/launcherMain.ts` | **唯一注入点**：`launcherMain(argv, systemPrompt = BANGUMI_SYSTEM_PROMPT)`，先对账工具结果与 `RESULT_SPECS`、再由 `buildToolPrompts` 对账工具清单与契约清单并校验示例，然后把 `BANGUMI_TOOLS`、整段提示词、系统段原文、渲染后的工具契约、调用约定与动态段交给 `runHost` | 换工具集、换系统提示词、换工具契约 |
 | `bangumi/src/utils/launcher/index.ts` | `runHost`：六步编排与 `finally` 释放 | 改启动顺序 |
 | `bangumi/src/utils/launcher/host.ts` | `HostContext` / `LauncherHost`：进程级产物一次装齐（含注入的 `capability` 与投影出的 `catalog`）与释放顺序 | 改设施所有权 |
 | `bangumi/src/utils/launcher/tool-catalog.ts` | 工具目录投影：`buildToolCatalog` 只组一个查询组（展示组随 11 张卡片一并删除），`toolCatalogView` 转成 `/api/tools` 的只读视图（查询工具带 `api` 字段） | 改工具页展示字段或分组 |
-| `bangumi/src/utils/launcher/prompt-catalog.ts` | 提示词目录投影：`promptCatalogView` 把入口注入的系统段、工具契约与动态段转成 `/api/prompts` 的只读视图 | 改配置页展示字段 |
+| `bangumi/src/utils/launcher/prompt-catalog.ts` | 提示词目录投影：`promptCatalogView` 把入口注入的系统段、工具契约（含 `readings` / `display` / `example` 槽位）与动态段转成 `/api/prompts` 的只读视图 | 改配置页展示字段 |
 | `bangumi/src/utils/launcher/entry.ts` | `reportInfo`（`--help` / `--version`）与 `resolveEntry`（缺消息时 `MESSAGE_REQUIRED`） | 判断某参数走哪条入口 |
 | `bangumi/src/utils/launcher/types.ts` | `LauncherOptions` / `WebOptions` | 加启动参数的类型 |
 | `bangumi/src/utils/launcher/args/specs.ts` | 选项清单、默认端口 8787、透传给 Pi 的名单、本应用消费的带值选项 | 加一个选项的第一步 |

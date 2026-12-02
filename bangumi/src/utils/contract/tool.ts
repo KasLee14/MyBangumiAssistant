@@ -8,7 +8,7 @@ import type * as z from 'zod';
 import type { ToolApiView, ToolFamily, ToolResultKind } from '@bgm/contract';
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
 import type { ContentKind } from '../generated/index.js';
-import type { PromptNoteRule, PromptSection } from './prompt.js';
+import type { PromptNoteRule, PromptSection, ToolContract } from './prompt.js';
 
 /** 工具族词汇定义在跨端契约包（`@bgm/contract`），这里只转发给宿主内部。 */
 export type { ToolFamily };
@@ -83,6 +83,8 @@ export interface HostCapability {
   readonly promptSections: readonly PromptSection[];
   /** 工具名到调用时披露段的映射；装配前对账，缺一个即启动失败。 */
   readonly toolPrompts: Readonly<Record<string, PromptSection>>;
+  /** 工具名到渲染前调用约定的映射；/api/prompts 投影槽位用。 */
+  readonly toolContracts: Readonly<Record<string, ToolContract>>;
   /** 结果驱动的动态段；与工具段一起注入扩展。 */
   readonly promptNotes: readonly PromptNoteRule[];
 }

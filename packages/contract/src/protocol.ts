@@ -511,6 +511,12 @@ export interface ToolPromptSectionView {
   text: string;
   /** 正文长度 */
   chars: number;
+  /** 数据口径，按行 */
+  readings: string[];
+  /** 展示补充 */
+  display: string;
+  /** 调用示例参数，JSON 字符串 */
+  example: string;
 }
 
 /** 一条结果驱动的动态段 */

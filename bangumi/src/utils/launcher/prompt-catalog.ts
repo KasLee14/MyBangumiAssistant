@@ -19,12 +19,18 @@ export function promptCatalogView(capability: HostCapability): PromptCatalogView
       text: section.text,
       chars: [...section.text].length,
     })),
-    tool: Object.entries(capability.toolPrompts).map(([tool, section]) => ({
-      tool,
-      tag: section.tag,
-      text: section.text,
-      chars: [...section.text].length,
-    })),
+    tool: Object.entries(capability.toolPrompts).map(([tool, section]) => {
+      const contract = capability.toolContracts[tool];
+      return {
+        tool,
+        tag: section.tag,
+        text: section.text,
+        chars: [...section.text].length,
+        readings: contract === undefined ? [] : [...contract.readings],
+        display: contract === undefined ? '' : contract.display,
+        example: contract === undefined ? '' : JSON.stringify(contract.example),
+      };
+    }),
     notes: capability.promptNotes.map((rule) => ({
       tag: rule.tag,
       tool: rule.tool,
