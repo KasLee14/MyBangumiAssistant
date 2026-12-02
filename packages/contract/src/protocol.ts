@@ -139,6 +139,51 @@ export interface AssistantTimingView {
 }
 
 /**
+ * 单个工具在一轮里的用量：次数与累计耗时。
+ *
+ * 聚合口径与过程区分组一致——同名工具合并，不区分参数；要看单次耗时去过程区展开。
+ */
+export interface ToolMetricView {
+  name: string;
+  count: number;
+  ms: number;
+}
+
+/**
+ * 一轮的分段指标：思考 / 工具 / 模型三段**互斥**墙钟，相加等于总时长。
+ *
+ * 三段由区间并集算出（见宿主 `utils/web/metrics.ts`）：思考与工具的时间段可能重叠
+ * （子调用、重试、中断），直接求和会得到大于总时长的假数，因此先合并再计时。
+ *
+ * `modelMs` 是余量，包含模型生成、排队、写入确认等待与宿主处理，不单列——它没有
+ * 独立的时间戳来源，拆开只能是估算。
+ */
+export interface TurnMetricsView {
+  totalMs: number;
+  /** 思考区间并集。 */
+  thinkingMs: number;
+  /** 工具执行区间并集。 */
+  toolMs: number;
+  /** 余量：模型生成与等待。 */
+  modelMs: number;
+  /** 本轮助手消息步数。 */
+  steps: number;
+  /** 本轮工具调用次数。 */
+  toolCalls: number;
+  /** 各步首 token 延迟的均值；历史缺时间戳时为 null。 */
+  firstTokenMs: number | null;
+  /** 耗时最长的工具；没有工具调用时为 null。 */
+  slowestTool: ToolMetricView | null;
+  /** 按工具名聚合的用量，按耗时降序。 */
+  tools: ToolMetricView[];
+  /**
+   * 时间戳是否完整。历史消息缺少逐条时间、或三段之和超出总时长时置 false，
+   * 浏览器据此显示「—」而不是把 0 当成「很快」。
+   */
+  known: boolean;
+}
+
+/**
  * 轮次条目：轮次边界与元数据。
  *
  * 它是**边界标记**，本身不承载过程或正文——前端按它切分轮次，并从它取耗时与计数。
@@ -155,6 +200,10 @@ export interface TurnItemView extends TranscriptItemBase {
   messageCount: number;
   toolCallCount: number;
   usage?: TurnUsageView;
+  /** 该轮完成后的分段指标；进行中的轮次没有。 */
+  metrics?: TurnMetricsView;
+  /** 本轮回答后可继续追问的候选，0–3 条；空或缺省表示没有推荐。 */
+  suggestions?: readonly string[];
 }
 
 /* ============================================================
@@ -573,7 +622,11 @@ export type ServerEvent =
   | { type: 'fatal'; message: string };
 
 /** 客户端提交的命令载荷，全部是按需字段而非通用透传。 */
-export interface SubmitPayload { input: string }
+export interface SubmitPayload {
+  input: string;
+  /** 本轮结束后是否生成追问推荐；缺省视为 true，兼容旧客户端。 */
+  suggest?: boolean;
+}
 /** 写入确认回应；`accepted` 为 false 即拒绝，宿主按默认取消处理。 */
 export interface ConfirmPayload { id: string; accepted: boolean }
 /** 登录凭据输入：一次交出邮箱与密码；取消时传 `cancelled: true`。 */

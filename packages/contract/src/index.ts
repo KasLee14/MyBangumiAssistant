@@ -8,6 +8,7 @@ export * from './error.js';
 export * from './message-blocks.js';
 export * from './results.js';
 export * from './scenarios.js';
+export type * from './eval.js';
 export type * from './protocol.js';
 export type * from './tool-family.js';
 export type * from './tool-results.js';
