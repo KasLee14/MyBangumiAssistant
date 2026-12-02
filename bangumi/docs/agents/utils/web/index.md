@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。16 个文件（含 `eval/` 子目录 5 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。23 个文件（含 `eval/` 子目录 5 个、`visual/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关。
 
@@ -35,6 +35,7 @@
 | `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`contentResultOf` 把展示工具结果投影成正文内容块；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data` | 改过程区显示、改展示工具投影 |
 | `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
 | `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts`，18 条直调 + 8 条对话脚本）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
+| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 21 条 SubjectList：19 条视觉/行为 + 2 条自检）、浏览器定位与代理（`browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度（`store.ts`）、执行器（`run.ts`）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、改阈值、改执行步骤、排查截图差异 |
 | `bangumi/src/utils/web/error-view.ts` | `exceptionErrorView`：异常 → 脱敏文本 + 结构化诊断 | 改错误呈现 |
 | `bangumi/src/utils/web/suggest.ts` | **追问推荐**：固定系统提示词、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
 
@@ -94,8 +95,16 @@
 - **为什么**：弹窗一屏要放两轮以上，长文本会把「步骤」挤成文字流；进度按轮更新而不是等整套脚本，是因为模型跑一轮就可能十几秒，用户需要看到它确实在走。
 - **后果**：把工具结果整包下发，弹窗响应体会涨几倍，且首屏渲染被长文本拖慢。
 
+**11. 视觉基线按平台分开，且必须让浏览器走系统代理。**
+
+- **规则**：基线落在 `web/visual/baselines/<平台>/<组件>/<用例>.png`；执行器固定有头运行，不再区分无头模式。执行器用 `AutoProxyManager` 取系统代理交给 Playwright（它默认不读系统代理），并在截图前等全部 `<img>` 有结果；有封面没加载出来就把这次执行判成 `error`，不允许当基线。
+- **为什么**：视觉回归的全部价值在「同条件可复现」——让图片依赖裸网络，红灯就只是环境噪音；而封面图床在需要代理的机器上直连不通，不交代理就永远截到裂图。
+- **后果**：不交代理则基线里全是裂图，看着「通过」而线上封面早坏了；跨平台混用同目录基线也会因字体差异整片变红。
+
 ## 边界
 
 不覆盖：前端渲染与样式（`web/src/**`，前端知识库在 `web/docs/agents/`）；工具实现（[tools](../../tools/index.md)）；模型请求与运行时装配（[agent](../agent/index.md)）；启动参数与 Web 入口分派（[launcher](../launcher/index.md)）。
 
 评估用例的执行入口还有一条不进 HTTP 的路径：`bangumi/scripts/run-eval.mjs` 直接 import `dist` 里的执行器，供 `npm run check:eval` 手动跑；它只跑带回放的 `tool` 用例。评估**不进门禁**——对话用例要模型与真实上游，只在主界面的测试台浮窗里手动触发。
+
+视觉回归同理：`bangumi/scripts/run-visual.mjs` 有三个子命令（`test` / `reference` / `approve`），对应根脚本 `check:visual` 与 `visual:approve`；它需要宿主已在跑（默认 `http://127.0.0.1:8787`），访问令牌用 `--token` 或 `BGM_VISUAL_TOKEN` 传。执行器固定有头运行，不再有无头模式。视觉回归也**不进门禁**。

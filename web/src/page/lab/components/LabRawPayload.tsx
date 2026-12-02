@@ -38,6 +38,7 @@ export function LabRawPayload({ payload, onChange, onReset }: LabRawPayloadProps
       <span className="labFieldName">原始载荷</span>
       <textarea
         className="labFieldArea labRawArea"
+        data-lab-raw=""
         value={text}
         onChange={event => setText(event.target.value)}
         onBlur={apply}

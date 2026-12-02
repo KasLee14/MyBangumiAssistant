@@ -4,8 +4,8 @@
  * 职责：左边选结果种类，中间预览视图，右边改载荷与边界状态。
  * 边界：只在前端模拟，不请求宿主也不读会话。
  */
-import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import type { ToolResultKind } from '@bgm/contract';
 import { PATH } from '../../constants/paths';
 import { LAB_CASES, LAB_VIEWS } from './constants/views';
@@ -13,6 +13,7 @@ import { LabKindList } from './components/LabKindList';
 import { LabPayloadForm } from './components/LabPayloadForm';
 import { LabPreview } from './components/LabPreview';
 import { LabRawPayload } from './components/LabRawPayload';
+import { VisualDock } from './components/visual/VisualDock';
 import type { LabCase } from './types';
 import { cloneSample, isRecord } from './utils/payload';
 
@@ -25,15 +26,42 @@ function isEmptyable(sample: unknown): boolean {
   return Array.isArray(sample.data) || Array.isArray(sample.days);
 }
 
+/** 取查询串里的种类，未登记时回落首屏 */
+function kindOf(value: string | null): ToolResultKind {
+  const found = LAB_VIEWS.find(item => item.kind === value);
+  return found === undefined ? INITIAL_KIND : found.kind;
+}
+
+/** 取查询串里的边界状态，非法值回落正常 */
+function caseOf(value: string | null): LabCase {
+  const found = LAB_CASES.find(item => item.key === value);
+  return found === undefined ? 'default' : found.key;
+}
+
 /** 卡片实验室 */
 export function LabPage(): ReactNode {
   const navigate = useNavigate();
-  const [kind, setKind] = useState<ToolResultKind>(INITIAL_KIND);
+  const [params] = useSearchParams();
+  const search = params.toString();
+  const [kind, setKind] = useState<ToolResultKind>(() => kindOf(params.get('kind')));
   const [payload, setPayload] = useState<unknown>(() => {
-    const initial = LAB_VIEWS.find(item => item.kind === INITIAL_KIND);
+    const initial = LAB_VIEWS.find(item => item.kind === kindOf(params.get('kind')));
     return initial === undefined ? null : cloneSample(initial.sample);
   });
-  const [state, setState] = useState<LabCase>('default');
+  const [state, setState] = useState<LabCase>(() => caseOf(params.get('case')));
+  /** 脚本执行时带上 `visual=1`：不渲染测试台，避免浮窗被截进基线 */
+  const bare = params.get('visual') === '1';
+
+  useEffect(() => {
+    const next = new URLSearchParams(search);
+    const target = LAB_VIEWS.find(item => item.kind === next.get('kind'));
+    if (target !== undefined) {
+      setKind(target.kind);
+      setPayload(cloneSample(target.sample));
+    }
+    setState(caseOf(next.get('case')));
+  }, [search]);
+
   const view = LAB_VIEWS.find(item => item.kind === kind) ?? LAB_VIEWS[0];
   if (view === undefined) return null;
   const emptyable = isEmptyable(view.sample);
@@ -78,7 +106,7 @@ export function LabPage(): ReactNode {
         </div>
         <div className="labChat">
           <div className="labColumn">
-            <div className="labAssistant" role="group" aria-label="预览">
+            <div className="labAssistant" role="group" aria-label="预览" data-lab-preview="">
               <LabPreview view={view} payload={payload} state={state} />
             </div>
           </div>
@@ -95,6 +123,7 @@ export function LabPage(): ReactNode {
           <LabRawPayload payload={payload} onChange={setPayload} onReset={reset} />
         </div>
       </aside>
+      {bare ? null : <VisualDock />}
     </div>
   );
 }

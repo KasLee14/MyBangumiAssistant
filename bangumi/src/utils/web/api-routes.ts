@@ -4,6 +4,7 @@ import { booleanValue, objectValue, textValue } from './http-input.js';
 import type { ServerEvent, ThinkingLevelName } from '@bgm/contract';
 import type { WebSession } from './session.js';
 import type { WebSessionManager } from './session-manager.js';
+import { approveVisual, isLoopbackOrigin, pickCases, runVisualCases, VISUAL_TIMEOUT_MS } from './visual/index.js';
 
 /** 命令处理需要的宿主侧依赖；`req` 只用来读请求头。 */
 export interface ApiContext {
@@ -12,6 +13,10 @@ export interface ApiContext {
   req: IncomingMessage;
   /** 本标签页身份；会话视图按它归档。 */
   clientId: string;
+  /** 宿主自己的地址，视觉回归缺省打开它 */
+  origin: string;
+  /** 宿主访问令牌；只给视觉回归设 Cookie 用，不回给浏览器 */
+  token: string;
 }
 
 /** 会话级命令额外拿到归属会话。 */
@@ -35,6 +40,8 @@ export type SessionApiHandler = (context: SessionApiContext, body: unknown) => P
 export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string, ApiHandler>([
   ['/api/session', handleSession],
   ['/api/eval/run', handleEvalRun],
+  ['/api/visual/run', handleVisualRun],
+  ['/api/visual/approve', handleVisualApprove],
 ]);
 
 /**
@@ -123,4 +130,35 @@ async function handleEvalRun({ sessions, clientId }: ApiContext, body: unknown):
   const caseId = textValue(payload.caseId, '用例 ID', 120);
   await sessions.select(clientId, 'new');
   return await sessions.selected(clientId).runEvalCase(caseId);
+}
+
+/** 取一组用例 ID；缺省表示全部。 */
+function caseIdsOf(value: unknown): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) throw new AppError('INVALID_INPUT', '用例清单必须是数组。');
+  return value.map(item => textValue(item, '用例 ID', 120));
+}
+
+/**
+ * 执行视觉回归。
+ *
+ * 页面地址缺省用宿主自己服务的构建产物；开发服务器（Vite）在别的端口时由浏览器传上来，
+ * 但只接受回环地址——这个参数会直接进 `page.goto`，不能允许任意外部域名。
+ */
+async function handleVisualRun({ origin, token }: ApiContext, body: unknown): Promise<unknown> {
+  const payload = objectValue(body, '视觉执行');
+  const target = payload.origin === undefined ? origin : textValue(payload.origin, '页面地址', 200);
+  if (!isLoopbackOrigin(target)) throw new AppError('INVALID_INPUT', '视觉回归只允许打开本机回环页面。');
+  const reset = payload.reset === undefined ? true : booleanValue(payload.reset, '清空上一批结果');
+  const only = caseIdsOf(payload.caseIds);
+  const runs = await runVisualCases(pickCases(only), {
+    origin: target, timeoutMs: VISUAL_TIMEOUT_MS, reset, token,
+  });
+  return { runs };
+}
+
+/** 把一次执行的截图批准为基线。 */
+async function handleVisualApprove(_context: ApiContext, body: unknown): Promise<unknown> {
+  const payload = objectValue(body, '视觉批准');
+  return approveVisual(textValue(payload.caseId, '用例 ID', 120), textValue(payload.runId, '执行 ID', 120));
 }

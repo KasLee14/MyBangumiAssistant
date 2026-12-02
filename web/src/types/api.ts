@@ -13,3 +13,13 @@ export interface StreamHandlers {
   /** 连接开合状态变化 */
   onStatus(connected: boolean): void;
 }
+
+/** 视觉回归的执行请求 */
+export interface VisualRunPayload {
+  /** 要跑的用例；省略表示全部 */
+  caseIds?: string[];
+  /** 被测页面地址 */
+  origin: string;
+  /** 是否清空上一批结果 */
+  reset: boolean;
+}

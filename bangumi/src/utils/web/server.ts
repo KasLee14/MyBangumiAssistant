@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { AppError, safeError } from '../error/index.js';
 import { GLOBAL_API_ROUTES, SESSION_API_ROUTES } from './api-routes.js';
 import { readJsonBody, textValue } from './http-input.js';
-import { SECURITY_HEADERS, sendJson, sendText } from './http-response.js';
+import { SECURITY_HEADERS, sendJson, sendPng, sendText } from './http-response.js';
 import type {
   ChatStateView,
   MessageBlock,
@@ -19,6 +19,8 @@ import type {
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
 import { evalCatalog } from './eval/index.js';
+import { visualCatalog, visualProgress } from './visual/index.js';
+import { readRunFile } from './visual/store.js';
 
 export interface WebTerminalOptions {
   sessions: WebSessionManager;
@@ -146,8 +148,8 @@ const PORT_ATTEMPTS = 20;
  */
 export async function startWebTerminal(options: WebTerminalOptions): Promise<WebTerminal> {
   const { sessions } = options;
-  // 编译后本文件在 `bangumi/dist/src/web/server.js`，上四级回到仓库根，再进 `web/dist`。
-  const assetsDir = resolve(options.assetsDir ?? fileURLToPath(new URL('../../../../web/dist/', import.meta.url)));
+  // 编译后本文件在 `bangumi/dist/src/utils/web/server.js`，上五级回到仓库根，再进 `web/dist`。
+  const assetsDir = resolve(options.assetsDir ?? fileURLToPath(new URL('../../../../../web/dist/', import.meta.url)));
   const assets = createStaticAssets(assetsDir);
   // 评估用例列表按主工具分组：分组标题用注册表里的中文名，不在这里另维护一张表。
   const evalToolRefs = options.tools.groups.flatMap(group =>
@@ -158,6 +160,8 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
   let closing = false;
+  /** 宿主自己的地址；监听成功后才知道端口，视觉回归缺省拿它当被测页面。 */
+  let origin = '';
   let resolveClosed!: () => void;
   const closed = new Promise<void>(resolve => { resolveClosed = resolve; });
 
@@ -263,12 +267,12 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   const dispatch = async (pathname: string, body: unknown, req: IncomingMessage): Promise<unknown> => {
     const clientId = textValue(req.headers['x-bgm-client'], '浏览器 ID', 80);
     const global = GLOBAL_API_ROUTES.get(pathname);
-    if (global) return await global({ sessions, instanceId, req, clientId }, body);
+    if (global) return await global({ sessions, instanceId, req, clientId, origin, token }, body);
     // 请求归属以发出时的会话 ID 为准，不能在 await 后改用当前查看的会话。
     const session = sessions.get(textValue(req.headers['x-bgm-session'], '会话 ID', 80));
     const route = SESSION_API_ROUTES.get(pathname);
     if (route === undefined) throw new AppError('INVALID_INPUT', '未知的 Web 终端命令。');
-    return await route({ sessions, instanceId, req, clientId, session }, body);
+    return await route({ sessions, instanceId, req, clientId, origin, token, session }, body);
   };
 
   const server = createServer((req, res) => {
@@ -318,6 +322,20 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
           ? sessions.selected(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80))
           : sessions.get(textValue(id, '会话 ID', 80));
         sendJson(res, 200, session.evalProgressView());
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/visual/cases') {
+        sendJson(res, 200, visualCatalog());
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/visual/progress') {
+        sendJson(res, 200, visualProgress());
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/visual/image') {
+        const bytes = readRunFile(url.searchParams.get('run') ?? '', url.searchParams.get('name') ?? '');
+        if (bytes === undefined) { sendText(res, 404, '找不到这张截图。'); return; }
+        sendPng(res, bytes);
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/events') {
@@ -388,6 +406,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     throw new AppError('WEB_START_FAILED', `无法在 127.0.0.1 上启动 Web 终端：${reason}；可用 --port 指定其它端口。`);
   }
   if (boundPort !== options.port) process.stdout.write(`端口 ${options.port} 已被占用，改用 ${boundPort}。\n`);
+  origin = `http://127.0.0.1:${boundPort}`;
 
   // 心跳同时承担探活：写失败或连接已结束的客户端要立刻摘掉，否则
   // 客户端清单会一直留着已经离线的标签页。

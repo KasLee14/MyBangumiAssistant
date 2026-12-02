@@ -1,0 +1,228 @@
+/* 浮标状态点：叠在共享圆钮右下角 */
+.labVisualDockDot {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--app-glass-fill);
+  border-radius: 50%;
+  background: var(--bgm-text-weak);
+}
+
+/* 有未通过项 */
+.labVisualDockDot[data-on='true'] { background: var(--bgm-danger); }
+
+/* 执行中 */
+.labVisualDockDot[data-running='true'] { background: var(--bgm-primary); }
+
+/* 面板底部动作行 */
+.labVisualFoot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--app-space-6);
+  padding: var(--app-space-8) var(--app-space-16);
+  border-top: 1px solid var(--app-hairline);
+}
+
+/* 执行全部按钮 */
+.labVisualRunAll { width: auto; padding: 5px 12px; }
+
+/* 状态徽标 */
+.labVisualBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bgm-surface-alt);
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-muted);
+  white-space: nowrap;
+}
+
+/* 通过 */
+.labVisualBadge[data-status='pass'] { background: color-mix(in srgb, var(--bgm-success) 14%, #fff); color: var(--bgm-success); }
+
+/* 有变化 */
+.labVisualBadge[data-status='changed'] { background: color-mix(in srgb, var(--bgm-warn) 16%, #fff); color: var(--bgm-warn); }
+
+/* 缺基线 */
+.labVisualBadge[data-status='missing'] { background: color-mix(in srgb, var(--bgm-primary) 12%, #fff); color: var(--bgm-primary); }
+
+/* 执行失败 */
+.labVisualBadge[data-status='error'] { background: var(--bgm-danger-soft); color: var(--bgm-danger); }
+
+/* 徽标记号 */
+.labVisualBadgeMark { font-weight: 700; }
+
+/* 详情遮罩：只接外部点击，不压暗页面 */
+.labVisualOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--app-space-24);
+}
+
+/* 详情面板：材质由 appGlass 提供，这里只管布局 */
+.labVisualDialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, 94vw);
+  max-height: 88vh;
+  overflow: hidden;
+  animation: labVisualIn var(--app-dur-slow) var(--app-ease-out) both;
+}
+
+@keyframes labVisualIn {
+  from { transform: scale(.98) translateY(4px); opacity: .6; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 详情面板不播入场 */
+  .labVisualDialog { animation: none; }
+}
+
+/* 详情标题栏 */
+.labVisualDialogHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--app-space-12);
+  padding: var(--app-space-12) var(--app-space-16);
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 标题文字组 */
+.labVisualDialogTitles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* 详情标题 */
+.labVisualDialogTitle { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--bgm-text-strong); }
+
+/* 详情副标题 */
+.labVisualDialogSub { margin: 0; font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+
+/* 详情主体 */
+.labVisualDialogBody { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 320px; }
+
+/* 右栏 */
+.labVisualSide {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--app-space-12) var(--app-space-16);
+  border-left: 1px solid var(--app-hairline);
+  background: var(--bgm-surface-alt);
+}
+
+/* 右栏区块 */
+.labVisualBlock { margin-bottom: var(--app-space-16); }
+
+/* 区块标题 */
+.labVisualBlockTitle { margin: 0 0 var(--app-space-6); font: var(--app-font-note); color: var(--bgm-text-muted); }
+
+/* 事实清单 */
+.labVisualFacts { margin: 0; padding-left: var(--app-space-16); font: var(--app-font-tiny); color: var(--bgm-text); line-height: 1.9; }
+
+/* 失败说明 */
+.labVisualProblem { margin: var(--app-space-6) 0 0; font: var(--app-font-tiny); color: var(--bgm-danger); }
+
+/* 步骤列表 */
+.labVisualSteps { margin: 0; padding: 0; list-style: none; }
+
+/* 一个步骤 */
+.labVisualStep { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--app-space-8); padding: 5px 0; }
+
+/* 步骤标题 */
+.labVisualStepTitle { font: var(--app-font-tiny); color: var(--bgm-text-strong); }
+
+/* 步骤摘要 */
+.labVisualStepSummary { grid-column: 1 / -1; font: var(--app-font-tiny); color: var(--bgm-text-muted); }
+
+/* 步骤耗时 */
+.labVisualStepMs { font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+
+/* 出错步骤 */
+.labVisualStep[data-state='error'] .labVisualStepTitle { color: var(--bgm-danger); }
+
+/* 提示文字 */
+.labVisualHint { margin: 0; font: var(--app-font-tiny); color: var(--bgm-text-muted); line-height: 1.8; }
+
+/* 详情底栏 */
+.labVisualDialogFoot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--app-space-8);
+  padding: var(--app-space-12) var(--app-space-16);
+  border-top: 1px solid var(--app-hairline);
+}
+
+/* 详情底栏主按钮 */
+.labVisualDialogFoot .labPrimary { width: auto; padding: 7px 16px; }
+
+/* 对比区 */
+.labVisualCompare { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* 对比切换行 */
+.labVisualCompareBar {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-6);
+  padding: var(--app-space-8) var(--app-space-16);
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 模式按钮 */
+.labVisualTab {
+  padding: 4px 10px;
+  cursor: pointer;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-tiny);
+}
+
+/* 模式按钮选中态 */
+.labVisualTab[data-on='true'] { border-color: var(--bgm-border); background: color-mix(in srgb, var(--bgm-primary) 8%, #fff); color: var(--bgm-text-strong); }
+
+/* 模式按钮禁用态 */
+.labVisualTab:disabled { opacity: 0.45; cursor: default; }
+
+/* 尺寸说明 */
+.labVisualCaption { font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+
+/* 图像画布 */
+.labVisualCanvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--app-space-16);
+  background: var(--bgm-surface-alt);
+}
+
+/* 截图本体 */
+.labVisualImage { display: block; max-width: 100%; border: 1px solid var(--bgm-border-soft); border-radius: var(--bgm-r-sm); background: #fff; }
+
+/* 缺图提示 */
+.labVisualEmpty { margin: 0; font: var(--app-font-note); color: var(--bgm-text-muted); }
+
+/* 顶部提示条 */
+.labVisualToast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--app-space-24);
+  z-index: 70;
+  margin: 0;
+  padding: var(--app-space-8) var(--app-space-16);
+  transform: translateX(-50%);
+  border: 1px solid var(--bgm-danger-border);
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+  font: var(--app-font-note);
+}

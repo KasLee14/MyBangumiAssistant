@@ -47,6 +47,7 @@ export function LabKindList({ views, current, onSelect }: LabKindListProps): Rea
                 type="button"
                 className="labCardRow"
                 data-current={view.kind === current ? 'true' : 'false'}
+                data-lab-kind={view.kind}
                 onClick={() => onSelect(view.kind)}
               >
                 <span className="labCardName">{view.name}</span>

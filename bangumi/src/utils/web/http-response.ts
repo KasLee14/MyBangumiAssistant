@@ -24,3 +24,9 @@ export function sendText(res: ServerResponse, status: number, message: string): 
   res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS });
   res.end(message);
 }
+
+/** 发一张 PNG；视觉回归的截图与差异图走它。 */
+export function sendPng(res: ServerResponse, bytes: Buffer): void {
+  res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store', 'content-length': bytes.length, ...SECURITY_HEADERS });
+  res.end(bytes);
+}

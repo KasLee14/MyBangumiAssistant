@@ -8,9 +8,10 @@ import type {
   ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
   EvalCatalogView, EvalProgressView, EvalRunView,
   ModelPayload, PromptCatalogView, ServerEvent, SessionPayload, SubmitPayload,
-  ThinkingPayload, ToolCatalogView,
+  ThinkingPayload, ToolCatalogView, VisualCatalogView, VisualProgressView, VisualRunView,
 } from '../types/protocol';
 import type { StreamHandlers } from '../types/api';
+import type { VisualRunPayload } from '../types/api';
 
 /** 页面加载时生成的身份 */
 const clientId = crypto.randomUUID();
@@ -128,6 +129,41 @@ export async function fetchEvalProgress(): Promise<EvalProgressView> {
   const response = await fetch('./api/eval/progress', { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取评估进度（HTTP ${response.status}）。`);
   return await response.json() as EvalProgressView;
+}
+
+/** 视觉用例清单缓存 */
+let visualCasesCache: VisualCatalogView | null = null;
+
+/** 读取视觉回归用例清单 */
+export async function fetchVisualCases(): Promise<VisualCatalogView> {
+  if (visualCasesCache !== null) return visualCasesCache;
+  const response = await fetch('./api/visual/cases', { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取视觉用例（HTTP ${response.status}）。`);
+  const view = await response.json() as VisualCatalogView;
+  visualCasesCache = view;
+  return view;
+}
+
+/** 让缓存作废：批准基线后「是否已有基线」会变 */
+export function forgetVisualCases(): void {
+  visualCasesCache = null;
+}
+
+/** 执行视觉回归；结果逐条写进进度，这里等整批结束 */
+export function runVisualRegression(payload: VisualRunPayload): Promise<{ runs: VisualRunView[] }> {
+  return post<VisualRunPayload, { runs: VisualRunView[] }>('/visual/run', payload);
+}
+
+/** 读当前视觉回归进度 */
+export async function fetchVisualProgress(): Promise<VisualProgressView> {
+  const response = await fetch('./api/visual/progress', { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取视觉进度（HTTP ${response.status}）。`);
+  return await response.json() as VisualProgressView;
+}
+
+/** 把一次执行的截图批准为基线 */
+export function approveVisualBaseline(caseId: string, runId: string): Promise<{ ok: boolean; message?: string }> {
+  return post<{ caseId: string; runId: string }, { ok: boolean; message?: string }>('/visual/approve', { caseId, runId });
 }
 
 /** 打开事件流，返回关闭函数 */

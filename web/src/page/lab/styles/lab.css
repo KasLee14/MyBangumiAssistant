@@ -135,7 +135,7 @@
   gap: var(--app-space-6);
   padding: var(--app-space-12) var(--app-space-16);
   border-bottom: 1px solid var(--bgm-border-soft);
-  font: var(--app-font-strong);
+  font: var(--app-font-md-h4);
   color: var(--bgm-text-strong);
 }
 
@@ -341,7 +341,7 @@
   border-radius: var(--app-radius-control);
   background: var(--bgm-primary);
   color: #fff;
-  font: var(--app-font-strong);
+  font: var(--app-font-md-h4);
 }
 
 /* 主按钮悬停 */
