@@ -1,7 +1,7 @@
 /**
  * 轮尾操作行
  *
- * 职责：提供复制、本轮用量与结束时刻。
+ * 职责：提供复制、用量、结束时刻与追问推荐胶囊。
  * 边界：不修改会话内容，只读条目。
  */
 import { memo, useCallback, useRef, useState, type ReactNode } from 'react';
@@ -29,12 +29,21 @@ function assistantPlainText(turn: TurnGroup): string {
 }
 
 /** 轮尾操作行 */
-export const TurnActions = memo(function TurnActions({ turn }: { turn: TurnGroup }): ReactNode {
+export const TurnActions = memo(function TurnActions({
+  turn,
+  onSendSuggestion,
+}: {
+  turn: TurnGroup;
+  /** 点击追问胶囊时直接发送 */
+  onSendSuggestion?: ((text: string) => void) | undefined;
+}): ReactNode {
   const [copied, setCopied] = useState(false);
+  const [sending, setSending] = useState(false);
   const timer = useRef(0);
   const text = assistantPlainText(turn);
   const usage = turn.meta?.usage;
   const clock = formatClock(turn.meta?.endedAt ?? 0);
+  const suggestions = onSendSuggestion === undefined ? [] : (turn.meta?.suggestions ?? []);
 
   const copy = useCallback((): void => {
     if (!text) return;
@@ -47,21 +56,38 @@ export const TurnActions = memo(function TurnActions({ turn }: { turn: TurnGroup
 
   if (!text && usage === undefined) return null;
   return (
-    <div className="turnFoot" data-align="left">
-      {text ? (
-        <button
-          type="button"
-          className="turnFootIcon"
-          aria-label={copied ? '已复制' : '复制回答'}
-          onClick={copy}
-        >
-          {copied ? <CheckIcon /> : <CopyIcon />}
-        </button>
-      ) : null}
-      <span className="turnFootMeta">
-        {usage === undefined ? null : <TurnUsage usage={usage} />}
-        {clock ? <span className="turnFootTime">{clock}</span> : null}
-      </span>
-    </div>
+    <>
+      <div className="turnFoot" data-align="left">
+        {text ? (
+          <button
+            type="button"
+            className="turnFootIcon"
+            aria-label={copied ? '已复制' : '复制回答'}
+            onClick={copy}
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />}
+          </button>
+        ) : null}
+        <span className="turnFootMeta">
+          {usage === undefined ? null : <TurnUsage usage={usage} />}
+          {clock ? <span className="turnFootTime">{clock}</span> : null}
+        </span>
+      </div>
+      {suggestions.length === 0 ? null : (
+        <div className="turnSuggest" role="group" aria-label="继续追问">
+          {suggestions.map(suggestion => (
+            <button
+              key={suggestion}
+              type="button"
+              className="appGlass turnSuggestItem"
+              disabled={sending}
+              onClick={() => { setSending(true); onSendSuggestion?.(suggestion); }}
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   );
 });

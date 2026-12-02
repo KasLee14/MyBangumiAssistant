@@ -61,3 +61,38 @@ export function SettingCard({
     </button>
   );
 }
+
+/** 开关行入参 */
+export interface SettingToggleProps {
+  /** 行标题 */
+  name: string;
+  /** 一句话说明 */
+  description: string;
+  /** 当前是否开启 */
+  checked: boolean;
+  /** 切换动作 */
+  onToggle(): void;
+}
+
+/** 设置开关行 */
+export function SettingToggle({ name, description, checked, onToggle }: SettingToggleProps): ReactNode {
+  return (
+    <div className="settingToggle">
+      <span className="settingToggleText">
+        <span className="settingToggleName">{name}</span>
+        <span className="settingToggleDesc">{description}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={name}
+        className="settingSwitch"
+        data-on={checked}
+        onClick={onToggle}
+      >
+        <span className="settingSwitchKnob" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}

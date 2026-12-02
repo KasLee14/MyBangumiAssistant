@@ -1,13 +1,14 @@
 /**
  * 全局 store
  *
- * 职责：创建 store，并把置顶变化订阅落盘。
+ * 职责：创建 store，并把置顶与追问开关订阅落盘。
  * 边界：不含业务动作，动作在操作层。
  */
 import { createStore } from "redux";
 import { INITIAL_ROOT_STATE, rootReducer } from "./reducers";
 import { INITIAL_UI_STATE } from "./reducers/ui";
 import { loadPinned, savePinned } from "../utils/pinnedStorage";
+import { loadSuggestPref, saveSuggestPref } from "../utils/suggestPref";
 
 /** 首屏按窗口宽度定侧栏形态 */
 function initialCollapsed(): boolean {
@@ -21,16 +22,24 @@ export const store = createStore(rootReducer, {
     ...INITIAL_UI_STATE,
     collapsed: initialCollapsed(),
     pinned: loadPinned(),
+    suggestEnabled: loadSuggestPref(),
   },
 });
 
 /** 上次落盘的置顶列表 */
 let persistedPinned = store.getState().ui.pinned;
+/** 上次落盘的追问开关 */
+let persistedSuggest = store.getState().ui.suggestEnabled;
 store.subscribe(() => {
-  const pinned = store.getState().ui.pinned;
-  if (pinned === persistedPinned) return;
-  persistedPinned = pinned;
-  savePinned(pinned);
+  const { pinned, suggestEnabled } = store.getState().ui;
+  if (pinned !== persistedPinned) {
+    persistedPinned = pinned;
+    savePinned(pinned);
+  }
+  if (suggestEnabled !== persistedSuggest) {
+    persistedSuggest = suggestEnabled;
+    saveSuggestPref(suggestEnabled);
+  }
 });
 
 /** store 类型 */

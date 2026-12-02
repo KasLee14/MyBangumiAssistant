@@ -35,6 +35,7 @@ import {
   frameReceived,
   sessionPending,
   switchingSet,
+  suggestEnabledSet,
 } from './actions';
 import type { AppStore } from './index';
 import type { SettingsPane } from './reducers/ui';
@@ -75,6 +76,8 @@ export interface Actions {
   closeSettings(): void;
   /** 切换侧栏收起 */
   toggleSidebar(): void;
+  /** 切换回答后是否推荐追问 */
+  toggleSuggest(): void;
   /** 置顶或取消置顶 */
   togglePinned(sessionId: string): void;
   /** 接受确认 */
@@ -132,7 +135,7 @@ export function createActions(store: AppStore): Actions {
       }
     }
     dispatch(problemSet(null));
-    return submitInput(value).catch(notifyFailure);
+    return submitInput(value, state().ui.suggestEnabled).catch(notifyFailure);
   };
 
   const optimisticSend = (input: string): Promise<void> => {
@@ -213,6 +216,7 @@ export function createActions(store: AppStore): Actions {
     closePane: () => { dispatch(settingsOpened(null)); },
     closeSettings: () => { dispatch(settingsClosed()); },
     toggleSidebar: () => { dispatch(collapsedToggled()); },
+    toggleSuggest: () => { dispatch(suggestEnabledSet(!state().ui.suggestEnabled)); },
     togglePinned: sessionId => { dispatch(pinnedToggled(sessionId)); },
 
     confirm: id => { answer(id, true); },

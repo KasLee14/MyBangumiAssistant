@@ -133,7 +133,7 @@ const warnedTurns = new Set<string>();
 /** 一个轮次 */
 export const Turn = memo(function Turn({
   turn, running, pacedTail = false, live = null, animate = true,
-  sessionId, pool, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
+  sessionId, pool, openMap, onToggleProcess, onToggleRow, onConfirm, onReject, onSendSuggestion,
 }: {
   turn: TurnGroup;
   running: boolean;
@@ -153,6 +153,8 @@ export const Turn = memo(function Turn({
   onToggleRow(key: string, open: boolean): void;
   onConfirm(id: string): void;
   onReject(id: string): void;
+  /** 点击追问胶囊时直接发送 */
+  onSendSuggestion?: ((text: string) => void) | undefined;
 }): ReactNode {
   const key = turnProcessKey(sessionId, turn.turn);
   const open = openMap[key] === true;
@@ -219,7 +221,7 @@ export const Turn = memo(function Turn({
         ) : null}
         {running
           ? <RunStatus since={since} divided={hasBody || expandable} />
-          : <TurnActions turn={turn} />}
+          : <TurnActions turn={turn} onSendSuggestion={onSendSuggestion} />}
       </div>
     </section>
   );

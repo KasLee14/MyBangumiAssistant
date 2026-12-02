@@ -1,7 +1,7 @@
 /**
  * 设置弹窗
  *
- * 职责：以两格总览承载模型配置与模型选择。
+ * 职责：以两格总览承载模型配置、模型选择与追问开关。
  * 边界：不含子屏内容，子屏各自成弹窗。
  */
 import type { ReactNode } from 'react';
@@ -12,9 +12,10 @@ import {
   selectModels,
   selectProviders,
   selectSettingsPane,
+  selectSuggestEnabled,
 } from '../../../../store/selectors';
 import { AUTH_LABEL } from '../../utils/credentialLabel';
-import { SettingCard, SettingGrid } from './SettingGrid';
+import { SettingCard, SettingGrid, SettingToggle } from './SettingGrid';
 import { Modal } from './Modal';
 import { ModelDialog } from './ModelDialog';
 import { ModelPickerDialog } from './ModelPickerDialog';
@@ -40,6 +41,7 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
   const providers = useAppSelector(selectProviders);
   const credentialProvider = useAppSelector(selectCredentialProvider);
   const modelLabel = useAppSelector(state => state.stream.modelLabel);
+  const suggestEnabled = useAppSelector(selectSuggestEnabled);
 
   const modelsReady = models.length > 0;
   const activePane = pane === 'model' && !modelsReady ? null : pane;
@@ -80,6 +82,12 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
           onSelect={() => { actions.switchPane('model'); }}
         />
       </SettingGrid>
+      <SettingToggle
+        name="回答后推荐追问"
+        description={suggestEnabled ? '每轮回答结束推荐 0–3 个可继续追问的方向' : '已关闭；不会为推荐消耗模型额度'}
+        checked={suggestEnabled}
+        onToggle={actions.toggleSuggest}
+      />
     </Modal>
   );
 }

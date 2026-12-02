@@ -100,9 +100,9 @@ function ViewSegmentNode({ markup, viewKey: key, duplicate, pool }: {
   if (data === null) {
     if (!warned.has(markup.raw)) {
       warned.add(markup.raw);
-      console.warn(`[markup] 视图标记无法合成数据，已按原文显示：${markup.raw}`);
+      console.warn(`[markup] 视图标记无法合成数据，已降级为提示：${markup.raw}`);
     }
-    return <pre className="toolText">{markup.raw}</pre>;
+    return <p className="vSectionNote" title={markup.raw}>这部分数据没有随本轮结果一起返回，暂时无法展开。</p>;
   }
   return <ToolResultView item={viewItem(data, key)} />;
 }

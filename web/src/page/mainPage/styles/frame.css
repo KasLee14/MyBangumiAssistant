@@ -548,6 +548,41 @@ body {
   white-space: nowrap;
 }
 
+/* 追问推荐行 */
+.turnSuggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-8);
+  padding: 0 0 12px 6px;
+}
+
+/* 追问推荐胶囊 */
+.turnSuggestItem {
+  --glass-radius: var(--bgm-r-pill);
+  --glass-shadow: var(--app-shadow-raised);
+  max-width: 100%;
+  padding: 7px 12px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 追问推荐悬停 */
+.turnSuggestItem:hover:not(:disabled) {
+  color: var(--bgm-primary-text);
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 追问推荐禁用 */
+.turnSuggestItem:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* 用量入口 */
 .turnUsage {
   position: relative;

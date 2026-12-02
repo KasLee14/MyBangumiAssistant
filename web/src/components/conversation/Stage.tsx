@@ -51,6 +51,8 @@ export interface StageProps {
   onConfirm(id: string): void;
   /** 拒绝确认 */
   onReject(id: string): void;
+  /** 点击追问胶囊时直接发送 */
+  onSendSuggestion?: ((text: string) => void) | undefined;
   /** 输入区槽位 */
   composer?: ReactNode;
   /** 首屏引导内容 */
@@ -89,7 +91,7 @@ function scrollInstantly(node: HTMLElement, top: number): void {
 export function Stage({
   items, liveContent, liveThinking, busy, status, cancelling, startedAt,
   sessionId, pacedTail, loading, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
-  composer, hero, pendingEcho,
+  composer, hero, pendingEcho, onSendSuggestion,
 }: StageProps): ReactNode {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [windowSize, setWindowSize] = useState(FIRST_WINDOW);
@@ -220,6 +222,7 @@ export function Stage({
                       onToggleRow={onToggleRow}
                       onConfirm={onConfirm}
                       onReject={onReject}
+                      onSendSuggestion={onSendSuggestion}
                     />
                   );
                 })}
