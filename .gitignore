@@ -30,3 +30,4 @@ bangumi/artifacts/prepare-deepseek-responses.ps1
 **/models.json
 **/settings.json
 web/docs/design/*
+/interview/
