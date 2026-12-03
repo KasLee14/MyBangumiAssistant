@@ -178,12 +178,49 @@ function staffGroups(items: readonly SubjectSummary[]): ReactNode {
   ));
 }
 
+/** 卡片墙的列数 */
+const CARD_COLS = 4;
+
+/** 不超过这个数出卡片墙，超过出比较表 */
+const CARD_LIMIT = 4;
+
+/** 卡片墙里的作品卡 */
+function SubjectCard({ item }: { item: SubjectSummary }): ReactNode {
+  const cn = cnOf(item);
+  return (
+    <li className="vCard">
+      <a className="vCardLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
+        <Poster src={item.image} name={item.name} />
+        <span className="vCardBody">
+          <span className="vCardName">{item.name}</span>
+          {cn === null ? null : <span className="vCardCn">{cn}</span>}
+          <span className="vCardFacts">
+            <TypeTag type={item.type} label={item.typeLabel} />
+            <RankTag value={item.rank} />
+          </span>
+        </span>
+      </a>
+    </li>
+  );
+}
+
+/** 卡片墙：少量结果按卡片铺开 */
+function cardWall(items: readonly SubjectSummary[]): ReactNode {
+  return (
+    <ul className="vGrid" data-cols={CARD_COLS}>
+      {items.map((item, index) => <SubjectCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+    </ul>
+  );
+}
+
 /** 条目列表视图 */
 export function SubjectList({ data }: { data: SubjectListData }): ReactNode {
   if (data.data.length === 0) return null;
   return (
     <>
-      {data.kind === 'subject_search' ? searchBody(data.data) : null}
+      {data.kind === 'subject_search'
+        ? (data.data.length <= CARD_LIMIT ? cardWall(data.data) : searchBody(data.data))
+        : null}
       {data.kind === 'subject_browse' ? browseTable(data.data) : null}
       {data.kind === 'subject_relations' ? relationGroups(data.data) : null}
       {data.kind === 'person_subjects' ? staffGroups(data.data) : null}
