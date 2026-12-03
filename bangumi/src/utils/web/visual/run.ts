@@ -16,6 +16,9 @@ import { readBaseline, writeRunFile, newRunDir, writeRunMeta } from './store.js'
 /** 截图视口：固定尺寸是可比对的前提。 */
 const VIEWPORT = { width: 1440, height: 900 };
 
+/** 截图设备像素比；2x 让详情放大后仍然清晰 */
+const SCALE = 2;
+
 /** 单条用例的整体上限。 */
 export const VISUAL_TIMEOUT_MS = 60_000;
 
@@ -74,7 +77,7 @@ function step(title: string, summary: string, startedAt: number, state: 'ok' | '
 
 /** 按目标截一张图。 */
 async function capture(page: Page, target: Exclude<VisualCaseDef['shot'], 'none'>): Promise<Buffer> {
-  const options = { animations: 'disabled', caret: 'hide', scale: 'css' } as const;
+  const options = { animations: 'disabled', caret: 'hide', scale: 'device' } as const;
   if (target === 'viewport') return await page.screenshot({ ...options, fullPage: false });
   if (target === 'document') return await page.screenshot({ ...options, fullPage: true });
   const element = page.locator(DOM.preview);
@@ -228,7 +231,7 @@ export async function executeVisualCase(def: VisualCaseDef, options: VisualRunOp
     steps.push(step('启动浏览器', ownsBrowser ? '本用例自起浏览器' : '复用批量浏览器', mark));
 
     context = await browser.newContext({
-      viewport: VIEWPORT, deviceScaleFactor: 1, locale: 'zh-CN', timezoneId: 'UTC', colorScheme: 'light',
+      viewport: VIEWPORT, deviceScaleFactor: SCALE, locale: 'zh-CN', timezoneId: 'UTC', colorScheme: 'light',
     });
     context.setDefaultTimeout(options.timeoutMs);
     if (options.token !== undefined) {
@@ -265,7 +268,7 @@ export async function executeVisualCase(def: VisualCaseDef, options: VisualRunOp
     if (asserts.failed) {
       const first = asserts.results.find(item => !item.ok);
       return {
-        caseId: def.id, runId, status: 'error', durationMs: Date.now() - startedAt,
+        caseId: def.id, runId, status: 'error', durationMs: Date.now() - startedAt, scale: SCALE,
         expected, assertions: asserts.results, steps,
         message: `行为断言未通过：${first?.selector ?? ''} 期望 ${first?.expected ?? ''}，实际 ${first?.actual ?? ''}`,
       };
@@ -273,7 +276,7 @@ export async function executeVisualCase(def: VisualCaseDef, options: VisualRunOp
 
     if (def.shot === 'none') {
       return {
-        caseId: def.id, runId, status: 'pass', durationMs: Date.now() - startedAt,
+        caseId: def.id, runId, status: 'pass', durationMs: Date.now() - startedAt, scale: SCALE,
         expected, assertions: asserts.results, steps,
       };
     }
@@ -286,7 +289,7 @@ export async function executeVisualCase(def: VisualCaseDef, options: VisualRunOp
 
     if (images.broken > 0) {
       return {
-        caseId: def.id, runId, status: 'error', durationMs: Date.now() - startedAt,
+        caseId: def.id, runId, status: 'error', durationMs: Date.now() - startedAt, scale: SCALE,
         expected, actual: 'actual.png', steps,
         message: `${images.broken}/${images.total} 张封面没加载出来，这次截图不能当基线；先确认浏览器能用代理访问图床，再重跑。`,
       };
@@ -296,7 +299,7 @@ export async function executeVisualCase(def: VisualCaseDef, options: VisualRunOp
     if (baseBytes === undefined) {
       steps.push(step('比对基线', '还没有基线，先跑 visual:approve', Date.now()));
       return {
-        caseId: def.id, runId, status: 'missing', durationMs: Date.now() - startedAt,
+        caseId: def.id, runId, status: 'missing', durationMs: Date.now() - startedAt, scale: SCALE,
         expected, actual: 'actual.png', steps, message: '还没有基线图；批准后才会参与比对。',
       };
     }
@@ -315,6 +318,7 @@ export async function executeVisualCase(def: VisualCaseDef, options: VisualRunOp
       runId,
       status: verdict.status,
       durationMs: Date.now() - startedAt,
+      scale: SCALE,
       expected,
       baseline: 'baseline.png',
       actual: 'actual.png',
@@ -329,7 +333,7 @@ export async function executeVisualCase(def: VisualCaseDef, options: VisualRunOp
   } catch (error) {
     steps.push(step('执行中断', error instanceof Error ? error.message : String(error), startedAt, 'error'));
     return {
-      caseId: def.id, runId, status: 'error', durationMs: Date.now() - startedAt, expected, steps,
+      caseId: def.id, runId, status: 'error', durationMs: Date.now() - startedAt, scale: SCALE, expected, steps,
       message: error instanceof Error ? error.message : String(error),
     };
   } finally {

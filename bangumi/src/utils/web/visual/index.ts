@@ -19,6 +19,8 @@ export function visualCatalog(): VisualCatalogView {
     const view: VisualCaseView = {
       id: def.id,
       title: def.title,
+      label: def.label,
+      group: def.group,
       component: def.component,
       kind: def.kind,
       case: def.case,
@@ -86,8 +88,11 @@ export async function runVisualCases(
  * 结果一律以磁盘为准：CLI（`run-visual.mjs`）在自己的进程里跑执行器，只把结果写成
  * `runtime/visual/<runId>/meta.json`，宿主内存里不会有它。内存只提供「是否正在跑」。
  */
-export function visualProgress(): VisualProgressView {
+export function visualProgress(options: { sessionOnly?: boolean } = {}): VisualProgressView {
   const live = progress();
+  if (options.sessionOnly === true) {
+    return { caseId: live.caseId, running: live.running, runs: [...live.runs] };
+  }
   const runs: VisualRunView[] = [];
   for (const def of VISUAL_CASES) {
     const found = latestRunOf(def.id);

@@ -27,6 +27,10 @@ export interface VisualCaseDef {
   readonly id: string;
   /** 中文标题 */
   readonly title: string;
+  /** 场景名，列表叶子文案 */
+  readonly label: string;
+  /** 场景类别，列表分组键 */
+  readonly group: string;
   /** 所属前端组件，浮窗分组键 */
   readonly component: string;
   /** 结果种类 */
@@ -119,6 +123,13 @@ const LONG_TEXT = searchPayload(SEARCH_DATA.map((item, index) => (index === 0
   }
   : item)));
 
+/** 榜单表：三条无封面数据，避免图床抖动影响基线 */
+const BROWSE_PAYLOAD = JSON.stringify({
+  kind: 'subject_browse',
+  data: SEARCH_DATA.map(item => ({ ...item, image: null })),
+  page: { ...PAGE, total: 3, returnedCount: 3 },
+}, null, 2);
+
 /** 关系数据：三条不同关系 */
 const RELATION_DATA = [
   { id: 1, type: 2, typeLabel: '动画', name: '续作动画', nameCn: '续作动画', date: null, platform: null, score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null, image: 'https://lain.bgm.tv/pic/cover/l/48/9d/1424_q8FMQ.jpg', url: 'https://bgm.tv/subject/1', relation: '续集' },
@@ -179,6 +190,8 @@ const SELF_CHECK_PIXEL_BASELINE = searchPayload(SEARCH_DATA.map((item, index) =>
 export const VISUAL_CASES: readonly VisualCaseDef[] = [
   {
     id: 'subject-search@baseline',
+    label: '正常结果',
+    group: '正常',
     title: '作品搜索：正常结果',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -189,16 +202,21 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-browse@baseline',
+    label: '榜单表',
+    group: '正常',
     title: '分类浏览：榜单表',
     component: 'SubjectList',
     kind: 'subject_browse',
     case: 'default',
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
-    note: '三列表格，Rank 并进标题，没有类型与日期列。',
+    payload: BROWSE_PAYLOAD,
+    note: '三列表格，Rank 并进标题，没有类型与日期列；无封面避免图床抖动。',
   },
   {
     id: 'subject-relations@baseline',
+    label: '关系分组',
+    group: '正常',
     title: '关联作品：关系分组',
     component: 'SubjectList',
     kind: 'subject_relations',
@@ -210,6 +228,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'person-subjects@baseline',
+    label: '职位分组',
+    group: '正常',
     title: '参与作品：职位分组',
     component: 'SubjectList',
     kind: 'person_subjects',
@@ -220,6 +240,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@empty',
+    label: '空结果',
+    group: '边界与字段',
     title: '作品搜索：空结果',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -230,6 +252,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@null-fields',
+    label: '字段全缺失',
+    group: '边界与字段',
     title: '作品搜索：字段全缺失',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -241,6 +265,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@empty-strings',
+    label: '空串字段',
+    group: '边界与字段',
     title: '作品搜索：空串字段',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -252,6 +278,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@extreme-numbers',
+    label: '极端数值与非法日期',
+    group: '边界与字段',
     title: '作品搜索：极端数值与非法日期',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -263,6 +291,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@unknown-enum',
+    label: '未知类型',
+    group: '边界与字段',
     title: '作品搜索：未知类型',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -274,6 +304,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@wrong-type',
+    label: '非法数据类型',
+    group: '边界与字段',
     title: '作品搜索：非法数据类型',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -285,6 +317,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@error',
+    label: '调用失败',
+    group: '容器状态',
     title: '作品搜索：调用失败',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -295,6 +329,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@unknown-kind',
+    label: '未登记种类',
+    group: '容器状态',
     title: '作品搜索：未登记种类',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -305,6 +341,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@empty-unknown-tool',
+    label: '空结果 + 未登记工具',
+    group: '容器状态',
     title: '作品搜索：空结果 + 未登记工具',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -316,6 +354,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'person-subjects@empty',
+    label: '空结果',
+    group: '边界与字段',
     title: '参与作品：空结果',
     component: 'SubjectList',
     kind: 'person_subjects',
@@ -326,6 +366,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-relations@null-relation',
+    label: '关系键全空',
+    group: '分组结构',
     title: '关联作品：关系键全空',
     component: 'SubjectList',
     kind: 'subject_relations',
@@ -337,6 +379,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-relations@long-relation',
+    label: '超长关系名',
+    group: '分组结构',
     title: '关联作品：超长关系名',
     component: 'SubjectList',
     kind: 'subject_relations',
@@ -348,6 +392,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'person-subjects@null-staff',
+    label: '职位键全空',
+    group: '分组结构',
     title: '参与作品：职位键全空',
     component: 'SubjectList',
     kind: 'person_subjects',
@@ -359,6 +405,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@long-text',
+    label: '超长标题',
+    group: '边界与字段',
     title: '作品搜索：超长标题',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -370,6 +418,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'subject-search@link',
+    label: '链接地址',
+    group: '行为',
     title: '作品搜索：链接地址',
     component: 'SubjectList',
     kind: 'subject_search',
@@ -378,14 +428,16 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     threshold: DEFAULT_THRESHOLD,
     payload: searchPayload(SEARCH_DATA),
     assert: [
-      { selector: '.vCellLink', attribute: { name: 'href', value: 'https://bgm.tv/subject/1424' } },
-      { selector: '.vCellLink', attribute: { name: 'target', value: '_blank' } },
+      { selector: '.vCardLink', attribute: { name: 'href', value: 'https://bgm.tv/subject/1424' } },
+      { selector: '.vCardLink', attribute: { name: 'target', value: '_blank' } },
       { selector: '.vSrc', attribute: { name: 'href', value: 'https://bgm.tv/subject/1424' } },
     ],
-    note: '只断言首行条目链接与底部外链的地址，不点击、不出网。',
+    note: '只断言首张卡片链接与底部外链的地址，不点击、不出网。',
   },
   {
     id: 'self-check@size',
+    label: '尺寸变化必须被捕获',
+    group: '自检',
     title: '自检：尺寸变化必须被捕获',
     component: 'SelfCheck',
     kind: 'subject_search',
@@ -399,6 +451,8 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
   },
   {
     id: 'self-check@pixel',
+    label: '同尺寸像素变化必须被捕获',
+    group: '自检',
     title: '自检：同尺寸像素变化必须被捕获',
     component: 'SelfCheck',
     kind: 'subject_search',
@@ -416,3 +470,4 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
 export function caseOf(id: string): VisualCaseDef | undefined {
   return VISUAL_CASES.find(item => item.id === id);
 }
+

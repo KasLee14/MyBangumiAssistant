@@ -20,6 +20,7 @@ import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
 import { evalCatalog } from './eval/index.js';
 import { visualCatalog, visualProgress } from './visual/index.js';
+import { readBaseline } from './visual/store.js';
 import { readRunFile } from './visual/store.js';
 
 export interface WebTerminalOptions {
@@ -329,7 +330,19 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/visual/progress') {
-        sendJson(res, 200, visualProgress());
+        sendJson(res, 200, visualProgress({ sessionOnly: url.searchParams.get('session') === '1' }));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/visual/baseline') {
+        const component = url.searchParams.get('component') ?? '';
+        const caseId = url.searchParams.get('id') ?? '';
+        if (!/^[A-Za-z0-9_-]+$/.test(component) || !/^[A-Za-z0-9@_-]+$/.test(caseId)) {
+          sendText(res, 400, '基线参数不合法。');
+          return;
+        }
+        const bytes = readBaseline(component, caseId);
+        if (bytes === undefined) { sendText(res, 404, '还没有基线图。'); return; }
+        sendPng(res, bytes);
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/visual/image') {
