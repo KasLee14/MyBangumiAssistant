@@ -154,9 +154,9 @@ export function runVisualRegression(payload: VisualRunPayload): Promise<{ runs: 
   return post<VisualRunPayload, { runs: VisualRunView[] }>('/visual/run', payload);
 }
 
-/** 读当前视觉回归进度 */
-export async function fetchVisualProgress(): Promise<VisualProgressView> {
-  const response = await fetch('./api/visual/progress', { headers: { accept: 'application/json', ...headers() } });
+/** 读视觉进度；session 时只返回本次结果 */
+export async function fetchVisualProgress(session = false): Promise<VisualProgressView> {
+  const response = await fetch(`./api/visual/progress${session ? '?session=1' : ''}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取视觉进度（HTTP ${response.status}）。`);
   return await response.json() as VisualProgressView;
 }

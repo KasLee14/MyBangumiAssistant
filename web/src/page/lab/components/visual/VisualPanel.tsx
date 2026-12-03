@@ -1,7 +1,7 @@
 /**
  * 视觉测试台面板
  *
- * 职责：按前端组件分组列出用例，行尾带状态徽标，底部放批量动作。
+ * 职责：按场景类别分组列出用例，行尾带状态徽标，底部放批量动作。
  * 边界：不执行、不取数；状态与回调都由浮标传入。
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
@@ -17,6 +17,20 @@ const BADGE: Readonly<Record<VisualStatus | 'idle', { mark: string; text: string
   orphan: { mark: '−', text: '基线多余' },
   error: { mark: '✕', text: '执行失败' },
 };
+
+/** 种类中文名；自检组不带前缀 */
+const KIND_LABEL: Readonly<Record<string, string>> = {
+  subject_search: '作品搜索',
+  subject_browse: '分类浏览',
+  subject_relations: '关联作品',
+  person_subjects: '参与作品',
+};
+
+/** 分组顺序 */
+const GROUP_ORDER = ['正常', '边界与字段', '容器状态', '分组结构', '行为', '自检'] as const;
+
+/** 默认展开的分组 */
+const DEFAULT_OPEN = new Set(['正常', '边界与字段', '自检']);
 
 /** 一条用例的状态：没跑过就是 idle */
 function statusOf(item: VisualCaseView, runs: readonly VisualRunView[]): VisualStatus | 'idle' {
@@ -46,24 +60,46 @@ function badgeOf(item: VisualCaseView, runs: readonly VisualRunView[]): ReactNod
   );
 }
 
-/** 组件分组映射成分支菜单的分组 */
+/** 叶子文案：自检不带 kind 前缀 */
+function leafLabel(item: VisualCaseView): string {
+  if (item.group === '自检') return item.label;
+  return `${KIND_LABEL[item.kind] ?? item.kind} · ${item.label}`;
+}
+
+/** 按场景类别分组 */
 function sectionsOf(groups: readonly VisualGroupView[], runs: readonly VisualRunView[]): BranchSection[] {
-  return groups.map(group => ({
-    value: group.component,
-    label: group.component,
-    children: group.cases.map(item => ({
-      value: item.id,
-      label: item.title,
-      trailing: badgeOf(item, runs),
-    })),
-  }));
+  const buckets = new Map<string, VisualCaseView[]>();
+  for (const group of groups) {
+    for (const item of group.cases) {
+      const key = item.group === '' ? '其他' : item.group;
+      const list = buckets.get(key) ?? [];
+      list.push(item);
+      buckets.set(key, list);
+    }
+  }
+  const ordered = [
+    ...GROUP_ORDER.filter(key => buckets.has(key)),
+    ...[...buckets.keys()].filter(key => !GROUP_ORDER.includes(key as (typeof GROUP_ORDER)[number])),
+  ];
+  return ordered.map((key) => {
+    const items = buckets.get(key) ?? [];
+    return {
+      value: key,
+      label: `${key} · ${items.length}`,
+      children: items.map(item => ({
+        value: item.id,
+        label: leafLabel(item),
+        trailing: badgeOf(item, runs),
+      })),
+    };
+  });
 }
 
 /** 面板入参 */
 export interface VisualPanelProps {
   /** 按组件分组的用例 */
   readonly groups: readonly VisualGroupView[];
-  /** 最近一次结果 */
+  /** 本次执行结果 */
   readonly runs: readonly VisualRunView[];
   /** 是否正在执行 */
   readonly running: boolean;
@@ -95,6 +131,10 @@ export function VisualPanel({
       return item.expect === 'mismatch' ? status !== 'changed' : status !== 'pass';
     }).length;
   const sections = useMemo(() => sectionsOf(groups, runs), [groups, runs]);
+  const sectionKeys = useMemo(
+    () => [...new Set(groups.flatMap(group => group.cases.map(item => item.group)))],
+    [groups],
+  );
   const casesById = useMemo(
     () => new Map(groups.flatMap(group => group.cases).map(item => [item.id, item])),
     [groups],
@@ -103,8 +143,8 @@ export function VisualPanel({
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
-    setOpen(new Set(groups.map(group => group.component)));
-  }, [groups]);
+    setOpen(new Set(sectionKeys.filter(key => DEFAULT_OPEN.has(key))));
+  }, [sectionKeys]);
 
   const toggle = (value: string): void => {
     setOpen((current) => {
@@ -136,10 +176,10 @@ export function VisualPanel({
       </div>
       <div className="labVisualFoot">
         <span className="labSpacer" />
-        <button type="button" className="labGhost" disabled={running || stale === 0} onClick={onRunFailed}>
+        <button type="button" className="dockGhost" disabled={running || stale === 0} onClick={onRunFailed}>
           {`只跑未通过${stale === 0 ? '' : `（${stale}）`}`}
         </button>
-        <button type="button" className="labPrimary labVisualRunAll" disabled={running} onClick={onRunAll}>
+        <button type="button" className="dockPrimary" disabled={running} onClick={onRunAll}>
           {running ? '执行中…' : '跑全部'}
         </button>
       </div>

@@ -8,7 +8,7 @@ import {
   useCallback, useEffect, useMemo, useRef, useState,
   type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode,
 } from 'react';
-import type { VisualCaseView, VisualCatalogView, VisualProgressView } from '../../../../types/protocol';
+import type { VisualCaseView, VisualCatalogView, VisualRunView } from '../../../../types/protocol';
 import type { DockPoint, ViewSize } from '../../../../components/dock';
 import {
   clampDock, DOCK_MARGIN, DOCK_SIZE, DRAG_THRESHOLD, panelPoint, readDockPoint, snapDock, viewSize, writeDockPoint,
@@ -60,7 +60,8 @@ export function VisualDock(): ReactNode {
   const drag = useRef<DragState | null>(null);
 
   const [catalog, setCatalog] = useState<VisualCatalogView | null>(null);
-  const [progress, setProgress] = useState<VisualProgressView | null>(null);
+  /** 本次打开页面后的执行结果；不读历史，刷新后为空 */
+  const [runs, setRuns] = useState<readonly VisualRunView[]>([]);
   const [running, setRunning] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -75,24 +76,10 @@ export function VisualDock(): ReactNode {
     return () => { window.removeEventListener('resize', onResize); };
   }, []);
 
-  const reload = useCallback(async (): Promise<void> => {
-    forgetVisualCases();
-    const [nextCatalog, nextProgress] = await Promise.all([
-      fetchVisualCases().catch(() => null),
-      fetchVisualProgress().catch(() => null),
-    ]);
-    if (nextCatalog !== null) setCatalog(nextCatalog);
-    if (nextProgress !== null) setProgress(nextProgress);
-  }, []);
-
   useEffect(() => {
     let alive = true;
-    void Promise.all([fetchVisualCases(), fetchVisualProgress()])
-      .then(([nextCatalog, nextProgress]) => {
-        if (!alive) return;
-        setCatalog(nextCatalog);
-        setProgress(nextProgress);
-      })
+    void fetchVisualCases()
+      .then((nextCatalog) => { if (alive) setCatalog(nextCatalog); })
       .catch((error: unknown) => { if (alive) setProblem(error instanceof Error ? error.message : String(error)); });
     return () => { alive = false; };
   }, []);
@@ -101,8 +88,12 @@ export function VisualDock(): ReactNode {
     if (!running) return;
     let alive = true;
     const tick = (): void => {
-      void fetchVisualProgress()
-        .then(next => { if (alive) setProgress(next); })
+      void fetchVisualProgress(true)
+        .then((next) => {
+          if (!alive) return;
+          setRuns(next.runs);
+          setRunning(next.running);
+        })
         .catch(() => { /* 单次失败不算错。 */ });
     };
     tick();
@@ -110,23 +101,30 @@ export function VisualDock(): ReactNode {
     return () => { alive = false; clearInterval(timer); };
   }, [running]);
 
+  const refreshCatalog = useCallback(async (): Promise<void> => {
+    forgetVisualCases();
+    const next = await fetchVisualCases().catch(() => null);
+    if (next !== null) setCatalog(next);
+  }, []);
+
   const start = useCallback(async (caseIds?: readonly string[]): Promise<void> => {
     if (running) return;
     setRunning(true);
     setProblem(null);
     try {
-      await runVisualRegression({
+      const result = await runVisualRegression({
         ...(caseIds === undefined ? {} : { caseIds: [...caseIds] }),
         origin: window.location.origin,
         reset: caseIds === undefined,
       });
+      setRuns(result.runs);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     } finally {
       setRunning(false);
-      await reload();
+      await refreshCatalog();
     }
-  }, [running, reload]);
+  }, [running, refreshCatalog]);
 
   const approve = useCallback(async (item: VisualCaseView, runId: string): Promise<void> => {
     try {
@@ -136,9 +134,9 @@ export function VisualDock(): ReactNode {
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     } finally {
-      await reload();
+      await refreshCatalog();
     }
-  }, [reload]);
+  }, [refreshCatalog]);
 
   const close = useCallback((): void => { setOpen(false); }, []);
 
@@ -184,7 +182,6 @@ export function VisualDock(): ReactNode {
   }, [open, point, view]);
 
   const groups = useMemo(() => catalog?.groups ?? [], [catalog]);
-  const runs = progress?.runs ?? [];
   /** 自检用例期望有差异，普通用例期望一致 */
   const isBad = (item: VisualCaseView, run: { status: string }): boolean => (
     item.expect === 'mismatch' ? run.status !== 'changed' : run.status !== 'pass'
@@ -248,7 +245,10 @@ export function VisualDock(): ReactNode {
         <VisualCaseDialog
           item={current}
           run={runs.find(run => run.caseId === current.id)}
+          groups={groups}
+          runs={runs}
           busy={running}
+          onPick={item => { setPicked(item.id); }}
           onRun={() => { void start([current.id]); }}
           onApprove={() => {
             const run = runs.find(candidate => candidate.caseId === current.id);

@@ -26,9 +26,6 @@
   border-top: 1px solid var(--app-hairline);
 }
 
-/* 执行全部按钮 */
-.labVisualRunAll { width: auto; padding: 5px 12px; }
-
 /* 状态徽标 */
 .labVisualBadge {
   display: inline-flex;
@@ -64,27 +61,18 @@
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: var(--app-space-24);
+  padding: var(--app-space-8);
 }
 
 /* 详情面板：材质由 appGlass 提供，这里只管布局 */
 .labVisualDialog {
+  position: relative;
   display: flex;
   flex-direction: column;
-  width: min(1180px, 94vw);
-  max-height: 88vh;
+  width: min(1320px, 96vw);
+  height: auto;
+  max-height: 96vh;
   overflow: hidden;
-  animation: labVisualIn var(--app-dur-slow) var(--app-ease-out) both;
-}
-
-@keyframes labVisualIn {
-  from { transform: scale(.98) translateY(4px); opacity: .6; }
-  to { transform: none; opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* 详情面板不播入场 */
-  .labVisualDialog { animation: none; }
 }
 
 /* 详情标题栏 */
@@ -92,124 +80,229 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--app-space-12);
-  padding: var(--app-space-12) var(--app-space-16);
+  gap: var(--app-space-10);
+  padding: 12px 52px 10px 20px;
   border-bottom: 1px solid var(--app-hairline);
 }
-
-/* 标题文字组 */
-.labVisualDialogTitles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 /* 详情标题 */
 .labVisualDialogTitle { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--bgm-text-strong); }
 
-/* 详情副标题 */
-.labVisualDialogSub { margin: 0; font: var(--app-font-tiny); color: var(--bgm-text-weak); }
-
-/* 详情主体 */
-.labVisualDialogBody { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 320px; }
-
-/* 右栏 */
-.labVisualSide {
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--app-space-12) var(--app-space-16);
-  border-left: 1px solid var(--app-hairline);
-  background: var(--bgm-surface-alt);
+/* 右上关闭按钮 */
+.labVisualCloseTop {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-cell);
+  background: transparent;
+  color: var(--bgm-text-muted);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-/* 右栏区块 */
-.labVisualBlock { margin-bottom: var(--app-space-16); }
+/* 关闭按钮悬停 */
+.labVisualCloseTop:hover { background: var(--bgm-surface-alt); color: var(--bgm-text-strong); }
 
-/* 区块标题 */
-.labVisualBlockTitle { margin: 0 0 var(--app-space-6); font: var(--app-font-note); color: var(--bgm-text-muted); }
+/* 工作台：左列用例、中间大图、右侧判定 */
+.labVisualWorkbench {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(96vh - 110px);
+  gap: 12px;
+  padding: 12px 16px 10px;
+}
 
-/* 事实清单 */
-.labVisualFacts { margin: 0; padding-left: var(--app-space-16); font: var(--app-font-tiny); color: var(--bgm-text); line-height: 1.9; }
+/* 左列用例列表 */
+.labVisualCaseList {
+  width: 220px;
+  flex: none;
+  overflow-y: auto;
+  padding-right: 8px;
+  border-right: 1px solid var(--app-hairline);
+}
+
+/* 左列分组标题 */
+.labVisualCaseListTitle { margin: 0 0 6px; color: var(--bgm-text-weak); font: var(--app-font-tiny); }
+
+/* 一条用例 */
+.labVisualCaseItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 当前用例 */
+.labVisualCaseItem[data-active='true'] { border-color: var(--bgm-border); background: var(--bgm-primary-soft); }
+
+/* 用例缩略图 */
+.labVisualCaseThumb {
+  width: 80px;
+  height: 48px;
+  flex: none;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: 5px;
+  background: var(--bgm-surface);
+  object-fit: contain;
+  object-position: center;
+}
+
+/* 用例文字 */
+.labVisualCaseMeta { min-width: 0; }
+
+/* 用例名 */
+.labVisualCaseName { display: block; overflow: hidden; color: var(--bgm-text-strong); font: var(--app-font-tiny); text-overflow: ellipsis; white-space: nowrap; }
+
+/* 用例状态 */
+.labVisualCaseState { display: block; color: var(--bgm-text-weak); font: var(--app-font-tiny); }
+
+/* 中间舞台 */
+.labVisualStage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+}
+
+/* 舞台工具条 */
+.labVisualStageBar { display: flex; align-items: center; gap: 8px; }
+
+/* 视图切换分段 */
+.labVisualSeg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: 999px;
+  background: var(--bgm-surface);
+}
+
+/* 分段按钮 */
+.labVisualSeg button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 当前分段 */
+.labVisualSeg button[data-on='true'] { background: var(--bgm-primary-soft); color: var(--bgm-primary-text); font-weight: 500; }
+
+/* 无图分段 */
+.labVisualSeg button:disabled { opacity: .4; cursor: default; }
+
+/* 舞台尺寸提示 */
+.labVisualStageHint { color: var(--bgm-text-weak); font: var(--app-font-tiny); font-variant-numeric: tabular-nums; }
+
+/* 大图滚动区 */
+.labVisualCanvas { flex: 1; min-height: 0; overflow: auto; }
+
+/* 一张大图 */
+.labVisualHero { position: relative; width: max-content; max-width: 100%; }
+
+/* 大图本体：宽度按 CSS 尺寸写死，不二次缩放 */
+.labVisualHero img {
+  display: block;
+  max-width: none;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* 图左上角标签 */
+.labVisualHeroTag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(34 34 38 / 72%);
+  color: #fff;
+  font: var(--app-font-tiny);
+  line-height: 1.5;
+}
+
+/* 缺图占位 */
+.labVisualEmpty {
+  margin: 0;
+  padding: 24px;
+  border: 1px dashed var(--bgm-border-soft);
+  border-radius: 8px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+  text-align: center;
+}
+
+/* 判定栏 */
+.labVisualSide {
+  width: 200px;
+  flex: none;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 0 0 12px;
+  border-left: 1px solid var(--app-hairline);
+}
+
+/* 判定小标题 */
+.labVisualSideTitle { margin: 0 0 7px; color: var(--bgm-text-weak); font: var(--app-font-tiny); letter-spacing: .14em; }
+
+/* 判定事实 */
+.labVisualFacts { margin: 0; padding: 0; list-style: none; color: var(--bgm-text); font: var(--app-font-tiny); line-height: 1.9; }
 
 /* 失败说明 */
 .labVisualProblem { margin: var(--app-space-6) 0 0; font: var(--app-font-tiny); color: var(--bgm-danger); }
 
-/* 步骤列表 */
-.labVisualSteps { margin: 0; padding: 0; list-style: none; }
+/* 步骤折叠 */
+.labVisualStepsFold { margin-top: var(--app-space-12); }
 
-/* 一个步骤 */
-.labVisualStep { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--app-space-8); padding: 5px 0; }
+/* 折叠标题 */
+.labVisualStepsFold summary { cursor: pointer; color: var(--bgm-text-weak); font: var(--app-font-tiny); }
+
+/* 步骤列表 */
+.labVisualSteps { margin: 6px 0 0; padding-left: 14px; font: var(--app-font-tiny); color: var(--bgm-text-muted); line-height: 1.8; }
+
+/* 一步 */
+.labVisualStep { margin-bottom: 4px; }
 
 /* 步骤标题 */
-.labVisualStepTitle { font: var(--app-font-tiny); color: var(--bgm-text-strong); }
+.labVisualStepTitle { display: block; color: var(--bgm-text-strong); }
 
 /* 步骤摘要 */
-.labVisualStepSummary { grid-column: 1 / -1; font: var(--app-font-tiny); color: var(--bgm-text-muted); }
-
-/* 步骤耗时 */
-.labVisualStepMs { font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+.labVisualStepSummary { display: block; }
 
 /* 出错步骤 */
 .labVisualStep[data-state='error'] .labVisualStepTitle { color: var(--bgm-danger); }
 
-/* 提示文字 */
-.labVisualHint { margin: 0; font: var(--app-font-tiny); color: var(--bgm-text-muted); line-height: 1.8; }
-
-/* 详情底栏 */
+/* 底部动作栏 */
 .labVisualDialogFoot {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--app-space-8);
-  padding: var(--app-space-12) var(--app-space-16);
+  padding: 10px 20px;
   border-top: 1px solid var(--app-hairline);
 }
 
-/* 详情底栏主按钮 */
-.labVisualDialogFoot .labPrimary { width: auto; padding: 7px 16px; }
-
-/* 对比区 */
-.labVisualCompare { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-
-/* 对比切换行 */
-.labVisualCompareBar {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-6);
-  padding: var(--app-space-8) var(--app-space-16);
-  border-bottom: 1px solid var(--app-hairline);
-}
-
-/* 模式按钮 */
-.labVisualTab {
-  padding: 4px 10px;
-  cursor: pointer;
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-control);
-  background: var(--bgm-surface);
-  color: var(--bgm-text-muted);
-  font: var(--app-font-tiny);
-}
-
-/* 模式按钮选中态 */
-.labVisualTab[data-on='true'] { border-color: var(--bgm-border); background: color-mix(in srgb, var(--bgm-primary) 8%, #fff); color: var(--bgm-text-strong); }
-
-/* 模式按钮禁用态 */
-.labVisualTab:disabled { opacity: 0.45; cursor: default; }
-
-/* 尺寸说明 */
-.labVisualCaption { font: var(--app-font-tiny); color: var(--bgm-text-weak); }
-
-/* 图像画布 */
-.labVisualCanvas {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--app-space-16);
-  background: var(--bgm-surface-alt);
-}
-
-/* 截图本体 */
-.labVisualImage { display: block; max-width: 100%; border: 1px solid var(--bgm-border-soft); border-radius: var(--bgm-r-sm); background: #fff; }
-
-/* 缺图提示 */
-.labVisualEmpty { margin: 0; font: var(--app-font-note); color: var(--bgm-text-muted); }
+/* 说明文字 */
+.labVisualHint { margin: 0; font: var(--app-font-tiny); color: var(--bgm-text-muted); line-height: 1.8; }
 
 /* 顶部提示条 */
 .labVisualToast {
