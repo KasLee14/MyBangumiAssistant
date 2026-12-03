@@ -293,6 +293,8 @@ export interface ToolResultMap {
     season: string;
     /** 实测跨 1996–2026，含旧作重播，不能当本季首播区间 */
     airDateRange: { min: string; max: string } | null;
+    /** 单日聚焦：合成视图带出来，只渲染这一天 */
+    focus?: { weekday: number };
     days: CalendarDay[];
   };
   subject_browse: { visibility: string; data: SubjectSummary[]; page: PageMeta };
