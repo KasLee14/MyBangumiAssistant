@@ -32,12 +32,12 @@
 | `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
-| `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`contentResultOf` 把展示工具结果投影成正文内容块；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data` | 改过程区显示、改展示工具投影 |
+| `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`contentResultOf` 把展示工具结果投影成正文内容块；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data`；失败文案先取 `details.error.message`（带 `code`），取不到时取 `content` 文本首行（clamp 200 字），最后才回落「工具执行失败。」，`details` 是空容器（`{}` / `[]`）时不再被序列化成正文 | 改过程区显示、改失败文案或展示工具投影 |
 | `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
 | `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts`，18 条直调 + 8 条对话脚本）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
-| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 21 条 SubjectList：19 条视觉/行为 + 2 条自检）、浏览器定位与代理（`browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度（`store.ts`）、执行器（`run.ts`）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、改阈值、改执行步骤、排查截图差异 |
+| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 21 条 SubjectList：19 条视觉/行为 + 2 条自检）、浏览器定位与代理（`browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度（`store.ts`）、执行器（`run.ts`）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、改阈值、改执行步骤、排查截图差异 |
 | `bangumi/src/utils/web/error-view.ts` | `exceptionErrorView`：异常 → 脱敏文本 + 结构化诊断 | 改错误呈现 |
-| `bangumi/src/utils/web/suggest.ts` | **追问推荐**：固定系统提示词、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
+| `bangumi/src/utils/web/suggest.ts` | **追问推荐**：系统提示词按「能做到的事 / 做不到的事（连提都不要提）+ 合格示例」写、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；排除词分两层——`WRITE_OR_PRIVATE`（我的收藏 / 我的评分 / 打分 / 标记 / 想看 / 看过 / 登录 / 账号 / 密码 / 私密 / 私有）与 `OFF_SITE`（官网 / 官方网站 / 前导页 / PV / 预告 / 配信 / 播放 / 下载 / 种子 / 磁力 / bilibili / B站 / 弹幕 / 销量 / 访谈 / 字幕组）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
 
 ## 规范
 
@@ -97,7 +97,7 @@
 
 **11. 视觉基线按平台分开，且必须让浏览器走系统代理。**
 
-- **规则**：基线落在 `web/visual/baselines/<平台>/<组件>/<用例>.png`；执行器固定有头运行，不再区分无头模式。执行器用 `AutoProxyManager` 取系统代理交给 Playwright（它默认不读系统代理），并在截图前等全部 `<img>` 有结果；有封面没加载出来就把这次执行判成 `error`，不允许当基线。
+- **规则**：基线落在 `web/visual/baselines/<平台>/<组件>/<用例>.png`；执行器固定有头运行，不再区分无头模式，截图按 `deviceScaleFactor: 2` 输出，详情按 CSS 尺寸显示。执行器用 `AutoProxyManager` 取系统代理交给 Playwright（它默认不读系统代理），并在截图前等全部 `<img>` 有结果；有封面没加载出来就把这次执行判成 `error`，不允许当基线。浮窗的进度查询用 `?session=1`，只返回本次进程内的结果，不读磁盘历史。
 - **为什么**：视觉回归的全部价值在「同条件可复现」——让图片依赖裸网络，红灯就只是环境噪音；而封面图床在需要代理的机器上直连不通，不交代理就永远截到裂图。
 - **后果**：不交代理则基线里全是裂图，看着「通过」而线上封面早坏了；跨平台混用同目录基线也会因字体差异整片变红。
 

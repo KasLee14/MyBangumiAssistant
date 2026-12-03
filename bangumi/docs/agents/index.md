@@ -1,6 +1,6 @@
 # index：知识库入口
 
-> 覆盖 `bangumi/docs/agents/` ｜ 核对 2026-11-30
+> 覆盖 `bangumi/docs/agents/` ｜ 核对 2026-12-03
 
 ## 功能介绍
 
@@ -18,7 +18,7 @@
 
 | 文件夹 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| [prompt](prompt/index.md) | 系统提示词七段与六个工具契约（调用后才披露） | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
+| [prompt](prompt/index.md) | 系统提示词七段与六个工具契约（调用后才披露），含十一种展示意图清单 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
 | [tools](tools/index.md) | 工具面：6 个查询工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
 | [utils](utils/index.md) | 宿主底层：8 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 

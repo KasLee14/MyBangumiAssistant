@@ -219,4 +219,4 @@ GET https://api.bgm.tv/v0/users/sai/collections?subject_type=2&type=3&limit=20&o
 
 ## 边界
 
-不覆盖：参数 schema（各工具 `schema.ts`）；字段裁剪与错误码（[bangumi](../utils/bangumi/index.md)）；工具结果的视图渲染（[工具面](index.md) 与 web 的 components 文档）；系统提示词里的路由文案（[prompt](../prompt/index.md)）。
+不覆盖：参数 schema（各工具 `schema.ts`）；字段裁剪与错误码（[bangumi](../utils/bangumi/index.md)）；工具结果的展示（展示意图、取数与视图组件，见 [工具面](index.md) 与 web 的 components 文档）；系统提示词里的路由文案（[prompt](../prompt/index.md)）。

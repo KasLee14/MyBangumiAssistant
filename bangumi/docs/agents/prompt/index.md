@@ -6,26 +6,26 @@
 
 模型侧的文案分两层，统一由 `prompt/index.ts` 的 `PROMPT_CONFIG` 描述：
 
-- **系统提示词**：七段，`parts/` 下每段一个 `PromptSection` 对象（`{ tag, text }`），由 `index.ts` 按「身份 → 路由 → 规则 → 结果协议 → 视图清单 → 展示口径 → 回答方式」渲染成 `<tag>\n正文\n</tag>` 再拼接，导出 `BANGUMI_SYSTEM_PROMPT`。每段必须常驻，因为模型在任何一轮都可能用到。
-- **工具契约**：`tools/` 下一个工具一个文件，写成一个 `ToolContract` 对象（`tag`、`readings` 数据口径、`display` 展示补充、`example` 一条合法参数）。段文本**不手写**：入口的 `buildToolPrompts` 把对象与工具声明的 `results` 一起交给 `renderToolContract`，统一渲染成「首句列结果（中文名 + 视图名）→ `口径：` → `展示：` → `示例：`」的 `<xxx_contract>`（标签如 `<search_contract>`）。它们**不进初始系统提示词**，由 `utils/agent/extension/disclosure.ts` 在该工具执行成功后追加到结果文本末尾，模型下一次请求才看到。
+- **系统提示词**：七段，`parts/` 下每段一个 `PromptSection` 对象（`{ tag, text }`），由 `index.ts` 按「身份 → 路由 → 规则 → 结果协议 → 展示意图 → 回答形状 → 回答方式」渲染成 `<tag>\n正文\n</tag>` 再拼接，导出 `BANGUMI_SYSTEM_PROMPT`。每段必须常驻，因为模型在任何一轮都可能用到。
+- **工具契约**：`tools/` 下一个工具一个文件，写成一个 `ToolContract` 对象（`tag`、`readings` 数据口径、`example` 一条合法参数）。段文本**不手写**：入口的 `buildToolPrompts` 把对象与工具声明的 `results` 一起交给 `renderToolContract`，统一渲染成「首句列结果（中文名 + 默认意图）→ `口径：` → `示例：`」的 `<xxx_contract>`（标签如 `<search_contract>`）。它们**不进初始系统提示词**，由 `utils/agent/extension/disclosure.ts` 在该工具执行成功后追加到结果文本末尾，模型下一次请求才看到。
 - **动态段**：`parts/notes.ts` 的 `PromptNoteRule`，带人读 `condition` 与机器判定 `when`（字段路径 + 目标值），工具成功后按 `when` 判定再追加；目前只有 `search` 的 `<search_page_note>`（`page.hasMore = true` 时提示「其余条目未查看」）。
 
 `PROMPT_CONFIG` 的三项分别是 `system`（段数组，顺序即渲染顺序）、`tool`（工具名到 `ToolContract` 的映射）与 `notes`（动态段）。入口从它取四样东西注入：渲染好的系统字符串、契约映射、渲染后的契约段与动态段。
 
-视图知识按这两层分工：`parts/view.ts` 的 `VIEW_CATALOG` 常驻，给出**视图名与一句能力**、标记语法与选择原则，保证模型在没调用工具的一轮也知道有视图可用；工具契约的首句由 `results` 自动渲染出**该工具产出哪些结果、各配哪个视图**，`readings` 与 `display` 再补字段口径与裁剪要求，只在调用后付 token。视图名清单不手写——`@bgm/contract` 的 `VIEW_NAMES` 与 `VIEW_SUMMARIES` 是唯一来源，`VIEW_CATALOG` 由它们渲染，前端 `VIEW_SPECS` 也由 `ViewName` 强制对齐。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
+展示知识按两层分工：`parts/view.ts` 的 `SHOW_CATALOG` 常驻，给出**十一种展示意图（show）与一句能力**、标记语法与四条守恒硬规则，保证模型在没调用工具的一轮也知道有哪些意图可用；工具契约的首句由 `results` 自动渲染出**该工具产出哪些结果、各默认哪个意图**，`readings` 再补字段口径与裁剪要求，只在调用后付 token。意图清单不手写——`@bgm/contract` 的 `SHOW_INTENTS` 与 `SHOW_SPECS`（中文名、一句能力、参数白名单、一条合法标记）是唯一来源，`SHOW_CATALOG` 由它们渲染，前端 `web/src/components/views/show/parse.ts` 也按同一份参数白名单校验正文标记。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
 
-`prompt/index.ts` 还导出 `BANGUMI_PROMPT_SECTIONS`、`BANGUMI_TOOL_CONTRACTS`、`BANGUMI_PROMPT_NOTES` 与 `buildToolPrompts`：`src/launcherMain.ts` 先跑 `assertToolResultCoverage`，再渲染契约——工具清单与契约清单缺一个或多一个、`example` 不是该工具 schema 能解析的参数，都直接让启动失败；前三项同时供 `/api/prompts` 投影，工具契约还会多投影 `readings` / `display` / `example` 三个槽位。
+`prompt/index.ts` 还导出 `BANGUMI_PROMPT_SECTIONS`、`BANGUMI_TOOL_CONTRACTS`、`BANGUMI_PROMPT_NOTES` 与 `buildToolPrompts`：`src/launcherMain.ts` 先跑 `assertToolResultCoverage`，再渲染契约——工具清单与契约清单缺一个或多一个、`example` 不是该工具 schema 能解析的参数，都直接让启动失败；前三项同时供 `/api/prompts` 投影，工具契约还会多投影 `readings` / `example` 两个槽位。
 
 ## 读法
 
 1. 改「模型是谁、思考与回答语言」→ `parts/system.ts` 的 `IDENTITY`。
-2. 改「怎么措辞、说多长、怎么给出处」→ `parts/system.ts` 的 `ANSWER_STYLE`。
+2. 改「怎么措辞、说多长、怎么给出处、不写口径铺垫」→ `parts/system.ts` 的 `ANSWER_STYLE`。
 3. 改「什么场景选哪个工具、选择顺序」→ `parts/instructions.ts` 的 `TOOL_ROUTING`。
 4. 改「跨工具的硬规则」→ `parts/instructions.ts` 的 `TOOL_RULES`。
 5. 改「工具结果里的标签与数据边界」→ `parts/instructions.ts` 的 `TOOL_RESULT_PROTOCOL`。
-6. 改「有哪些视图、标记语法与选择原则」→ `parts/view.ts` 的 `VIEW_CATALOG`；视图名与一句能力在 `packages/contract/src/views.ts` 的 `VIEW_NAMES` / `VIEW_SUMMARIES`。
-7. 改「视图与正文的分工」→ `parts/view.ts` 的 `RESULT_VIEW`。
-8. 改单个工具的输出口径、展示补充与示例 → `tools/<工具>.ts`；改契约的排版（首句、`口径：`、`展示：`、`示例：`）→ `tools/render.ts`。
+6. 改「有哪些展示意图、标记语法与选择原则」→ `parts/view.ts` 的 `SHOW_CATALOG`；意图名、中文名与一句能力在 `packages/contract/src/show.ts` 的 `SHOW_INTENTS` / `SHOW_SPECS`。
+7. 改「答案形状（一句结论、按对象分条、每条紧跟自己的标记）」→ `parts/view.ts` 的 `ANSWER_SHAPE`。
+8. 改单个工具的输出口径与示例 → `tools/<工具>.ts`；改契约的排版（首句、`口径：`、`示例：`）→ `tools/render.ts`。
 9. 改「按结果追加的短提示」→ `parts/notes.ts` 的 `PROMPT_NOTES`。
 10. 要确认模型实际收到什么，直接看 `BANGUMI_SYSTEM_PROMPT` 的渲染结果，不要跳着拼七段。
 
@@ -34,13 +34,13 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/prompt/index.ts` | `PROMPT_CONFIG`（系统段、工具契约与动态段）与由它渲染的 `BANGUMI_SYSTEM_PROMPT` / `BANGUMI_TOOL_CONTRACTS` / `BANGUMI_PROMPT_NOTES` | 改注入顺序与总入口 |
-| `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（结论先行、Markdown、长度、口径、出处、措辞，以及列表类只写一句结论、不写「几点说明」这类防御性段落） | 改人设、改回答方式 |
+| `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（结论先行、Markdown、长度、不写口径铺垫、出处、措辞，以及列表类只写一句结论、不写「几点说明」这类防御性段落；共 11 条） | 改人设、改回答方式 |
 | `bangumi/src/prompt/parts/instructions.ts` | `TOOL_ROUTING`（场景与选择顺序）、`TOOL_RULES`（跨工具硬规则）、`TOOL_RESULT_PROTOCOL`（结果标签与数据边界） | 改路由、改通用规则 |
-| `bangumi/src/prompt/parts/view.ts` | `VIEW_CATALOG`（由 `VIEW_NAMES` 渲染的视图名与一句能力、标记语法、选择原则，含「视图已展示的条目正文不重复列名」）与 `RESULT_VIEW`（视图与正文分工） | 加 / 改视图、改展示口径 |
+| `bangumi/src/prompt/parts/view.ts` | `SHOW_CATALOG`（十一种展示意图的中文名与一句能力、标记语法、四条守恒硬规则）与 `ANSWER_SHAPE`（答案形状：一句结论、按对象分条、每条紧跟自己的标记、不写过程说明） | 加 / 改展示意图、改展示口径 |
 | `bangumi/src/prompt/parts/notes.ts` | `PROMPT_NOTES`：按工具结果追加的动态段，目前是 search 的 `<search_page_note>` | 加 / 改结果驱动提示 |
 | `bangumi/src/prompt/tools/index.ts` | `TOOL_CONTRACTS` 与 `buildToolPrompts`：工具名到契约对象的映射，以及「清单对账 + 示例校验 + 渲染」的注入前准备 | 加工具时登记契约 |
-| `bangumi/src/prompt/tools/render.ts` | `renderToolContract`：把契约对象与工具声明的结果种类渲染成 `<xxx_contract>`，六段格式的唯一来源 | 改契约的排版格式 |
-| `bangumi/src/prompt/tools/<工具>.ts` | 单工具契约：`tag`、`readings`（数据口径与硬约束）、`display`（视图标记用法）与 `example`（合法调用参数） | 改某工具的输出约束 |
+| `bangumi/src/prompt/tools/render.ts` | `renderToolContract`：把契约对象与工具声明的结果种类渲染成 `<xxx_contract>`，首句、`口径：`、`示例：`三段格式的唯一来源 | 改契约的排版格式 |
+| `bangumi/src/prompt/tools/<工具>.ts` | 单工具契约：`tag`、`readings`（数据口径与硬约束）与 `example`（合法调用参数） | 改某工具的输出约束 |
 
 ## 规范
 
@@ -54,24 +54,24 @@
 - **规则**：`TOOL_ROUTING` 只写「什么场景用哪个工具」与选择顺序，不写参数名、不枚举取值；参数唯一来源是 `schema.ts` 的 JSON Schema。
 - **为什么**：schema 已经是模型可见的事实，抄第二遍后改参数必然留下一句过期说明，模型会按旧字段调用并收到 `INVALID_INPUT`。
 
-**3. 视图知识分两层，视图名对应展示能力而不是数据形态。**
+**3. 展示知识分两层，意图对应展示能力而不是数据形态。**
 
-- **规则**：`VIEW_CATALOG` 常驻只写「视图名 + 一句能力 + 语法 + 选择原则」；字段细节、该工具配哪个视图、裁剪要求写在各工具契约里。视图名与一句能力只在 `packages/contract/src/views.ts` 加值，`VIEW_CATALOG` 由 `VIEW_NAMES` / `VIEW_SUMMARIES` 渲染，前端 `VIEW_SPECS` 由 `ViewName` 强制对齐。一个视图名描述一种展示能力（作品列表、人物列表），具体形态可以按数量或条目来源在前端决定：`subject-list` 按数量出卡片墙或比较表，`person-list` 按来源出卡片或 Staff 分组。语义不同的能力仍分开（作品角色、声优作品、角色搜索是三个视图）。
-- **为什么**：全下放契约时，模型在没调用工具的一轮看不到任何视图清单，跨轮引用又依赖历史；全放常驻则每轮都为没用的视图付 token。分层后两边都成立；把形态从视图名里拿掉后，模型不必在一堆近义的视图名里选。名字手写两份时，加一个视图必然漏一处，且没有任何红灯。
+- **规则**：`SHOW_CATALOG` 常驻只写「意图名 + 中文名 + 一句能力 + 语法 + 守恒规则」；字段细节、该工具默认哪个意图写在各工具契约里。意图名、中文名与一句能力只在 `packages/contract/src/show.ts` 写一次，`SHOW_CATALOG` 由 `SHOW_INTENTS` / `SHOW_SPECS` 渲染，前端 `web/src/components/views/show/parse.ts` 也按同一份参数白名单校验标记。一个意图描述一种展示能力（放送表、条目比较、单条档案），具体形态由前端按参数与数量决定：`airing` 整周出七列、带 `weekday` 时只出那一天，`entities` 的结果不超过 4 条时出卡片墙、超过时出比较表。语义不同的能力仍分开（角色与声优、制作人员、参与作品是三个意图）。
+- **为什么**：全下放契约时，模型在没调用工具的一轮看不到任何意图清单，跨轮引用又依赖历史；全放常驻则每轮都为没用的意图付 token。分层后两边都成立；把形态从意图名里拿掉后，模型不必在一堆近义的意图名里选。名字手写两份时，加一个意图必然漏一处，且没有任何红灯。
 
 **4. 工具契约必须与工具清单一一对应。**
 
 - **规则**：新增/删除/重命名查询工具时，同一次改动里增删 `prompt/tools/<工具>.ts` 并在 `TOOL_CONTRACTS` 登记；`buildToolPrompts` 的对账会在缺项或多项时让启动失败。
-- **为什么**：对账失败比「工具能用但模型不知道它的输出口径」更容易发现；后者只会在回答里表现为复述视图字段。
+- **为什么**：对账失败比「工具能用但模型不知道它的输出口径」更容易发现；后者只会在回答里表现为复述已展示的字段。
 
-**5. 工具契约只有四个槽位，段文本由渲染器生成。**
+**5. 工具契约只有三个槽位，段文本由渲染器生成。**
 
-- **规则**：`tools/<工具>.ts` 只写 `tag`、`readings`（结果字段怎么读、哪些不能推断，一行一条）、`display`（怎么用视图标记）与 `example`（一条合法参数）。首句「返回什么」不写——它由工具的 `results` 与 `RESULT_SPECS` 的 `label` / `view` 自动渲染。不写人设、不写其他工具怎么用、不写参数名与枚举（参数唯一来源是 `schema.ts` 的 `describe`）。
-- **为什么**：契约随每次调用进入上下文，六段结构一致才不会让模型当成六种格式；而「有哪些结果、配哪个视图」已经是工具声明的事实，第二份手写既多付 token 又会漏项（改版前 `get_relations` 的首句就漏了「作品角色」）。
+- **规则**：`tools/<工具>.ts` 只写 `tag`、`readings`（结果字段怎么读、哪些不能推断，一行一条）与 `example`（一条合法参数）。首句「返回什么」不写——它由工具的 `results` 与 `RESULT_SPECS` 的 `label` / `intent` 自动渲染。不写人设、不写其他工具怎么用、不写参数名与枚举（参数唯一来源是 `schema.ts` 的 `describe`）。
+- **为什么**：契约随每次调用进入上下文，三段结构一致才不会让模型当成三种格式；而「有哪些结果、默认哪个意图」已经是工具声明的事实，第二份手写既多付 token 又会漏项。
 
 **6. 工具契约只写「调用后才有用」的内容。**
 
-- **规则**：写字段口径（如 `page.total` 是估计值）、该工具特有的硬约束、视图标记用法与一个调用示例；不写人设、不写其他工具怎么用、不写参数枚举。
+- **规则**：写字段口径（如 `page.total` 是估计值）、该工具特有的硬约束、标记写法与一个调用示例；不写人设、不写其他工具怎么用、不写参数枚举。
 - **为什么**：契约随每次调用进入上下文，写宽了就变成「每次调用都重发一段系统提示词」，这正是渐进披露要避免的成本。
 
 **7. 契约示例必须是该工具 schema 能解析的参数。**

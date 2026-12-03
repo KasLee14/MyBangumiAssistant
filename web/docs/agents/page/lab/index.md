@@ -6,11 +6,13 @@
 
 `/lab` 是**结果视图的沙盒**：左列选 17 种 `result.kind` 之一，中间用真实视图渲染一份示例载荷，右边改载荷与边界状态。它不请求宿主、不读会话，全部在前端内存里模拟。
 
+实验室按**结果种类**预览，不按展示意图：`[[show:意图|参数]]` 的解析与取数只发生在正文渲染时，这里直接给某种 kind 的载荷。
+
 预览走**真实的 `ToolResultView` 容器**（`web/src/components/views/ToolResultView.tsx`），所以「空结果 / 调用失败 / 未登记种类 / 未登记工具」这四类回落和线上完全一致；改视图组件后刷新即可看到效果。
 
 页面支持**深链**：`?kind=subject_search&case=empty` 直接落到某个种类与边界状态；`?visual=1` 表示这次打开是给截图脚本用的，此时不渲染视觉测试台浮窗，避免浮窗被截进基线。深链只为「从用例列表跳到对应状态」与「执行器打开指定场景」服务，改种类时不会回写 URL。
 
-右下角挂**视觉测试台浮窗**（`components/visual/`）：可拖动的玻璃圆钮浮标，点击开合、松手吸附并记位置；面板沿用共享 `dockPanel` 玻璃壳与 `BranchMenu` 分支树（分组 = 前端组件，行尾是状态徽标），批量动作收在面板底部；点一条打开玻璃详情弹窗（Esc 或点遮罩关闭），对比基准图 / 本次截图 / 差异图三视，并给判定、步骤与批准基线。执行、截图与比对都在宿主（`bangumi/src/utils/web/visual/`），浮窗只发起请求并轮询进度。
+右下角挂**视觉测试台浮窗**（`components/visual/`）：可拖动的玻璃圆钮浮标，点击开合、松手吸附并记位置；面板沿用共享 `dockPanel` 玻璃壳与 `BranchMenu` 分支树（分组 = 场景类别，行尾是状态徽标），只显示本次打开后的执行结果，刷新页面即清空；批量动作收在面板底部。点一条打开工作台弹窗（Esc 或点遮罩关闭）：左列同组用例，中间按原尺寸切换基准图 / 本次截图 / 差异图，右侧只放判定与可折叠步骤，并给执行与批准基线。执行、截图与比对都在宿主（`bangumi/src/utils/web/visual/`），浮窗只发起请求并轮询进度。
 
 示例载荷是 17 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放。`person-subjects` 的 `image` 是后补的：人物作品接口给的是字符串 `image`，原先宿主只认 `images` 对象，快照里因此缺封面。示例已上提到共享预览目录（`web/src/components/views/preview/samples/`），因为 Agent 配置页也要用同一份：
 
@@ -48,19 +50,18 @@
 | `components/LabPreview.tsx` | 把载荷与状态装配成假 `ToolItemView`，交给 `ToolResultView` | `web/src/page/lab/components/LabPreview.tsx` | 改预览的装配方式或失败文案 |
 | `components/LabPayloadForm.tsx` | 字段表单：文本 / 数字 / 布尔 / JSON 控件；对象展开成子字段，对象数组按项编辑 | `web/src/page/lab/components/LabPayloadForm.tsx` | 改字段控件或数组编辑 |
 | `components/LabRawPayload.tsx` | 整段 JSON 编辑（语法错时保留上一份载荷）与重置示例 | `web/src/page/lab/components/LabRawPayload.tsx` | 改原始载荷编辑 |
-| `components/visual/VisualDock.tsx` | 可拖动浮标（共享 `components/dock` 的几何与位置存储）与面板定位；轮询与装配面板、详情弹窗 | `web/src/page/lab/components/visual/VisualDock.tsx` | 改浮窗入口、拖动手感、轮询节奏 |
-| `components/visual/VisualPanel.tsx` | 共享 `dockPanel` 玻璃壳 + `BranchMenu` 分支树（按组件分组、行尾状态徽标），底部放窗口开关与批量执行 | `web/src/page/lab/components/visual/VisualPanel.tsx` | 改分组、徽标文案、批量动作 |
-| `components/visual/VisualCaseDialog.tsx` | 详情玻璃弹窗（Esc、点遮罩关闭）：对比图、判定数字、步骤、执行与批准 | `web/src/page/lab/components/visual/VisualCaseDialog.tsx` | 改用例详情布局与动作 |
-| `components/visual/VisualCompare.tsx` | 基准图 / 本次截图 / 差异图三视切换 | `web/src/page/lab/components/visual/VisualCompare.tsx` | 改对比区样式或增加视图 |
-| `styles/lab.css` | 三列框架、左列列表、字段控件、数组子卡与按钮 | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |
-| `styles/visual.css` | 状态徽标、浮标状态点、面板底部动作行、详情布局与对比区；浮标与面板材质来自 `web/src/components/dock/dock.css` | `web/src/page/lab/styles/visual.css` | 改测试台皮肤 |
+| `components/visual/VisualDock.tsx` | 可拖动浮标（共享 `components/dock` 的几何与位置存储）与面板定位；只保留本次打开后的结果，轮询走 session 进度 | `web/src/page/lab/components/visual/VisualDock.tsx` | 改浮窗入口、拖动手感、轮询节奏 |
+| `components/visual/VisualPanel.tsx` | 共享 `dockPanel` 玻璃壳 + `BranchMenu` 分支树（按场景类别分组、叶子「作品搜索 · 字段全缺失」），底部放批量执行 | `web/src/page/lab/components/visual/VisualPanel.tsx` | 改分组、徽标文案、批量动作 |
+| `components/visual/VisualCaseDialog.tsx` | 工作台弹窗（Esc、点遮罩关闭）：左列同组用例、中间 768 原尺寸大图（基准/本次/差异切换）、右侧判定与可折叠步骤；未执行时基准图直接读基线接口 | `web/src/page/lab/components/visual/VisualCaseDialog.tsx` | 改用例详情布局与动作 |
+| `styles/lab.css` | 三列框架、左列列表、字段控件、数组子卡与按钮；中列底色是 `--bgm-bg`（展示卡要浮起来），卡材质来自共享 `.appCard` | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |
+| `styles/visual.css` | 状态徽标、浮标状态点、面板底部动作行、详情三图与判定；浮标与面板材质来自 `web/src/components/dock/dock.css` | `web/src/page/lab/styles/visual.css` | 改测试台皮肤 |
 | `samples/*.json` | 17 份真实载荷快照（共享预览目录） | `web/src/components/views/preview/samples/` | 改示例数据 |
 
 ## 规则
 
 **1. 示例载荷是契约的形状，契约改了示例要跟着改。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 增删字段后，同步改对应的 `samples/*.json`；新增一种 kind 时，契约 → `web/src/components/views/registry.tsx` → `web/src/components/views/preview/index.tsx` 加一行（`LAB_VIEWS` 直接引用它）、`samples/` 加一份。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 增删字段后，同步改对应的 `samples/*.json`；新增一种 kind 时，契约（含 `RESULT_SPECS` 的归属工具与默认意图）→ `web/src/components/views/registry.tsx` → `web/src/components/views/preview/index.tsx` 加一行（`LAB_VIEWS` 直接引用它）、`samples/` 加一份。
 - **为什么**：示例没有类型检查（JSON 导入只推断结构），字段名写错不会报错，只会在预览里静默缺一段。
 - **后果**：实验室看着正常，线上视图却因为字段对不上而整段省略。
 
@@ -90,7 +91,7 @@
 
 **6. 视觉测试台只做发起与展示，不自己算差异。**
 
-- **规则**：执行、截图、像素比对、基线读写都在宿主；浮窗只调 `fetchVisualCases` / `runVisualRegression` / `fetchVisualProgress` / `approveVisualBaseline` 并渲染。基线按平台分目录，执行器固定有头，不再有模式开关。
+- **规则**：执行、截图、像素比对、基线读写都在宿主；浮窗只调 `fetchVisualCases` / `runVisualRegression` / `fetchVisualProgress` / `approveVisualBaseline` 并渲染。基线按平台分目录；执行器固定有头、按 2x 设备像素比截图；浮窗进度只取本次结果，刷新页面即清空。
 - **为什么**：浏览器侧既没有稳定的渲染环境，也没有平台基线；在前端算一份只会和宿主的口径分叉。
 - **后果**：前端自算折扣（比如拿 `html2canvas`）会得到与基线不可比的图，红灯绿灯都不作数。
 

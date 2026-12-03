@@ -14,12 +14,12 @@
 
 ### content/ —— 正文与兜底
 
-11 种展示卡片与它们的注册表已经整体退场：工具结果不再进正文，改由 `views/` 按 `data.kind` 渲染。正文侧只剩文本块一条路径。
+11 种展示卡片与它们的注册表已经整体退场：工具结果不再进落盘正文，改由 `views/` 按 `data.kind` 渲染。正文侧只剩文本块一条路径；展示块是渲染期按正文标记切出来的，不写进条目。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.tsx` | 单块分发：文本块交给 `Markdown`；历史遗留的卡片块 `console.warn` 一次后跳过，不占位、不报错 | `web/src/components/content/index.tsx` | 改助手正文单个块的渲染出口 |
-| `MessageBlocks.tsx` | **助手正文唯一渲染入口**，带块级 `memo` 比较以压住流式期的重渲染 | `web/src/components/content/MessageBlocks.tsx` | 改助手正文的排布与重渲染规则 |
+| `MessageBlocks.tsx` | 块序列渲染：文本块交给 `ContentBlock`，非文本块跳过；带块级 `memo` 比较以压住重渲染。现在只服务过程区里工具结果的 `blocks`，助手正文由 `conversation/AssistantBody.tsx` 自己排版 | `web/src/components/content/MessageBlocks.tsx` | 改过程区结果块的渲染与重渲染规则 |
 | `markdown.tsx` | 手写 Markdown 子集渲染：粗体、行内码、链接、表格、分隔线 | `web/src/components/content/markdown.tsx` | 改助手正文里的 Markdown 渲染 |
 | `ContentRaw.tsx` | 「视图渲染失败」的出口：一句说明 + 折叠的原始 JSON | `web/src/components/content/ContentRaw.tsx` | 改原始数据兜底块 |
 | `ContentErrorBoundary.tsx` | 最后一道兜底：catch 视图渲染期抛错，回落成 `ContentRaw`；载荷引用变化即重试 | `web/src/components/content/ContentErrorBoundary.tsx` | 改「字段判定漏了」时的兜底行为 |
@@ -27,15 +27,18 @@
 
 ### views/ —— 工具结果视图
 
-宿主只下发结构化结果（`ToolResultView.data`）。**视图不再自动渲染：模型在正文里写 `[[view:<视图名>|<id列表>]]` 标记，前端按标记从会话数据池取数、合成组件入参、渲染在标记位置；未引用的结果只在过程区展开可见。**
+宿主只下发结构化结果（`ToolResultView.data`）。**结果不自动渲染：模型在正文里独占一行写 `[[show:意图|key=value&key=value]]`，前端按意图从会话数据池取数、合成该意图对应的结果载荷、渲染在标记位置；未引用的结果只在过程区展开可见。** 标记的解析、取数与裁重分别在三层：`show/parse.ts` 校验意图与参数，`show/resolve.ts` 取数，`show/consume.ts` 裁掉与已展示内容重复的名单行。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `registry.tsx` | `TOOL_VIEWS`：kind → 组件；17 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 17 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
 | `preview/samples/*.json` | 17 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
-| `markup.ts` | 视图标记：`parseViewMarkup` 解析、`buildPool` 建会话数据池（同 id 按非空字段合并、记录来源搜索词、源作品/人物与人物条目的来源工具；放送表里的作品也按摘要进作品池，供 `subject-list` 引用）、`VIEW_SPECS` 按视图名合成组件入参、`viewKey` 去重；视图名与 `ViewName` 来自 `@bgm/contract`，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查；一个视图名可对应多种形态（`subject-list` 按数量、`person-list` 按条目来源），形态由合成规则决定 | `web/src/components/views/markup.ts` | 加 / 改视图名、合成规则、池合并或去重键 |
-| `ToolResultView.tsx` | 容器：失败只显示 `errorText`、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
+| `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并、记录来源搜索词与来源作品/人物；放送表里的作品也按摘要进作品池），`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `subjectPersons` 记作品 id → 人物 id（来自 `person_subjects`），`relationSubjects` 记关联作品 id → 源作品 id（来自 `subject_relations`） | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
+| `show/parse.ts` | 展示标记解析：`parseShow` 只认整行标记（意图 + `key=value` 参数，允许列表前缀），按 `@bgm/contract` 的 `SHOW_SPECS` 校验意图与参数白名单，非法返回 `null` 并告警一次；`looksLikeShow` 区分「未知意图」与普通文本 | `web/src/components/views/show/parse.ts` | 改标记语法、参数校验或降级 |
+| `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload }` 或 `{ missing }`（缺什么数据）；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
+| `show/consume.ts` | 正文裁重：`pruneRepeatedLines` 把只由「已展示实体名 + 评分/排名/声优/日期等字段」构成的名单行整行删除，带判断词（是/最/比/因为…）的行保留；没有开关，默认裁剪 | `web/src/components/views/show/consume.ts` | 改重复名单行的判定 |
+| `ToolResultView.tsx` | 容器：失败显示「工具中文名 + 调用失败：原因」、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界；成功路径的 `.viewBlock` 挂 `.appCard`，正文、过程区、实验室、agent 页四个入口共用同一张展示卡 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
 | `parts/Poster.tsx` | 封面：六种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`，详情 `cover`，立绘 `figure`），加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、比例或加载/兜底状态 |
 | `parts/Badges.tsx` | 类型标签（完整文案，按作品类型配色）、类型文本、排名标签 `Rank N`、评分数字与评分条、五星评分 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分、排名或五星的形态 |
@@ -48,10 +51,10 @@
 
 | 单元 | 覆盖的 kind | 定稿形态 |
 |---|---|---|
-| `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | 比较表（行即卡片，排名并进标题）、榜单表、按关系分组横滑、按职位分组封面墙 |
+| `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | `subject_search` ≤4 条出卡片墙（`.vGrid[data-cols="4"]`）、超过 4 条出比较表（行即卡片，排名并进标题）；`subject_browse` 出榜单表，`subject_relations` 按关系分组横滑，`person_subjects` 按职位分组封面墙 |
 | `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | 来源是 Staff 时按职位分组的人名行（人名用「、」连），否则 ≤4 矩形卡网格 / >4 横条卡 |
 | `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | 大图角色网格（不再按数量切矩形行）；立绘卡（声优用「 / 」并列）；立绘 + 作品行（作品名作次要文本，类型用标签） |
-| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三 + 「+N」，列头「周X」；封面取 `c` 档（150×212 对得上列宽），标题两行、评分贴底 |
+| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三 + 「+N」，列头「周X」；封面取 `c` 档（150×212 对得上列宽），标题两行、评分贴底。`data.focus` 有值时只渲染那一天：单日卡片栅格（`.vCalGrid[data-single="1"]`），当天条目按评分全部铺开 |
 | `impl/EpisodeList/index.tsx` | `episodes` | 按类型分组，「方格 + 标题」两行，不依赖悬停 |
 | `impl/SubjectDetail/index.tsx` | `subject_details` | 两栏：主栏摘要 + 评分分布（最长条占八成）+ 收藏构成；侧栏只有固定的七行资料 |
 | `impl/PersonDetail/index.tsx` | `person_details` · `character_details` | 人物与角色共用同一档案：大立绘左栏（`contain` 不裁切）、收藏数在标题旁、资料与简介在右栏 |
@@ -73,10 +76,10 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按标记穿插视图，只自动织入失败结果）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文；`onSendSuggestion` 原样传给轮尾 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与视图 / 状态 / 轮尾） |
+| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按展示标记穿插展示块，只自动织入失败结果）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文；`onSendSuggestion` 原样传给轮尾 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与展示 / 状态 / 轮尾） |
 | `ToolResultCard.tsx` | 单条工具结果卡：现在只承载失败结果（成功结果改由正文标记渲染），把一条工具交给 `ToolResultView` | `web/src/components/conversation/ToolResultCard.tsx` | 改失败结果的卡与位置 |
-| `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `AssistantBody`（文本与已闭合的视图标记），末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
-| `AssistantBody.tsx` | 助手正文：按行切分文本与视图标记（代码围栏内不解析），文本走 Markdown、标记交给 `ToolResultView`，同一轮重复标记显示「同上」；合成失败给一句提示，原始标记只留在 `title` 与控制台 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、降级或去重 |
+| `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `AssistantBody`（文本与已闭合的展示标记），末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
+| `AssistantBody.tsx` | 助手正文：块序列渲染——先按行切文本段与展示段（代码围栏内不解析），再按意图取数并收集载荷里的实体名，最后裁掉重复名单行；取不到数据出一句「这轮没有取到 X，暂时无法展开。」，同一轮重复标记显示「同上」；解析失败按普通文本显示，原始标记只留在 `title` 与控制台 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、取数、降级或裁重 |
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
 | `ConfirmationCard.tsx` | 写入确认卡：待授权 / 已授权 / 已取消；`answering` 只用于防重复提交，不是宿主 `busy` | `web/src/components/conversation/ConfirmationCard.tsx` | 改写入确认卡 |
@@ -124,7 +127,7 @@
 | `index.ts` | 统一出口：转发 `geometry` 与 `storage` | `web/src/components/dock/index.ts` | 加共享浮标能力 |
 | `geometry.ts` | 浮标几何：`clampDock`（钳在视口内）、`snapDock`（松手贴最近一侧）、`defaultDock`（右下默认位）、`panelPoint`（面板摆浮标另一侧）、`viewSize` 与尺寸常量 | `web/src/components/dock/geometry.ts` | 改拖动、吸附、面板定位 |
 | `storage.ts` | 浮标位置读写：`readDockPoint(key)` / `writeDockPoint(key, point)`，解析失败回落 `null` | `web/src/components/dock/storage.ts` | 改位置存储容错或键策略 |
-| `dock.css` | `.dockButton`（44px 玻璃圆钮）与 `.dockPanel`（360×560 玻璃浮层面板）及头部/主体骨架 | `web/src/components/dock/dock.css` | 改浮标与浮层的共用材质、尺寸 |
+| `dock.css` | `.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层面板）与 `.dockGhost` / `.dockPrimary`（面板与详情里的 pill 按钮） | `web/src/components/dock/dock.css` | 改浮标与浮层的共用材质、尺寸与按钮 |
 
 ## 规则
 
@@ -138,15 +141,15 @@
 
 ### 单一真相源
 
-**2. 助手正文只走 `MessageBlocks`。**
+**2. 助手正文只走 `AssistantBody`。**
 
-- **规则**：流式正文与历史条目的助手正文都渲染 `<MessageBlocks>`，不在别处直接遍历 `content` 数组；工具结果视图不进正文，由 `ToolResultCard` 按步序号织进轮次。
-- **为什么**：文本顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；视图单独成卡，正文才只有模型说过的话。
+- **规则**：流式正文（`LiveBody`）与历史条目的助手正文都渲染 `<AssistantBody>`，不在别处直接遍历 `content` 数组；正文里的展示块由它按标记切出，失败的单个工具结果由 `ToolResultCard` 按步序号织进轮次。
+- **为什么**：文本顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；展示块与正文同属一条序列，才可能做到「每条判断紧跟自己的展示」。
 - **后果**：绕开它会立刻出现两条渲染路径，随后任何正文形态调整都要改两处并逐渐漂移。
 
 **3. 工具结果只由 `data.kind` 决定视图。**
 
-- **规则**：路由表 `TOOL_VIEWS` 是 `kind → 组件` 的单层表，17 种 kind 全覆盖，漏一个 `tsc` 就报；视图组件只读 `data`（`ToolResultOf<'kind'>`），不读 `text`、不自己拼 JSON。kind 归属哪个工具由 `@bgm/contract` 的 `RESULT_SPECS[kind].tool` 给，需要反查时不再遍历路由表。
+- **规则**：路由表 `TOOL_VIEWS` 是 `kind → 组件` 的单层表，17 种 kind 全覆盖，漏一个 `tsc` 就报；视图组件只读 `data`（`ToolResultOf<'kind'>`），不读 `text`、不自己拼 JSON。kind 归属哪个工具由 `@bgm/contract` 的 `RESULT_SPECS[kind].tool` 给，需要反查时不再遍历路由表。展示标记走的也是这条路：`show/resolve.ts` 先按意图合成出 `kind` 与载荷，再交给容器按 `kind` 路由；意图不是组件键，一个意图可以合成多种 kind（`airing` → `calendar`、`entities` → 三种搜索列表）。
 - **为什么**：kind 全局唯一，双键只多一层命名空间、不提供额外区分；结果是上游事实，展示是布局选择，按种类路由才允许同一个工具在不同参数下出不同形态，也才允许结果种类继续增加。
 - **后果**：把路由做成「工具名 → 一个组件」后，一个工具的多形态结果只能靠组件内部再分支，17 种结果会退化成 6 条互不相干的 if 链；把键降回工具名同样丢掉这个能力。
 
@@ -162,16 +165,16 @@
 
 **5. 新增一种结果种类改四处。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、视图名与回链模板 → `views/impl/<单元>/index.tsx` 加分支 → `views/registry.tsx` 加一行映射。
-- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），`RESULT_SPECS` 是路由键与回链的唯一来源，路由表是运行期唯一入口；三处都改，`tsc` 才能保证「宿主有、前端也有」。
-- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、默认展示意图与回链模板 → `views/impl/<单元>/index.tsx` 加分支并在 `views/registry.tsx` 挂一行映射 → 若这种结果要能被正文标记取到，`views/show/resolve.ts` 还要补按意图取数的分支。
+- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），`RESULT_SPECS` 是路由键、默认意图与回链的唯一来源，路由表是运行期唯一入口；几处都改，`tsc` 才能保证「宿主有、前端也有」。
+- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错；漏了 `show/resolve.ts` → 标记取不到数，正文只剩一句「这轮没有取到…」。
 
 ### 失败与降级
 
-**6. 四种「不完美」各有归属，不能混用。**
+**6. 六种「不完美」各有归属，不能混用。**
 
-- **规则**：**空结果**（`data` 是空数组、或 `calendar.days` 全空）→ 容器给场景化提示（换关键词、放宽评分下限、按分类浏览）；**失败**（`isError`）→ 只显示宿主拼好的 `errorText`；**未登记**（工具名或 kind 不在表里）→ 回落原始 JSON 并告警一次；**字段缺失** → 视图内逐字段降级；**渲染期抛错** → `ContentErrorBoundary` 兜成 `ContentRaw`。
-- **为什么**：这五件事对用户意味着完全不同的东西——「确实没有」「上游出错」「前端不认识这种结果」「字段少了一个」「视图自己崩了」。压成同一张兜底卡，任何一条脏数据都会让整块变成转储。
+- **规则**：**空结果**（`data` 是空数组、或 `calendar.days` 全空）→ 容器给场景化提示（换关键词、放宽评分下限、按分类浏览）；**失败**（`isError`）→ 显示宿主拼好的 `errorText`，容器前面加上工具中文名（「工具中文名 + 调用失败：原因」）；**未登记**（工具名或 kind 不在表里）→ 回落原始 JSON 并告警一次；**字段缺失** → 视图内逐字段降级；**正文取不到数** → 展示块出一句「这轮没有取到 X，暂时无法展开。」，原始标记只留在 `title`；**渲染期抛错** → `ContentErrorBoundary` 兜成 `ContentRaw`。同一轮重复的展示标记显示「同上」。
+- **为什么**：这几件事对用户意味着完全不同的东西——「确实没有」「上游出错」「前端不认识这种结果」「字段少了一个」「这轮没查到」「视图自己崩了」。压成同一张兜底卡，任何一条脏数据都会让整块变成转储。
 - **后果**：把坏数据整块换成 JSON，会让同一份结果里正常的字段一起殉葬；反过来把未登记静默掉，则「上游加了一种新结果」会变成一片空白。
 
 ### 性能与窗口

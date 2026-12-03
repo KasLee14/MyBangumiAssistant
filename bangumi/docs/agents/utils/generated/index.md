@@ -55,4 +55,4 @@
 
 ## 边界
 
-不覆盖：工具结果视图的渲染与样式（`web/src/components/views/` 与 `web/src/styles/views.css`）；展示工具的执行与 `terminate`（[tools](../../tools/index.md)）；跨端协议类型与消息块投影（`packages/contract/src/` 的其余文件）。
+不覆盖：工具结果视图与展示取数的渲染（`web/src/components/views/` 与 `web/src/styles/views.css`）；展示工具的执行与 `terminate`（[tools](../../tools/index.md)）；跨端协议类型与消息块投影（`packages/contract/src/` 的其余文件）。

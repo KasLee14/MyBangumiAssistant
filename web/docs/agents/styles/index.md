@@ -25,16 +25,16 @@
 | `typography/fonts/` | Montserrat 三个 `woff2`（light / regular / medium）与 OFL 许可文本 | `web/src/styles/base/typography/fonts/` | 换字体文件 |
 | `motion/motion.css` | `--app-dur-*` / `--app-ease-*` / `--app-shift-*` / `--app-stagger`，与 `web/src/constants/motion.ts` 一一对应 | `web/src/styles/base/motion/motion.css` | 改时长、缓动、入场位移、错峰间隔（必须与 `web/src/constants/motion.ts` 同步） |
 | `space/space.css` | 4px 网格间距八档 `--app-space-*`、侧栏宽 `--app-sidebar-full` / `--app-sidebar-content` | `web/src/styles/base/space/space.css` | 改间距刻度或侧栏宽度 |
-| `elevation/elevation.css` | 玻璃三枚 `--app-glass-*`（浮起层的唯一来源）与阴影四档 `--app-shadow-*`（raised / chip / card / panel） | `web/src/styles/base/elevation/elevation.css` | 改阴影或玻璃浮起层材质 |
-| `shape/shape.css` | 圆角 `--bgm-r-*` 与四档语义 `--app-radius-*`（元素越小圆角越小）、`--dsw-corner-shape` 的超椭圆曲率 | `web/src/styles/base/shape/shape.css` | 改圆角半径或超椭圆曲率 |
+| `elevation/elevation.css` | 玻璃三枚 `--app-glass-*`（浮起层的唯一来源）与阴影六档 `--app-shadow-*`（raised / chip / card / panel / lift / lift-hover，后两档是展示卡的静止与悬停） | `web/src/styles/base/elevation/elevation.css` | 改阴影或玻璃浮起层材质 |
+| `shape/shape.css` | 圆角 `--bgm-r-*` 与五档语义 `--app-radius-*`（元素越小圆角越小，`card` 专供展示卡）、`--dsw-corner-shape` 的超椭圆曲率 | `web/src/styles/base/shape/shape.css` | 改圆角半径或超椭圆曲率 |
 | `interaction/interaction.css` | 焦点环（`:focus-visible` 与指针模态下的抑制）与滚动条皮肤（`--app-scrollbar-*`） | `web/src/styles/base/interaction/interaction.css` | 改焦点环或滚动条皮肤 |
 
 ### 共享形态样式
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、空态、微标签等共享原语 |
-| `views.css` | 工具结果视图样式：`.v*` 前缀，与 `web/src/components/views/` 的组件一一对应；只用 `--bgm-*` 令牌，语义色就地 `color-mix()` 派生 | `web/src/styles/views.css` | 改工具结果视图（条目墙、榜单表、日历、详情面板、评论卡…）的样式 |
+| `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、展示卡 `.appCard`（全站展示块的唯一材质来源）、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、卡片材质、空态、微标签等共享原语 |
+| `views.css` | 工具结果视图样式：`.v*` 前缀，与 `web/src/components/views/` 的组件一一对应；**外壳 `.viewBlock` 只留内边距，卡材质由 `.appCard` 提供**；放送表有周历与单日两种形态：单日卡片栅格是 `.vCalGrid[data-single="1"]` | `web/src/styles/views.css` | 改工具结果视图（条目墙、榜单表、日历、详情面板、评论卡…）的样式 |
 | `components/dock/dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；主界面测试台与实验室视觉测试台共用 | `web/src/components/dock/dock.css` | 改浮标与浮层的共用材质、尺寸 |
 
 ### 样式引入链与页面皮肤
@@ -42,7 +42,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `main.tsx`（在 `web/src/`） | 样式引入链的**唯一**定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
-| `page/agent/styles/agent.css` | Agent 配置页皮肤：整页框架、侧栏、橡皮分段、分支菜单、卡片与预览 | `web/src/page/agent/styles/agent.css` | 改配置页外观 |
+| `page/agent/styles/agent.css` | Agent 配置页皮肤：整页框架、侧栏、橡皮分段、分支菜单与预览**布局**；卡材质已上提到 `.appCard`，这里只留内边距与排版 | `web/src/page/agent/styles/agent.css` | 改配置页外观 |
 | `page/<页面>/styles/` | 页面专有皮肤（主界面的 `frame*` / `composer*`、实验室的 `lab*`、工具管理页的 `tools*`，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
 
 ## 规则
@@ -97,6 +97,14 @@
 
 - **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）。
 - **后果**：把某页皮肤提到 `views.css` 之前，会被视图样式反向覆盖；令牌层放最后虽不影响变量，但会让「谁定义颜色」的阅读顺序失真。
+
+### 展示卡
+
+**7. 展示块只从 `.appCard` 取材质。**
+
+- **规则**：页面里的展示块统一挂 `.appCard`（白底 + 发丝边 + `--app-radius-card` 圆角 + `--app-shadow-lift`，悬停换 `--app-shadow-lift-hover` 并抬升 3px）；页面类只写布局与内边距，不再重复 `border` / `background` / `border-radius` / `box-shadow` / `transition`。浮层不在此列——弹窗与玻璃面板继续用 `.appGlass`。
+- **为什么**：立体感、圆角与抬升幅度是同一件事，只应有一个来源；分散到各页后，调一次阴影要翻五个文件，而且容易只改到一半。
+- **后果**：两套卡并存时，页面之间会出现「看起来差不多、手感不同」的细节差，且换配色时残留色块只能靠肉眼找。
 
 ## 不要去找的旧路径
 

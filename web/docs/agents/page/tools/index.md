@@ -7,7 +7,7 @@
 `/tools` 是**宿主工具目录的只读页面**：左侧 280px 按工具组列出全部工具，右侧按工具类型分流。
 
 - **查询工具**（目录项带 `api`）：走 API 视图——类型切换、端点卡、参数表、请求/响应示例与可回链的 bgm.tv 页面。每个请求类型（`target` / `mode` / `entity` / `kind`）一份独立的入参、出参与页面。
-- **其余工具**（展示工具）：保留中文标题、工具名、说明、注册配置、参数表与原始 JSON。
+- **其余工具**（当前没有展示工具，`ToolDetail` 里仍保留回落分支）：中文标题、工具名、说明、注册配置、参数表与原始 JSON。
 
 页面数据只有一处来源：`GET /api/tools` 返回的 `ToolCatalogView`。宿主的 `launcher/tool-catalog.ts` 由注入的工具清单投影目录；查询工具的 `api` 字段来自各工具目录的 `api.ts`（`BangumiTool.api`），一路带到视图，浏览器不写端点、入参或出参示例的第二份。
 
@@ -21,7 +21,7 @@
 | `components/ToolApiDetail.tsx` | API 视图：类型切换、端点卡、参数表、请求/响应与页面行 | `web/src/page/tools/components/ToolApiDetail.tsx` | 改 API 视图的字段或排版 |
 | `utils/schemaParams.ts` | 纯函数：JSON Schema 的 `properties` / `required` / `default` → 参数行；只给无 `api` 的工具用 | `web/src/page/tools/utils/schemaParams.ts` | 改旧参数表 |
 | `types/toolParams.ts` | 页面私有的参数行形状 | `web/src/page/tools/types/toolParams.ts` | 改参数行字段 |
-| `styles/tools.css` | 页面版式与皮肤；含 API 视图与 JSON 记号色 | `web/src/page/tools/styles/tools.css` | 改工具页样式 |
+| `styles/tools.css` | 页面版式与皮肤；详情区底色是 `--bgm-bg`（白卡要浮起来），展示块材质来自共享 `.appCard`，本文件只管版式与 JSON 记号色 | `web/src/page/tools/styles/tools.css` | 改工具页样式 |
 
 ## 规则
 

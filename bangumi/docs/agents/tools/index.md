@@ -8,11 +8,11 @@
 
 查询工具一个工具一个文件夹（`impl/read/<工具>/`），固定四个文件：`index.ts` 只声明 `name`、`description`、`presentation`、`results` 并整合 `schema`、`api` 与 `execute`；`schema.ts` 只放 zod 输入契约；`execute.ts` 收纳全部执行逻辑（模式互斥、上游分派与载荷拼装）；`api.ts` 只声明上游 API 事实（端点、入参、出参示例、结果种类与可回链页面）。
 
-**11 个 `render_*` 展示工具已经整体退场**：查询结果由宿主投影成结构化 `data`，前端按 `toolName + data.kind` 直接渲染视图（见 [web 的 components 文档](../../../../web/docs/agents/components/index.md)）。`impl/content/index.ts` 仍在，但只装配 content 契约里 `exposed: true` 的卡片——当前一张都没有，因此 `CONTENT_TOOLS` 为空；生成物 `packages/contract/src/content/index.ts` 也退化成空契约。
+**11 个 `render_*` 展示工具已经整体退场**：查询结果由宿主投影成结构化 `data`，前端按 `toolName + data.kind` 直接渲染视图；正文里则按模型写的 `[[show:意图|参数]]` 标记，用 `packages/contract/src/show.ts` 的意图从会话池取数（见 [web 的 components 文档](../../../../web/docs/agents/components/index.md)）。`impl/content/index.ts` 仍在，但只装配 content 契约里 `exposed: true` 的卡片——当前一张都没有，因此 `CONTENT_TOOLS` 为空；生成物 `packages/contract/src/content/index.ts` 也退化成空契约。
 
 全部工具在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，`src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录；给模型的路由文案在 [prompt](../prompt/index.md)，不在这一层。
 
-工具的使用约定（渲染成哪种视图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation`、`schema`、`results` 与 `api`。6 个工具的场景文案在 `@bgm/contract` 的 `TOOL_SCENARIOS`，系统提示词的 `<tool_routing>` 由它渲染（同源），配置页也直接读它。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败；`results` 必须与 `@bgm/contract` 的 `RESULT_SPECS` 对得上，`assertToolResultCoverage` 在启动时校验「每个声明都有契约、每个契约都有工具、每个请求类型都挂到一个结果上」。
+工具的使用约定（默认展示意图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation`、`schema`、`results` 与 `api`。6 个工具的场景文案在 `@bgm/contract` 的 `TOOL_SCENARIOS`，系统提示词的 `<tool_routing>` 由它渲染（同源），配置页也直接读它。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败；`results` 必须与 `@bgm/contract` 的 `RESULT_SPECS` 对得上，`assertToolResultCoverage` 在启动时校验「每个声明都有契约、每个契约都有工具、每个请求类型都挂到一个结果上」。
 
 它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（`BangumiTool` 声明形状）与 `utils/generated`（content 契约，当前为空），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
 
@@ -82,7 +82,7 @@
 
 **6. 结果种类只声明一次，并与跨端契约对账。**
 
-- **规则**：一个工具产出的每种 kind 写进它的 `results`；kind 的归属工具、视图名与站点回链只在 `packages/contract/src/results.ts` 的 `RESULT_SPECS` 写一次；api 的每个请求类型用 `resultKind` 挂到对应结果。`assertToolResultCoverage` 在启动时双向对账。
+- **规则**：一个工具产出的每种 kind 写进它的 `results`；kind 的归属工具、默认展示意图与站点回链只在 `packages/contract/src/results.ts` 的 `RESULT_SPECS` 写一次；api 的每个请求类型用 `resultKind` 挂到对应结果。`assertToolResultCoverage` 在启动时双向对账。
 - **为什么**：kind 是宿主产出、前端路由与回链的共同键；两边各写一份时，漏声明的 kind 会静默回落成 JSON 文本，漏挂的请求类型会让工具页指向错页面，而 `tsc` 不会报。
 
 ## 边界
