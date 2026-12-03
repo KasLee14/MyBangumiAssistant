@@ -42,7 +42,11 @@ export interface VisualCaseView {
   id: string;
   /** 中文标题 */
   title: string;
-  /** 所属前端组件，列表分组键 */
+  /** 场景名，列表叶子文案 */
+  label: string;
+  /** 场景类别，列表分组键 */
+  group: string;
+  /** 所属前端组件，基线分组键 */
   component: string;
   /** 结果种类 */
   kind: string;
@@ -110,6 +114,8 @@ export interface VisualRunView {
   status: VisualStatus;
   /** 执行耗时 */
   durationMs: number;
+  /** 截图时的设备像素比；详情按它折算 CSS 尺寸 */
+  scale: number;
   /** 该用例的期望 */
   expected: VisualExpectation;
   /** 行为断言结果；没有断言时省略 */
