@@ -1348,10 +1348,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 表格滚动壳 */
+/* 表格滚动壳：内边距留给行卡阴影 */
 .vTableShell {
   overflow-x: auto;
-  padding: 4px 2px 2px;
+  padding: var(--app-space-10);
 }
 
 /* 表格：块级栅格容器 */
@@ -2254,9 +2254,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-/* 视图块 */
+/* 视图块：材质由 .appCard 提供 */
 .viewBlock {
   min-width: 0;
+  padding: 20px 22px;
 }
 
 /* 视图内链接默认无下划线 */

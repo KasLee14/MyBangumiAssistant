@@ -52,7 +52,7 @@ function ParamRow({ param }: { param: ToolApiParamView }): ReactNode {
 function VariantPanel({ api, variant }: { api: ToolApiView; variant: ToolApiVariantView }): ReactNode {
   return (
     <div className="toolsApiPanel">
-      <section className="toolsApiCard">
+      <section className="toolsApiCard appCard">
         <div className="toolsApiCardHead">
           <span className="toolsApiLabel">API</span>
           <span className="toolsApiMethod" data-method={variant.method}>{variant.method}</span>

@@ -96,7 +96,7 @@
 }
 
 /* 预览聊天区 */
-.labChat { flex: 1; min-height: 0; overflow: auto; padding: var(--app-space-24); background: var(--bgm-surface); }
+.labChat { flex: 1; min-height: 0; overflow: auto; padding: var(--app-space-24); background: var(--bgm-bg); }
 
 /* 预览内容列 */
 .labColumn { width: 100%; max-width: 900px; margin: 0 auto; }

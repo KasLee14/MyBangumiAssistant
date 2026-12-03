@@ -36,7 +36,7 @@ export function ToolDetail({ tool }: ToolDetailProps): ReactNode {
 
       {tool.api === undefined ? (
         <>
-          <dl className="toolsConfig">
+          <dl className="toolsConfig appCard">
             <div className="toolsConfigItem">
               <dt>模型可见</dt>
               <dd>{tool.exposure}</dd>
@@ -79,7 +79,7 @@ export function ToolDetail({ tool }: ToolDetailProps): ReactNode {
             )}
           </section>
 
-          <details className="toolsRaw">
+          <details className="toolsRaw appCard">
             <summary>原始 JSON</summary>
             <pre>{JSON.stringify(tool, null, 2)}</pre>
           </details>

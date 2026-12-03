@@ -32,8 +32,8 @@ function Overview({ tool, onOpenApi }: { tool: ToolCatalogEntryView; onOpenApi: 
       <div className="crumb">Tool Pipeline <i>/</i> {tool.name}</div>
       <h1 className="tool-title">{tool.title}</h1>
       <div className="tool-info">
-        <div className="info-block"><dt>name</dt><dd><span className="mono-value">{tool.name}</span></dd></div>
-        <div className="info-block"><dt>description</dt><dd>{tool.description}</dd></div>
+        <div className="info-block appCard"><dt>name</dt><dd><span className="mono-value">{tool.name}</span></dd></div>
+        <div className="info-block appCard"><dt>description</dt><dd>{tool.description}</dd></div>
       </div>
       <div className="api-list">
         {variants.map((variant, index) => {
@@ -42,7 +42,7 @@ function Overview({ tool, onOpenApi }: { tool: ToolCatalogEntryView; onOpenApi: 
             <button
               key={variant.key}
               type="button"
-              className="api-block"
+              className="api-block appCard"
               onClick={() => { onOpenApi(variant.key); }}
             >
               <span className="no">{String(index + 1).padStart(2, '0')}</span>
@@ -53,7 +53,7 @@ function Overview({ tool, onOpenApi }: { tool: ToolCatalogEntryView; onOpenApi: 
               <span className="api-out">
                 <span className="method" data-method={variant.method}>{variant.method}</span>
                 <span className="tag pink">{variant.resultKind}</span>
-                <span className="node view">{result.view}</span>
+                <span className="node view">{result.intent}</span>
               </span>
             </button>
           );
@@ -79,29 +79,29 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
         <div className="preview-stage">
           {preview === undefined ? <p className="agentEmpty">没有这个结果的预览示例。</p> : <PreviewStage view={preview} />}
           <div className="preview-cap">
-            <span>预览 · {spec.view} / {component}</span>
+            <span>预览 · {spec.intent} / {component}</span>
             <span>{variant.resultKind}</span>
           </div>
         </div>
         <aside>
-          <div className="side-card">
+          <div className="side-card appCard">
             <h4>当前 API</h4>
             <dl className="kv"><dt>方法</dt><dd><span className="method" data-method={variant.method}>{variant.method}</span></dd></dl>
             <dl className="kv"><dt>路径</dt><dd className="mono-value">{variant.path}</dd></dl>
             <dl className="kv"><dt>类型</dt><dd><span className="tag">{variant.key}</span></dd></dl>
             <dl className="kv"><dt>参数</dt><dd>{variant.params.length} 项</dd></dl>
           </div>
-          <div className="side-card">
+          <div className="side-card appCard">
             <h4>产出</h4>
             <dl className="kv"><dt>kind</dt><dd><span className="tag pink">{variant.resultKind}</span></dd></dl>
-            <dl className="kv"><dt>视图</dt><dd><span className="node view">{spec.view}</span></dd></dl>
+            <dl className="kv"><dt>意图</dt><dd><span className="node view">{spec.intent}</span></dd></dl>
             <dl className="kv"><dt>组件</dt><dd><span className="node comp">{component}</span></dd></dl>
             <details>
               <summary>响应示例</summary>
               <pre className="code">{variant.responseExample}</pre>
             </details>
           </div>
-          <div className="side-card">
+          <div className="side-card appCard">
             <h4>回链</h4>
             <div className="link-base">
               {splitTemplate(page).map((part) => part.startsWith('{')

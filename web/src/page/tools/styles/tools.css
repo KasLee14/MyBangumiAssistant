@@ -187,7 +187,7 @@
   min-height: 0;
   padding: var(--app-space-24);
   overflow-y: auto;
-  background: var(--bgm-surface);
+  background: var(--bgm-bg);
 }
 
 /* 详情内容列 */
@@ -290,9 +290,6 @@
   gap: var(--app-space-12);
   margin: var(--app-space-16) 0 var(--app-space-24);
   padding: var(--app-space-12) var(--app-space-16);
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-surface-alt);
 }
 
 /* 配置项 */
@@ -416,9 +413,7 @@
 
 /* 原始 JSON */
 .toolsRaw {
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-surface-alt);
+  overflow: hidden;
 }
 
 /* 原始 JSON 标题 */
@@ -507,9 +502,6 @@
 .toolsApiCard {
   margin: 0 0 var(--app-space-12);
   padding: var(--app-space-12) var(--app-space-16);
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-surface-alt);
 }
 
 /* API 卡首行 */

@@ -26,6 +26,29 @@
   box-shadow: var(--glass-shadow, var(--app-shadow-panel));
 }
 
+/* 卡片材质：全站展示块共用 */
+.appCard {
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-card);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-lift);
+  transition:
+    transform var(--app-dur-base) var(--app-ease-spring-soft),
+    box-shadow var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 卡片悬停：抬升一档 */
+.appCard:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--app-shadow-lift-hover);
+}
+
+/* 卡片按下：回落 */
+.appCard:active {
+  transform: translateY(0) scale(0.998);
+  box-shadow: var(--app-shadow-lift);
+}
+
 /* 只给读屏器的文本 */
 .visuallyHidden {
   position: absolute;

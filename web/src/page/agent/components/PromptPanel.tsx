@@ -66,7 +66,7 @@ export function PromptPanel({ catalog, selected }: { catalog: PromptCatalogView;
       <div className="crumb">Prompt Stack <i>/</i> {entry.crumb}</div>
       <h1 className="prompt-tag">{entry.tag}<code>&lt;{entry.tag}&gt;</code></h1>
       <div className="stage-line"><b>{entry.label}</b><span>{entry.note}</span></div>
-      <article className="paper-card"><pre className="paper">{entry.text}</pre></article>
+      <article className="paper-card appCard"><pre className="paper">{entry.text}</pre></article>
     </div>
   );
 }

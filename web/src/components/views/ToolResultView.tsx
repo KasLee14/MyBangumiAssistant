@@ -97,7 +97,7 @@ export function ToolResultView({ item }: { item: ToolItemView }): ReactNode {
   }
   const View = view;
   return (
-    <div className="viewBlock">
+    <div className="viewBlock appCard">
       <ContentErrorBoundary kind={kind ?? '未知'} data={data}>
         <View data={data} />
       </ContentErrorBoundary>

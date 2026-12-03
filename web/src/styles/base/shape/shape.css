@@ -9,6 +9,7 @@
   --app-radius-control: var(--bgm-r-md);
   --app-radius-panel: var(--bgm-r-lg);
   --app-radius-float: var(--bgm-r-tag);
+  --app-radius-card: 20px;
 }
 
 @supports (corner-shape: superellipse(1.4)) {

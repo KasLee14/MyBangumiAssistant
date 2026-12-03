@@ -18,7 +18,7 @@ function stringify(raw: unknown): string {
 /** 原始数据兜底视图 */
 export function ContentRaw({ kind, data }: { kind: string; data: unknown }): ReactNode {
   return (
-    <section className="viewBlock" role="status">
+    <section className="viewBlock appCard" role="status">
       <p className="vSectionNote">{`「${kind}」没能渲染成视图，下面是原始数据。`}</p>
       <details className="vFold">
         <summary>原始数据</summary>
