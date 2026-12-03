@@ -122,27 +122,42 @@ export function toolArgsText(args: unknown): string | undefined {
   return text.length > ARGS_LIMIT ? undefined : text;
 }
 
+/** 空容器：`{}` 与 `[]` 都不算内容，不能拿去当正文 */
+function isEmptyPayload(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length === 0;
+  return isRecord(value) && Object.keys(value).length === 0;
+}
+
+/** 模型侧文本：信封 `content` 里的全部 text 段 */
+function contentTextOf(envelope: ToolEnvelope): string {
+  if (!Array.isArray(envelope.content)) return '';
+  const parts: string[] = [];
+  for (const part of envelope.content) {
+    const value = record(part)['text'];
+    if (typeof value === 'string' && value.trim() !== '') parts.push(value);
+  }
+  return parts.join('\n');
+}
+
 /**
  * 结果正文：工具载荷原样序列化，压缩成一段可读文本。
  *
  * 6 个只读工具返回的是 JSON 记录（作品、章节、评论、收藏），浏览器把它渲染成等宽
- * 引用块。载荷缺失时退回 Pi 包装层给出的文本；两者都没有就留空。
+ * 引用块。载荷缺失或为空容器时退回 Pi 包装层给出的文本；两者都没有就留空。
  */
 function resultText(envelope: ToolEnvelope): { text: string; truncated: boolean } {
   const details = envelope.details ?? envelope.structuredContent;
   const strings: string[] = [];
-  if (details !== undefined) {
+  if (details !== undefined && !isEmptyPayload(details)) {
     try {
       strings.push(JSON.stringify(details, null, 2));
     } catch {
       // 无法序列化的载荷（循环引用等）没有可显示的文本，交给 errorText 兜住。
     }
   }
-  if (strings.length === 0 && Array.isArray(envelope.content)) {
-    for (const part of envelope.content) {
-      const value = record(part)['text'];
-      if (typeof value === 'string' && value) strings.push(value);
-    }
+  if (strings.length === 0) {
+    const content = contentTextOf(envelope);
+    if (content !== '') strings.push(content);
   }
 
   let text = strings.join('\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/gu, '');
@@ -159,15 +174,20 @@ function resultText(envelope: ToolEnvelope): { text: string; truncated: boolean 
   return { text, truncated };
 }
 
-/** 失败文案：优先取 Bangumi 错误信封的 code 与 message，其次是整段结果的截断。 */
-function failedText(details: unknown, text: string): string {
+/**
+ * 失败文案：优先取 Bangumi 错误信封的 code 与 message；信封为空（例如 Pi 的参数
+ * 校验失败，`details` 是 `{}`）时取模型侧文本的首行——那才是真实原因，不能显示 `{}`。
+ */
+function failedText(details: unknown, text: string, content: string): string {
   const error = record(record(details)['error']);
   const message = error['message'];
   if (typeof message === 'string' && message.trim()) {
     const code = error['code'];
     return clamp(typeof code === 'string' && code !== '' ? `${code}：${message}` : message, 400);
   }
-  return clamp(text, 400) || '工具执行失败。';
+  const source = content.trim() !== '' ? content : text;
+  const first = source.split('\n').map((line) => line.trim()).find((line) => line !== '') ?? '';
+  return clamp(first, 200) || '工具执行失败。';
 }
 
 /** 一次工具调用的结果投影。 */
@@ -203,7 +223,7 @@ export function toolOutcome(result: unknown, isError: boolean): ToolOutcome {
     isError: failed,
     ...(text.trim() === '' ? {} : { text }),
     ...(truncated ? { truncated: true } : {}),
-    ...(failed ? { errorText: failedText(envelope.details ?? envelope.structuredContent, text) } : {}),
+    ...(failed ? { errorText: failedText(envelope.details ?? envelope.structuredContent, text, contentTextOf(envelope)) } : {}),
     ...(payload === undefined ? {} : { data: payload }),
   };
   return { state: failed ? 'error' : 'ok', result: view };
