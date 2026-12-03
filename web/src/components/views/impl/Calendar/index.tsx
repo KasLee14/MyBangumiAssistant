@@ -1,7 +1,7 @@
 /**
  * 放送日历视图
  *
- * 职责：渲染七列紧凑周历，每天按评分取前三。
+ * 职责：渲染七列周历或聚焦的单日卡片栅格，每天按评分取前三。
  * 边界：只读日历载荷，空结果交给容器。
  */
 import type { ReactNode } from 'react';
@@ -28,6 +28,19 @@ function rankByScore(items: readonly SubjectSummary[]): SubjectSummary[] {
   return [...items].sort((left, right) => (right.score ?? -1) - (left.score ?? -1));
 }
 
+/** 一张放送卡 */
+function AirCard({ item }: { item: SubjectSummary }): ReactNode {
+  return (
+    <li className="vCalCard">
+      <a className="vCalLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
+        <Poster src={coverUrl(item.image)} name={item.name} />
+        <span className="vCalName">{item.name}</span>
+        <span className="vCalScore">{scoreText(item.score) ?? ''}</span>
+      </a>
+    </li>
+  );
+}
+
 /** 一列放送 */
 function DayColumn({ day }: { day: CalendarDay }): ReactNode {
   const shown = rankByScore(day.subjects).slice(0, COL_LIMIT);
@@ -36,28 +49,44 @@ function DayColumn({ day }: { day: CalendarDay }): ReactNode {
     <li className="vCalCol">
       <span className="vCalDay">{weekdayText(day.weekday.cn)}</span>
       <ul className="vCalList">
-        {shown.map((item, index) => (
-          <li className="vCalCard" key={`${item.id ?? 'x'}-${index}`}>
-            <a className="vCalLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-              <Poster src={coverUrl(item.image)} name={item.name} />
-              <span className="vCalName">{item.name}</span>
-              <span className="vCalScore">{scoreText(item.score) ?? ''}</span>
-            </a>
-          </li>
-        ))}
+        {shown.map((item, index) => <AirCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
         {rest > 0 ? <li className="vCalMore">{`+${rest}`}</li> : null}
       </ul>
     </li>
   );
 }
 
+/** 单日：当天条目按评分全部铺开 */
+function DayBoard({ day }: { day: CalendarDay }): ReactNode {
+  return (
+    <ul className="vCalGrid vCalGridDense" data-single="1">
+      {rankByScore(day.subjects).map((item, index) => <AirCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+    </ul>
+  );
+}
+
 /** 放送日历视图 */
 export function Calendar({ data }: { data: ToolResultOf<'calendar'> }): ReactNode {
   if (data.days.every(day => day.subjects.length === 0)) return null;
+  const title = data.season !== '' ? data.season : '每日放送';
+  const focus = data.focus;
+  const focused = focus === undefined ? undefined : data.days.find(day => day.weekday.id === focus.weekday);
+  if (focused !== undefined) {
+    const count = focused.subjects.length;
+    return (
+      <>
+        <div className="vHead">
+          <h3 className="vHeadTitle">{title}</h3>
+          <span className="vHeadSub">{`${weekdayText(focused.weekday.cn)} · ${count} 部 · 按评分排序`}</span>
+        </div>
+        <DayBoard day={focused} />
+        <SiteLink data={data} />
+      </>
+    );
+  }
   const ordered = [...data.days].sort(
     (left, right) => (left.weekday.id ?? 99) - (right.weekday.id ?? 99),
   );
-  const title = data.season !== '' ? data.season : '每日放送';
   const updated = relTimeText(data.asOf);
   const sub = updated === null ? null : `更新于 ${updated} · 每天按评分排序前 ${COL_LIMIT}`;
   const range = data.airDateRange;

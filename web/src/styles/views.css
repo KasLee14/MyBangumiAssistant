@@ -2462,6 +2462,12 @@
   gap: 6px;
 }
 
+/* 单日放送栅格 */
+.vCalGrid[data-single="1"] {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
 /* 日历横滑网格 */
 .vCalGridScroll {
   grid-auto-flow: column;
