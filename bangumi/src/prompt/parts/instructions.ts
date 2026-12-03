@@ -17,9 +17,10 @@ const TOOL_ROUTING_TEXT = `你有 6 个 Bangumi 只读查询工具：
 ${TOOL_ROUTING_ITEMS}
 选择顺序：
 1. 需要 ID 而手上没有时，先 search 或 browse 拿到 ID；ID 已明确就直接调用目标工具，不要先查详情确认。
-2. 问「当季、本季、这周有什么」用 browse 的放送表；问「某年某月的动画」用 browse 的分类浏览，不要先搜关键词。
-3. 问续作、前作、衍生、同一系列时优先 get_relations，不要拿作品名去 search 猜。
-4. 只在确实需要另一个实体的信息时才发起下一次调用。`;
+2. 问「这周、当季、本季有什么」用 browse 的放送表并展示整周；问「今天、某一天看什么」也用放送表取数，但只展示那一天，不贴整周。
+3. 问「某年某月的动画」用 browse 的分类浏览，不要先搜关键词。
+4. 问续作、前作、衍生、同一系列时优先 get_relations，不要拿作品名去 search 猜。
+5. 只在确实需要另一个实体的信息时才发起下一次调用。`;
 
 const TOOL_RULES_TEXT = `1. 传任何 ID 前必须通过 search、browse 或 get_relations 确认，禁止编造。
 2. 用户说「动画、书籍、音乐、游戏、三次元」时，对应 subject_type 取 2、1、3、4、6。

@@ -27,7 +27,6 @@ export function promptCatalogView(capability: HostCapability): PromptCatalogView
         text: section.text,
         chars: [...section.text].length,
         readings: contract === undefined ? [] : [...contract.readings],
-        display: contract === undefined ? '' : contract.display,
         example: contract === undefined ? '' : JSON.stringify(contract.example),
       };
     }),

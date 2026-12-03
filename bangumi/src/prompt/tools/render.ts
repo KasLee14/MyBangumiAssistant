@@ -7,12 +7,12 @@
 import { RESULT_SPECS, type ToolResultKind } from '@bgm/contract';
 import type { PromptSection, ToolContract } from '../../utils/contract/prompt.js';
 
-/** 结果清单：中文名后括注视图名，按工具声明顺序 */
+/** 结果清单：中文名后括注默认展示意图，按工具声明顺序 */
 function outcomeList(kinds: readonly ToolResultKind[]): string {
-  return kinds.map((kind) => `${RESULT_SPECS[kind].label}（${RESULT_SPECS[kind].view}）`).join('、');
+  return kinds.map((kind) => `${RESULT_SPECS[kind].label}（${RESULT_SPECS[kind].intent}）`).join('、');
 }
 
-/** 渲染一段工具契约：首句列结果，随后是口径、展示与示例。 */
+/** 渲染一段工具契约：首句列结果，随后是口径与示例。 */
 export function renderToolContract(
   name: string,
   contract: ToolContract,
@@ -22,7 +22,6 @@ export function renderToolContract(
     `${name} 返回${outcomeList(kinds)}。`,
     '口径：',
     ...contract.readings.map((reading) => `- ${reading}`),
-    `展示：${contract.display}`,
     `示例：${JSON.stringify(contract.example)}`,
   ];
   return { tag: contract.tag, text: lines.join('\n') };

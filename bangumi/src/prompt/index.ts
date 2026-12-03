@@ -9,13 +9,13 @@ import { renderPromptSections } from '../utils/text/index.js';
 import { TOOL_RESULT_PROTOCOL, TOOL_ROUTING, TOOL_RULES } from './parts/instructions.js';
 import { PROMPT_NOTES } from './parts/notes.js';
 import { ANSWER_STYLE, IDENTITY } from './parts/system.js';
-import { RESULT_VIEW, VIEW_CATALOG } from './parts/view.js';
+import { ANSWER_SHAPE, SHOW_CATALOG } from './parts/view.js';
 import { TOOL_CONTRACTS } from './tools/index.js';
 
 /** 整套提示词配置：系统段顺序、工具契约映射与动态段。 */
 export const PROMPT_CONFIG: PromptConfig = {
-  /** 系统提示词的段顺序：身份 → 路由 → 规则 → 协议 → 视图 → 展示 → 回答方式。 */
-  system: [IDENTITY, TOOL_ROUTING, TOOL_RULES, TOOL_RESULT_PROTOCOL, VIEW_CATALOG, RESULT_VIEW, ANSWER_STYLE],
+  /** 系统提示词的段顺序：身份 → 路由 → 规则 → 协议 → 展示 → 回答形状 → 回答方式。 */
+  system: [IDENTITY, TOOL_ROUTING, TOOL_RULES, TOOL_RESULT_PROTOCOL, SHOW_CATALOG, ANSWER_SHAPE, ANSWER_STYLE],
   tool: TOOL_CONTRACTS,
   notes: PROMPT_NOTES,
 };
