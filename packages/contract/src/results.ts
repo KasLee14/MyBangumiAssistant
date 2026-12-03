@@ -1,11 +1,11 @@
 /**
  * 结果契约
  *
- * 职责：每种工具结果用哪个视图、怎么回链到 bgm.tv 的唯一来源。
+ * 职责：每种工具结果默认对应哪个展示意图、怎么回链到 bgm.tv 的唯一来源。
  * 边界：只描述结果；请求、执行与组件实现不在这里。
  */
 import type { QueryToolName, ToolResultKind } from './tool-results.js';
-import type { ViewName } from './views.js';
+import type { ShowIntent } from './show.js';
 
 /** 站点回链规则 */
 export interface SiteSpec {
@@ -23,8 +23,8 @@ export interface ResultSpec {
   readonly tool: QueryToolName;
   /** 结果的中文名，工具契约首句由它渲染 */
   readonly label: string;
-  /** 正文标记使用的视图名 */
-  readonly view: ViewName;
+  /** 该结果默认对应的展示意图 */
+  readonly intent: ShowIntent;
   /** 回链到 bgm.tv 的规则 */
   readonly site: SiteSpec;
 }
@@ -34,7 +34,7 @@ export const RESULT_SPECS = {
   subject_search: {
     tool: 'search',
     label: '作品列表',
-    view: 'subject-list',
+    intent: 'entities',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}'],
       page: 'https://bgm.tv/subject_search/{sourceQuery}?cat={cat}',
@@ -43,7 +43,7 @@ export const RESULT_SPECS = {
   person_search: {
     tool: 'search',
     label: '人物列表',
-    view: 'person-list',
+    intent: 'entities',
     site: {
       templates: ['https://bgm.tv/mono_search/{sourceQuery}?cat=prsn'],
       page: 'https://bgm.tv/mono_search/{sourceQuery}?cat=prsn',
@@ -52,7 +52,7 @@ export const RESULT_SPECS = {
   character_search: {
     tool: 'search',
     label: '角色列表',
-    view: 'character-list',
+    intent: 'entities',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}?cat=crt'],
       page: 'https://bgm.tv/mono_search/{sourceQuery}?cat=crt',
@@ -61,7 +61,7 @@ export const RESULT_SPECS = {
   calendar: {
     tool: 'browse',
     label: '放送表',
-    view: 'calendar',
+    intent: 'airing',
     site: {
       templates: [],
       page: 'https://bgm.tv/calendar',
@@ -71,7 +71,7 @@ export const RESULT_SPECS = {
   subject_browse: {
     tool: 'browse',
     label: '作品列表',
-    view: 'subject-list',
+    intent: 'ranked',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}', 'https://bgm.tv/anime/browser'],
       page: 'https://bgm.tv/{typePath}/browser?sort=rank&year={year}',
@@ -80,7 +80,7 @@ export const RESULT_SPECS = {
   subject_details: {
     tool: 'get_details',
     label: '作品详情',
-    view: 'subject-detail',
+    intent: 'archive',
     site: {
       templates: ['https://bgm.tv/subject/{data.id}'],
       page: 'https://bgm.tv/subject/{data.id}',
@@ -89,7 +89,7 @@ export const RESULT_SPECS = {
   person_details: {
     tool: 'get_details',
     label: '人物详情',
-    view: 'person-detail',
+    intent: 'archive',
     site: {
       templates: ['https://bgm.tv/person/{data.id}'],
       page: 'https://bgm.tv/person/{data.id}',
@@ -98,7 +98,7 @@ export const RESULT_SPECS = {
   character_details: {
     tool: 'get_details',
     label: '角色详情',
-    view: 'character-detail',
+    intent: 'archive',
     site: {
       templates: ['https://bgm.tv/character/{data.id}'],
       page: 'https://bgm.tv/character/{data.id}',
@@ -107,7 +107,7 @@ export const RESULT_SPECS = {
   episode_details: {
     tool: 'get_details',
     label: '单集详情',
-    view: 'episode-detail',
+    intent: 'archive',
     site: {
       templates: ['https://bgm.tv/ep/{data.id}'],
       page: 'https://bgm.tv/ep/{data.id}',
@@ -116,7 +116,7 @@ export const RESULT_SPECS = {
   subject_relations: {
     tool: 'get_relations',
     label: '关联作品',
-    view: 'subject-list',
+    intent: 'relations',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/relations'],
       page: 'https://bgm.tv/subject/{subjectId}/relations',
@@ -125,7 +125,7 @@ export const RESULT_SPECS = {
   subject_characters: {
     tool: 'get_relations',
     label: '作品角色',
-    view: 'subject-characters',
+    intent: 'cast',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/characters'],
       page: 'https://bgm.tv/subject/{subjectId}/characters',
@@ -134,7 +134,7 @@ export const RESULT_SPECS = {
   subject_persons: {
     tool: 'get_relations',
     label: 'Staff 名单',
-    view: 'person-list',
+    intent: 'staff',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/persons'],
       page: 'https://bgm.tv/subject/{subjectId}/persons',
@@ -143,7 +143,7 @@ export const RESULT_SPECS = {
   episodes: {
     tool: 'get_relations',
     label: '章节列表',
-    view: 'episode-list',
+    intent: 'episodes',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/ep'],
       page: 'https://bgm.tv/subject/{subjectId}/episodes',
@@ -152,7 +152,7 @@ export const RESULT_SPECS = {
   person_subjects: {
     tool: 'get_relations',
     label: '参与作品',
-    view: 'subject-list',
+    intent: 'works',
     site: {
       templates: ['https://bgm.tv/person/{personId}/works'],
       page: 'https://bgm.tv/person/{personId}/works',
@@ -161,7 +161,7 @@ export const RESULT_SPECS = {
   person_characters: {
     tool: 'get_relations',
     label: '声优作品',
-    view: 'character-list',
+    intent: 'works',
     site: {
       templates: ['https://bgm.tv/person/{personId}/works/voice'],
       page: 'https://bgm.tv/person/{personId}/works/voice',
@@ -170,7 +170,7 @@ export const RESULT_SPECS = {
   subject_comments: {
     tool: 'get_subject_comments',
     label: '评论流',
-    view: 'comment-stream',
+    intent: 'comments',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/comments'],
       page: 'https://bgm.tv/subject/{subjectId}/comments',
@@ -179,7 +179,7 @@ export const RESULT_SPECS = {
   user_collections: {
     tool: 'get_user_collections',
     label: '收藏列表',
-    view: 'collection-list',
+    intent: 'collections',
     site: {
       templates: ['https://bgm.tv/user/{username}/collections'],
       page: 'https://bgm.tv/user/{username}/collections',
