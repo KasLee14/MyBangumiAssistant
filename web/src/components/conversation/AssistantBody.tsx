@@ -1,30 +1,31 @@
 /**
  * 助手正文
  *
- * 职责：把正文按行切成文本与视图标记，文本走 Markdown，标记渲染成组件。
- * 边界：不解析载荷字段；取数与合成在 views/markup。
+ * 职责：把正文切成文本段与展示段，展示段按意图取数，文本段裁掉重复名单行。
+ * 边界：不解析载荷字段；取数在 show/resolve，裁剪在 show/consume。
  */
 import type { ReactNode } from 'react';
-import type { MessageBlock, ToolItemView } from '@bgm/contract';
+import type { MessageBlock, ToolItemView, ToolResultKind } from '@bgm/contract';
 import { BlockReveal } from '../motion/BlockReveal';
 import { Markdown } from '../content/markdown';
-import {
-  buildView,
-  parseViewMarkup,
-  toolNameForKind,
-  viewKey,
-  type ViewMarkup,
-  type ViewPool,
-} from '../views/markup';
+import { toolNameForKind, type ViewPool } from '../views/pool';
 import { ToolResultView } from '../views/ToolResultView';
+import { splitShowLine, type ShowBlock } from '../views/show/parse';
+import { entityNamesOf, isMissing, resolveShow, type ShowData } from '../views/show/resolve';
+import { pruneRepeatedLines } from '../views/show/consume';
 
-/** 已告警过的降级标记 */
-const warned = new Set<string>();
+/** 只有标点与空白的碎片：标记被拆开后的残留，不再单独成段 */
+const DECORATION = /[\s（）()，,。.:：;；、\-—]/gu;
 
-/** 一段正文：文本或视图 */
+/** 判断是否只由标点与空白组成 */
+function decorative(text: string): boolean {
+  return text.replace(DECORATION, '') === '';
+}
+
+/** 一段正文：文本或展示 */
 type Segment =
   | { kind: 'text'; text: string }
-  | { kind: 'view'; markup: ViewMarkup; key: string; duplicate: boolean };
+  | { kind: 'show'; block: ShowBlock; duplicate: boolean };
 
 /** 拼接文本段并压掉首尾空行 */
 function flush(segments: Segment[], buffer: string[]): void {
@@ -34,7 +35,7 @@ function flush(segments: Segment[], buffer: string[]): void {
   segments.push({ kind: 'text', text });
 }
 
-/** 正文块切成文本段与视图段；代码围栏内不解析标记 */
+/** 正文块切成文本段与展示段；代码围栏内不解析标记 */
 function split(blocks: readonly MessageBlock[], seen: Set<string>): Segment[] {
   const segments: Segment[] = [];
   const buffer: string[] = [];
@@ -48,12 +49,17 @@ function split(blocks: readonly MessageBlock[], seen: Set<string>): Segment[] {
         continue;
       }
       if (!inCode) {
-        const markup = parseViewMarkup(line);
-        if (markup !== null) {
-          flush(segments, buffer);
-          const key = viewKey(markup);
-          segments.push({ kind: 'view', markup, key, duplicate: seen.has(key) });
-          seen.add(key);
+        const pieces = splitShowLine(line);
+        if (pieces !== null) {
+          for (const piece of pieces) {
+            if (piece.kind === 'text') {
+              if (!decorative(piece.text)) buffer.push(piece.text);
+              continue;
+            }
+            flush(segments, buffer);
+            segments.push({ kind: 'show', block: piece.block, duplicate: seen.has(piece.block.key) });
+            seen.add(piece.block.key);
+          }
           continue;
         }
       }
@@ -66,8 +72,7 @@ function split(blocks: readonly MessageBlock[], seen: Set<string>): Segment[] {
 }
 
 /** 合成一条只用于渲染的工具条目 */
-function viewItem(data: Record<string, unknown>, key: string): ToolItemView {
-  const kind = typeof data.kind === 'string' ? data.kind : '';
+function showItem(kind: ToolResultKind, payload: Record<string, unknown>, key: string): ToolItemView {
   return {
     kind: 'tool',
     id: 0,
@@ -84,30 +89,24 @@ function viewItem(data: Record<string, unknown>, key: string): ToolItemView {
     startedAt: 0,
     endedAt: 0,
     durationMs: 0,
-    result: { blocks: [], isError: false, data },
+    result: { blocks: [], isError: false, data: payload },
   };
 }
 
-/** 一条视图段 */
-function ViewSegmentNode({ markup, viewKey: key, duplicate, pool }: {
-  markup: ViewMarkup;
-  viewKey: string;
+/** 一条展示段 */
+function ShowSegmentNode({ block, data, duplicate }: {
+  block: ShowBlock;
+  data: ShowData;
   duplicate: boolean;
-  pool: ViewPool;
 }): ReactNode {
   if (duplicate) return <p className="vSectionNote">同上</p>;
-  const data = buildView(markup, pool);
-  if (data === null) {
-    if (!warned.has(markup.raw)) {
-      warned.add(markup.raw);
-      console.warn(`[markup] 视图标记无法合成数据，已降级为提示：${markup.raw}`);
-    }
-    return <p className="vSectionNote" title={markup.raw}>这部分数据没有随本轮结果一起返回，暂时无法展开。</p>;
+  if (isMissing(data)) {
+    return <p className="vSectionNote" title={block.raw}>{`这轮没有取到${data.missing}，暂时无法展开。`}</p>;
   }
-  return <ToolResultView item={viewItem(data, key)} />;
+  return <ToolResultView item={showItem(data.kind, data.payload, block.key)} />;
 }
 
-/** 助手正文：文本与视图交替 */
+/** 助手正文：文本与展示交替 */
 export function AssistantBody({ blocks, pool, animate = false }: {
   blocks: readonly MessageBlock[];
   pool: ViewPool;
@@ -116,20 +115,33 @@ export function AssistantBody({ blocks, pool, animate = false }: {
 }): ReactNode {
   const seen = new Set<string>();
   const segments = split(blocks, seen);
+  const resolved = new Map<number, ShowData>();
+  const names = new Set<string>();
+  segments.forEach((segment, index) => {
+    if (segment.kind !== 'show') return;
+    const data = resolveShow(segment.block, pool);
+    resolved.set(index, data);
+    if (isMissing(data)) return;
+    for (const name of entityNamesOf(data.payload)) names.add(name);
+  });
+  const entityNames = [...names];
   return (
     <>
       {segments.map((segment, index) => {
-        if (segment.kind === 'view') {
+        if (segment.kind === 'show') {
+          const data = resolved.get(index);
+          if (data === undefined) return null;
           return (
-            <div className="appRow resultBlock" key={`view-${segment.key}-${index}`}>
-              <ViewSegmentNode markup={segment.markup} viewKey={segment.key} duplicate={segment.duplicate} pool={pool} />
+            <div className="appRow resultBlock" key={`show-${segment.block.key}-${index}`}>
+              <ShowSegmentNode block={segment.block} data={data} duplicate={segment.duplicate} />
             </div>
           );
         }
-        const text = <Markdown text={segment.text} />;
+        const pruned = pruneRepeatedLines(segment.text, entityNames);
+        if (pruned.text.trim() === '') return null;
         return animate
-          ? <BlockReveal key={`text-${index}`} container="#app-stage-scroll">{text}</BlockReveal>
-          : <Markdown key={`text-${index}`} text={segment.text} />;
+          ? <BlockReveal key={`text-${index}`} container="#app-stage-scroll"><Markdown text={pruned.text} /></BlockReveal>
+          : <Markdown key={`text-${index}`} text={pruned.text} />;
       })}
     </>
   );

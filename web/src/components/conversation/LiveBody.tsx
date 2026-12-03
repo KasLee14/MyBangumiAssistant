@@ -6,7 +6,7 @@
  */
 import { memo, type ReactNode } from 'react';
 import type { MessageBlock } from '../../types/protocol';
-import type { ViewPool } from '../views/markup';
+import type { ViewPool } from '../views/pool';
 import { StreamingCursor } from '../motion/StreamingCursor';
 import { AssistantBody } from './AssistantBody';
 
@@ -14,7 +14,7 @@ import { AssistantBody } from './AssistantBody';
 export const LiveBody = memo(function LiveBody({ blocks, pool, cursor }: {
   /** 当前显示的正文块 */
   blocks: MessageBlock[];
-  /** 会话数据池：正文里的视图标记从这里取数 */
+  /** 会话数据池：正文里的展示标记从这里取数 */
   pool: ViewPool;
   /** 是否显示末尾光标 */
   cursor: boolean;

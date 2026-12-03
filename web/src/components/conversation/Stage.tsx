@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 会话容器
  *
  * 职责：负责滚动、贴底跟随、轮次高亮与导航。
@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
-import { buildPool } from '../views/markup';
+import { buildPool } from '../views/pool';
 import { Turn } from './Turn';
 
 /** 首屏渲染的轮次数 */

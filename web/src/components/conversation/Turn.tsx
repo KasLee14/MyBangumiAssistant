@@ -7,7 +7,7 @@
 import { memo, useEffect, type ReactNode } from 'react';
 import type { MessageBlock, ToolItemView, TranscriptItemView } from '../../types/protocol';
 import type { ProcessItem, TurnGroup } from '../../types/turns';
-import type { ViewPool } from '../views/markup';
+import type { ViewPool } from '../views/pool';
 import { turnProcessKey } from '../../utils/process';
 import { AssistantBody } from './AssistantBody';
 import { ConfirmationCard } from './ConfirmationCard';
@@ -169,9 +169,9 @@ export const Turn = memo(function Turn({
       .filter((block): block is Extract<MessageBlock, { type: 'text' }> => block.type === 'text')
       .map(block => block.text)
       .join('\n');
-    if (text.includes('[[view:')) return;
+    if (text.includes('[[show:')) return;
     warnedTurns.add(key);
-    console.warn(`[markup] 本轮有工具结果但正文没有视图标记：${key}`);
+    console.warn(`[show] 本轮有工具结果但正文没有展示标记：${key}`);
   }, [turn, key]);
   const body = pacedTail ? withoutLastAssistant(turn.body) : turn.body;
   const thinking = live?.thinking ?? '';

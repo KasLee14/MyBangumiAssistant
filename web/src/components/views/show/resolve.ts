@@ -1,0 +1,236 @@
+/**
+ * 展示取数
+ *
+ * 职责：按意图从会话池取数据，组装成结果种类与视图载荷。
+ * 边界：不解析标记、不渲染组件；正文裁剪在 consume。
+ */
+import type { CalendarDay, PageMeta, SubjectSummary, ToolResultKind } from '@bgm/contract';
+import type { ViewPool } from '../pool';
+import type { ShowBlock } from './parse';
+
+/** 取数结果：成功给结果种类与载荷，失败给"缺什么" */
+export type ShowData =
+  | { readonly kind: ToolResultKind; readonly payload: Record<string, unknown> }
+  | { readonly missing: string };
+
+/** 判断是否取数失败 */
+export function isMissing(data: ShowData): data is { readonly missing: string } {
+  return 'missing' in data;
+}
+
+/** 合成视图的分页占位：只用于展示，不参与续页 */
+function pageOf(count: number): PageMeta {
+  return {
+    total: count,
+    limit: count,
+    offset: 0,
+    returnedCount: count,
+    nextOffset: null,
+    hasMore: false,
+    complete: true,
+    totalKind: 'exact',
+  };
+}
+
+/** 拆 id 列表 */
+function idsOf(param: string | undefined): number[] {
+  if (param === undefined) return [];
+  return param
+    .split(',')
+    .map(value => Number(value))
+    .filter(value => Number.isInteger(value) && value > 0);
+}
+
+/** 按 id 顺序从作品池里挑 */
+function pickSubjects(pool: ViewPool, list: readonly number[]): SubjectSummary[] {
+  const out: SubjectSummary[] = [];
+  for (const id of list) {
+    const subject = pool.subjects.get(id);
+    if (subject !== undefined) out.push(subject);
+  }
+  return out;
+}
+
+/** 缺省按评分降序，缺失垫底 */
+function byScore(left: SubjectSummary, right: SubjectSummary): number {
+  return (right.score ?? -1) - (left.score ?? -1);
+}
+
+/** 按 basis 排序；未给 basis 时按评分降序 */
+function sortSubjects(items: readonly SubjectSummary[], basis: string | undefined): SubjectSummary[] {
+  const copy = [...items];
+  if (basis === 'rank') return copy.sort((left, right) => (left.rank ?? Infinity) - (right.rank ?? Infinity));
+  if (basis === 'date') return copy.sort((left, right) => (right.date ?? '').localeCompare(left.date ?? ''));
+  if (basis === 'count') return copy.sort((left, right) => (right.ratingCount ?? -1) - (left.ratingCount ?? -1));
+  return copy.sort(byScore);
+}
+
+/** 按"源 id"过滤池里的条目，保持池内顺序 */
+function entriesOfSource<T>(
+  store: Map<number, T>,
+  sourceOf: (id: number) => number | undefined,
+  source: number,
+): T[] {
+  const out: T[] = [];
+  for (const [id, item] of store) {
+    if (sourceOf(id) === source) out.push(item);
+  }
+  return out;
+}
+
+/** 放送表：整周或某一天 */
+function airing(pool: ViewPool, weekdayParam: string | undefined): ShowData {
+  const calendar = pool.calendar;
+  if (calendar === null) return { missing: '放送表' };
+  const days = Array.isArray(calendar['days']) ? (calendar['days'] as CalendarDay[]) : [];
+  if (weekdayParam === undefined) return { kind: 'calendar', payload: calendar };
+  const weekday = Number(weekdayParam);
+  const day = days.find(item => item.weekday.id === weekday);
+  if (weekday < 1 || weekday > 7) return { missing: '这一天的放送记录' };
+  if (day === undefined) return { missing: '这一天的放送记录' };
+  return { kind: 'calendar', payload: { ...calendar, days: [day], focus: { weekday } } };
+}
+
+/** 按意图取数 */
+export function resolveShow(block: ShowBlock, pool: ViewPool): ShowData {
+  const params = block.params;
+  switch (block.intent) {
+    case 'airing':
+      return airing(pool, params['weekday']);
+
+    case 'ranked': {
+      const data = pickSubjects(pool, idsOf(params['subjects']));
+      if (data.length === 0) return { missing: '这几部作品的条目' };
+      return {
+        kind: 'subject_browse',
+        payload: {
+          kind: 'subject_browse',
+          visibility: 'public_sfw',
+          data: sortSubjects(data, params['basis']),
+          page: pageOf(data.length),
+        },
+      };
+    }
+
+    case 'cast': {
+      const subject = Number(params['subject']);
+      const data = entriesOfSource(pool.subjectCharacters, id => pool.characterSubjects.get(id), subject);
+      if (data.length === 0) return { missing: '这部作品的角色' };
+      return { kind: 'subject_characters', payload: { kind: 'subject_characters', subjectId: subject, data, page: pageOf(data.length) } };
+    }
+
+    case 'staff': {
+      const subject = Number(params['subject']);
+      const data = entriesOfSource(pool.staff, id => pool.staffSubjects.get(id), subject);
+      if (data.length === 0) return { missing: '这部作品的工作人员' };
+      return { kind: 'subject_persons', payload: { kind: 'subject_persons', subjectId: subject, data, page: pageOf(data.length) } };
+    }
+
+    case 'works': {
+      const person = Number(params['person']);
+      if (params['voice'] === '1') {
+        const data = entriesOfSource(pool.personCharacters, id => pool.characterPersons.get(id), person);
+        if (data.length === 0) return { missing: '这位声优的配音作品' };
+        return { kind: 'person_characters', payload: { kind: 'person_characters', personId: person, data, page: pageOf(data.length) } };
+      }
+      const data = entriesOfSource(pool.subjects, id => pool.subjectPersons.get(id), person);
+      if (data.length === 0) return { missing: '这位人物参与的作品' };
+      return { kind: 'person_subjects', payload: { kind: 'person_subjects', personId: person, data, page: pageOf(data.length) } };
+    }
+
+    case 'relations': {
+      const subject = Number(params['subject']);
+      const data = entriesOfSource(pool.subjects, id => pool.relationSubjects.get(id), subject);
+      if (data.length === 0) return { missing: '这部作品的关联条目' };
+      return { kind: 'subject_relations', payload: { kind: 'subject_relations', subjectId: subject, data, page: pageOf(data.length) } };
+    }
+
+    case 'episodes': {
+      const subject = Number(params['subject']);
+      const data = entriesOfSource(pool.episodes, id => pool.episodeSubjects.get(id), subject);
+      if (data.length === 0) return { missing: '这部作品的章节' };
+      return { kind: 'episodes', payload: { kind: 'episodes', subjectId: subject, data, page: pageOf(data.length) } };
+    }
+
+    case 'archive': {
+      const entity = (['subject', 'person', 'character', 'episode'] as const)
+        .find(key => params[key] !== undefined);
+      if (entity === undefined) return { missing: '档案' };
+      const kind = `${entity}_details` as ToolResultKind;
+      const payload = pool.details.get(`${kind}:${Number(params[entity])}`);
+      if (payload === undefined) return { missing: '这条档案' };
+      return { kind, payload };
+    }
+
+    case 'comments': {
+      const subject = Number(params['subject']);
+      const stored = pool.comments.get(subject);
+      if (stored === undefined || stored.length === 0) return { missing: '这部作品的评论' };
+      const limit = params['limit'] === undefined ? stored.length : Number(params['limit']);
+      const data = limit > 0 && limit < stored.length ? stored.slice(0, limit) : stored;
+      return {
+        kind: 'subject_comments',
+        payload: { kind: 'subject_comments', source: 'next.bgm.tv/p1', subjectId: subject, data, page: pageOf(data.length) },
+      };
+    }
+
+    case 'collections': {
+      const username = params['user'] ?? '';
+      const data = pool.collections.get(username);
+      if (data === undefined || data.length === 0) return { missing: '这个用户的公开收藏' };
+      return {
+        kind: 'user_collections',
+        payload: { kind: 'user_collections', visibility: 'public', username, data, page: pageOf(data.length) },
+      };
+    }
+
+    case 'entities':
+    default: {
+      const subjects = pickSubjects(pool, idsOf(params['subjects']));
+      if (subjects.length > 0) {
+        return {
+          kind: 'subject_search',
+          payload: { kind: 'subject_search', visibility: 'public_sfw', data: subjects, page: pageOf(subjects.length) },
+        };
+      }
+      const persons = idsOf(params['persons']).map(id => pool.persons.get(id)).filter(item => item !== undefined);
+      if (persons.length > 0) {
+        return { kind: 'person_search', payload: { kind: 'person_search', data: persons, page: pageOf(persons.length) } };
+      }
+      const characters = idsOf(params['characters']).map(id => pool.characters.get(id)).filter(item => item !== undefined);
+      if (characters.length > 0) {
+        return { kind: 'character_search', payload: { kind: 'character_search', visibility: 'public_sfw', data: characters, page: pageOf(characters.length) } };
+      }
+      return { missing: '这组条目' };
+    }
+  }
+}
+
+/** 判断是否普通对象 */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** 收集载荷里出现过的名称：作品、人物、角色、声优与评论作者 */
+function collectNames(value: unknown, out: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const entry of value) collectNames(entry, out);
+    return;
+  }
+  if (!isRecord(value)) return;
+  for (const [key, entry] of Object.entries(value)) {
+    if ((key === 'name' || key === 'nameCn' || key === 'nickname') && typeof entry === 'string') {
+      const name = entry.trim();
+      if (name.length >= 2) out.add(name);
+      continue;
+    }
+    if (typeof entry === 'object' && entry !== null) collectNames(entry, out);
+  }
+}
+
+/** 载荷里已展示的实体名：正文复述这些名字即算重复 */
+export function entityNamesOf(payload: Record<string, unknown>): readonly string[] {
+  const out = new Set<string>();
+  collectNames(payload, out);
+  return [...out];
+}

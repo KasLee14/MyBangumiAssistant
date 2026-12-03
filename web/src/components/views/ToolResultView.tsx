@@ -67,12 +67,22 @@ function fallbackText(item: ToolItemView, data: unknown): string {
   return typeof data === 'undefined' ? '' : JSON.stringify(data, null, 2);
 }
 
+/** 工具显示名：优先中文标题，未知工具退回原始名 */
+function toolLabel(item: ToolItemView): string {
+  if (item.title !== '') return item.title;
+  return item.name !== '' ? item.name : '工具调用';
+}
+
 /** 工具结果视图容器 */
 export function ToolResultView({ item }: { item: ToolItemView }): ReactNode {
   const result = item.result;
   if (result === undefined) return null;
   if (result.isError === true) {
-    return <div className="toolError" role="status">{result.errorText ?? '工具调用失败。'}</div>;
+    return (
+      <div className="toolError" role="status">
+        {`${toolLabel(item)}调用失败：${result.errorText ?? '未返回原因。'}`}
+      </div>
+    );
   }
   const data = result.data;
   const kind = kindOf(data);
