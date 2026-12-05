@@ -343,28 +343,11 @@ export interface ChatScalarsView {
   tokenUsage: TokenUsageView | null;
   /** 当前上下文占用；未选择模型或压缩后暂时未知时为 null。 */
   contextUsage: ContextUsageView | null;
-  loginText: string;
-  /** 登录状态摘要，供侧栏按钮显示；不代表在线核实结果。 */
-  loginState: 'signed-in' | 'signed-out';
-  /** 已保存会话中的 Bangumi 用户名；未登录时为空字符串。 */
-  loginUsername: string;
-  /** 当前生效的网络线路描述（例如「系统代理：http://127.0.0.1:7890」或「直连」）。 */
-  proxyLabel: string;
-  /** 当前选中的线路配置项，供设置弹窗回显。 */
-  proxyMode: 'auto' | 'direct' | 'manual';
-  /** 当前生效的代理地址；直连或未发现代理时为空字符串。 */
-  proxyAddress: string;
   /** 正在流式输出的助手内容块与思考文本；思考不进块序列（见 Streaming 的折叠块）。 */
   liveContent: MessageBlock[];
   liveThinking: string;
   /** 等待浏览器确认的写入预览。 */
   pending: ConfirmationView | null;
-  /** 等待浏览器输入的登录凭据；原值不进入聊天、模型或会话条目。 */
-  loginPrompt: { id: number } | null;
-  /** 设置弹窗里的显式登录正在进行（等待人机验证或网站响应）。 */
-  loginBusy: boolean;
-  /** 登录进度文本，例如「正在等待浏览器完成人机验证…」；没有进行中的登录时为空串。 */
-  loginStatus: string;
 }
 
 export interface ChatStateView extends ChatScalarsView { items: TranscriptItemView[] }
@@ -390,7 +373,6 @@ export interface SessionOptionView {
   /** 活跃会话的后台状态；未载入的历史会话没有这些字段。 */
   busy?: boolean;
   awaitingConfirmation?: boolean;
-  awaitingLogin?: boolean;
 }
 
 /** 斜杠命令提示：来自 Pi 已注册的扩展命令、提示模板与技能。 */
@@ -627,8 +609,6 @@ export interface SubmitPayload {
 }
 /** 写入确认回应；`accepted` 为 false 即拒绝，宿主按默认取消处理。 */
 export interface ConfirmPayload { id: string; accepted: boolean }
-/** 登录凭据输入：一次交出邮箱与密码；取消时传 `cancelled: true`。 */
-export interface LoginInputPayload { id: number; email?: string; password?: string; cancelled?: boolean }
 /** 模型切换：提供方与模型 ID 都必须来自模型列表。 */
 export interface ModelPayload { provider: string; model: string }
 /** 思考强度切换；级别必须来自宿主下发的可用列表。 */
@@ -640,7 +620,5 @@ export interface ThinkingPayload { level: ThinkingLevelName }
 export interface CredentialPayload { provider: string; key: string; persist?: boolean }
 /** 清除某个提供方保存在本机的密钥；环境变量与 `models.json` 内联密钥不受影响。 */
 export interface ClearCredentialPayload { provider: string }
-/** 网络线路切换；`manual` 时 `url` 必填，形如 `http://127.0.0.1:7890`。 */
-export interface ProxyPayload { mode: 'auto' | 'direct' | 'manual'; url?: string }
 /** 新建会话或恢复指定会话。 */
 export interface SessionPayload { action: 'new' | 'resume'; path?: string; sessionId?: string }

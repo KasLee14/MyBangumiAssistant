@@ -10,7 +10,6 @@ import {
   type AgentSessionRuntime,
 } from "@earendil-works/pi-coding-agent";
 import { credentialValues, redact, sessionDisplayName } from '../text/index.js';
-import { AutoProxyManager, type ProxyPolicy } from '../bangumi/proxy.js';
 import { AppError, assistantErrorDiagnostic, safeError, type ErrorDiagnostic } from '../error/index.js';
 import { exceptionErrorView } from './error-view.js';
 import {
@@ -109,47 +108,6 @@ const THINKING_LABELS: Record<ThinkingLevelName, string> = {
   xhigh: "极高",
   max: "最高",
 };
-
-/**
- * 登录元数据：本应用只读公开资料，没有登录链路。
- *
- * 状态帧里仍保留这三个字段，是因为前端把它们当作「账户行」的输入；值固定为未登录，
- * 与「匿名公开只读」这条产品口径一致，不是占位符。
- */
-const LOGIN_TEXT = "Bangumi 未登录；本应用只查询公开资料，不需要登录。";
-
-/** 线路来源的中文名，拼进状态帧的 `proxyLabel`。 */
-const PROXY_SOURCE_LABELS: Record<ProxyPolicy['source'], string> = {
-  env: "环境变量代理",
-  windows: "系统代理",
-  direct: "直连",
-};
-
-/** 一条线路描述：状态帧显示用，不参与任何请求。 */
-interface ProxyView {
-  label: string;
-  address: string;
-}
-
-/**
- * 线路判定实例。
- *
- * 只用来把「环境变量 → 系统代理 → 直连」的判定结果告诉浏览器；请求本身走 launcher
- * 注入的传输，那里用的是同一个判定规则。这里不取 dispatcher，因此不会建连接池。
- */
-const proxyDiscovery = new AutoProxyManager();
-
-/** 当前线路：有代理时给出地址，没有时说明是直连。 */
-async function currentProxy(): Promise<ProxyView> {
-  try {
-    const policy = await proxyDiscovery.resolvePolicy();
-    const address = policy.https ?? policy.http ?? "";
-    if (address === "") return { label: PROXY_SOURCE_LABELS[policy.source], address: "" };
-    return { label: `${PROXY_SOURCE_LABELS[policy.source]}：${address}`, address };
-  } catch {
-    return { label: "自动判定失败，按直连处理", address: "" };
-  }
-}
 
 /** 把 Pi 的凭据来源归一到协议里的四态；本机存储与 models.json 内联密钥都算 stored。 */
 function authSourceOf(status: {
@@ -308,8 +266,6 @@ export class WebSession {
   private status = "";
   private liveBlocks: MessageBlock[] = [];
   private liveThinking = "";
-  /** 当前线路描述；会话启动时判定一次，进程内不变。 */
-  private proxy: ProxyView = { label: "正在判定网络线路", address: "" };
   /**
    * 本会话累计 token 消耗与当前上下文占用的缓存。
    *
@@ -338,13 +294,12 @@ export class WebSession {
     this.evalTools = options.evalTools ?? [];
   }
 
-  /** 订阅事件、载入当前会话的历史，并判定一次当前线路。 */
+  /** 订阅事件并载入当前会话的历史。 */
   async start(): Promise<void> {
     this.runtime.setRebindSession(async () => {
       this.bind();
     });
     this.bind();
-    this.proxy = await currentProxy();
     this.emit();
   }
 
@@ -463,20 +418,11 @@ export class WebSession {
       sessionId: session.sessionId,
       sessionName: session.sessionName ?? "",
       thinking: this.thinking(session),
-      loginText: LOGIN_TEXT,
-      loginState: "signed-out",
-      loginUsername: "",
-      proxyLabel: this.proxy.label,
-      proxyMode: "auto",
-      proxyAddress: this.proxy.address,
       tokenUsage: this.tokenUsage,
       contextUsage: this.contextUsage,
       liveContent: this.liveBlocks,
       liveThinking: this.liveThinking,
       pending: null,
-      loginPrompt: null,
-      loginBusy: false,
-      loginStatus: "",
     };
   }
 

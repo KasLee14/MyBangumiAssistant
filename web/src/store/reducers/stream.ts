@@ -20,18 +20,9 @@ export const INITIAL_SCALARS: ChatScalarsView = {
   thinking: { current: '', currentLabel: '', available: [], supported: false },
   tokenUsage: null,
   contextUsage: null,
-  loginText: '正在检查 Bangumi 登录状态',
-  loginState: 'signed-out',
-  loginUsername: '',
-  proxyLabel: '正在检查网络线路',
-  proxyMode: 'auto',
-  proxyAddress: '',
   liveContent: [],
   liveThinking: '',
   pending: null,
-  loginPrompt: null,
-  loginBusy: false,
-  loginStatus: '',
 };
 
 /** 乐观回显的本地条目 */

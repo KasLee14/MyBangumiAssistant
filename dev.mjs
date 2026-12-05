@@ -20,7 +20,7 @@
  *
  * 用法（仓库根）：
  *   npm run dev [-- --app --host-port 8787 --web-port 5173 ...]
- *   node dev.mjs --web|--app [--host-port 8787] [--web-port 5173] [--proxy <地址>|--auto-proxy] [--no-open] [-- 宿主参数...]
+ *   node dev.mjs --web|--app [--host-port 8787] [--web-port 5173] [--no-open] [-- 宿主参数...]
  *
  * 不带模式参数等同 `--web`（浏览器页面）；`--app` 用 Electron 窗口加载同一个地址，
  * 页面、热更新与 `/api` 反代完全不变，只是把浏览器换成桌面壳。
@@ -100,8 +100,6 @@ const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
   --host-port <端口>   宿主监听端口，默认 8787（被占用时向后顺延）
   --web-port <端口>    前端开发服务器端口，默认 5173（被占用时向后顺延）
   --ready-timeout <秒> 等宿主打印地址的上限，默认 120（构建后首次启动可调大）
-  --proxy <地址>       宿主走该 HTTP/HTTPS 代理
-  --auto-proxy         宿主按 Pi 原生逻辑自动发现代理（Windows 上需要读注册表）
   --no-open            只打印地址，不自动打开浏览器（仅 --web 用得上）
   -h, --help           显示本帮助
 
@@ -109,7 +107,7 @@ const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 `;
 
 function parseOptions(argv) {
-  const options = { mode: 'web', hostPort: 8787, webPort: 5173, autoProxy: false, proxy: undefined, open: true, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
+  const options = { mode: 'web', hostPort: 8787, webPort: 5173, open: true, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
   /** 显式选过的模式；`undefined` 表示没写，走默认的 web。 */
   let chosen;
   for (let index = 0; index < argv.length; index++) {
@@ -124,13 +122,6 @@ function parseOptions(argv) {
       continue;
     }
     if (arg === '--no-open') { options.open = false; continue; }
-    if (arg === '--auto-proxy') { options.autoProxy = true; continue; }
-    if (arg === '--proxy') {
-      const value = argv[++index];
-      if (!value || value.startsWith('-')) throw new Error('--proxy 需要一个地址。');
-      options.proxy = value;
-      continue;
-    }
     if (arg === '--ready-timeout') {
       const value = Number(argv[++index]);
       if (!Number.isFinite(value) || value < 1) throw new Error('--ready-timeout 需要正数秒。');
@@ -488,7 +479,6 @@ async function main() {
 
   // 宿主只打印地址、不自己开浏览器：调试入口是 Vite 那个地址。
   const hostArgs = [hostEntry, 'web', '--no-open', '--port', String(hostPort)];
-  if (options.proxy !== undefined) hostArgs.push('--proxy', options.proxy);
   hostArgs.push(...options.passthrough);
 
   progress.begin('启动宿主（加载 Pi 运行时与工具 schema）');
