@@ -69,7 +69,7 @@
   align-items: center;
   gap: var(--app-space-8);
   width: 100%;
-  padding: var(--app-space-8) var(--app-space-12);
+  padding: var(--app-space-6) var(--app-space-12);
   border: 1px solid transparent;
   border-radius: var(--app-radius-control);
   background: none;
@@ -109,7 +109,7 @@
 .appNavMeta {
   margin-left: auto;
   font: var(--app-font-note);
-  color: var(--bgm-text-weak);
+  color: var(--bgm-text-muted);
   transition: opacity var(--app-dur-fast) var(--app-ease-out);
 }
 

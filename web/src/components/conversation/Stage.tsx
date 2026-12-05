@@ -9,6 +9,7 @@ import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
 import { buildPool } from '../views';
+import { HoverCard, useHoverCard } from '../hoverCard';
 import { Turn } from './Turn';
 
 /** 首屏渲染的轮次数 */
@@ -18,6 +19,14 @@ const EARLIER_STEP = 8;
 
 /** 无条目时流式区的占位轮次 */
 const EMPTY_TURN: TurnGroup = { id: 0, turn: 0, meta: null, user: null, process: [], body: [] };
+
+/** 导航点悬停载荷 */
+interface RailHint {
+  /** 该轮数据 */
+  turn: TurnGroup;
+  /** 显示用轮次号 */
+  ordinal: number;
+}
 
 /** 会话容器入参 */
 export interface StageProps {
@@ -91,6 +100,7 @@ export function Stage({
 }: StageProps): ReactNode {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [windowSize, setWindowSize] = useState(FIRST_WINDOW);
+  const hint = useHoverCard<RailHint>();
   const scroller = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -159,6 +169,7 @@ export function Stage({
   const onScroll = (event: UIEvent<HTMLDivElement>): void => {
     const node = event.currentTarget;
     pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    recomputeActiveTurn();
     const last = node.scrollTop;
     if (scrollIdle.current) clearTimeout(scrollIdle.current);
     scrollIdle.current = window.setTimeout(() => {
@@ -182,9 +193,9 @@ export function Stage({
     scrollInstantly(node, node.scrollHeight - anchor);
   }, [windowSize]);
 
-  const jumpTo = useCallback((id: number): void => {
-    document.getElementById(`turn-${id}`)?.scrollIntoView({ block: 'start' });
-    setActiveTurn(id);
+  const jumpTo = useCallback((target: TurnGroup): void => {
+    document.getElementById(`turn-${target.id}`)?.scrollIntoView({ block: 'start' });
+    setActiveTurn(target.turn);
     pinned.current = false;
   }, []);
 
@@ -241,19 +252,33 @@ export function Stage({
         </div>
         {!loading && !heroPhase && railTurns.length >= 2 ? (
           <nav className="appRail" aria-label="轮次导航">
-            {railTurns.map((turn, index) => (
-              <button
-                key={turn.id}
-                type="button"
-                className="appRailButton"
-                data-active={turn.id === activeTurn}
-                aria-label={`跳到第 ${hiddenTurns + index + 1} 轮`}
-                title={`第 ${hiddenTurns + index + 1} 轮`}
-                onClick={() => jumpTo(turn.id)}
-              />
-            ))}
+            {railTurns.map((turn, index) => {
+              const ordinal = hiddenTurns + index + 1;
+              return (
+                <button
+                  key={turn.id}
+                  type="button"
+                  className="appRailButton"
+                  data-active={turn.turn === activeTurn}
+                  aria-label={`跳到第 ${ordinal} 轮`}
+                  {...hint.bind({ turn, ordinal })}
+                  onClick={() => jumpTo(turn)}
+                />
+              );
+            })}
           </nav>
         ) : null}
+        {hint.payload === null || hint.anchor === null ? null : (
+          <HoverCard
+            anchor={hint.anchor}
+            open
+            placement="left"
+            label="该轮用户消息"
+          >
+            <div className="appHoverCardMeta">{`第 ${hint.payload.ordinal} 轮`}</div>
+            <div className="appHoverCardText">{hint.payload.turn.user?.text ?? ''}</div>
+          </HoverCard>
+        )}
       </div>
       {composer}
     </div>

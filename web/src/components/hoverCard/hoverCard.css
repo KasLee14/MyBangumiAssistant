@@ -1,0 +1,56 @@
+/* 悬停浮窗：玻璃材质上的文本卡 */
+.appHoverCard {
+  position: fixed;
+  z-index: 55;
+  box-sizing: border-box;
+  width: max-content;
+  padding: var(--app-space-10) var(--app-space-12);
+  pointer-events: none;
+  animation: hoverCardIn var(--app-dur-fast) var(--app-ease-out) both;
+}
+
+/* 文字盒的宽度上限：容器按内容撑开 */
+.appHoverCardTitle,
+.appHoverCardText {
+  max-width: min(300px, calc(100vw - 24px));
+}
+
+/* 浮窗标题：单行省略 */
+.appHoverCardTitle {
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font: 600 13px/1.5 var(--bgm-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 浮窗次要行 */
+.appHoverCardMeta {
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 浮窗正文：最多四行 */
+.appHoverCardText {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--bgm-text);
+  font: var(--app-font-note);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+@keyframes hoverCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

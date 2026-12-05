@@ -11,6 +11,7 @@ import type { SessionOptionView } from '../../../../types/protocol';
 import { PATH } from '../../../../constants/paths';
 import { DURATION, EASE_SPRING, SHIFT, STAGGER } from '../../../../constants/motion';
 import { useActions, useAppSelector } from '../../../../store';
+import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { orderSessions } from '../../utils/orderSessions';
@@ -34,6 +35,7 @@ export function Sidebar(): ReactNode {
   const currentId = pendingSessionId ?? (switching ? null : sessionId);
 
   const [open, setOpen] = useState<OpenMenu>(null);
+  const hint = useHoverCard<SessionOptionView>();
   const now = Date.now();
 
   useEffect(() => {
@@ -97,6 +99,8 @@ export function Sidebar(): ReactNode {
   const resume = (session: SessionOptionView): void => {
     void actions.resumeSession(session).catch(() => { /* 失败已提示 */ });
   };
+
+  const hintTime = hint.payload === null ? '' : relativeTimeLabel(hint.payload.modified, now);
 
   return (
     <aside className="appSidebar">
@@ -182,7 +186,7 @@ export function Sidebar(): ReactNode {
                     type="button"
                     className="appNavRow"
                     data-current={session.id === currentId}
-                    title={`${session.path} · ${session.modified} · ${session.messageCount} 条消息`}
+                    {...hint.bind(session)}
                     onClick={() => { resume(session); }}
                   >
                     <span className="appNavTitle">{session.name || '新会话'}</span>
@@ -242,6 +246,20 @@ export function Sidebar(): ReactNode {
           <GearIcon />
         </button>
       </div>
+
+      <HoverCard
+        anchor={hint.anchor}
+        open={hint.payload !== null}
+        placement="right"
+        label="会话信息"
+      >
+        {hint.payload === null ? null : (
+          <>
+            <div className="appHoverCardTitle">{hint.payload.name || '新会话'}</div>
+            {hintTime === '' ? null : <div className="appHoverCardMeta">{hintTime}</div>}
+          </>
+        )}
+      </HoverCard>
     </aside>
   );
 }

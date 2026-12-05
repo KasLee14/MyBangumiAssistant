@@ -6,7 +6,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分五块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
+本层分六块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，侧栏会话行与轮次导航共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
 
 ## 索引
 
@@ -72,7 +72,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.ts` | 会话展示入口：交付 `Stage`、`UserBubble` 与 `ConfirmationCard`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
-| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；`onSendSuggestion` 只是透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
+| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动中按 rAF 节流量轮次位置、停稳 150ms 后再校准一次；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」，不含助手回答；`onSendSuggestion` 只是透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
 
 #### 轮次与流式
 
@@ -119,6 +119,17 @@
 |---|---|---|---|
 | `index.tsx` | `BranchMenu`：分组折叠、活动项沿分支高亮、左侧滑块；分组与选中值由调用方传入 | `web/src/components/branchMenu/index.tsx` | 改树形导航或分支动画 |
 | `branchMenu.css` | 主干、分支线、滑块与选中态样式 | `web/src/components/branchMenu/branchMenu.css` | 改分支菜单外观 |
+
+### hoverCard/ —— 悬停浮窗
+
+`web/src/components/hoverCard/` 是**悬停浮窗**：鼠标停在锚点上时，在锚点一侧渲染一张玻璃文本卡。两个消费方分属不同层——主界面侧栏（`Sidebar.tsx`）与共享会话容器（`Stage.tsx`），因此提到共享层。
+
+浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡行内菜单，也不用处理「指针移入浮窗」的续命逻辑。层级 55 夹在浮标（50）与弹窗（60）之间，弹窗打开时不会浮在其上。
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `index.tsx` | 悬停浮窗：`useHoverCard()` 持有锚点与载荷（`bind(value)` 展开到锚点上，离开 80ms 后关闭，快速划过相邻锚点不闪），`HoverCard` 用 portal 挂到 body、fixed 定位、按视口四边留白夹紧，`placement` 决定从锚点右侧还是左侧展开；**宽高一律交给 CSS，不做测量**，同一内容每次悬停结果必须一致 | `web/src/components/hoverCard/index.tsx` | 改悬停触发、定位、边界收敛或关闭时机 |
+| `hoverCard.css` | 浮窗材质（叠 `.appGlass`）与三种文本行：`appHoverCardTitle` 单行省略、`appHoverCardMeta` 次要行、`appHoverCardText` 最多四行截断；**宽度上限写在标题与正文两个文字盒上（各 `min(300px, 100vw - 24px)`），容器 `width: max-content` 随内容撑开**——正文可用宽 300 是 12px 字宽的整数倍，最长行贴边，浮窗总宽约 326 | `web/src/components/hoverCard/hoverCard.css` | 改浮窗外观、宽度上限或文本截断 |
 
 ### 浮标能力（已迁出）
 

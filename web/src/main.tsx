@@ -18,6 +18,7 @@ import './styles/base/elevation/elevation.css';
 import './styles/base/shape/shape.css';
 import './styles/base/interaction/interaction.css';
 import './styles/common.css';
+import './components/hoverCard/hoverCard.css';
 import './components/branchMenu/branchMenu.css';
 import './styles/dock.css';
 import './page/mainPage/styles/frame.css';

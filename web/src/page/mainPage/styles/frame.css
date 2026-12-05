@@ -1045,7 +1045,7 @@ body {
 .appSidebarScroll {
   display: flex;
   flex-direction: column;
-  gap: var(--app-space-4);
+  gap: 2px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -1067,8 +1067,15 @@ body {
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  font-size: 14px;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 选中会话标题：比未选中再重一档 */
+.appNavRow[data-current='true'] .appNavTitle {
+  font-weight: 500;
 }
 
 /* 会话行容器 */

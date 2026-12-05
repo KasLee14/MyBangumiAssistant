@@ -92,7 +92,7 @@
 - **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
 
   ```
-  base 七族令牌 → common.css → branchMenu.css → dock.css → 主界面四件（frame / composer / cards / modal）→ eval.css → views.css → lab.css → visual.css → tools.css → agent.css
+  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → dock.css → 主界面四件（frame / composer / cards / modal）→ eval.css → views.css → lab.css → visual.css → tools.css → agent.css
   ```
 
 - **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）。
