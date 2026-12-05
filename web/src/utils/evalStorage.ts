@@ -4,9 +4,9 @@
  * 职责：用固定存储键读写测试台浮标坐标。
  * 边界：只碰 localStorage；坐标计算在共享 geometry，开合不落盘。
  */
-import { readDockPoint as read, writeDockPoint as write, type DockPoint } from '../components/dock/storage';
+import { readDockPoint as read, writeDockPoint as write, type DockPoint } from './dockStorage';
 
-export type { DockPoint } from '../components/dock/storage';
+export type { DockPoint } from './dockStorage';
 
 /** 主界面测试台的位置键 */
 const POSITION_KEY = 'bgm-assistant.eval-dock';

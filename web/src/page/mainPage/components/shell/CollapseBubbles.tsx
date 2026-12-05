@@ -5,7 +5,7 @@
  * 边界：不参与布局栅格，绝对定位在框架上。
  */
 import type { ReactNode } from 'react';
-import { useActions } from '../../../../store/hooks';
+import { useActions } from '../../../../store';
 import { EditIcon, PanelIcon } from './icons';
 
 /** 收起态气泡入口 */

@@ -4,7 +4,7 @@
  * 职责：把指针位移换成视口内坐标，松手吸附到最近一侧。
  * 边界：纯函数；事件绑定与开合状态在各自的浮窗组件。
  */
-import type { DockPoint } from './storage';
+import type { DockPoint } from './dockStorage';
 
 /** 浮标边长：钳制与吸附都按它算 */
 export const DOCK_SIZE = 44;

@@ -18,7 +18,7 @@
 | `composer.css` | 输入区与浮层：输入卡与 `.appGlow` 玻璃填充、上沿点阵猫娘、发送键、命令弹窗、思考强度菜单、读数浮层 | `web/src/page/mainPage/styles/composer.css` | 改输入卡形态或它的浮层 |
 | `cards.css` | 接管输入区的确认卡与会话内提示 | `web/src/page/mainPage/styles/cards.css` | 改确认卡或提示行形态 |
 | `modal.css` | 弹窗：`.modalOverlay` + `.modalSurface` 共享表面、`modalIn` 入场（关闭立即卸载，没有退场动画）、`.dlg*` 内容骨架 | `web/src/page/mainPage/styles/modal.css` | 改弹窗表面、入场或表单骨架 |
-| `eval.css` | 测试台的结果与指标部分：三段比例条（宽度由 `--eval-share` 决定）、用例行状态点、结果卡与弹窗内排版；浮标与浮层面板的材质和几何已移到共享 `components/dock/dock.css` | `web/src/page/mainPage/styles/eval.css` | 改测试台的指标条、结果卡或弹窗内容排版 |
+| `eval.css` | 测试台的结果与指标部分：三段比例条（宽度由 `--eval-share` 决定）、用例行状态点、结果卡与弹窗内排版；浮标与浮层面板的材质和几何已移到共享 `styles/dock.css` | `web/src/page/mainPage/styles/eval.css` | 改测试台的指标条、结果卡或弹窗内容排版 |
 
 ## 规则
 

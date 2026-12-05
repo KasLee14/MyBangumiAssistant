@@ -5,7 +5,7 @@
  * 边界：只校验图片地址与加载结果，不判断站点数据是否可访问。
  */
 import { useState, type ReactNode } from 'react';
-import { readImage, type Reading } from '../../content/payload';
+import { readImage, type Reading } from '../../content';
 
 /** 封面形状 */
 export type PosterShape = 'cover' | 'thumb' | 'rectSm' | 'rectMd' | 'charRect' | 'figure';

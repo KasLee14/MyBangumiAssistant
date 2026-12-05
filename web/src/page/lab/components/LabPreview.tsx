@@ -5,21 +5,11 @@
  * 边界：只做状态装配，不改写载荷字段。
  */
 import type { ReactNode } from 'react';
-import type { ToolFamily } from '@bgm/contract';
+import { RESULT_SPECS } from '@bgm/contract';
 import type { ToolItemView, ToolResultView as ToolResultData } from '../../../types/protocol';
 import type { LabCase, LabView } from '../types';
-import { ToolResultView } from '../../../components/views/ToolResultView';
+import { ToolResultView, toolFamilyOf } from '../../../components/views';
 import { isRecord } from '../utils/payload';
-
-/** 工具名到过程区图标族 */
-const FAMILY: Readonly<Record<LabView['tool'], ToolFamily>> = {
-  search: 'search',
-  browse: 'calendar',
-  get_details: 'detail',
-  get_relations: 'list',
-  get_subject_comments: 'tools',
-  get_user_collections: 'list',
-};
 
 /** 空结果：列表清空、日历每天清空 */
 function emptyOf(payload: unknown): unknown {
@@ -51,9 +41,9 @@ function itemOf(view: LabView, payload: unknown, state: LabCase): ToolItemView {
     turn: 1,
     step: 1,
     callId: 'lab',
-    name: state === 'unknownTool' ? 'render_mystery' : view.tool,
+    name: state === 'unknownTool' ? 'render_mystery' : RESULT_SPECS[view.kind].tool,
     title: view.name,
-    family: FAMILY[view.tool],
+    family: toolFamilyOf(view.kind),
     summary: '',
     state: 'ok',
     access: 'read',

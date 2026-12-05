@@ -40,7 +40,9 @@
 |---|---|---|---|
 | `pinnedStorage.ts` | 置顶会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.pinned-sessions'`），每层容错、失败按「没有置顶」处理 | `web/src/utils/pinnedStorage.ts` | 改置顶会话的本地读写 |
 | `suggestPref.ts` | 追问开关的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.suggest-followups'`，存 `on` / `off`），缺省为开 | `web/src/utils/suggestPref.ts` | 改「回答后推荐追问」开关的本地读写 |
-| `evalStorage.ts` | 测试台浮标的位置键封装：转发共享 `web/src/components/dock/storage.ts`，固定键 `bgm-assistant.eval-dock`；面板开合不落盘，每次加载都收起 | `web/src/utils/evalStorage.ts` | 改测试台浮标的位置记忆 |
+| `dockGeometry.ts` | 浮标几何：`clampDock`（钳在视口内）、`snapDock`（松手贴最近一侧）、`defaultDock`（右下默认位）、`panelPoint`（面板摆浮标另一侧）、`viewSize` 与尺寸常量 | `web/src/utils/dockGeometry.ts` | 改拖动、吸附、面板定位 |
+| `dockStorage.ts` | 浮标位置读写：`readDockPoint(key)` / `writeDockPoint(key, point)`，解析失败回落 `null` | `web/src/utils/dockStorage.ts` | 改位置存储容错或键策略 |
+| `evalStorage.ts` | 测试台浮标的位置键封装：转发共享 `web/src/utils/dockStorage.ts`，固定键 `bgm-assistant.eval-dock`；面板开合不落盘，每次加载都收起 | `web/src/utils/evalStorage.ts` | 改测试台浮标的位置记忆 |
 
 ## 规则
 
@@ -78,6 +80,6 @@
 
 **5. 本地持久化只走 `utils/*Storage.ts`。**
 
-- **规则**：组件与 reducer 都不碰 `localStorage`；读写集中在 `pinnedStorage.ts` / `suggestPref.ts`，落盘由 `web/src/store/index.ts` 的订阅触发。
+- **规则**：组件与 reducer 都不碰 `localStorage`；读写集中在 `pinnedStorage.ts` / `suggestPref.ts`，落盘由 `web/src/store/create.ts` 的订阅触发。
 - **为什么**：`localStorage` 在隐私模式下会直接抛异常，容错逻辑只写一遍。
 - **后果**：分散读写会让首屏在隐私模式下崩溃，或让 reducer 变成有副作用的函数。

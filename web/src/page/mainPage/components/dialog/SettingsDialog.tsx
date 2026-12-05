@@ -5,7 +5,7 @@
  * 边界：不含子屏内容，子屏各自成弹窗。
  */
 import type { ReactNode } from 'react';
-import { useActions, useAppSelector } from '../../../../store/hooks';
+import { useActions, useAppSelector } from '../../../../store';
 import {
   selectCredentialProvider,
   selectLastSettingsPane,
@@ -13,7 +13,7 @@ import {
   selectProviders,
   selectSettingsPane,
   selectSuggestEnabled,
-} from '../../../../store/selectors';
+} from '../../../../store';
 import { AUTH_LABEL } from '../../utils/credentialLabel';
 import { SettingCard, SettingGrid, SettingToggle } from './SettingGrid';
 import { Modal } from './Modal';

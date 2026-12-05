@@ -1,0 +1,16 @@
+/**
+ * 工具结果视图入口
+ *
+ * 职责：向会话正文、实验室与工具页交付视图容器、数据池与预览。
+ * 边界：只导出公共面；impl/、parts/ 与 registry 留在内部。
+ */
+export { ToolResultView } from './ToolResultView';
+export { buildPool, emptyPool, toolNameForKind } from './pool';
+export type { ViewPool } from './pool';
+export { previewViewOf, PreviewStage, PREVIEW_VIEWS, toolFamilyOf } from './preview';
+export type { PreviewView } from './preview';
+export { splitShowLine } from './show/parse';
+export type { ShowBlock, ShowPiece } from './show/parse';
+export { entityNamesOf, isMissing, resolveShow } from './show/resolve';
+export type { ShowData } from './show/resolve';
+export { pruneRepeatedLines } from './show/consume';

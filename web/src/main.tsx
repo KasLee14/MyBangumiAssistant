@@ -19,7 +19,7 @@ import './styles/base/shape/shape.css';
 import './styles/base/interaction/interaction.css';
 import './styles/common.css';
 import './components/branchMenu/branchMenu.css';
-import './components/dock/dock.css';
+import './styles/dock.css';
 import './page/mainPage/styles/frame.css';
 import './page/mainPage/styles/composer.css';
 import './page/mainPage/styles/cards.css';

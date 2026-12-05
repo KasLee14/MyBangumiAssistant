@@ -50,18 +50,18 @@
 | `components/LabPreview.tsx` | 把载荷与状态装配成假 `ToolItemView`，交给 `ToolResultView` | `web/src/page/lab/components/LabPreview.tsx` | 改预览的装配方式或失败文案 |
 | `components/LabPayloadForm.tsx` | 字段表单：文本 / 数字 / 布尔 / JSON 控件；对象展开成子字段，对象数组按项编辑 | `web/src/page/lab/components/LabPayloadForm.tsx` | 改字段控件或数组编辑 |
 | `components/LabRawPayload.tsx` | 整段 JSON 编辑（语法错时保留上一份载荷）与重置示例 | `web/src/page/lab/components/LabRawPayload.tsx` | 改原始载荷编辑 |
-| `components/visual/VisualDock.tsx` | 可拖动浮标（共享 `components/dock` 的几何与位置存储）与面板定位；只保留本次打开后的结果，轮询走 session 进度 | `web/src/page/lab/components/visual/VisualDock.tsx` | 改浮窗入口、拖动手感、轮询节奏 |
+| `components/visual/VisualDock.tsx` | 可拖动浮标（共享 `utils/dockGeometry.ts` / `dockStorage.ts` 的几何与位置存储）与面板定位；只保留本次打开后的结果，轮询走 session 进度 | `web/src/page/lab/components/visual/VisualDock.tsx` | 改浮窗入口、拖动手感、轮询节奏 |
 | `components/visual/VisualPanel.tsx` | 共享 `dockPanel` 玻璃壳 + `BranchMenu` 分支树（按场景类别分组、叶子「作品搜索 · 字段全缺失」），底部放批量执行 | `web/src/page/lab/components/visual/VisualPanel.tsx` | 改分组、徽标文案、批量动作 |
 | `components/visual/VisualCaseDialog.tsx` | 工作台弹窗（Esc、点遮罩关闭）：左列同组用例、中间 768 原尺寸大图（基准/本次/差异切换）、右侧判定与可折叠步骤；未执行时基准图直接读基线接口 | `web/src/page/lab/components/visual/VisualCaseDialog.tsx` | 改用例详情布局与动作 |
 | `styles/lab.css` | 三列框架、左列列表、字段控件、数组子卡与按钮；中列底色是 `--bgm-bg`（展示卡要浮起来），卡材质来自共享 `.appCard` | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |
-| `styles/visual.css` | 状态徽标、浮标状态点、面板底部动作行、详情三图与判定；浮标与面板材质来自 `web/src/components/dock/dock.css` | `web/src/page/lab/styles/visual.css` | 改测试台皮肤 |
+| `styles/visual.css` | 状态徽标、浮标状态点、面板底部动作行、详情三图与判定；浮标与面板材质来自 `web/src/styles/dock.css` | `web/src/page/lab/styles/visual.css` | 改测试台皮肤 |
 | `samples/*.json` | 17 份真实载荷快照（共享预览目录） | `web/src/components/views/preview/samples/` | 改示例数据 |
 
 ## 规则
 
 **1. 示例载荷是契约的形状，契约改了示例要跟着改。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 增删字段后，同步改对应的 `samples/*.json`；新增一种 kind 时，契约（含 `RESULT_SPECS` 的归属工具与默认意图）→ `web/src/components/views/registry.tsx` → `web/src/components/views/preview/index.tsx` 加一行（`LAB_VIEWS` 直接引用它）、`samples/` 加一份。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 增删字段后，同步改对应的 `samples/*.json`；新增一种 kind 时，契约（含 `RESULT_SPECS` 的归属工具与默认意图）→ `web/src/components/views/registry.tsx` → `web/src/components/views/preview/index.tsx` 的 `SEEDS` 加一项（`satisfies Record<ToolResultKind, PreviewSeed>` 强制覆盖，`LAB_VIEWS` 直接引用它）、`samples/` 加一份。预览条目不再手写工具名与组件名，分别从 `RESULT_SPECS` 与 `TOOL_VIEWS` 取。
 - **为什么**：示例没有类型检查（JSON 导入只推断结构），字段名写错不会报错，只会在预览里静默缺一段。
 - **后果**：实验室看着正常，线上视图却因为字段对不上而整段省略。
 

@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ThinkingLevelName } from '../../../../types/protocol';
-import { useActions, useAppSelector } from '../../../../store/hooks';
+import { useActions, useAppSelector } from '../../../../store';
 
 /** 思考强度入口 */
 export function ThinkingPicker(): ReactNode {

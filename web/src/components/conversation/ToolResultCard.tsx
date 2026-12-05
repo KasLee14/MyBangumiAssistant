@@ -7,7 +7,7 @@
 import { memo, type ReactNode } from 'react';
 import type { ProcessItem } from '../../types/turns';
 import type { ToolItemView } from '../../types/protocol';
-import { ToolResultView } from '../views/ToolResultView';
+import { ToolResultView } from '../views';
 
 /** 判断工具项有没有可展示的结果 */
 export function hasVisibleResult(item: ProcessItem): item is ToolItemView {

@@ -6,12 +6,12 @@
  */
 import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { ReasoningItemView, ToolItemView } from '../../types/protocol';
-import { MessageBlocks } from '../content/MessageBlocks';
+import { MessageBlocks } from '../content';
 import { firstLine } from '../../utils/process';
 import type { ProcessItem } from '../../types/turns';
 import { TOOL_STATE } from '../../constants/tools';
 import { toolExpandable } from '../../utils/toolViews';
-import { ToolResultView } from '../views/ToolResultView';
+import { ToolResultView } from '../views';
 import { ChevronIcon, ProcessIcon, ReasoningIcon } from './ProcessIcons';
 
 /** 维护 until-found 折叠 */

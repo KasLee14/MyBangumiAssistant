@@ -6,8 +6,8 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ProviderOptionView } from '../../../../types/protocol';
-import { useActions, useAppSelector } from '../../../../store/hooks';
-import { selectCanPersistCredentials, selectCredentialProvider, selectProviders } from '../../../../store/selectors';
+import { useActions, useAppSelector } from '../../../../store';
+import { selectCanPersistCredentials, selectCredentialProvider, selectProviders } from '../../../../store';
 import { AUTH_LABEL } from '../../utils/credentialLabel';
 import { Modal } from './Modal';
 

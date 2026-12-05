@@ -6,8 +6,8 @@
  */
 import { useState, type ReactNode } from 'react';
 import type { ModelOptionView } from '../../../../types/protocol';
-import { useActions, useAppSelector } from '../../../../store/hooks';
-import { selectModels } from '../../../../store/selectors';
+import { useActions, useAppSelector } from '../../../../store';
+import { selectModels } from '../../../../store';
 import { Modal } from './Modal';
 
 /** 取错误的文案 */

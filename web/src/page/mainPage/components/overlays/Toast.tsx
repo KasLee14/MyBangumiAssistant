@@ -6,8 +6,8 @@
  */
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useActions, useAppSelector } from '../../../../store/hooks';
-import { selectNotice } from '../../../../store/selectors';
+import { useActions, useAppSelector } from '../../../../store';
+import { selectNotice } from '../../../../store';
 import { DURATION, EASE_OUT, SHIFT } from '../../../../constants/motion';
 
 /** 提示停留时长 */

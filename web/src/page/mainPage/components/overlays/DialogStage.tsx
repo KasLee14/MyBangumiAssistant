@@ -5,8 +5,8 @@
  * 边界：不渲染弹窗内容，内容由弹窗提供。
  */
 import { useState, type ReactNode } from 'react';
-import { useAppSelector } from '../../../../store/hooks';
-import { selectEvalCaseId, selectSettingsOpen } from '../../../../store/selectors';
+import { useAppSelector } from '../../../../store';
+import { selectEvalCaseId, selectSettingsOpen } from '../../../../store';
 import { DialogPresenceProvider } from '../dialog/Modal';
 import { SettingsDialog } from '../dialog/SettingsDialog';
 import { EvalCaseDialog } from '../eval/EvalCaseDialog';

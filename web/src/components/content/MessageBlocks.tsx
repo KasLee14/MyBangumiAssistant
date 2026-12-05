@@ -7,7 +7,7 @@
 import { memo, type ReactNode } from 'react';
 import type { MessageBlock } from '../../types/protocol';
 import { BlockReveal } from '../motion/BlockReveal';
-import { ContentBlock } from './index';
+import { ContentBlock } from './ContentBlock';
 
 /** 单个块的槽位 */
 interface BlockSlotProps {

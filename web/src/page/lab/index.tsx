@@ -6,7 +6,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import type { ToolResultKind } from '@bgm/contract';
+import { RESULT_SPECS, type ToolResultKind } from '@bgm/contract';
 import { PATH } from '../../constants/paths';
 import { LAB_CASES, LAB_VIEWS } from './constants/views';
 import { LabKindList } from './components/LabKindList';
@@ -116,7 +116,7 @@ export function LabPage(): ReactNode {
         <div className="labConfigHead">
           载荷
           <span className="labSpacer" />
-          {view.tool}
+          {RESULT_SPECS[view.kind].tool}
         </div>
         <div className="labConfigBody">
           <LabPayloadForm payload={payload} onChange={setPayload} />

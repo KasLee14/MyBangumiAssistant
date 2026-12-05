@@ -10,7 +10,7 @@ import { motion } from 'motion/react';
 import type { SessionOptionView } from '../../../../types/protocol';
 import { PATH } from '../../../../constants/paths';
 import { DURATION, EASE_SPRING, SHIFT, STAGGER } from '../../../../constants/motion';
-import { useActions, useAppSelector } from '../../../../store/hooks';
+import { useActions, useAppSelector } from '../../../../store';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { orderSessions } from '../../utils/orderSessions';

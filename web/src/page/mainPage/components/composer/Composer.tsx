@@ -5,9 +5,9 @@
  * 边界：不判断命令能否执行，执行在操作层。
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useActions, useAppSelector, useAppDispatch } from '../../../../store/hooks';
-import { draftSet, draftRestored } from '../../../../store/actions';
-import { selectHeroPhase } from '../../../../store/selectors';
+import { useActions, useAppSelector, useAppDispatch } from '../../../../store';
+import { draftSet, draftRestored } from '../../../../store';
+import { selectHeroPhase } from '../../../../store';
 import { matchCommands } from '../../../../utils/commands';
 import { StatsDock } from './StatsDock';
 import { ThinkingPicker } from './ThinkingPicker';

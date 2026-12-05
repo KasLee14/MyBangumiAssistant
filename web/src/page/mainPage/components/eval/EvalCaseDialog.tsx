@@ -7,9 +7,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { EvalCaseView, EvalRunView, EvalStepView, EvalTurnResultView } from '../../../../types/protocol';
 import { cancelRound, fetchEvalCases, fetchEvalProgress, runEvalCase } from '../../../../utils/api';
-import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
-import { evalCaseClosed, evalRunRecorded } from '../../../../store/actions';
-import { selectEvalRuns } from '../../../../store/selectors';
+import { useAppDispatch, useAppSelector } from '../../../../store';
+import { evalCaseClosed, evalRunRecorded } from '../../../../store';
+import { selectEvalRuns } from '../../../../store';
 import { Modal } from '../dialog/Modal';
 import { EvalMetricTable } from './EvalMetricTable';
 

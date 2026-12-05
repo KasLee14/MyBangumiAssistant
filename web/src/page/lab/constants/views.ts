@@ -5,7 +5,7 @@
  * 边界：只读常量；条目与示例载荷在共享预览目录。
  */
 import type { LabCase } from '../types';
-import { PREVIEW_VIEWS } from '../../../components/views/preview';
+import { PREVIEW_VIEWS } from '../../../components/views';
 
 /** 边界状态选项 */
 export const LAB_CASES: readonly { key: LabCase; label: string }[] = [

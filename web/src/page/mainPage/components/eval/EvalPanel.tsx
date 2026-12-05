@@ -7,9 +7,9 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { EvalCaseView } from '../../../../types/protocol';
 import { fetchEvalCases } from '../../../../utils/api';
-import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
-import { evalCaseOpened } from '../../../../store/actions';
-import { selectEvalCaseId } from '../../../../store/selectors';
+import { useAppDispatch, useAppSelector } from '../../../../store';
+import { evalCaseOpened } from '../../../../store';
+import { selectEvalCaseId } from '../../../../store';
 import { BranchMenu, type BranchSection } from '../../../../components/branchMenu';
 
 /** 面板入参 */

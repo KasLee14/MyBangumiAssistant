@@ -9,7 +9,7 @@ import { openStream, rememberSession } from '../utils/api';
 import { connectionChanged } from './actions';
 import { frameActions } from './frames';
 import { useStore } from 'react-redux';
-import type { RootState, AppStore } from './index';
+import type { RootState, AppStore } from './create';
 import type { AppAction } from './actions';
 import { useAppDispatch } from './hooks';
 

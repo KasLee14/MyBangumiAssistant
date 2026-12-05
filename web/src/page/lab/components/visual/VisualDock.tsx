@@ -9,10 +9,12 @@ import {
   type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode,
 } from 'react';
 import type { VisualCaseView, VisualCatalogView, VisualRunView } from '../../../../types/protocol';
-import type { DockPoint, ViewSize } from '../../../../components/dock';
+import type { ViewSize } from '../../../../utils/dockGeometry';
+import type { DockPoint } from '../../../../utils/dockStorage';
 import {
-  clampDock, DOCK_MARGIN, DOCK_SIZE, DRAG_THRESHOLD, panelPoint, readDockPoint, snapDock, viewSize, writeDockPoint,
-} from '../../../../components/dock';
+  clampDock, DOCK_MARGIN, DOCK_SIZE, DRAG_THRESHOLD, panelPoint, snapDock, viewSize,
+} from '../../../../utils/dockGeometry';
+import { readDockPoint, writeDockPoint } from '../../../../utils/dockStorage';
 import { approveVisualBaseline, fetchVisualCases, fetchVisualProgress, forgetVisualCases, runVisualRegression } from '../../../../utils/api';
 import { VisualCaseDialog } from './VisualCaseDialog';
 import { VisualPanel } from './VisualPanel';

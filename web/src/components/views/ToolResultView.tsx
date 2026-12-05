@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import type { ToolResultKind } from '@bgm/contract';
 import type { ToolItemView } from '../../types/protocol';
-import { ContentErrorBoundary } from '../content/ContentErrorBoundary';
+import { ContentErrorBoundary } from '../content';
 import { Empty } from './parts/Meta';
 import { TOOL_VIEWS } from './registry';
 

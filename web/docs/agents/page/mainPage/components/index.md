@@ -26,7 +26,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Composer.tsx` | 输入卡 + 命令候选：卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存，提交标记与补全状态留在组件内；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全 |
-| `ComposerSeat.tsx` | 输入区座位：决定「此刻输入位置该放什么」（输入卡 / 接管卡）；输入卡挂载在唯一位置 `.appSeat`，按 `sessionId` 重建 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 加一种接管形态（如新的确认卡） |
+| `ComposerSeat.tsx` | 输入区座位：把输入卡挂在唯一位置 `.appSeat`，按 `sessionId` 重建；写通道退场后不再有接管卡 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 改输入卡的挂载位置或重建时机 |
 | `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
 | `NumberTween.tsx` | 数值从 0 递增到目标值，rAF 驱动、减少动效时直接落终值 | `web/src/page/mainPage/components/composer/NumberTween.tsx` | 改读数递增 |
 | `StatsDock.tsx` | 输入卡底栏：token 胶囊与上下文占用环；浮层 portal 到 body 并 fixed 定位，同时只允许一个浮层展开 | `web/src/page/mainPage/components/composer/StatsDock.tsx` | 改读数胶囊、占用环或它的浮层 |
@@ -61,7 +61,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `EvalDock.tsx` | 测试台浮标：`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；几何来自共享 `components/dock`（`panelPoint` 决定面板摆浮标另一侧），圆钮用共享 `.dockButton` 类 | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
+| `EvalDock.tsx` | 测试台浮标：`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；几何来自共享 `utils/dockGeometry.ts`（`panelPoint` 决定面板摆浮标另一侧），圆钮用共享 `.dockButton` 类 | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
 | `EvalPanel.tsx` | 测试台面板：按**主工具**分组列出 8 条对话用例（共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果**；面板壳用共享 `.dockPanel` / `.dockPanelHead` / `.dockPanelBody` 类 | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
 | `EvalCaseDialog.tsx` | 用例详情弹窗（共享 `Modal`，940 宽，窄屏折单栏）：左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏指标验收与断言；「开始执行」后由宿主新建会话跑真实对话，弹窗每 700ms 轮询 `/api/eval/progress` 逐轮长出结果，关闭弹窗不打断执行 | `web/src/page/mainPage/components/eval/EvalCaseDialog.tsx` | 改执行入口、流程展示或结果呈现 |
 | `EvalMetricTable.tsx` | 指标验收表：指标 / 标准 / 本次 / 判定；行来自宿主（标准来自用例预算，实测来自执行结果） | `web/src/page/mainPage/components/eval/EvalMetricTable.tsx` | 改验收表排版或数值格式 |

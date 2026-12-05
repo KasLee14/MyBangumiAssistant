@@ -6,7 +6,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分六块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/dock/`（浮标几何、位置存储与浮层面板样式，主界面与实验室共用）。
+本层分五块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
 
 ## 索引
 
@@ -18,7 +18,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 单块分发：文本块交给 `Markdown`；历史遗留的卡片块 `console.warn` 一次后跳过，不占位、不报错 | `web/src/components/content/index.tsx` | 改助手正文单个块的渲染出口 |
+| `index.ts` | 内容渲染入口：向正文与视图交付 `ContentBlock`、`MessageBlocks`、`Markdown`、`ContentErrorBoundary` 与载荷读取原语；外部只从这里进 | `web/src/components/content/index.ts` | 加 / 改正文渲染的公共面 |
+| `ContentBlock.tsx` | 单块分发：文本块交给 `Markdown`；历史遗留的卡片块 `console.warn` 一次后跳过，不占位、不报错 | `web/src/components/content/ContentBlock.tsx` | 改助手正文单个块的渲染出口 |
 | `MessageBlocks.tsx` | 块序列渲染：文本块交给 `ContentBlock`，非文本块跳过；带块级 `memo` 比较以压住重渲染。现在只服务过程区里工具结果的 `blocks`，助手正文由 `conversation/AssistantBody.tsx` 自己排版 | `web/src/components/content/MessageBlocks.tsx` | 改过程区结果块的渲染与重渲染规则 |
 | `markdown.tsx` | 手写 Markdown 子集渲染：粗体、行内码、链接、表格、分隔线 | `web/src/components/content/markdown.tsx` | 改助手正文里的 Markdown 渲染 |
 | `ContentRaw.tsx` | 「视图渲染失败」的出口：一句说明 + 折叠的原始 JSON | `web/src/components/content/ContentRaw.tsx` | 改原始数据兜底块 |
@@ -31,6 +32,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
+| `index.ts` | 视图入口：交付 `ToolResultView`、数据池、预览与正文标记解析；外部只从这里进，`impl/`、`parts/` 与 `registry` 不再被外部按文件名引用 | `web/src/components/views/index.ts` | 加 / 改视图公共面 |
 | `registry.tsx` | `TOOL_VIEWS`：kind → 组件；17 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 17 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
 | `preview/samples/*.json` | 17 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
@@ -43,7 +45,6 @@
 | `parts/Poster.tsx` | 封面：六种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`，详情 `cover`，立绘 `figure`），加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、比例或加载/兜底状态 |
 | `parts/Badges.tsx` | 类型标签（完整文案，按作品类型配色）、类型文本、排名标签 `Rank N`、评分数字与评分条、五星评分 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分、排名或五星的形态 |
 | `parts/TextLink.tsx` | 资料值里的裸地址切成文本与外链片段，`资料` 与 `简介` 共用 | `web/src/components/views/parts/TextLink.tsx` | 改资料里地址的识别与渲染 |
-| `parts/Chips.tsx` | 标签片：超出上限显示 `+N` | `web/src/components/views/parts/Chips.tsx` | 改标签片的截断 |
 | `parts/Meta.tsx` | 排版零件：`MetaRow` / `Section` / `Kv` / `Bar` / `Group` / `Empty` | `web/src/components/views/parts/Meta.tsx` | 改元信息行、区块、键值表、条形、分组与空态 |
 | `parts/SiteLink.tsx` | 底部唯一外链：按 `data.kind` 取 `@bgm/contract` 的 `RESULT_SPECS.site` 模板渲染（作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页）；契约没有可用模板时退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
 
@@ -70,6 +71,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
+| `index.ts` | 会话展示入口：交付 `Stage`、`UserBubble` 与 `ConfirmationCard`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
 | `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动停稳 150ms 后才量轮次位置；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；`onSendSuggestion` 只是透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
 
 #### 轮次与流式
@@ -118,16 +120,9 @@
 | `index.tsx` | `BranchMenu`：分组折叠、活动项沿分支高亮、左侧滑块；分组与选中值由调用方传入 | `web/src/components/branchMenu/index.tsx` | 改树形导航或分支动画 |
 | `branchMenu.css` | 主干、分支线、滑块与选中态样式 | `web/src/components/branchMenu/branchMenu.css` | 改分支菜单外观 |
 
-### dock/ —— 浮标与浮层面板
+### 浮标能力（已迁出）
 
-`web/src/components/dock/` 是**浮标与浮层面板**的共享层：钳制、吸附与面板定位的纯函数，按存储键参数化的位置读写，以及 `.dockButton` / `.dockPanel` 两个样式类。主界面测试台与实验室视觉测试台共用它；浮标的事件绑定与组件仍留在各自页面（`EvalDock` / `VisualDock`），两页用不同的位置键。
-
-| 文件 | 含义 | 路径 | 场景 |
-|---|---|---|---|
-| `index.ts` | 统一出口：转发 `geometry` 与 `storage` | `web/src/components/dock/index.ts` | 加共享浮标能力 |
-| `geometry.ts` | 浮标几何：`clampDock`（钳在视口内）、`snapDock`（松手贴最近一侧）、`defaultDock`（右下默认位）、`panelPoint`（面板摆浮标另一侧）、`viewSize` 与尺寸常量 | `web/src/components/dock/geometry.ts` | 改拖动、吸附、面板定位 |
-| `storage.ts` | 浮标位置读写：`readDockPoint(key)` / `writeDockPoint(key, point)`，解析失败回落 `null` | `web/src/components/dock/storage.ts` | 改位置存储容错或键策略 |
-| `dock.css` | `.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层面板）与 `.dockGhost` / `.dockPrimary`（面板与详情里的 pill 按钮） | `web/src/components/dock/dock.css` | 改浮标与浮层的共用材质、尺寸与按钮 |
+浮标的几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` 与 `web/src/utils/dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`。`components/` 不再有 `dock/`；主界面测试台与实验室视觉测试台直接引 `utils/`。
 
 ## 规则
 
@@ -163,11 +158,11 @@
 
 ### 改动联动
 
-**5. 新增一种结果种类改四处。**
+**5. 新增一种结果种类改五处。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、默认展示意图与回链模板 → `views/impl/<单元>/index.tsx` 加分支并在 `views/registry.tsx` 挂一行映射 → 若这种结果要能被正文标记取到，`views/show/resolve.ts` 还要补按意图取数的分支。
-- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），`RESULT_SPECS` 是路由键、默认意图与回链的唯一来源，路由表是运行期唯一入口；几处都改，`tsc` 才能保证「宿主有、前端也有」。
-- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错；漏了 `show/resolve.ts` → 标记取不到数，正文只剩一句「这轮没有取到…」。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、默认展示意图与回链模板 → `views/impl/<单元>/index.tsx` 加分支并在 `views/registry.tsx` 挂一行映射 → `views/preview/index.tsx` 的 `SEEDS` 加中文名、分组与示例（`satisfies Record<ToolResultKind, PreviewSeed>` 会强制覆盖）→ 若这种结果要能被正文标记取到，`views/show/resolve.ts` 还要补按意图取数的分支。
+- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），`RESULT_SPECS` 是路由键、默认意图与回链的唯一来源，路由表是运行期唯一入口；预览条目的工具名与组件名分别从 `RESULT_SPECS` 与 `TOOL_VIEWS` 派生，不再手写第二份；几处都改，`tsc` 才能保证「宿主有、前端也有」。
+- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错；漏了 preview 种子 → `satisfies` 直接报错，实验室与工具页不会静默少一项；漏了 `show/resolve.ts` → 标记取不到数，正文只剩一句「这轮没有取到…」。
 
 ### 失败与降级
 

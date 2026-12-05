@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import { RESULT_SPECS } from '@bgm/contract';
 import type { ToolCatalogEntryView } from '../../../types/protocol';
-import { previewViewOf, PreviewStage } from '../../../components/views/preview';
+import { previewViewOf, PreviewStage } from '../../../components/views';
 
 /** 工具面板入参 */
 export interface ToolPanelProps {
@@ -69,7 +69,6 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
   if (variant === undefined) return <p className="agentEmpty">这个工具没有可展示的 API。</p>;
   const spec = RESULT_SPECS[variant.resultKind];
   const preview = previewViewOf(variant.resultKind);
-  const component = preview?.component ?? '';
   const page = spec.site.page ?? '';
   const fields = [...page.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]);
   return (
@@ -79,7 +78,7 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
         <div className="preview-stage">
           {preview === undefined ? <p className="agentEmpty">没有这个结果的预览示例。</p> : <PreviewStage view={preview} />}
           <div className="preview-cap">
-            <span>预览 · {spec.intent} / {component}</span>
+            <span>预览 · {spec.intent}</span>
             <span>{variant.resultKind}</span>
           </div>
         </div>
@@ -95,7 +94,6 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
             <h4>产出</h4>
             <dl className="kv"><dt>kind</dt><dd><span className="tag pink">{variant.resultKind}</span></dd></dl>
             <dl className="kv"><dt>意图</dt><dd><span className="node view">{spec.intent}</span></dd></dl>
-            <dl className="kv"><dt>组件</dt><dd><span className="node comp">{component}</span></dd></dl>
             <details>
               <summary>响应示例</summary>
               <pre className="code">{variant.responseExample}</pre>

@@ -10,7 +10,7 @@ import type { MessageBlock } from '../types/protocol';
 import { pacedDone, pacedUpdated } from './actions';
 import type { AppAction } from './actions';
 import { useAppDispatch } from './hooks';
-import type { AppStore, RootState } from './index';
+import type { AppStore, RootState } from './create';
 
 /** 每个字的显示间隔 */
 const MS_PER_CHAR = 1000 / 60;

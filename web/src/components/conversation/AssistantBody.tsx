@@ -7,12 +7,9 @@
 import type { ReactNode } from 'react';
 import type { MessageBlock, ToolItemView, ToolResultKind } from '@bgm/contract';
 import { BlockReveal } from '../motion/BlockReveal';
-import { Markdown } from '../content/markdown';
-import { toolNameForKind, type ViewPool } from '../views/pool';
-import { ToolResultView } from '../views/ToolResultView';
-import { splitShowLine, type ShowBlock } from '../views/show/parse';
-import { entityNamesOf, isMissing, resolveShow, type ShowData } from '../views/show/resolve';
-import { pruneRepeatedLines } from '../views/show/consume';
+import { Markdown } from '../content';
+import { entityNamesOf, isMissing, pruneRepeatedLines, resolveShow, splitShowLine, toolNameForKind, ToolResultView } from '../views';
+import type { ShowBlock, ShowData, ViewPool } from '../views';
 
 /** 只有标点与空白的碎片：标记被拆开后的残留，不再单独成段 */
 const DECORATION = /[\s（）()，,。.:：;；、\-—]/gu;

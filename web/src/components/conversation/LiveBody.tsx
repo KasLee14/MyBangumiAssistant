@@ -6,7 +6,7 @@
  */
 import { memo, type ReactNode } from 'react';
 import type { MessageBlock } from '../../types/protocol';
-import type { ViewPool } from '../views/pool';
+import type { ViewPool } from '../views';
 import { StreamingCursor } from '../motion/StreamingCursor';
 import { AssistantBody } from './AssistantBody';
 
