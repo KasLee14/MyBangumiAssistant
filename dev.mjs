@@ -2,7 +2,7 @@
 /**
  * 仓库根的唯一启动入口：宿主进程 + 前端热更新，一条命令起完整调试环境。
  *
- * 三个 workspace 的分工（本脚本只做编排，不构建）：
+ * 三个 workspace 的分工（本脚本只做编排，宿主与契约在启动前按需重建）：
  *   - `bangumi/` 只产出宿主产物 `bangumi/dist/src`，产物启动命令 `npm run web`；
  *   - `web/`     只产出前端产物 `web/dist`，开发服务器命令 `npm run dev`（在 web/ 下）；
  *   - `desktop/` 只是 Electron 壳，加载上面前端地址，不另做界面与接口；
@@ -10,8 +10,9 @@
  *
  * 根的 `npm run dev` / `npm run dev:app` 只是本文件的薄封装，参数原样透传。
  *
- * **不检查产物是否最新、也不构建**：只断言宿主产物存在。改 `bangumi/src`
- * 之后跑的是旧宿主而且不报错——必须自己先 `npm run build:host` 再重跑本命令。
+ * **产物新鲜度**：启动前逐文件比较 `bangumi/src` 与 `packages/contract/src` 的修改时间，
+ * 过期就按「契约 → 宿主」顺序重建（`--force-build` 无条件重建，`--no-build` 完全跳过）。
+ * 构建失败即退出，不带着旧产物假装启动；**跑着的宿主仍不热更**，改完源码要重跑本命令。
  * 前端不需要产物（Vite 直接从 `web/src` 服务），改前端即时热更新。
  *
  * **退出**：底下按模式有 2～3 个子进程（宿主、Vite、`--app` 时的桌面壳），任一个先退出
@@ -20,7 +21,8 @@
  *
  * 用法（仓库根）：
  *   npm run dev [-- --app --host-port 8787 --web-port 5173 ...]
- *   node dev.mjs --web|--app [--host-port 8787] [--web-port 5173] [--no-open] [-- 宿主参数...]
+ *   node dev.mjs --web|--app [--host-port 8787] [--web-port 5173] [--no-open]
+ *                [--no-build|--force-build] [-- 宿主参数...]
  *
  * 不带模式参数等同 `--web`（浏览器页面）；`--app` 用 Electron 窗口加载同一个地址，
  * 页面、热更新与 `/api` 反代完全不变，只是把浏览器换成桌面壳。
@@ -29,10 +31,10 @@
  * 自动发现要起子进程读注册表，受限沙箱里会以 spawn EPERM 失败，那条路已由宿主侧兜底。
  */
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK } from './desktop/shell/log.js';
 
@@ -44,6 +46,15 @@ const appDir = join(root, 'bangumi');
 const hostEntry = join(appDir, 'dist', 'src', 'main.js');
 /** 前端项目：Vite 入口；产物在 `web/dist`，由根 `npm run build:web` 生成。 */
 const webDir = join(root, 'web');
+/**
+ * 要保证新鲜度的两个 tsc 工程：启动前按源码时间戳决定是否重建。
+ *
+ * 产物路径 = 「相对 `rootDir` 的源码路径换成 .js」再拼到 `outDir` 下，与两份
+ * tsconfig 一致；改它们的 `rootDir`/`outDir` 或 `include` 范围时要同步本表。
+ * 前端不在表里：dev server 直接读 `web/src`，没有产物可陈旧。
+ */
+const CONTRACT_PROJECT = { name: '跨端契约', dir: join(root, 'packages', 'contract'), rootDir: 'src', outDir: 'dist' };
+const HOST_PROJECT = { name: '宿主', dir: appDir, rootDir: '.', outDir: 'dist' };
 /** 桌面壳：只有主进程入口与 electron 依赖，界面仍来自 web/。 */
 const desktopDir = join(root, 'desktop');
 /**
@@ -54,6 +65,8 @@ const desktopDir = join(root, 'desktop');
  */
 const webRequire = createRequire(join(webDir, 'package.json'));
 const desktopRequire = createRequire(join(desktopDir, 'package.json'));
+/** 仓库根：解析自动构建用的 tsc。 */
+const rootRequire = createRequire(join(root, 'package.json'));
 /** 宿主启动地址里的令牌；格式由 src/web/server.ts 固定为 64 位十六进制。 */
 const TOKEN_PATTERN = /[?&]token=([0-9a-f]{64})/;
 /** 单个端口最多向后顺延的次数，与宿主的 PORT_ATTEMPTS 保持一致。 */
@@ -92,6 +105,13 @@ const DESKTOP_READY_TIMEOUT_MS = 30_000;
 const WEB_READY_TIMEOUT_MS = 10_000;
 /** 启动桌面壳前确认前端地址可连接的等待上限；Vite 已打印地址时通常首轮即通。 */
 const WEB_TARGET_TIMEOUT_MS = 10_000;
+/**
+ * 「扫描 → 构建 → 再扫描」的最多轮数。
+ *
+ * 一轮构建期间又保存了源码时，复查会发现产物仍然过期，再建一轮即可收敛；
+ * 两轮之后还过期说明判定与实际不符（产物被占用、时钟异常），如实退出。
+ */
+const BUILD_ROUNDS = 2;
 
 const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 
@@ -101,13 +121,15 @@ const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
   --web-port <端口>    前端开发服务器端口，默认 5173（被占用时向后顺延）
   --ready-timeout <秒> 等宿主打印地址的上限，默认 120（构建后首次启动可调大）
   --no-open            只打印地址，不自动打开浏览器（仅 --web 用得上）
+  --no-build           不检查产物新旧、不重建：产物过期也照旧启动
+  --force-build        跳过新旧判断，先把契约与宿主产物各重建一次
   -h, --help           显示本帮助
 
-改 bangumi/src 不会热更新：先 npm run build:host，再重跑本命令。
+改 bangumi/src 不热更新：重跑本命令会按源码时间戳自动重建产物。
 `;
 
 function parseOptions(argv) {
-  const options = { mode: 'web', hostPort: 8787, webPort: 5173, open: true, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
+  const options = { mode: 'web', hostPort: 8787, webPort: 5173, open: true, noBuild: false, forceBuild: false, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
   /** 显式选过的模式；`undefined` 表示没写，走默认的 web。 */
   let chosen;
   for (let index = 0; index < argv.length; index++) {
@@ -122,6 +144,8 @@ function parseOptions(argv) {
       continue;
     }
     if (arg === '--no-open') { options.open = false; continue; }
+    if (arg === '--no-build') { options.noBuild = true; continue; }
+    if (arg === '--force-build') { options.forceBuild = true; continue; }
     if (arg === '--ready-timeout') {
       const value = Number(argv[++index]);
       if (!Number.isFinite(value) || value < 1) throw new Error('--ready-timeout 需要正数秒。');
@@ -138,6 +162,7 @@ function parseOptions(argv) {
     }
     throw new Error(`未支持的参数：${arg}（用 --help 查看用法）。`);
   }
+  if (options.noBuild && options.forceBuild) throw new Error('--no-build 与 --force-build 只能选一个。');
   return options;
 }
 
@@ -300,6 +325,139 @@ function forward(child, progress, onChunk) {
   child.stderr?.on('data', chunk => relay(process.stderr, chunk));
 }
 
+/** 文件的修改时间（毫秒）；不存在或读不到返回 `undefined`。 */
+function mtimeOf(path) {
+  try { return statSync(path).mtimeMs; } catch { return undefined; }
+}
+
+/**
+ * 一个包 `src` 下所有会被编成 .js 的源文件。
+ *
+ * `.d.ts` 不算源：它本来就不产出 .js。目录不存在时返回空表，让调用方走
+ * 「产物缺失」而不是在扫描阶段抛错。
+ */
+function listSources(dir) {
+  const sources = [];
+  const walk = current => {
+    for (const item of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, item.name);
+      if (item.isDirectory()) walk(full);
+      else if (item.isFile() && item.name.endsWith('.ts') && !item.name.endsWith('.d.ts')) sources.push(full);
+    }
+  };
+  try { walk(join(dir, 'src')); } catch { /* 目录不在：没有源可扫，交给后续的存在性断言。 */ }
+  return sources;
+}
+
+/**
+ * 一个包里过期（产物缺失或早于源码）的源文件清单。
+ *
+ * `tsconfig.json` 的修改时间也算过期依据：改编译选项会改变产物内容，但源码
+ * 没动，只比源码会漏判。时间相等按「不旧」处理，避免同一毫秒的抖动反复构建。
+ */
+function staleFiles(project) {
+  const configTime = mtimeOf(join(project.dir, 'tsconfig.json')) ?? 0;
+  const stale = [];
+  for (const source of listSources(project.dir)) {
+    const outputRelative = relative(join(project.dir, project.rootDir), source).replace(/\.ts$/, '.js');
+    const outputTime = mtimeOf(join(project.dir, project.outDir, outputRelative));
+    if (outputTime === undefined || outputTime < mtimeOf(source) || outputTime < configTime) stale.push(source);
+  }
+  return stale;
+}
+
+/** 「a、b 等 N 个文件」：只列前三个，避免一次刷几十行。 */
+function describeFiles(files) {
+  const names = files.slice(0, 3).map(file => relative(root, file).replaceAll('\\', '/'));
+  return names.join('、') + (files.length > 3 ? ` 等 ${files.length} 个文件` : '');
+}
+
+/** tsc 的可执行入口；只按 package.json 位置解析，提升布局怎么变都不断。 */
+function tscEntry() {
+  try { return rootRequire.resolve('typescript/bin/tsc'); }
+  catch { return undefined; }
+}
+
+/**
+ * 用 node 直接跑一次 tsc；返回 `undefined` 表示成功，否则返回失败原因。
+ *
+ * 不走 `npm run build:host`：Windows 上那层 .cmd 会把 npm 的输出混进日志、
+ * 进程树也多一层。代价是 `package.json` 的 build 脚本若加了前置步骤（例如
+ * 生成 content 契约），这里不会跟着做——脚本一改就要同步本函数。
+ */
+function buildProject(project, tsc, progress) {
+  progress.begin(`重建${project.name}产物（tsc）`);
+  return new Promise(accept => {
+    /** `error` 与 `exit` 都可能到达，只认第一个。 */
+    let settled = false;
+    const finish = note => {
+      if (settled) return;
+      settled = true;
+      if (note === undefined) progress.done(`${project.name}产物已更新`);
+      else progress.fail(note);
+      accept(note);
+    };
+    let child;
+    try {
+      child = spawn(process.execPath, [tsc, '-p', join(project.dir, 'tsconfig.json')], {
+        cwd: project.dir, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+      });
+    } catch (error) {
+      // 受限环境里 spawn 会同步抛 EPERM（不是 `error` 事件）：先收尾阶段再返回。
+      finish(`无法启动 tsc：${error.message}`);
+      return;
+    }
+    forward(child, progress);
+    child.once('error', error => finish(`无法启动 tsc：${error.message}`));
+    child.once('exit', (code, signal) => finish(code === 0 ? undefined : `${project.name}构建失败（tsc 退出码 ${code ?? signal}）`));
+  });
+}
+
+/**
+ * 保证产物不旧于源码：扫描 → 按需重建 → 复查。
+ *
+ * 返回 `undefined` 表示就绪；否则返回失败原因（调用方直接退出，不带着旧产物启动）。
+ * 契约过期时连带重编宿主：宿主编译期读契约的 `.d.ts`，只换契约的 js 会留下形状错配。
+ */
+async function ensureFresh(options, progress) {
+  if (options.noBuild && !options.forceBuild) {
+    progress.relay(() => process.stderr.write('  --no-build：跳过产物新鲜度检查与重建。\n'));
+    return undefined;
+  }
+  const tsc = tscEntry();
+  if (tsc === undefined) {
+    progress.begin('检查产物新鲜度');
+    progress.fail('找不到 typescript；请先在仓库根执行 npm install');
+    return '缺少 typescript';
+  }
+  const forcedFirstRound = options.forceBuild === true;
+  for (let round = 1; round <= BUILD_ROUNDS; round++) {
+    const contractStale = staleFiles(CONTRACT_PROJECT);
+    const hostStale = staleFiles(HOST_PROJECT);
+    const stale = [...contractStale, ...hostStale];
+    const rebuildAll = forcedFirstRound && round === 1;
+    if (stale.length === 0 && !rebuildAll) {
+      progress.begin(round === 1 ? '检查产物新鲜度' : '复查产物新鲜度');
+      progress.done(round === 1 ? '产物均不早于源码' : '重建后已是最新');
+      return undefined;
+    }
+    progress.begin(round === 1 ? '检查产物新鲜度' : '复查产物新鲜度');
+    progress.done(rebuildAll ? '--force-build：跳过新旧判断' : `发现 ${stale.length} 个过期产物：${describeFiles(stale)}`);
+    const plan = rebuildAll || contractStale.length > 0
+      ? [CONTRACT_PROJECT, HOST_PROJECT]
+      : [HOST_PROJECT];
+    for (const project of plan) {
+      const note = await buildProject(project, tsc, progress);
+      if (note !== undefined) return note;
+    }
+  }
+  const left = [...staleFiles(CONTRACT_PROJECT), ...staleFiles(HOST_PROJECT)];
+  if (left.length === 0) return undefined;
+  progress.begin('复查产物新鲜度');
+  progress.fail(`重建 ${BUILD_ROUNDS} 轮后仍有 ${left.length} 个产物过期：${describeFiles(left)}`);
+  return `重建后仍有 ${left.length} 个过期产物`;
+}
+
 /**
  * 探测一个本机地址是否真的能连上。
  *
@@ -452,13 +610,16 @@ async function main() {
   const progress = createProgress();
   const desktopMode = options.mode === 'app';
 
+  const buildNote = await ensureFresh(options, progress);
+  if (buildNote !== undefined) return 1;
+
   progress.begin(desktopMode ? '检查产物、前端依赖与桌面壳' : '检查产物与前端依赖');
   if (!existsSync(contractEntry)) {
-    progress.fail('缺少跨端契约产物 packages/contract/dist；请先执行：npm run build:contract');
+    progress.fail(`缺少跨端契约产物 ${contractEntry}；自动重建后仍缺，检查 packages/contract/tsconfig.json 的 include 与 exports`);
     return 1;
   }
   if (!existsSync(hostEntry)) {
-    progress.fail(`缺少宿主构建产物 ${hostEntry}；请先执行：npm run build:host`);
+    progress.fail(`缺少宿主构建产物 ${hostEntry}；自动重建后仍缺，检查 bangumi/tsconfig.json 的 include 与入口`);
     return 1;
   }
   const entry = viteEntry();
@@ -576,7 +737,7 @@ async function main() {
   if (desktopMode) process.stdout.write(`\n桌面窗口：${debugUrl}（关闭窗口即结束本次运行）\n`);
   else process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
   process.stdout.write(`宿主地址：http://127.0.0.1:${hostPort}/（构建产物形态，调试不用它）\n`);
-  process.stdout.write('改 bangumi/src 不会热更新：先 npm run build:host，再重跑本命令。\n');
+  process.stdout.write('改 bangumi/src 不热更新：重跑本命令会先按源码时间戳重建产物。\n');
   process.stdout.write(desktopMode ? '停止：关闭桌面窗口，或在本终端按 Ctrl+C。\n\n' : '停止：在本终端按 Ctrl+C。\n\n');
   if (options.open && !desktopMode) openBrowser(debugUrl);
 

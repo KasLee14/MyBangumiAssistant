@@ -44,7 +44,7 @@ npm run dev:app
 
 同一个前端页面被装进 Electron 窗口，热更新、接口与鉴权行为完全不变；关闭窗口即退出整个运行。`npm run dev` 仍是浏览器形态，桌面端首次需要下载 Electron 运行时，见 [START.md](START.md) 的桌面应用端一节。
 
-**改 `bangumi/src` 不会热更新**：先 `npm run build:host`，再重跑 `npm run dev`。只想以构建产物形态启动（不开热更新）用 `npm run web`；更新前端产物用 `npm run build:web`。
+**改 `bangumi/src` 不会热更新**：但它会在重跑 `npm run dev` 时自动重建（按源码时间戳判断，契约变了会连带重编宿主）；跑着的进程不吃新代码，必须重启。只想以构建产物形态启动（不开热更新）用 `npm run web`；更新前端产物用 `npm run build:web`。
 
 首次使用按下一节配置模型，然后直接提问。访问网络不需要手动配代理：宿主按「环境变量 → 系统代理 → 直连」自动发现。
 

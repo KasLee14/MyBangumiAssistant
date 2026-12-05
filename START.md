@@ -32,7 +32,7 @@ npm run dev:app
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
 | `npm run setup` | 根 `npm ci` 装齐三端依赖 → 生成 content 契约 → 构建宿主与前端 → 下载 Electron 二进制，**不启动** | 否 | — |
-| `npm run dev` | 宿主 + Vite dev server + 浏览器 | 宿主 `bangumi/dist/src`（前端不需要产物） | 是 |
+| `npm run dev` | 宿主 + Vite dev server + 浏览器 | 宿主 `bangumi/dist/src`（缺失或过期时启动前自动重建；前端不需要产物） | 是 |
 | `npm run dev:app` | 同上，页面装进 Electron 窗口 | 宿主产物 + Electron 二进制 | 是 |
 | `npm run build` | 全量构建：跨端契约 → 宿主 `bangumi/dist/src` → 前端 `web/dist` | 否 | — |
 | `npm run build:contract` | 只构建跨端契约 `packages/contract/dist`（改 `packages/contract/src/**` 后必须先跑） | 否 | — |
@@ -94,6 +94,8 @@ npm run setup
 | 宿主 | `bangumi/dist/src` | `npm run build:host` |
 | 前端 | `web/dist` | `npm run build:web` |
 
+日常开发不用手动跑这三条：`npm run dev` 会按源码时间戳重建过期的前两层（见下一节），前端产物只在 `npm run web` 这种产物形态下才需要。
+
 ## 2. 日常开发（推荐）
 
 ```powershell
@@ -108,13 +110,17 @@ npm run dev
 | `--host-port <端口>` | 8787 | 宿主端口，被占用时向后顺延 |
 | `--web-port <端口>` | 5173 | 前端端口，被占用时向后顺延 |
 | `--no-open` | 关闭 | 只打印地址，不打开浏览器（`--app` 本来就不开浏览器） |
+| `--no-build` | 关闭 | 不检查产物新旧、不重建：产物过期也照旧启动 |
+| `--force-build` | 关闭 | 跳过新旧判断，先把契约与宿主产物各重建一次 |
 | `-- <参数...>` | — | 原样传给宿主，例如 `npm run dev -- -- --model deepseek-chat` |
 
 `npm run dev` 只转发到 `dev.mjs`，等价于 `node dev.mjs`；参数要用 `--` 隔开才能传进去。
 
 **代理自动发现**：没有手动开关，宿主按「环境变量 → 系统代理 → 直连」自动决定线路，Bangumi 查询与模型请求共用同一个判定。
 
-**它不做的事**：不比较产物新旧、不构建、不热更宿主。缺宿主产物会直接报错并给出 `npm run build:host`，不会替你构建。
+**启动前的构建**：它逐文件比较 `bangumi/src`、`packages/contract/src` 与各自产物的修改时间（`tsconfig.json` 改过也算过期），过期就按「契约 → 宿主」顺序重建；契约变了会连带重编宿主，因为宿主编译期读契约的 `.d.ts`。构建失败会打印 tsc 原文并直接退出，**不会**带着旧产物假装启动。`--no-build` 跳过这一步，`--force-build` 无条件重建。
+
+**它不做的事**：不热更宿主（跑起来的进程只加载启动时的产物），也不重建前端产物 `web/dist`（dev 形态由 Vite 直读 `web/src`）。
 
 **退出时会发生什么**：`npm run dev` 自己只是个编排进程，底下的两个子进程是宿主与 Vite dev server。任一个先退出（宿主崩了、或你关掉了 Vite），它立刻把另一个也停掉，避免留下占着端口的孤儿进程，并打两行：
 
@@ -128,7 +134,7 @@ npm run dev
 **热更新边界**：
 
 - 改 `web/src/**`：立即生效，不用重启。
-- 改 `bangumi/src/**`：**不生效也不报错**，跑的是旧产物。先 `npm run build:host`，再重跑 `npm run dev`。
+- 改 `bangumi/src/**` 或 `packages/contract/src/**`：**不生效也不报错**，跑的是旧产物。重跑 `npm run dev` 即可——它会先重建过期产物，再起宿主与 Vite；跑着的进程不会热更。
 - 改 `web/` 的构建配置（`vite.config.ts`）：Vite 会自己重启 dev server，看终端提示。
 
 ## 3. 桌面应用端

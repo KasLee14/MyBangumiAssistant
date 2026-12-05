@@ -20,10 +20,10 @@
 
 ## 必须做的事
 
-**1. 改完 `bangumi/src` 必须重建产物并重启。**
+**1. 改完 `bangumi/src` 必须重启宿主。**
 
-- **规则**：改任何 `bangumi/src/**` 后跑仓库根 `npm run typecheck && npm run build:host`，然后重跑 `npm run dev`。`npm run web` 读的是 `dist/src/main.js`，自己**不构建**；宿主没有热更。
-- **为什么**：改完不构建，跑的还是旧代码，而且**不报错**；前端有 HMR，宿主没有。
+- **规则**：改任何 `bangumi/src/**` 或 `packages/contract/src/**` 后重跑 `npm run dev`——它按源码时间戳自动重建过期产物（契约变了连带重编宿主），构建失败即退出。直接 `npm run web` 读的是 `dist/src/main.js`，**不构建也不检查**，那条路要先 `npm run build:host`。宿主没有热更。
+- **为什么**：前端有 HMR、宿主没有，跑着的进程只加载启动时的产物；`npm run web` 这条路还会直接跑旧产物，而且**不报错**。
 - **后果**：整条链路只有一半更新，症状看起来像前端 bug。
 
 **2. 6 个查询工具 + 0 个展示工具是产品边界。**
