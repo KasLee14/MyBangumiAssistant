@@ -10,6 +10,7 @@ import type { ToolContract } from '../../utils/contract/prompt.js';
 export const commentsContract: ToolContract = {
   tag: 'comments_contract',
   readings: [
+    '正文最多展示 3 条评论：从结果里挑最有代表性的评论 id 写进标记，不要把整页贴出来。',
     '正文只写口碑结论与样本口径：来源、第几页、几条。',
     '这是公开吐槽样本，不代表全体评分；回答「评价如何」时结合评分与样本说，不把样本当统计。',
     '只对实际查过评论的条目写口碑；其他条目若只看过评分/排名，写明「未看评论，仅按评分判断」。',

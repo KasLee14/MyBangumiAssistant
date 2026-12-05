@@ -38,7 +38,7 @@
 | `preview/samples/*.json` | 17 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
 | `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并、记录来源搜索词与来源作品/人物；放送表里的作品也按摘要进作品池），`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `subjectPersons` 记作品 id → 人物 id（来自 `person_subjects`），`relationSubjects` 记关联作品 id → 源作品 id（来自 `subject_relations`） | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
 | `show/parse.ts` | 展示标记解析：`parseShow` 只认整行标记（意图 + `key=value` 参数，允许列表前缀），按 `@bgm/contract` 的 `SHOW_SPECS` 校验意图与参数白名单，非法返回 `null` 并告警一次；`looksLikeShow` 区分「未知意图」与普通文本 | `web/src/components/views/show/parse.ts` | 改标记语法、参数校验或降级 |
-| `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload }` 或 `{ missing }`（缺什么数据）；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
+| `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload }` 或 `{ missing }`（缺什么数据），`comments` 按标记里的 `ids` 挑、最多 3 条；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
 | `show/consume.ts` | 正文裁重：`pruneRepeatedLines` 把只由「已展示实体名 + 评分/排名/声优/日期等字段」构成的名单行整行删除，带判断词（是/最/比/因为…）的行保留；没有开关，默认裁剪 | `web/src/components/views/show/consume.ts` | 改重复名单行的判定 |
 | `ToolResultView.tsx` | 容器：失败显示「工具中文名 + 调用失败：原因」、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界；成功路径的 `.viewBlock` 挂 `.appCard`，正文、过程区、实验室、agent 页四个入口共用同一张展示卡 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
@@ -54,13 +54,13 @@
 |---|---|---|
 | `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | `subject_search` ≤4 条出卡片墙（`.vGrid[data-cols="4"]`）、超过 4 条出比较表（行即卡片，排名并进标题）；`subject_browse` 出榜单表，`subject_relations` 按关系分组横滑，`person_subjects` 按职位分组封面墙 |
 | `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | 来源是 Staff 时按职位分组的人名行（人名用「、」连），否则 ≤4 矩形卡网格 / >4 横条卡 |
-| `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | 大图角色网格（不再按数量切矩形行）；立绘卡（声优用「 / 」并列）；立绘 + 作品行（作品名作次要文本，类型用标签） |
-| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三 + 「+N」，列头「周X」；封面取 `c` 档（150×212 对得上列宽），标题两行、评分贴底。`data.focus` 有值时只渲染那一天：单日卡片栅格（`.vCalGrid[data-single="1"]`），当天条目按评分全部铺开 |
+| `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | `character_search` 与人物搜索同形：≤4 条出四列卡片网格（`.vGrid[data-cols="4"]`）、超过 4 条出双列横条卡（`.vStrips`），副行是角色类型文本；立绘卡（声优用「 / 」并列）；立绘 + 作品行（作品名作次要文本，类型用标签） |
+| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三，列头「周X」；不显示更新时间、放送日期区间与「+N」；封面取 `c` 档（150×212 对得上列宽），标题两行、评分贴底。`data.focus` 有值时只渲染那一天：单日卡片栅格（`.vCalGrid[data-single="1"]`），当天条目按评分全部铺开，头部同样只有标题 |
 | `impl/EpisodeList/index.tsx` | `episodes` | 按类型分组，「方格 + 标题」两行，不依赖悬停 |
 | `impl/SubjectDetail/index.tsx` | `subject_details` | 两栏：主栏摘要 + 评分分布（最长条占八成）+ 收藏构成；侧栏只有固定的七行资料 |
 | `impl/PersonDetail/index.tsx` | `person_details` · `character_details` | 人物与角色共用同一档案：大立绘左栏（`contain` 不裁切）、收藏数在标题旁、资料与简介在右栏 |
 | `impl/EpisodeDetail/index.tsx` | `episode_details` | 一行交代集号、可点标题、时长、评论数，简介作正文 |
-| `impl/CommentStream/index.tsx` | `subject_comments` | 评论卡，正文超 3 行折叠，底部写数据源 |
+| `impl/CommentStream/index.tsx` | `subject_comments` | 评论卡，最多 3 条，正文超 3 行折叠，底部写数据源 |
 | `impl/CollectionList/index.tsx` | `user_collections` | 一行一部卡片：封面 + 名 + 五星评分 + 收藏状态 + 两行短评 |
 
 ### conversation/ —— 会话、轮次与过程区

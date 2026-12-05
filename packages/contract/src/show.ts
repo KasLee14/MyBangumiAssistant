@@ -26,6 +26,9 @@ export type ShowIntent = (typeof SHOW_INTENTS)[number];
 /** 参数取值形态：id/id 列表/数字由解析侧校验为正整数，name 为用户名，enum 取白名单 */
 export type ShowParamForm = 'id' | 'ids' | 'number' | 'name' | 'enum';
 
+/** 评论流一次最多展示的条数 */
+export const COMMENT_SHOW_LIMIT = 3;
+
 /** 一个意图接受的参数 */
 export interface ShowParamSpec {
   /** 参数名，标记里的键 */
@@ -126,12 +129,12 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
   comments: {
     intent: 'comments',
     label: '评论流',
-    summary: '一部作品的公开评论，含作者、评分与时间',
+    summary: '一部作品最多 3 条公开评论，含作者、评分与时间',
     params: [
       { key: 'subject', form: 'id', required: true },
-      { key: 'limit', form: 'number', required: false },
+      { key: 'ids', form: 'ids', required: false },
     ],
-    example: '[[show:comments|subject=1424&limit=5]]',
+    example: '[[show:comments|subject=1424&ids=1001,1002,1003]]',
   },
   collections: {
     intent: 'collections',

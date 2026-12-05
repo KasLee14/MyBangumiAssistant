@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SubjectComment, ToolResultOf } from '@bgm/contract';
+import { COMMENT_SHOW_LIMIT } from '@bgm/contract';
 import { relTimeText, statusShort } from '../../format';
 import { ScoreChip } from '../../parts/Badges';
 import { SiteLink } from '../../parts/SiteLink';
@@ -68,10 +69,11 @@ function CommentCard({ item }: { item: SubjectComment }): ReactNode {
 export function CommentStream({ data }: { data: ToolResultOf<'subject_comments'> }): ReactNode {
   if (data.data.length === 0) return null;
   const source = data.source !== '' ? data.source : DEFAULT_SOURCE;
+  const items = data.data.slice(0, COMMENT_SHOW_LIMIT);
   return (
     <>
       <ul className="vCmtCards">
-        {data.data.map((item, index) => <CommentCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+        {items.map((item, index) => <CommentCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
       </ul>
       <SiteLink data={data} />
       <p className="vSrcRow">{`数据源 ${source}`}</p>

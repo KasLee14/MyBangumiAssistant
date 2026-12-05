@@ -4,7 +4,8 @@
  * 职责：按意图从会话池取数据，组装成结果种类与视图载荷。
  * 边界：不解析标记、不渲染组件；正文裁剪在 consume。
  */
-import type { CalendarDay, PageMeta, SubjectSummary, ToolResultKind } from '@bgm/contract';
+import type { CalendarDay, PageMeta, SubjectComment, SubjectSummary, ToolResultKind } from '@bgm/contract';
+import { COMMENT_SHOW_LIMIT } from '@bgm/contract';
 import type { ViewPool } from '../pool';
 import type { ShowBlock } from './parse';
 
@@ -166,8 +167,14 @@ export function resolveShow(block: ShowBlock, pool: ViewPool): ShowData {
       const subject = Number(params['subject']);
       const stored = pool.comments.get(subject);
       if (stored === undefined || stored.length === 0) return { missing: '这部作品的评论' };
-      const limit = params['limit'] === undefined ? stored.length : Number(params['limit']);
-      const data = limit > 0 && limit < stored.length ? stored.slice(0, limit) : stored;
+      const wanted = idsOf(params['ids']);
+      const picked = wanted.length === 0
+        ? stored
+        : wanted
+          .map(id => stored.find(item => item.id === id))
+          .filter((item): item is SubjectComment => item !== undefined);
+      const data = picked.slice(0, COMMENT_SHOW_LIMIT);
+      if (data.length === 0) return { missing: '这几条评论' };
       return {
         kind: 'subject_comments',
         payload: { kind: 'subject_comments', source: 'next.bgm.tv/p1', subjectId: subject, data, page: pageOf(data.length) },

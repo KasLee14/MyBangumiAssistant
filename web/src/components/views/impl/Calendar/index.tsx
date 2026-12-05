@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import type { CalendarDay, SubjectSummary, ToolResultOf } from '@bgm/contract';
-import { dateText, relTimeText, scoreText } from '../../format';
+import { scoreText } from '../../format';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
 
@@ -44,13 +44,11 @@ function AirCard({ item }: { item: SubjectSummary }): ReactNode {
 /** 一列放送 */
 function DayColumn({ day }: { day: CalendarDay }): ReactNode {
   const shown = rankByScore(day.subjects).slice(0, COL_LIMIT);
-  const rest = Math.max(0, day.total - shown.length);
   return (
     <li className="vCalCol">
       <span className="vCalDay">{weekdayText(day.weekday.cn)}</span>
       <ul className="vCalList">
         {shown.map((item, index) => <AirCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
-        {rest > 0 ? <li className="vCalMore">{`+${rest}`}</li> : null}
       </ul>
     </li>
   );
@@ -71,14 +69,15 @@ export function Calendar({ data }: { data: ToolResultOf<'calendar'> }): ReactNod
   const title = data.season !== '' ? data.season : '每日放送';
   const focus = data.focus;
   const focused = focus === undefined ? undefined : data.days.find(day => day.weekday.id === focus.weekday);
+  const head = (
+    <div className="vHead">
+      <h3 className="vHeadTitle">{title}</h3>
+    </div>
+  );
   if (focused !== undefined) {
-    const count = focused.subjects.length;
     return (
       <>
-        <div className="vHead">
-          <h3 className="vHeadTitle">{title}</h3>
-          <span className="vHeadSub">{`${weekdayText(focused.weekday.cn)} · ${count} 部 · 按评分排序`}</span>
-        </div>
+        {head}
         <DayBoard day={focused} />
         <SiteLink data={data} />
       </>
@@ -87,20 +86,9 @@ export function Calendar({ data }: { data: ToolResultOf<'calendar'> }): ReactNod
   const ordered = [...data.days].sort(
     (left, right) => (left.weekday.id ?? 99) - (right.weekday.id ?? 99),
   );
-  const updated = relTimeText(data.asOf);
-  const sub = updated === null ? null : `更新于 ${updated} · 每天按评分排序前 ${COL_LIMIT}`;
-  const range = data.airDateRange;
   return (
     <>
-      <div className="vHead">
-        <h3 className="vHeadTitle">{title}</h3>
-        {sub === null ? null : <span className="vHeadSub">{sub}</span>}
-      </div>
-      {range === null ? null : (
-        <p className="vSectionNote">
-          {`放送日期 ${dateText(range.min) ?? ''} 至 ${dateText(range.max) ?? ''}，含旧作重播`}
-        </p>
-      )}
+      {head}
       <ul className="vCalGrid vCalGridDense">
         {ordered.map((day, index) => <DayColumn key={day.weekday.id ?? index} day={day} />)}
       </ul>

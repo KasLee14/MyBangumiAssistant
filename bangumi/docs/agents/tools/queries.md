@@ -176,6 +176,8 @@ GET https://next.bgm.tv/p1/subjects/1424/comments?limit=10&offset=0
 
 **页面**：能，一对一：`https://bgm.tv/subject/1424/comments`。但数据源与页面不是同一套接口：p1 是新社区接口，页面是旧站渲染。
 
+**展示**：正文标记 `[[show:comments|subject=1424&ids=…]]` 按评论 id 挑，最多 3 条；不写 `ids` 时取前 3 条。
+
 ## get_user_collections
 
 **取什么**：指定公开用户名（或数字 UID）的作品收藏列表，含收藏状态、个人评分、个人标签、短评、看到第几集/第几卷、更新时间。

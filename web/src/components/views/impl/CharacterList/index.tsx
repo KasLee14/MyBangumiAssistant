@@ -1,12 +1,13 @@
 /**
  * 角色列表视图
  *
- * 职责：渲染角色墙、立绘卡与配音作品行。
+ * 职责：渲染角色卡片、横条卡、立绘卡与配音作品行。
  * 边界：只读角色与声优字段，不判空、不做分页。
  */
 import type { ReactNode } from 'react';
 import type { CharacterSummary, PersonCharacter, SubjectCharacter, ToolResultOf } from '@bgm/contract';
-import { TypeTag, TypeText } from '../../parts/Badges';
+import { characterTypeText } from '../../format';
+import { TypeTag } from '../../parts/Badges';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
 
@@ -16,24 +17,59 @@ export type CharacterListData =
   | ToolResultOf<'subject_characters'>
   | ToolResultOf<'person_characters'>;
 
-/** 角色墙卡片 */
+/** 多角色结果走横条卡的阈值 */
+const CARD_LIMIT = 4;
+
+/** 角色类型文本，缺类型标签退回枚举 */
+function typeText(item: CharacterSummary): string | null {
+  if (item.typeLabel !== null && item.typeLabel !== '') return item.typeLabel;
+  return characterTypeText(item.type);
+}
+
+/** 卡片网格里的角色 */
 function CharacterCard({ item }: { item: CharacterSummary }): ReactNode {
+  const role = typeText(item);
   return (
-    <li className="vCharCard">
-      <a className="vCharLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
+    <li className="vCard">
+      <a className="vCardLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
         <Poster src={item.image} name={item.name} shape="charRect" fit="contain" />
-        <span className="vCharName">{item.name}</span>
-        <span className="vCharMeta"><TypeText type={item.type} label={item.typeLabel} /></span>
+        <span className="vCardBody">
+          <span className="vCardName">{item.name}</span>
+          {role === null ? null : <span className="vCardCn">{role}</span>}
+        </span>
       </a>
     </li>
   );
 }
 
-/** 角色搜索：统一大图网格 */
-function searchBody(items: readonly CharacterSummary[]): ReactNode {
+/** 横条卡里的角色 */
+function CharacterStrip({ item }: { item: CharacterSummary }): ReactNode {
+  const role = typeText(item);
   return (
-    <ul className="vCharGrid">
-      {items.map((item, index) => <CharacterCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+    <li className="vStrip">
+      <a className="vStripLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
+        <Poster src={item.image} name={item.name} shape="rectMd" fit="contain" />
+        <span className="vStripBody">
+          <span className="vStripName">{item.name}</span>
+          {role === null ? null : <span className="vStripMeta">{role}</span>}
+        </span>
+      </a>
+    </li>
+  );
+}
+
+/** 角色搜索：少量卡片网格，多量横条卡 */
+function searchBody(items: readonly CharacterSummary[]): ReactNode {
+  if (items.length <= CARD_LIMIT) {
+    return (
+      <ul className="vGrid" data-cols="4">
+        {items.map((item, index) => <CharacterCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+      </ul>
+    );
+  }
+  return (
+    <ul className="vStrips">
+      {items.map((item, index) => <CharacterStrip key={`${item.id ?? 'x'}-${index}`} item={item} />)}
     </ul>
   );
 }
