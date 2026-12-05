@@ -52,6 +52,7 @@ import {
 } from './actions';
 import type { AppStore } from './create';
 import type { SettingsPane } from './reducers/ui';
+import { sessionsSignature } from '../utils/sessionCache';
 
 /** 会话状态帧 */
 type StateFrame = Extract<ServerEvent, { type: 'state' }>;
@@ -184,7 +185,12 @@ export function createActions(store: AppStore): Actions {
     const inFlight = sessionLoads.get(store);
     if (inFlight !== undefined) return inFlight;
     const pending = fetchSessions()
-      .then(view => { dispatch(sessionsLoaded(view.sessions)); })
+      .then(view => {
+        /* 与首屏缓存或上一次结果一致时不重渲染整列。 */
+        if (sessionsSignature(view.sessions) !== sessionsSignature(state().catalog.sessions)) {
+          dispatch(sessionsLoaded(view.sessions));
+        }
+      })
       .finally(() => { sessionLoads.delete(store); });
     sessionLoads.set(store, pending);
     return pending;

@@ -1052,7 +1052,7 @@ body {
   padding: var(--app-space-4);
 }
 
-/* 分组标题 */
+/* 分组标题：屏外跳过布局与绘制 */
 .appSidebarGroup {
   padding: var(--app-space-12) var(--app-space-12) var(--app-space-4);
   font: var(--app-font-note);
@@ -1060,6 +1060,8 @@ body {
   letter-spacing: normal;
   color: var(--bgm-text-weak);
   white-space: nowrap;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
 }
 
 /* 会话标题 */
@@ -1078,9 +1080,11 @@ body {
   font-weight: 500;
 }
 
-/* 会话行容器 */
+/* 会话行容器：屏外跳过布局与绘制 */
 .appNavItem {
   position: relative;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
 }
 
 /* 行尾更多按钮 */

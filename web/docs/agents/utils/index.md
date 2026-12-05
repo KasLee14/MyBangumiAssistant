@@ -40,6 +40,7 @@
 |---|---|---|---|
 | `pinnedStorage.ts` | 置顶会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.pinned-sessions'`），每层容错、失败按「没有置顶」处理 | `web/src/utils/pinnedStorage.ts` | 改置顶会话的本地读写 |
 | `suggestPref.ts` | 追问开关的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.suggest-followups'`，存 `on` / `off`），缺省为开 | `web/src/utils/suggestPref.ts` | 改「回答后推荐追问」开关的本地读写 |
+| `sessionCache.ts` | 侧栏会话列表的 `localStorage` 缓存（`STORAGE_KEY = 'bgm-assistant.sessions.v1'`）：只存 `id` / `path` / `name` / `modified` / `messageCount`，带结构版本、7 天时效与 300 条上限；`sessionsSignature` 给出差异签名 | `web/src/utils/sessionCache.ts` | 改首屏列表缓存或差异比较 |
 | `dockGeometry.ts` | 浮标几何：`clampDock`（钳在视口内）、`snapDock`（松手贴最近一侧）、`defaultDock`（右下默认位）、`panelPoint`（面板摆浮标另一侧）、`viewSize` 与尺寸常量 | `web/src/utils/dockGeometry.ts` | 改拖动、吸附、面板定位 |
 | `dockStorage.ts` | 浮标位置读写：`readDockPoint(key)` / `writeDockPoint(key, point)`，解析失败回落 `null` | `web/src/utils/dockStorage.ts` | 改位置存储容错或键策略 |
 | `evalStorage.ts` | 测试台浮标的位置键封装：转发共享 `web/src/utils/dockStorage.ts`，固定键 `bgm-assistant.eval-dock`；面板开合不落盘，每次加载都收起 | `web/src/utils/evalStorage.ts` | 改测试台浮标的位置记忆 |

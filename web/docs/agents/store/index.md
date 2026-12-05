@@ -16,7 +16,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `create.ts` | store 实例：`createStore(rootReducer, …)`；首屏定死侧栏形态并读入置顶与追问开关；**置顶与追问开关两处落盘订阅**；导出 `AppStore` / `AppDispatch` 与几个类型 | `web/src/store/create.ts` | 改首屏初值、落盘订阅或 store 实例 |
+| `create.ts` | store 实例：`createStore(rootReducer, …)`；首屏定死侧栏形态、读入置顶与追问开关、**用本地缓存预填会话列表**；**置顶、追问开关与会话列表三处落盘订阅**（会话列表按签名去重）；导出 `AppStore` / `AppDispatch` 与几个类型 | `web/src/store/create.ts` | 改首屏初值、落盘订阅或 store 实例 |
 | `index.ts` | store 入口：重导出 `store`、类型、hooks、选择器、动作与订阅；页面与组件只从这里进 | `web/src/store/index.ts` | 加 / 改 store 公共面 |
 
 ### 动作（同步与异步）
@@ -24,7 +24,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `actions.ts` | action creator 的集中出口，按会话流 / 目录 / 界面三组排列；`AppAction` 从 `reducers` 转出 | `web/src/store/actions.ts` | 加一个同步动作 |
-| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、模型、思考、凭据、会话切换、模型/提供方/会话/命令四个目录加载、目录刷新、自定义提供方、提供方详情、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话；`refreshCatalog` 先让宿主刷新模型目录再重取模型与提供方，无变化且无失败时不提示 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
+| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、模型、思考、凭据、会话切换、模型/提供方/会话/命令四个目录加载、目录刷新、自定义提供方、提供方详情、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话；`refreshCatalog` 先让宿主刷新模型目录再重取模型与提供方，无变化且无失败时不提示；`loadSessions` 与首屏缓存或上次结果的签名一致时不重渲染整列 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
 
 ### 读取与订阅
 
