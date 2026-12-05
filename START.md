@@ -144,15 +144,27 @@ npm run dev:app
 **边界**：
 
 - 壳只接受本机回环地址（`127.0.0.1` / `localhost` / `[::1]`），不把任意网页当应用界面。
-- 内容里的外链（作品页、图源等）交给系统浏览器打开，不会把站外页面塞进窗口。
+- 内容里的外链（作品页、图源等）交给系统浏览器打开，不会把站外页面塞进窗口；实现用 Electron 的 `shell.openExternal`（与 DSH 桌面端一致），由 `setWindowOpenHandler` 与 `will-navigate` 拦截。
 - 窗口关闭即退出，宿主与 Vite 随之一并停止；按 `Ctrl+C` 走同一套收尾。
 - 前端端口默认 5173、被占用时向后顺延，桌面窗口加载的是 Vite 实际打印的地址而不是固定的 5173；起窗口前会先真连一次，加载失败也会重试几次，仍不行才显示加载失败页。
 - 排障快捷键：`F12` 或 `Ctrl+Shift+I` 打开 DevTools。
 
-**两处与浏览器不同的启动设置**（已写进代码，一般不用管）：
+**三处与浏览器不同的启动设置**（已写进代码，一般不用管）：
+
+- **代理与宿主同一条线路**：启动时按「环境变量 `HTTPS_PROXY`/`HTTP_PROXY` → Windows 系统代理 → 直连」给 Chromium 设置代理，再开窗口。图片、字体这些由渲染进程自己发的请求因此和宿主查询走同一出口；设置结果会打印一行 `[desktop] 代理：…`。
 
 - **缓存不放系统用户目录**：Chromium 的用户数据写在仓库根的 `runtime/desktop`（已被 `.gitignore` 忽略）。部分机器的 `%APPDATA%` 对 Chromium 的沙箱文件访问返回「拒绝访问」，GPU 缓存建不起来会让 Electron 在 `ready` 之前以 `0xC0000005` 崩溃（本机 Windows 11 build 26300 实测）。要换位置用环境变量 `BGM_APP_DATA_DIR`。
-- **默认关闭 Chromium 沙箱**：`dev.mjs` 启动 Electron 时带 `--no-sandbox`，因为同类环境在沙箱初始化阶段就会崩溃；页面只来自本机回环地址，渲染进程也拿不到 Node（`contextIsolation` + `nodeIntegration: false`）。要强制开启沙箱设 `BGM_APP_SANDBOX=1`。
+- **沙箱默认开启**：页面只来自本机回环地址，渲染进程也拿不到 Node（`contextIsolation` + `nodeIntegration: false`），没有理由关掉它。若某台机器上的 Electron 在 `ready` 之前就退出（`0xC0000005` 或 `STATUS_BREAKPOINT`），先查 `electron.exe` 的完整性标签：Codex 之类的沙箱工具会把工作目录整体标成 Low IL，而 Windows 让进程继承可执行文件的完整性级别，Low 下 Chromium 沙箱初始化会失败。临时绕过设 `BGM_APP_SANDBOX=0` 退回 `--no-sandbox`。
+
+**完整性标签被工具改成 Low 时**（表现：Electron 在 `ready` 前退出，或 `--no-sandbox` 下窗口能开但点外链没反应）：用 `icacls <路径>` 看 `Mandatory Label` 是否 `Low`。修复分两步——先给当前用户完全控制（文件所有者可以改 DACL），再把标签改回 Medium（改 SACL 需要 `WRITE_OWNER`）：
+
+```powershell
+$app = "E:\code2\bgm-assistant-v2"
+icacls "$app" /grant "*$((New-Object System.Security.Principal.NTAccount($env:USERNAME)).Translate([System.Security.Principal.SecurityIdentifier]).Value):(OI)(CI)(F)" /T /C
+icacls "$app" /setintegritylevel Medium /T /C
+```
+
+只需要运行开发壳时，把两条命令的路径换成 `desktop\node_modules\electron\dist` 即可（快很多）；打包产物同理换成 `desktop\dist-package\win-unpacked`。根目录本身也要设成 Medium，否则以后 `npm install` 下载的新 `electron.exe` 会再次继承 Low。
 
 **Electron 二进制下载失败**（首次 `npm run setup` 时常见）：下载地址默认在 GitHub，国内网络可先设置镜像再重跑：
 
