@@ -4,11 +4,33 @@
   "private": true,
   "type": "module",
   "description": "Bangumi 助手的桌面壳：用 Electron 窗口加载 web/ 的前端，不另外实现界面",
+  "author": "bgm-assistant",
   "main": "main.js",
   "scripts": {
-    "start": "electron . --no-sandbox"
+    "start": "electron . --no-sandbox",
+    "package": "electron-builder --dir"
+  },
+  "build": {
+    "appId": "com.bgm.assistant.desktop",
+    "productName": "BangumiAssistant",
+    "directories": {
+      "output": "dist-package"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "shell/**/*"
+    ],
+    "electronDist": "node_modules/electron/dist",
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "../assets/icon/app-icon.ico"
+    }
   },
   "devDependencies": {
-    "electron": "45.5.0"
+    "electron": "44.7.0",
+    "electron-builder": "^26.18.0"
   }
 }
