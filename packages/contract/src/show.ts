@@ -157,8 +157,3 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
 export function isShowIntent(value: string): value is ShowIntent {
   return (SHOW_INTENTS as readonly string[]).includes(value);
 }
-
-/** 取一个意图允许的参数键 */
-export function showParamsOf(intent: ShowIntent): readonly ShowParamSpec[] {
-  return SHOW_SPECS[intent].params;
-}

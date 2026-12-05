@@ -286,52 +286,6 @@
   white-space: nowrap;
 }
 
-/* 标签片组 */
-.vChips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-/* 标签片 */
-.vChip {
-  padding: 0 8px;
-  border-radius: 4px;
-  border: 1px solid var(--bgm-border-soft);
-  background: var(--bgm-surface-alt);
-  color: var(--bgm-text-muted);
-  font: var(--app-font-note);
-  line-height: 19px;
-  white-space: nowrap;
-}
-
-/* 溢出标签片 */
-.vChip[data-more="1"] {
-  color: var(--bgm-text-weak);
-  border-style: dashed;
-}
-
-/* 可点标签片 */
-.vChipLink {
-  cursor: pointer;
-  transition: border-color var(--app-dur-fast) var(--app-ease-out), color var(--app-dur-fast) var(--app-ease-out), background var(--app-dur-fast) var(--app-ease-out);
-}
-
-/* 悬停标签片变色 */
-.vChipLink:hover {
-  border-color: var(--bgm-primary);
-  color: var(--bgm-primary-text);
-  background: var(--bgm-primary-soft);
-}
-
-/* 标签片内计数 */
-.vChip em {
-  margin-left: 5px;
-  font-style: normal;
-  color: var(--bgm-text-weak);
-  font-size: 10px;
-}
-
 /* 元信息行 */
 .vMeta {
   display: inline-flex;
@@ -2357,21 +2311,6 @@
 .vRankRowSlim {
   padding-top: 5px;
   padding-bottom: 5px;
-}
-
-/* 标签片条 */
-.vChipsBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 11px;
-}
-
-/* 选中标签片 */
-.vChipOn {
-  border-color: var(--bgm-primary);
-  background: var(--bgm-primary-soft);
-  color: var(--bgm-primary-text);
 }
 
 /* 大条目行 */

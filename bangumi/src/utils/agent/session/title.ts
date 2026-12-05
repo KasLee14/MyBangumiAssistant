@@ -47,42 +47,6 @@ function generatedTitle(text: string): string {
   return sessionTitleText(trimmed);
 }
 
-/** 判断是否为普通对象 */
-function isRecordish(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-/** 从卡片载荷提取一句摘要 */
-function cardSummary(details: unknown): string {
-  const value = isRecordish(details) ? details.value : undefined;
-  const props = isRecordish(value) ? value.props : undefined;
-  if (!isRecordish(props)) return '';
-  const parts: string[] = [];
-  if (typeof props.title === 'string' && props.title !== '') parts.push(props.title);
-  const items = Array.isArray(props.items) ? props.items : [];
-  const names = items
-    .map(item => (isRecordish(item) && typeof item.name === 'string' ? item.name : ''))
-    .filter(name => name !== '');
-  if (names.length > 0) parts.push(names.slice(0, 2).join('、'));
-  const entries = Array.isArray(props.entries) ? props.entries : [];
-  const labels = entries
-    .map(entry => (isRecordish(entry) && typeof entry.label === 'string' ? entry.label : ''))
-    .filter(label => label !== '');
-  if (labels.length > 0) parts.push(`${labels[0]} 等 ${labels.length} 项`);
-  const links = Array.isArray(props.links) ? props.links : [];
-  const linkLabels = links
-    .map(link => (isRecordish(link) && typeof link.label === 'string' ? link.label : ''))
-    .filter(label => label !== '');
-  if (linkLabels.length > 0) parts.push(linkLabels.slice(0, 2).join('、'));
-  const comments = Array.isArray(props.comments) ? props.comments : [];
-  const authors = comments
-    .map(comment => (isRecordish(comment) && typeof comment.author === 'string' ? comment.author : ''))
-    .filter(author => author !== '');
-  if (authors.length > 0) parts.push(`${authors[0]} 等 ${authors.length} 条评论`);
-  if (Array.isArray(props.rows) && props.rows.length > 0) parts.push(`${props.rows.length} 行`);
-  return parts.join(' · ');
-}
-
 /** 临时标题：去掉工具名与参数样式后取首句 */
 function provisionalTitle(text: string): string {
   const cleaned = text
@@ -132,7 +96,6 @@ export function registerSessionTitles(
     if (!target || target.attempted || target.sessionId !== ctx.sessionManager.getSessionId()) return;
     target.attempted = true;
     let seenUser = false;
-    let cardHint = '';
     let prose = '';
     for (const entry of ctx.sessionManager.getBranch()) {
       if (entry.type !== 'message') continue;
@@ -143,25 +106,13 @@ export function registerSessionTitles(
         continue;
       }
       if (!seenUser) continue;
-      if (message.role === 'toolResult' && message.toolName.startsWith('render_')) {
-        const summary = cardSummary(message.details);
-        if (summary !== '') cardHint = summary;
-      }
       if (message.role === 'assistant' && message.stopReason === 'stop') {
         const text = message.content.filter(part => part.type === 'text').map(part => part.text).join('');
         if (text.trim() !== '') prose = prose === '' ? text : `${prose}\n${text}`;
       }
     }
-    const context = cardHint === '' ? prose : `${cardHint}\n${prose}`.trim();
     if (!ctx.model || pi.getSessionName() !== target.provisional) return;
     pi.appendEntry(TITLE_ENTRY, { stage: 'attempted' });
-    const applyFallback = (): void => {
-      if (cardHint === '' || pi.getSessionName() !== target.provisional) return;
-      const title = sessionTitleText(cardHint);
-      if (title === '') return;
-      pi.setSessionName(title);
-      pi.appendEntry(TITLE_ENTRY, { stage: 'generated' });
-    };
     const currentGeneration = generation;
     const requestController = new AbortController();
     controller = requestController;
@@ -173,15 +124,14 @@ export function registerSessionTitles(
     });
     void Promise.race([Promise.resolve().then(() => {
       if (signal.aborted) throw new Error('标题生成已取消');
-      return generate({ question: target.question, context: sessionTitleText(context, SOURCE_LIMIT), signal }, ctx);
+      return generate({ question: target.question, context: sessionTitleText(prose, SOURCE_LIMIT), signal }, ctx);
     }), aborted])
       .then(text => {
         if (signal.aborted || generation !== currentGeneration || pending !== target || titleSession.getSessionId() !== target.sessionId || pi.getSessionName() !== target.provisional) return;
         const title = generatedTitle(text);
         if (title) { pi.setSessionName(title); pi.appendEntry(TITLE_ENTRY, { stage: 'generated' }); }
-        else applyFallback();
       })
-      .catch(() => { applyFallback(); })
+      .catch(() => { /* 标题生成失败时保留临时名。 */ })
       .finally(() => {
         if (controller === requestController) controller = undefined; requestController.abort();
       });
