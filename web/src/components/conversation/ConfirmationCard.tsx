@@ -15,10 +15,10 @@ interface ConfirmationCardProps {
   answering: boolean;
   /** 是否显示确认与取消按钮 */
   showActions: boolean;
-  /** 接受确认 */
-  onConfirm(id: string): void;
-  /** 拒绝确认 */
-  onReject(id: string): void;
+  /** 接受确认；只在显示按钮时给 */
+  onConfirm?(id: string): void;
+  /** 拒绝确认；只在显示按钮时给 */
+  onReject?(id: string): void;
 }
 
 /** 状态标签 */
@@ -46,8 +46,8 @@ export function ConfirmationCard({ confirmation, answering, showActions, onConfi
       </div>
       {actions ? (
         <div className="planActions">
-          <button type="button" className="button outline reject" disabled={answering} onClick={() => onReject(confirmation.id)}>取消</button>
-          <button type="button" className="button primary" disabled={answering} onClick={() => onConfirm(confirmation.id)}>{confirmation.confirmLabel ?? '确认授权'}</button>
+          <button type="button" className="button outline reject" disabled={answering} onClick={() => onReject?.(confirmation.id)}>取消</button>
+          <button type="button" className="button primary" disabled={answering} onClick={() => onConfirm?.(confirmation.id)}>{confirmation.confirmLabel ?? '确认授权'}</button>
         </div>
       ) : null}
     </section>

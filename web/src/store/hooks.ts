@@ -8,7 +8,7 @@ import { useEffect, useMemo } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { collapsedSet } from './actions';
 import type { AppAction } from './actions';
-import type { AppDispatch, AppStore } from './index';
+import type { AppDispatch, AppStore } from './create';
 import { createActions, type Actions } from './operations';
 import type { RootState } from './reducers';
 
@@ -55,18 +55,3 @@ export function useResponsiveCollapse(): void {
   }, [dispatch]);
 }
 
-/** Esc：拒绝待确认 */
-export function useEscapeShortcut(): void {
-  const actions = useActions();
-  const pending = useAppSelector(state => state.stream.pending);
-  const switching = useAppSelector(state => state.ui.switching);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
-      if (switching) return;
-      if (pending) actions.reject(pending.id);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [actions, pending, switching]);
-}

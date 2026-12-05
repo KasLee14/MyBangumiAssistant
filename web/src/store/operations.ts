@@ -9,7 +9,6 @@ import type {
   ThinkingLevelName,
 } from '../types/protocol';
 import {
-  answerConfirmation,
   cancelRound,
   clearCredential as clearCredentialRequest,
   fetchCatalog,
@@ -21,8 +20,6 @@ import {
   rememberSession,
 } from '../utils/api';
 import {
-  answerStarted,
-  answerSettled,
   catalogLoaded,
   collapsedToggled,
   credentialProviderSet,
@@ -37,7 +34,7 @@ import {
   switchingSet,
   suggestEnabledSet,
 } from './actions';
-import type { AppStore } from './index';
+import type { AppStore } from './create';
 import type { SettingsPane } from './reducers/ui';
 
 /** 取错误的文案 */
@@ -80,10 +77,6 @@ export interface Actions {
   toggleSuggest(): void;
   /** 置顶或取消置顶 */
   togglePinned(sessionId: string): void;
-  /** 接受确认 */
-  confirm(id: string): void;
-  /** 拒绝确认 */
-  reject(id: string): void;
   /** 停止当前轮 */
   stopRound(): void;
   /** 提交密钥 */
@@ -190,13 +183,6 @@ export function createActions(store: AppStore): Actions {
     dispatch(settingsOpened(pane));
   };
 
-  const answer = (id: string, accepted: boolean): void => {
-    dispatch(answerStarted(id));
-    void answerConfirmation(id, accepted)
-      .catch(notifyOnly)
-      .finally(() => { dispatch(answerSettled(id)); });
-  };
-
   return {
     loadCatalog,
     send,
@@ -219,8 +205,6 @@ export function createActions(store: AppStore): Actions {
     toggleSuggest: () => { dispatch(suggestEnabledSet(!state().ui.suggestEnabled)); },
     togglePinned: sessionId => { dispatch(pinnedToggled(sessionId)); },
 
-    confirm: id => { answer(id, true); },
-    reject: id => { answer(id, false); },
     stopRound: () => { void cancelRound().catch(notifyOnly); },
 
     applyCredential: async (provider, key, persist) => {

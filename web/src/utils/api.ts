@@ -6,7 +6,7 @@
  */
 import { API_PATHS } from '@bgm/contract';
 import type {
-  ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
+  ApiErrorView, CatalogView, ClearCredentialPayload, CredentialPayload,
   EvalCatalogView, EvalProgressView, EvalRunView,
   ModelPayload, PromptCatalogView, ServerEvent, SessionPayload, SubmitPayload,
   ThinkingPayload, ToolCatalogView, VisualCatalogView, VisualProgressView, VisualRunView,
@@ -48,12 +48,6 @@ export function submitInput(input: string, suggest = true): Promise<void> {
 /** 取消当前轮 */
 export function cancelRound(): Promise<void> {
   return post(API_PATHS.cancel, {});
-}
-
-/** 回复确认请求 */
-export function answerConfirmation(id: string, accepted: boolean): Promise<void> {
-  const payload: ConfirmPayload = { id, accepted };
-  return post('/api/confirm', payload);
 }
 
 /** 切换模型 */

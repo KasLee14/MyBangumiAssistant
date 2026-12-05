@@ -7,11 +7,10 @@
 import type { ReactNode } from 'react';
 import {
   useCatalogSync,
-  useEscapeShortcut,
   useResponsiveCollapse,
-} from '../../store/hooks';
-import { usePacing } from '../../store/pacing';
-import { useStreamSubscription } from '../../store/stream';
+} from '../../store';
+import { usePacing } from '../../store';
+import { useStreamSubscription } from '../../store';
 import { Shell } from './components/shell/Shell';
 
 /** 主界面 */
@@ -20,7 +19,6 @@ export function MainPage(): ReactNode {
   usePacing();
   useCatalogSync();
   useResponsiveCollapse();
-  useEscapeShortcut();
 
   return <Shell />;
 }

@@ -16,21 +16,22 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.ts` | store 装配：`createStore(rootReducer, …)`；首屏定死侧栏形态并读入置顶与追问开关；**置顶与追问开关两处落盘订阅**；导出 `AppStore` / `AppDispatch` 与几个类型 | `web/src/store/index.ts` | 改首屏初值、落盘订阅或 store 导出类型 |
+| `create.ts` | store 实例：`createStore(rootReducer, …)`；首屏定死侧栏形态并读入置顶与追问开关；**置顶与追问开关两处落盘订阅**；导出 `AppStore` / `AppDispatch` 与几个类型 | `web/src/store/create.ts` | 改首屏初值、落盘订阅或 store 实例 |
+| `index.ts` | store 入口：重导出 `store`、类型、hooks、选择器、动作与订阅；页面与组件只从这里进 | `web/src/store/index.ts` | 加 / 改 store 公共面 |
 
 ### 动作（同步与异步）
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `actions.ts` | action creator 的集中出口，按会话流 / 目录 / 界面三组排列；`AppAction` 从 `reducers` 转出 | `web/src/store/actions.ts` | 加一个同步动作 |
-| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、确认、模型、思考、凭据、会话切换、目录加载、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
+| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、模型、思考、凭据、会话切换、目录加载、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
 
 ### 读取与订阅
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `selectors.ts` | 状态读取入口，按会话流 / 目录 / 界面分组；含 `selectDisplayedContent`（读显示投影）、`selectPacedTail`（收尾播放）与 `selectLastTurn`（最近一轮的轮次条目，测试台读指标用） | `web/src/store/selectors.ts` | 查某个字段该从哪个 selector 取 |
-| `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与三个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取；首帧为空时立刻取，否则先等 800ms，让 SSE 的 `sessions` 帧把刚建的会话补进列表再决定）/ `useResponsiveCollapse` / `useEscapeShortcut`（只拒绝待确认，不停止本轮） | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放、Esc 行为 |
+| `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与两个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取；首帧为空时立刻取，否则先等 800ms，让 SSE 的 `sessions` 帧把刚建的会话补进列表再决定）/ `useResponsiveCollapse` | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放 |
 | `stream.ts` | `useStreamSubscription`：订阅宿主事件流，把每一帧交给 `frames.ts` 派发，并在 `state` / `stream` 帧上记住会话 id；不做分派或合并 | `web/src/store/stream.ts` | 改宿主事件流的订阅、重连与会话记忆 |
 | `frames.ts` | `frameActions(frame)`：一帧 SSE 事件 → 要派发的 action 列表（`fatal` / `sessions` / `stream` 增量 / `state` 全量）的**唯一分派处**；纯函数，任何接入方都用同一份判断 | `web/src/store/frames.ts` | 改「帧类型 → action」的映射 |
 | `pacing.ts` | `usePacing`：把突发到达的正文按**时间**摊平（约 60 字/秒），流式结束后把剩余字播完；含积压追赶与单帧上限 | `web/src/store/pacing.ts` | 改逐字显示速度、积压追赶或播放节奏 |
@@ -40,7 +41,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `reducers/index.ts` | `rootReducer`（手写，不用 `combineReducers`）+ `RootState` + `AppAction` + `INITIAL_ROOT_STATE` | `web/src/store/reducers/index.ts` | 改根状态形状或 action 联合 |
-| `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、确认应答在途标记、连接状态；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义 |
+| `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、连接状态；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义 |
 | `reducers/catalog.ts` | 目录切片：模型、历史会话、提供方、能否保存凭据、**已与本地合并**的命令表 | `web/src/store/reducers/catalog.ts` | 改目录字段（模型、会话列表、命令表） |
 | `reducers/ui.ts` | 界面切片：切换标记、**正在打开的会话 id**（`pendingSessionId`，侧栏据此当场高亮）、按会话 id 的草稿、设置弹窗的「目标屏 / 已渲染屏」、评估用例弹窗（`evalCaseId`）、会话弹窗、侧栏收起、置顶、过程展开计数、追问开关、瞬时提示 | `web/src/store/reducers/ui.ts` | 改界面状态（弹窗屏、评估弹窗、按会话草稿、侧栏、过程展开计数、追问开关） |
 
@@ -50,7 +51,7 @@
 
 **1. 组件不直接碰 store。**
 
-- **规则**：组件用 `web/src/store/hooks.ts` 的 `useAppSelector` / `useAppDispatch` / `useActions` 与 `web/src/store/selectors.ts` 的 selector；不在组件里 `store.getState()` 或自建 selector 泛型。
+- **规则**：组件用 `web/src/store` 入口的 `useAppSelector` / `useAppDispatch` / `useActions` 与 selector；不在组件里直接按文件名引 `hooks.ts` / `selectors.ts`，也不在组件里 `store.getState()` 或自建 selector 泛型。
 - **为什么**：类型化 hooks 让 `RootState` / `AppDispatch` 只有一处来源；`useActions` 保证动作与当前 store 实例绑定（将来若有页面自建 store，也靠它隔离）。
 - **后果**：绕过 `useActions` 拿主 store 的动作，会让页面里的按钮作用到主界面状态上。
 
@@ -64,9 +65,9 @@
 
 ### 归位与命名
 
-**3. 五个生命周期订阅只在主界面挂载。**
+**3. 四个生命周期订阅只在主界面挂载。**
 
-- **规则**：`useStreamSubscription` / `usePacing` / `useCatalogSync` / `useResponsiveCollapse` / `useEscapeShortcut` 都调用在 `web/src/page/mainPage/index.tsx`，不往外壳里下沉。
+- **规则**：`useStreamSubscription` / `usePacing` / `useCatalogSync` / `useResponsiveCollapse` 都调用在 `web/src/page/mainPage/index.tsx`，不往外壳里下沉。
 - **为什么**：它们驱动的是共享状态；外壳的任何一次重挂载都会重建事件流，那是真的重连宿主。
 - **后果**：事件流反复重连、摊平计时器被重置，表现为「流式一半停住」或「连接状态闪烁」。
 
@@ -74,7 +75,7 @@
 
 **4. reducer 保持纯净。**
 
-- **规则**：reducer 只改 state——不发请求、不读 `localStorage`、不 `Date.now()`。落盘只发生在 `web/src/store/index.ts` 的一处订阅里（置顶）。
+- **规则**：reducer 只改 state——不发请求、不读 `localStorage`、不 `Date.now()`。落盘只发生在 `web/src/store/create.ts` 的一处订阅里（置顶）。
 - **为什么**：副作用进 reducer 后无法从 action 序列推出状态变化，纯函数保证也会失效。
 - **后果**：调试与回放失真；同一 action 播两次得到不同状态。
 

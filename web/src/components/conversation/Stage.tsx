@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 会话容器
  *
  * 职责：负责滚动、贴底跟随、轮次高亮与导航。
@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
-import { buildPool } from '../views/pool';
+import { buildPool } from '../views';
 import { Turn } from './Turn';
 
 /** 首屏渲染的轮次数 */
@@ -47,10 +47,6 @@ export interface StageProps {
   onToggleProcess(key: string, open: boolean): void;
   /** 切换单个过程行开合 */
   onToggleRow(key: string, open: boolean): void;
-  /** 接受确认 */
-  onConfirm(id: string): void;
-  /** 拒绝确认 */
-  onReject(id: string): void;
   /** 点击追问胶囊时直接发送 */
   onSendSuggestion?: ((text: string) => void) | undefined;
   /** 输入区槽位 */
@@ -90,7 +86,7 @@ function scrollInstantly(node: HTMLElement, top: number): void {
 /** 会话容器 */
 export function Stage({
   items, liveContent, liveThinking, busy, status, cancelling, startedAt,
-  sessionId, pacedTail, loading, openMap, onToggleProcess, onToggleRow, onConfirm, onReject,
+  sessionId, pacedTail, loading, openMap, onToggleProcess, onToggleRow,
   composer, hero, pendingEcho, onSendSuggestion,
 }: StageProps): ReactNode {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
@@ -220,8 +216,6 @@ export function Stage({
                       openMap={openMap}
                       onToggleProcess={onToggleProcess}
                       onToggleRow={onToggleRow}
-                      onConfirm={onConfirm}
-                      onReject={onReject}
                       onSendSuggestion={onSendSuggestion}
                     />
                   );
@@ -239,8 +233,6 @@ export function Stage({
                     openMap={openMap}
                     onToggleProcess={onToggleProcess}
                     onToggleRow={onToggleRow}
-                    onConfirm={onConfirm}
-                    onReject={onReject}
                   />
                 ) : null}
               </div>

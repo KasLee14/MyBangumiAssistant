@@ -7,7 +7,7 @@
 import { memo, useEffect, type ReactNode } from 'react';
 import type { MessageBlock, ToolItemView, TranscriptItemView } from '../../types/protocol';
 import type { ProcessItem, TurnGroup } from '../../types/turns';
-import type { ViewPool } from '../views/pool';
+import type { ViewPool } from '../views';
 import { turnProcessKey } from '../../utils/process';
 import { AssistantBody } from './AssistantBody';
 import { ConfirmationCard } from './ConfirmationCard';
@@ -46,14 +46,12 @@ export interface LiveTurn {
 }
 
 /** 按条目类型渲染正文行 */
-function BodyItem({ item, pool, animate, onConfirm, onReject }: {
+function BodyItem({ item, pool, animate }: {
   item: TranscriptItemView;
   /** 会话数据池：正文里的视图标记从这里取数 */
   pool: ViewPool;
   /** 是否挂入场动画 */
   animate: boolean;
-  onConfirm(id: string): void;
-  onReject(id: string): void;
 }): ReactNode {
   if (item.kind === 'assistant') {
     return (
@@ -70,7 +68,7 @@ function BodyItem({ item, pool, animate, onConfirm, onReject }: {
   if (item.kind === 'confirmation') {
     return (
       <div className="appRow">
-        <ConfirmationCard confirmation={item.confirmation} answering={false} showActions={false} onConfirm={onConfirm} onReject={onReject} />
+        <ConfirmationCard confirmation={item.confirmation} answering={false} showActions={false} />
       </div>
     );
   }
@@ -133,7 +131,7 @@ const warnedTurns = new Set<string>();
 /** 一个轮次 */
 export const Turn = memo(function Turn({
   turn, running, pacedTail = false, live = null, animate = true,
-  sessionId, pool, openMap, onToggleProcess, onToggleRow, onConfirm, onReject, onSendSuggestion,
+  sessionId, pool, openMap, onToggleProcess, onToggleRow, onSendSuggestion,
 }: {
   turn: TurnGroup;
   running: boolean;
@@ -151,8 +149,6 @@ export const Turn = memo(function Turn({
   openMap: Readonly<Record<string, boolean>>;
   onToggleProcess(key: string, open: boolean): void;
   onToggleRow(key: string, open: boolean): void;
-  onConfirm(id: string): void;
-  onReject(id: string): void;
   /** 点击追问胶囊时直接发送 */
   onSendSuggestion?: ((text: string) => void) | undefined;
 }): ReactNode {
@@ -214,7 +210,7 @@ export const Turn = memo(function Turn({
         {interleave(body, turn.process).map(entry => (
           entry.kind === 'result'
             ? <ToolResultCard key={`result-${entry.item.callId}`} item={entry.item} />
-            : <BodyItem key={entry.item.id} item={entry.item} pool={pool} animate={animate} onConfirm={onConfirm} onReject={onReject} />
+            : <BodyItem key={entry.item.id} item={entry.item} pool={pool} animate={animate} />
         ))}
         {live !== null && live.content.length > 0 ? (
           <LiveBody blocks={live.content} pool={pool} cursor={running && !pacedTail} />

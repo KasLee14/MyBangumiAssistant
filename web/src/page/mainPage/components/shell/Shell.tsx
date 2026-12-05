@@ -6,18 +6,17 @@
  */
 import { useCallback, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
-import { UserBubble } from '../../../../components/conversation/MessageParts';
+import { Stage, UserBubble } from '../../../../components/conversation';
 import { ComposerSeat } from '../composer/ComposerSeat';
 import { Hero } from '../hero/Hero';
-import { Stage } from '../../../../components/conversation/Stage';
 import { DialogStage } from '../overlays/DialogStage';
 import { Toast } from '../overlays/Toast';
 import { EvalDock } from '../eval/EvalDock';
 import { CollapseBubbles } from './CollapseBubbles';
 import { Sidebar } from './Sidebar';
-import { processToggled } from '../../../../store/actions';
-import { useActions, useAppDispatch, useAppSelector } from '../../../../store/hooks';
-import { selectDisplayedContent, selectHeroPhase, selectPacedTail } from '../../../../store/selectors';
+import { processToggled } from '../../../../store';
+import { useActions, useAppDispatch, useAppSelector } from '../../../../store';
+import { selectDisplayedContent, selectHeroPhase, selectPacedTail } from '../../../../store';
 
 /** 主界面外壳 */
 export function Shell(): ReactNode {
@@ -70,8 +69,6 @@ export function Shell(): ReactNode {
             openMap={openMap}
             onToggleProcess={toggleProcess}
             onToggleRow={toggleProcess}
-            onConfirm={actions.confirm}
-            onReject={actions.reject}
             onSendSuggestion={sendNow}
             composer={<ComposerSeat />}
             hero={heroPhase
