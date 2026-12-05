@@ -4,6 +4,7 @@
  * 职责：封装全部宿主命令接口与事件流打开。
  * 边界：不做授权判定，判定留在宿主。
  */
+import { API_PATHS } from '@bgm/contract';
 import type {
   ApiErrorView, CatalogView, ClearCredentialPayload, ConfirmPayload, CredentialPayload,
   EvalCatalogView, EvalProgressView, EvalRunView,
@@ -28,7 +29,7 @@ function headers(): Record<string, string> {
 
 /** 发 POST 请求，非 2xx 抛错 */
 async function post<T, R = void>(path: string, body: T): Promise<R> {
-  const response = await fetch(`./api${path}`, {
+  const response = await fetch(`.${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers() },
     body: JSON.stringify(body),
@@ -41,68 +42,68 @@ async function post<T, R = void>(path: string, body: T): Promise<R> {
 /** 提交一条输入并带上追问开关 */
 export function submitInput(input: string, suggest = true): Promise<void> {
   const payload: SubmitPayload = { input, suggest };
-  return post('/submit', payload);
+  return post(API_PATHS.submit, payload);
 }
 
 /** 取消当前轮 */
 export function cancelRound(): Promise<void> {
-  return post('/cancel', {});
+  return post(API_PATHS.cancel, {});
 }
 
 /** 回复确认请求 */
 export function answerConfirmation(id: string, accepted: boolean): Promise<void> {
   const payload: ConfirmPayload = { id, accepted };
-  return post('/confirm', payload);
+  return post('/api/confirm', payload);
 }
 
 /** 切换模型 */
 export function selectModel(provider: string, model: string): Promise<void> {
   const payload: ModelPayload = { provider, model };
-  return post('/model', payload);
+  return post(API_PATHS.model, payload);
 }
 
 /** 切换思考强度 */
 export function selectThinkingLevel(level: ThinkingPayload['level']): Promise<void> {
   const payload: ThinkingPayload = { level };
-  return post('/thinking', payload);
+  return post(API_PATHS.thinking, payload);
 }
 
 /** 切换会话，缺参即新建 */
 export function selectSession(session?: { id: string; path: string }): Promise<Extract<ServerEvent, { type: 'state' }>> {
   const payload: SessionPayload = session === undefined ? { action: 'new' }
     : { action: 'resume', sessionId: session.id, ...(session.path ? { path: session.path } : {}) };
-  return post<SessionPayload, Extract<ServerEvent, { type: 'state' }>>('/session', payload);
+  return post<SessionPayload, Extract<ServerEvent, { type: 'state' }>>(API_PATHS.session, payload);
 }
 
 /** 注入模型密钥 */
 export function submitCredential(provider: string, key: string, persist: boolean): Promise<void> {
   const payload: CredentialPayload = { provider, key, persist };
-  return post('/credentials', payload);
+  return post(API_PATHS.credentials, payload);
 }
 
 /** 清除模型密钥 */
 export function clearCredential(provider: string): Promise<void> {
   const payload: ClearCredentialPayload = { provider };
-  return post('/credentials/clear', payload);
+  return post(API_PATHS.credentialsClear, payload);
 }
 
 /** 读取模型、会话与命令目录 */
 export async function fetchCatalog(): Promise<CatalogView> {
-  const response = await fetch('./api/catalog', { headers: { accept: 'application/json', ...headers() } });
+  const response = await fetch(`.${API_PATHS.catalog}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取模型、会话或命令列表（HTTP ${response.status}）。`);
   return await response.json() as CatalogView;
 }
 
 /** 读取宿主工具目录 */
 export async function fetchTools(): Promise<ToolCatalogView> {
-  const response = await fetch('./api/tools', { headers: { accept: 'application/json', ...headers() } });
+  const response = await fetch(`.${API_PATHS.tools}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取工具目录（HTTP ${response.status}）。`);
   return await response.json() as ToolCatalogView;
 }
 
 /** 读取宿主提示词目录 */
 export async function fetchPrompts(): Promise<PromptCatalogView> {
-  const response = await fetch('./api/prompts', { headers: { accept: 'application/json', ...headers() } });
+  const response = await fetch(`.${API_PATHS.prompts}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取提示词目录（HTTP ${response.status}）。`);
   return await response.json() as PromptCatalogView;
 }
@@ -113,7 +114,7 @@ let evalCasesCache: EvalCatalogView | null = null;
 /** 读取评估用例清单 */
 export async function fetchEvalCases(): Promise<EvalCatalogView> {
   if (evalCasesCache !== null) return evalCasesCache;
-  const response = await fetch('./api/eval/cases', { headers: { accept: 'application/json', ...headers() } });
+  const response = await fetch(`.${API_PATHS.evalCases}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取评估用例（HTTP ${response.status}）。`);
   evalCasesCache = await response.json() as EvalCatalogView;
   return evalCasesCache;
@@ -121,12 +122,12 @@ export async function fetchEvalCases(): Promise<EvalCatalogView> {
 
 /** 执行一条评估用例；结果直接返回，不进事件流 */
 export function runEvalCase(caseId: string): Promise<EvalRunView> {
-  return post<{ caseId: string }, EvalRunView>('/eval/run', { caseId });
+  return post<{ caseId: string }, EvalRunView>(API_PATHS.evalRun, { caseId });
 }
 
 /** 读当前评估进度：每轮结束多一块，弹窗据此逐轮更新 */
 export async function fetchEvalProgress(): Promise<EvalProgressView> {
-  const response = await fetch('./api/eval/progress', { headers: { accept: 'application/json', ...headers() } });
+  const response = await fetch(`.${API_PATHS.evalProgress}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取评估进度（HTTP ${response.status}）。`);
   return await response.json() as EvalProgressView;
 }
@@ -137,7 +138,7 @@ let visualCasesCache: VisualCatalogView | null = null;
 /** 读取视觉回归用例清单 */
 export async function fetchVisualCases(): Promise<VisualCatalogView> {
   if (visualCasesCache !== null) return visualCasesCache;
-  const response = await fetch('./api/visual/cases', { headers: { accept: 'application/json', ...headers() } });
+  const response = await fetch(`.${API_PATHS.visualCases}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取视觉用例（HTTP ${response.status}）。`);
   const view = await response.json() as VisualCatalogView;
   visualCasesCache = view;
@@ -151,24 +152,24 @@ export function forgetVisualCases(): void {
 
 /** 执行视觉回归；结果逐条写进进度，这里等整批结束 */
 export function runVisualRegression(payload: VisualRunPayload): Promise<{ runs: VisualRunView[] }> {
-  return post<VisualRunPayload, { runs: VisualRunView[] }>('/visual/run', payload);
+  return post<VisualRunPayload, { runs: VisualRunView[] }>(API_PATHS.visualRun, payload);
 }
 
 /** 读视觉进度；session 时只返回本次结果 */
 export async function fetchVisualProgress(session = false): Promise<VisualProgressView> {
-  const response = await fetch(`./api/visual/progress${session ? '?session=1' : ''}`, { headers: { accept: 'application/json', ...headers() } });
+  const response = await fetch(`.${API_PATHS.visualProgress}${session ? '?session=1' : ''}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取视觉进度（HTTP ${response.status}）。`);
   return await response.json() as VisualProgressView;
 }
 
 /** 把一次执行的截图批准为基线 */
 export function approveVisualBaseline(caseId: string, runId: string): Promise<{ ok: boolean; message?: string }> {
-  return post<{ caseId: string; runId: string }, { ok: boolean; message?: string }>('/visual/approve', { caseId, runId });
+  return post<{ caseId: string; runId: string }, { ok: boolean; message?: string }>(API_PATHS.visualApprove, { caseId, runId });
 }
 
 /** 打开事件流，返回关闭函数 */
 export function openStream(handlers: StreamHandlers): () => void {
-  const source = new EventSource(`./api/events?clientId=${encodeURIComponent(clientId)}`);
+  const source = new EventSource(`.${API_PATHS.events}?clientId=${encodeURIComponent(clientId)}`);
   source.onopen = () => handlers.onStatus(true);
   source.onerror = () => handlers.onStatus(false);
   source.onmessage = event => {

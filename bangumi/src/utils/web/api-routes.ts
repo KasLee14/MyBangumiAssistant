@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import { AppError } from '../error/index.js';
 import { booleanValue, objectValue, textValue } from './http-input.js';
-import type { ServerEvent, ThinkingLevelName } from '@bgm/contract';
+import { API_PATHS, type ServerEvent, type ThinkingLevelName } from '@bgm/contract';
 import type { WebSession } from './session.js';
 import type { WebSessionManager } from './session-manager.js';
 import { approveVisual, isLoopbackOrigin, pickCases, runVisualCases, VISUAL_TIMEOUT_MS } from './visual/index.js';
@@ -38,10 +38,10 @@ export type SessionApiHandler = (context: SessionApiContext, body: unknown) => P
  * `x-bgm-session`，只能放在全局表。
  */
 export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string, ApiHandler>([
-  ['/api/session', handleSession],
-  ['/api/eval/run', handleEvalRun],
-  ['/api/visual/run', handleVisualRun],
-  ['/api/visual/approve', handleVisualApprove],
+  [API_PATHS.session, handleSession],
+  [API_PATHS.evalRun, handleEvalRun],
+  [API_PATHS.visualRun, handleVisualRun],
+  [API_PATHS.visualApprove, handleVisualApprove],
 ]);
 
 /**
@@ -51,12 +51,12 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
  * 可能已经切走，同一次请求必须落到发出时的会话上。
  */
 export const SESSION_API_ROUTES: ReadonlyMap<string, SessionApiHandler> = new Map<string, SessionApiHandler>([
-  ['/api/submit', handleSubmit],
-  ['/api/cancel', handleCancel],
-  ['/api/model', handleModel],
-  ['/api/thinking', handleThinking],
-  ['/api/credentials', handleCredentials],
-  ['/api/credentials/clear', handleClearCredentials],
+  [API_PATHS.submit, handleSubmit],
+  [API_PATHS.cancel, handleCancel],
+  [API_PATHS.model, handleModel],
+  [API_PATHS.thinking, handleThinking],
+  [API_PATHS.credentials, handleCredentials],
+  [API_PATHS.credentialsClear, handleClearCredentials],
 ]);
 
 /** 新建或切换会话，并把选中会话的完整快照回给浏览器。 */

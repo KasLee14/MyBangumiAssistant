@@ -7,14 +7,15 @@ import { AppError, safeError } from '../error/index.js';
 import { GLOBAL_API_ROUTES, SESSION_API_ROUTES } from './api-routes.js';
 import { readJsonBody, textValue } from './http-input.js';
 import { SECURITY_HEADERS, sendJson, sendPng, sendText } from './http-response.js';
-import type {
-  ChatStateView,
-  MessageBlock,
-  PromptCatalogView,
-  ServerEvent,
-  StreamDeltaView,
-  ToolCatalogView,
-  TranscriptItemView,
+import {
+  API_PATHS,
+  type ChatStateView,
+  type MessageBlock,
+  type PromptCatalogView,
+  type ServerEvent,
+  type StreamDeltaView,
+  type ToolCatalogView,
+  type TranscriptItemView,
 } from '@bgm/contract';
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
@@ -293,31 +294,31 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         return;
       }
       if (!authorized(req)) { sendJson(res, 401, { code: 'WEB_UNAUTHORIZED', message: '访问凭据无效，请重新打开启动时打印的地址。' }); return; }
-      if (req.method === 'GET' && url.pathname === '/api/state') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.state) {
         const id = req.headers['x-bgm-session'];
         const session = id === undefined ? sessions.selected(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80))
           : sessions.get(textValue(id, '会话 ID', 80));
         sendJson(res, 200, session.snapshot()); return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/catalog') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.catalog) {
         const id = req.headers['x-bgm-session'];
         sendJson(res, 200, await sessions.catalog(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80),
           id ? textValue(id, '会话 ID', 80) : undefined));
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/tools') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.tools) {
         sendJson(res, 200, options.tools);
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/prompts') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.prompts) {
         sendJson(res, 200, options.prompts);
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/eval/cases') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.evalCases) {
         sendJson(res, 200, evalCatalog(evalToolRefs));
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/eval/progress') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.evalProgress) {
         const id = req.headers['x-bgm-session'];
         const session = id === undefined
           ? sessions.selected(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80))
@@ -325,15 +326,15 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         sendJson(res, 200, session.evalProgressView());
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/visual/cases') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.visualCases) {
         sendJson(res, 200, visualCatalog());
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/visual/progress') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.visualProgress) {
         sendJson(res, 200, visualProgress({ sessionOnly: url.searchParams.get('session') === '1' }));
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/visual/baseline') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.visualBaseline) {
         const component = url.searchParams.get('component') ?? '';
         const caseId = url.searchParams.get('id') ?? '';
         if (!/^[A-Za-z0-9_-]+$/.test(component) || !/^[A-Za-z0-9@_-]+$/.test(caseId)) {
@@ -345,13 +346,13 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         sendPng(res, bytes);
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/visual/image') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.visualImage) {
         const bytes = readRunFile(url.searchParams.get('run') ?? '', url.searchParams.get('name') ?? '');
         if (bytes === undefined) { sendText(res, 404, '找不到这张截图。'); return; }
         sendPng(res, bytes);
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/events') {
+      if (req.method === 'GET' && url.pathname === API_PATHS.events) {
         const clientId = textValue(url.searchParams.get('clientId'), '浏览器 ID', 80);
         // EventSource 断线重连时可恢复本标签页的选择，恢复失败则使用初始会话。
         const selectedId = url.searchParams.get('sessionId');

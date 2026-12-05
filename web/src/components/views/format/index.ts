@@ -5,9 +5,13 @@
  * 边界：只做文本转换，缺失一律返回 null，由视图决定省略。
  */
 import type { TotalKind } from '@bgm/contract';
-
-/** 作品类型中文名 */
-const SUBJECT_LABEL: Record<number, string> = { 1: '书籍', 2: '动画', 3: '音乐', 4: '游戏', 6: '三次元' };
+import {
+  CHARACTER_TYPE_LABELS,
+  COLLECTION_TYPE_LABELS,
+  EPISODE_TYPE_LABELS,
+  PERSON_TYPE_LABELS,
+  SUBJECT_TYPE_LABELS,
+} from '@bgm/contract';
 
 /** 职业英文枚举的中文名 */
 const CAREER_LABEL: Record<string, string> = {
@@ -20,28 +24,8 @@ const CAREER_LABEL: Record<string, string> = {
   actor: '演员',
 };
 
-/** 收藏状态的短标签 */
-const COLLECT_LABEL: Record<number, string> = { 1: '想看', 2: '看过', 3: '在看', 4: '搁置', 5: '抛弃' };
-
 /** 作品类型到动词的对照 */
 const COLLECT_VERB: Record<number, string> = { 1: '读', 2: '看', 3: '听', 4: '玩', 6: '看' };
-
-/** 章节类型的中文名 */
-const EPISODE_TYPE_LABEL: Record<number, string> = {
-  0: '正片',
-  1: 'SP',
-  2: 'OP',
-  3: 'ED',
-  4: '预告',
-  5: 'MAD',
-  6: '其他',
-};
-
-/** 人物类型的中文名 */
-const PERSON_TYPE_LABEL: Record<number, string> = { 1: '个人', 2: '公司', 3: '组合' };
-
-/** 角色类型的中文名 */
-const CHARACTER_TYPE_LABEL: Record<number, string> = { 1: '角色', 2: '机体', 3: '舰船', 4: '组织' };
 
 /** 性别英文枚举的中文名 */
 const GENDER_LABEL: Record<string, string> = { male: '男', female: '女' };
@@ -103,7 +87,7 @@ export function statusShort(
   type: number | null | undefined,
 ): string | null {
   if (typeof status !== 'number' || !Number.isFinite(status)) return null;
-  const base = COLLECT_LABEL[status];
+  const base = COLLECTION_TYPE_LABELS[status];
   if (base === undefined) return null;
   const verb = (typeof type === 'number' ? COLLECT_VERB[type] : undefined) ?? '看';
   if (status === 3) return `在${verb}`;
@@ -112,28 +96,28 @@ export function statusShort(
   return base;
 }
 
-/** 章节类型：正片/SP/OP/ED/预告/MAD/其他 */
+/** 章节类型：正片、SP、OP、ED、预告、MAD、其他 */
 export function episodeTypeText(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  return EPISODE_TYPE_LABEL[value] ?? null;
+  return EPISODE_TYPE_LABELS[value] ?? null;
 }
 
 /** 作品类型：书籍/动画/音乐/游戏/三次元 */
 export function subjectTypeText(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  return SUBJECT_LABEL[value] ?? null;
+  return SUBJECT_TYPE_LABELS[value] ?? null;
 }
 
 /** 人物类型：个人/公司/组合 */
 export function personTypeText(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  return PERSON_TYPE_LABEL[value] ?? null;
+  return PERSON_TYPE_LABELS[value] ?? null;
 }
 
 /** 角色类型：角色/机体/舰船/组织 */
 export function characterTypeText(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  return CHARACTER_TYPE_LABEL[value] ?? null;
+  return CHARACTER_TYPE_LABELS[value] ?? null;
 }
 
 /** 总数口径：估计值加「约」，未知不加 */

@@ -6,14 +6,14 @@
 
 宿主唯一的 Bangumi 数据实现：**匿名公开只读**。6 个文件，职责是死的——`client.ts` 只发 HTTP，`proxy.ts` 只做代理发现，`errors.ts` 只定义错误码与错误信封，`records.ts` 只做与实体无关的归一原语，`entities.ts` 只把上游响应投影成载荷字段，`index.ts` 是唯一导出面。
 
-这一层不感知 Pi、Web、会话与工具面；查询工具的实现在 `bangumi/src/tools/impl/read/`，展示工具由 `bangumi/src/tools/impl/content/` 从 content 契约生成。产品口径是「**6 个只读查询工具 + 12 个无副作用展示工具**」：不访问账户私有数据，不修改任何数据，也没有 NSFW 与私有收藏。
+这一层不感知 Pi、Web、会话与工具面；查询工具的实现在 `bangumi/src/tools/impl/read/`，展示工具整体退场后，查询结果由前端按 `toolName + data.kind` 渲染成视图。产品口径是「**6 个只读查询工具 + 0 个展示工具**」：不访问账户私有数据，不修改任何数据，也没有 NSFW 与私有收藏。
 
 ## 读法
 
 1. 改上游地址、超时、并发、重试、HTTP 状态到错误码的映射 → `client.ts`。
 2. 排查「这次请求走没走代理」→ `proxy.ts`；改发现顺序先读 `AutoProxyManager`。
 3. 加错误码或改对外错误信封 → `errors.ts`。
-4. 改截断、BBCode 清洗、分页元信息、类型标签 → `records.ts`。
+4. 改截断、BBCode 清洗、分页元信息 → `records.ts`；改类型标签 → `packages/contract/src/labels.ts`。
 5. 改返回给模型的作品、人物、角色、章节、评论字段 → `entities.ts`；先确认这个投影是不是被两个及以上工具共用。
 6. 工具只需要从 `index.ts` 取，不直接引用内部文件。
 
@@ -25,7 +25,7 @@
 | `bangumi/src/utils/bangumi/client.ts` | `BangumiClient`：`v0()` / `p1()` 两个上游、默认超时 25s（可被 `BANGUMI_REQUEST_TIMEOUT_MS` 覆盖，1000～120000）、并发 4、重试 2 次、HTTP 状态到错误码的映射 | 改上游地址、超时、重试、错误映射 |
 | `bangumi/src/utils/bangumi/proxy.ts` | `AutoProxyManager`：环境变量 → Windows 系统代理（TTL 15s）→ 直连；按代理地址缓存 `ProxyAgent`，`close()` 关连接池 | 改代理发现顺序、排查「直连还是走代理」 |
 | `bangumi/src/utils/bangumi/errors.ts` | `BangumiError` + 8 个错误码与 `toErrorPayload` | 加错误码、改错误信封 |
-| `bangumi/src/utils/bangumi/records.ts` | 归一原语：`asRecord` / `asArray` / `asString` / `asNumber`、`truncateText`、`cleanBbcode`、`normalizeInfobox`、`unixSecondsToIso`、`buildPageMeta`、五张类型标签表 | 改截断、清洗、分页元信息、标签文案 |
+| `bangumi/src/utils/bangumi/records.ts` | 归一原语：`asRecord` / `asArray` / `asString` / `asNumber`、`truncateText`、`cleanBbcode`、`normalizeInfobox`、`unixSecondsToIso`、`buildPageMeta`、五张类型标签表（从 `@bgm/contract` 的 `labels.ts` 转发） | 改截断、清洗、分页元信息、转发标签表 |
 | `bangumi/src/utils/bangumi/entities.ts` | 实体投影：`formatSubjectSummary` / `formatSubjectDetails` / `formatEpisode` / `formatPerson*` / `formatCharacter*` / `formatSubjectComment`；图床取址 `imageUrlOf` 同时认 `images` 对象与 `image` 字符串（人物作品接口只返回字符串） | 改返回给模型的作品、人物、角色、章节、评论字段 |
 
 **8 个错误码**：`INVALID_INPUT`、`BGM_NOT_FOUND`、`BGM_AUTH_OR_NSFW_RESTRICTED`、`BGM_RATE_LIMITED`、`BGM_UPSTREAM_ERROR`、`BGM_NETWORK_ERROR`、`BGM_TIMEOUT`、`INVALID_RESPONSE`。
