@@ -5,6 +5,7 @@
  * 边界：只注册事件；不改页面内容，也不碰宿主请求。
  */
 import { shell } from 'electron';
+import { desktopError } from './log.js';
 
 /** 是否 http(s) 地址；用来决定外链交给系统浏览器还是丢弃。 */
 export function isHttpUrl(value) {
@@ -20,6 +21,13 @@ export function sameOrigin(value, origin) {
   catch { return false; }
 }
 
+/** 交给系统浏览器；失败只记日志，不打断页面。 */
+function openExternal(url) {
+  void shell.openExternal(url).catch(error => {
+    desktopError(`打开外链失败：${error instanceof Error ? error.message : String(error)}（${url}）`);
+  });
+}
+
 /**
  * 把窗口锁定成「只显示这台机器自己的页面」。
  *
@@ -28,13 +36,13 @@ export function sameOrigin(value, origin) {
  */
 export function guardContents(contents, origin) {
   contents.setWindowOpenHandler(({ url }) => {
-    if (isHttpUrl(url)) void shell.openExternal(url);
+    if (isHttpUrl(url)) openExternal(url);
     return { action: 'deny' };
   });
   contents.on('will-navigate', (event, target) => {
     if (!isHttpUrl(target) || sameOrigin(target, origin)) return;
     event.preventDefault();
-    void shell.openExternal(target);
+    openExternal(target);
   });
   // 去掉默认菜单后 F12 也会消失；排障入口保留，不额外暴露给页面。
   contents.on('before-input-event', (event, input) => {

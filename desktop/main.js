@@ -4,11 +4,12 @@
  * 职责：设数据目录、装配窗口与守卫、注册单实例与退出。
  * 边界：窗口外观、地址校验、导航策略在 shell/ 下，本文件只做顺序编排。
  */
-import { app, BrowserWindow, Menu } from 'electron';
+import { app, BrowserWindow, Menu, session } from 'electron';
 import { join } from 'node:path';
 import { failurePage } from './shell/failure.js';
 import { guardContents } from './shell/guard.js';
 import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK, desktopError, desktopLog } from './shell/log.js';
+import { applyProxy } from './shell/proxy.js';
 import { readTarget } from './shell/target.js';
 import { installTitlebar, registerWindowControls, watchMaximized } from './shell/titlebar.js';
 import { windowOptions } from './shell/window.js';
@@ -81,6 +82,15 @@ async function start() {
   await app.whenReady();
   Menu.setApplicationMenu(null);
   registerWindowControls();
+  // 图片与字体由渲染进程自己发请求，和宿主的代理线路是两条：先把线路接上，再开窗口。
+  try {
+    const proxy = await applyProxy(session.defaultSession);
+    desktopLog(proxy.applied
+      ? `代理：${proxy.source} ${proxy.proxyRules}`
+      : '代理：直连（未发现环境变量或系统代理）');
+  } catch (error) {
+    desktopError(`代理设置失败：${error instanceof Error ? error.message : String(error)}`);
+  }
   mainWindow = createWindow(url);
 }
 
