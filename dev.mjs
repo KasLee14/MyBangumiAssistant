@@ -385,10 +385,14 @@ async function startDesktop(progress, electron, getUrl) {
   // `require('electron')` 还会解析成 npm 包（拿到路径字符串）。DSH 之类的宿主环境
   // 会带这个变量，所以启动前显式剔除，而不是依赖调用者记得清掉。
   const { ELECTRON_RUN_AS_NODE: _runAsNode, ...appEnv } = process.env;
-  // 沙箱开关必须出现在命令行上（`app.commandLine.appendSwitch` 来不及）：本机这类
-  // Windows 环境里 Electron 会在 ready 之前因沙箱初始化 0xC0000005 退出。页面只加载
-  // 本机回环地址，渲染进程拿不到 Node，因此默认关闭；要恢复时设 BGM_APP_SANDBOX=1。
-  const sandboxArgs = process.env.BGM_APP_SANDBOX === '1' ? [] : ['--no-sandbox'];
+  // 沙箱开关必须出现在命令行上（`app.commandLine.appendSwitch` 来不及）。
+  //
+  // 默认开启：页面只加载本机回环地址，渲染进程拿不到 Node，没有理由关掉它。
+  // 若这台机器上的 Electron 在 ready 之前就退出（0xC0000005 / STATUS_BREAKPOINT），
+  // 先查 electron.exe 的完整性标签：Codex 之类工具会把工作目录标成 Low IL，
+  // 而 Windows 让进程继承可执行文件的完整性级别，Low 下沙箱初始化会失败。
+  // 临时绕过可设 BGM_APP_SANDBOX=0 退回 `--no-sandbox`。
+  const sandboxArgs = process.env.BGM_APP_SANDBOX === '0' ? ['--no-sandbox'] : [];
   const desktop = spawn(electron, [join(desktopDir, 'main.js'), '--url', url, ...sandboxArgs], {
     cwd: desktopDir,
     stdio: ['ignore', 'pipe', 'pipe'],
