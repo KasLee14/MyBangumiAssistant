@@ -20,6 +20,7 @@
     "dev:app": "node dev.mjs --app",
     "gen:content": "node tools/gen-content.mjs",
     "check:content": "node tools/gen-content.mjs --check",
+    "build:icon": "node tools/build-icon.mjs",
     "build:contract": "npm run build --workspace @bgm/contract",
     "typecheck": "npm run typecheck --workspace @bgm/contract && npm run typecheck --workspace bangumi && npm run typecheck --workspace web",
     "build": "npm run build:contract && npm run build --workspace bangumi && npm run build --workspace web",
