@@ -394,17 +394,64 @@ export interface ProviderOptionView {
   authSource: 'runtime' | 'environment' | 'stored' | 'none';
   /** 该提供方可用的模型数量。 */
   modelCount: number;
+  /** 是否来自本机 models.json 的自定义提供方。 */
+  custom: boolean;
   /** 是否是当前生效模型所属的提供方。 */
   current: boolean;
 }
 
-export interface CatalogView {
+/** 可用模型；`current` 标记当前生效项。 */
+export interface ModelsView {
   models: ModelOptionView[];
-  sessions: SessionOptionView[];
-  commands: CommandOptionView[];
+}
+
+/** 可填入密钥的提供方与保存能力。 */
+export interface ProvidersView {
   providers: ProviderOptionView[];
-  /** 是否支持把密钥保存到本机（Pi 的 `auth.json`）；为 false 时浏览器只提供「仅本次运行」。 */
+  /** 是否支持把密钥保存到本机（Pi 的 `auth.json`）。 */
   canPersistCredentials: boolean;
+}
+
+/** 历史会话列表。 */
+export interface SessionsView {
+  sessions: SessionOptionView[];
+}
+
+/** 斜杠命令候选。 */
+export interface CommandsView {
+  commands: CommandOptionView[];
+}
+
+/** 一次模型目录刷新的结果；可用模型集按刷新前后对比得出。 */
+export interface CatalogRefreshView {
+  /** 本次新增可用的模型数 */
+  added: number;
+  /** 本次不再可用的模型数 */
+  removed: number;
+  /** 刷新失败的提供方；空数组表示全部成功 */
+  failed: string[];
+  /** 是否因超时被中止；为 true 时前后对比可能不完整 */
+  timedOut: boolean;
+}
+
+/** 添加自定义提供方：只需地址、模型清单与密钥，提供方 id 由宿主从主机名派生。 */
+export interface CustomProviderPayload {
+  /** 已有自定义提供方 id；缺省表示新增 */
+  id?: string;
+  /** OpenAI 兼容端点，通常以 `/v1` 结尾 */
+  baseUrl: string;
+  /** 该端点可用的模型名，至少一个 */
+  models: string[];
+  /** API Key；只进凭据存储，不写入 models.json */
+  key: string;
+  /** 是否写进本机 Pi 凭据存储；缺省只用于本次运行 */
+  persist?: boolean;
+}
+
+/** 自定义提供方的添加结果；模型清单随后由目录接口下发。 */
+export interface CustomProviderView {
+  provider: string;
+  modelCount: number;
 }
 
 /* ============================================================
@@ -618,7 +665,19 @@ export interface ThinkingPayload { level: ThinkingLevelName }
  * 缺省或 false 时只注入本次运行的运行时凭据。两种方式都不进入会话条目与日志。
  */
 export interface CredentialPayload { provider: string; key: string; persist?: boolean }
+/** 保存模型密钥的结果；`switched` 非空表示宿主顺带切换了当前模型。 */
+export interface CredentialSaveView { switched: string }
 /** 清除某个提供方保存在本机的密钥；环境变量与 `models.json` 内联密钥不受影响。 */
 export interface ClearCredentialPayload { provider: string }
-/** 新建会话或恢复指定会话。 */
-export interface SessionPayload { action: 'new' | 'resume'; path?: string; sessionId?: string }
+/** 读回某个提供方的地址、模型清单与已保存密钥；用于配置弹窗回填。 */
+export interface ProviderDetailPayload { provider: string }
+/** 提供方详情；`key` 为空串表示本机没有可回填的 `api_key`。 */
+export interface ProviderDetailView {
+  key: string;
+  baseUrl: string;
+  models: string[];
+}
+/** 删除一个自定义提供方：同时清理它的 `models.json` 定义与本机密钥。 */
+export interface RemoveCustomProviderPayload { provider: string }
+/** 恢复指定会话；新建会话不需要请求体。 */
+export interface ResumeSessionPayload { sessionId: string; path?: string }

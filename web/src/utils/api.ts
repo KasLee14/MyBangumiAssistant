@@ -6,13 +6,19 @@
  */
 import { API_PATHS } from '@bgm/contract';
 import type {
-  ApiErrorView, CatalogView, ClearCredentialPayload, CredentialPayload,
+  ApiErrorView, CatalogRefreshView, ClearCredentialPayload, CommandsView, CredentialPayload,
+  CredentialSaveView,
+  CustomProviderPayload, CustomProviderView,
   EvalCatalogView, EvalProgressView, EvalRunView,
-  ModelPayload, PromptCatalogView, ServerEvent, SessionPayload, SubmitPayload,
+  ModelPayload, ModelsView, PromptCatalogView, ProviderDetailView, ProvidersView, ResumeSessionPayload,
+  ServerEvent, SessionsView, SubmitPayload,
   ThinkingPayload, ToolCatalogView, VisualCatalogView, VisualProgressView, VisualRunView,
 } from '../types/protocol';
 import type { StreamHandlers } from '../types/api';
 import type { VisualRunPayload } from '../types/api';
+
+/** 会话状态帧 */
+type StateFrame = Extract<ServerEvent, { type: 'state' }>;
 
 /** 页面加载时生成的身份 */
 const clientId = crypto.randomUUID();
@@ -62,17 +68,24 @@ export function selectThinkingLevel(level: ThinkingPayload['level']): Promise<vo
   return post(API_PATHS.thinking, payload);
 }
 
-/** 切换会话，缺参即新建 */
-export function selectSession(session?: { id: string; path: string }): Promise<Extract<ServerEvent, { type: 'state' }>> {
-  const payload: SessionPayload = session === undefined ? { action: 'new' }
-    : { action: 'resume', sessionId: session.id, ...(session.path ? { path: session.path } : {}) };
-  return post<SessionPayload, Extract<ServerEvent, { type: 'state' }>>(API_PATHS.session, payload);
+/** 新建会话，返回完整状态帧 */
+export function createSession(): Promise<StateFrame> {
+  return post<Record<string, never>, StateFrame>(API_PATHS.sessionNew, {});
+}
+
+/** 恢复指定会话，返回完整状态帧 */
+export function resumeSession(session: { id: string; path: string }): Promise<StateFrame> {
+  const payload: ResumeSessionPayload = {
+    sessionId: session.id,
+    ...(session.path ? { path: session.path } : {}),
+  };
+  return post<ResumeSessionPayload, StateFrame>(API_PATHS.sessionResume, payload);
 }
 
 /** 注入模型密钥 */
-export function submitCredential(provider: string, key: string, persist: boolean): Promise<void> {
+export function submitCredential(provider: string, key: string, persist: boolean): Promise<CredentialSaveView> {
   const payload: CredentialPayload = { provider, key, persist };
-  return post(API_PATHS.credentials, payload);
+  return post<CredentialPayload, CredentialSaveView>(API_PATHS.credentials, payload);
 }
 
 /** 清除模型密钥 */
@@ -81,11 +94,52 @@ export function clearCredential(provider: string): Promise<void> {
   return post(API_PATHS.credentialsClear, payload);
 }
 
-/** 读取模型、会话与命令目录 */
-export async function fetchCatalog(): Promise<CatalogView> {
-  const response = await fetch(`.${API_PATHS.catalog}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取模型、会话或命令列表（HTTP ${response.status}）。`);
-  return await response.json() as CatalogView;
+/** 读取可用模型 */
+export async function fetchModels(): Promise<ModelsView> {
+  const response = await fetch(`.${API_PATHS.models}`, { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取模型列表（HTTP ${response.status}）。`);
+  return await response.json() as ModelsView;
+}
+
+/** 读取提供方与凭据状态 */
+export async function fetchProviders(): Promise<ProvidersView> {
+  const response = await fetch(`.${API_PATHS.providers}`, { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取提供方列表（HTTP ${response.status}）。`);
+  return await response.json() as ProvidersView;
+}
+
+/** 读取历史会话列表 */
+export async function fetchSessions(): Promise<SessionsView> {
+  const response = await fetch(`.${API_PATHS.sessions}`, { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取历史会话（HTTP ${response.status}）。`);
+  return await response.json() as SessionsView;
+}
+
+/** 读取斜杠命令候选 */
+export async function fetchCommands(): Promise<CommandsView> {
+  const response = await fetch(`.${API_PATHS.commands}`, { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取命令候选（HTTP ${response.status}）。`);
+  return await response.json() as CommandsView;
+}
+
+/** 让宿主刷新一次模型目录；返回本次可用模型的变化 */
+export function refreshCatalog(): Promise<CatalogRefreshView> {
+  return post<Record<string, never>, CatalogRefreshView>(API_PATHS.catalogRefresh, {});
+}
+
+/** 添加一个 OpenAI 兼容的自定义提供方 */
+export function addCustomProvider(payload: CustomProviderPayload): Promise<CustomProviderView> {
+  return post<CustomProviderPayload, CustomProviderView>(API_PATHS.customProvider, payload);
+}
+
+/** 读取提供方详情：地址、模型清单与已保存密钥 */
+export function providerDetail(provider: string): Promise<ProviderDetailView> {
+  return post<{ provider: string }, ProviderDetailView>(API_PATHS.credentialDetail, { provider });
+}
+
+/** 删除一个自定义提供方 */
+export function removeCustomProvider(provider: string): Promise<void> {
+  return post<{ provider: string }, void>(API_PATHS.customProviderRemove, { provider });
 }
 
 /** 读取宿主工具目录 */

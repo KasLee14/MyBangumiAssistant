@@ -5,28 +5,44 @@
  * 边界：不渲染界面，只改 store 与发请求。
  */
 import type {
+  CatalogRefreshView,
+  CustomProviderPayload,
+  CustomProviderView,
+  ProviderDetailView,
+  ServerEvent,
   SessionOptionView,
   ThinkingLevelName,
 } from '../types/protocol';
 import {
+  addCustomProvider as addCustomProviderRequest,
   cancelRound,
   clearCredential as clearCredentialRequest,
-  fetchCatalog,
+  createSession,
+  fetchCommands,
+  fetchModels,
+  fetchProviders,
+  fetchSessions,
+  providerDetail as providerDetailRequest,
+  refreshCatalog as refreshCatalogRequest,
+  removeCustomProvider as removeCustomProviderRequest,
+  resumeSession as resumeSessionRequest,
   selectModel as selectModelRequest,
-  selectSession,
   selectThinkingLevel as selectThinkingLevelRequest,
   submitCredential,
   submitInput,
   rememberSession,
 } from '../utils/api';
 import {
-  catalogLoaded,
+  commandsLoaded,
   collapsedToggled,
   credentialProviderSet,
+  modelsLoaded,
   noticeSet,
   pendingEchoSet,
   pinnedToggled,
   problemSet,
+  providersLoaded,
+  sessionsLoaded,
   settingsClosed,
   settingsOpened,
   frameReceived,
@@ -37,11 +53,33 @@ import {
 import type { AppStore } from './create';
 import type { SettingsPane } from './reducers/ui';
 
+/** 会话状态帧 */
+type StateFrame = Extract<ServerEvent, { type: 'state' }>;
+
 /** 取错误的文案 */
 const message = (error: unknown): string => (error instanceof Error ? error.message : '请求失败。');
 
-/** 每个 store 在飞的目录请求 */
-const catalogLoads = new WeakMap<AppStore, Promise<void>>();
+/** 每个 store 在飞的模型请求 */
+const modelLoads = new WeakMap<AppStore, Promise<void>>();
+/** 每个 store 在飞的提供方请求 */
+const providerLoads = new WeakMap<AppStore, Promise<void>>();
+/** 每个 store 在飞的会话列表请求 */
+const sessionLoads = new WeakMap<AppStore, Promise<void>>();
+/** 每个 store 在飞的命令请求 */
+const commandLoads = new WeakMap<AppStore, Promise<void>>();
+/** 每个 store 在飞的目录刷新 */
+const catalogRefreshes = new WeakMap<AppStore, Promise<CatalogRefreshView>>();
+
+/** 把目录刷新结果写成提示，无变化不打扰 */
+const catalogRefreshNotice = (result: CatalogRefreshView): string | null => {
+  if (result.timedOut) return '检查模型目录超时，列表可能仍是旧的。';
+  const failed = result.failed.length === 0 ? '' : `；${result.failed.length} 个提供方未能更新`;
+  if (result.added === 0 && result.removed === 0) {
+    return failed === '' ? null : `模型目录未更新${failed}。`;
+  }
+  return `已更新模型目录：新增 ${result.added} 个、移除 ${result.removed} 个模型${failed}。`;
+};
+
 /** 每个 store 的会话切换请求序号 */
 const selectionRequests = new WeakMap<AppStore, number>();
 /** 每个 store 是否正在新建会话 */
@@ -49,8 +87,24 @@ const creatingSessions = new WeakMap<AppStore, boolean>();
 
 /** 界面可发起的全部动作 */
 export interface Actions {
-  /** 重取目录 */
-  loadCatalog(): Promise<void>;
+  /** 加载可用模型 */
+  loadModels(): Promise<void>;
+  /** 加载提供方与凭据状态 */
+  loadProviders(): Promise<void>;
+  /** 加载历史会话列表 */
+  loadSessions(): Promise<void>;
+  /** 加载斜杠命令候选 */
+  loadCommands(): Promise<void>;
+  /** 让宿主刷新模型目录，并重取目录 */
+  refreshCatalog(): Promise<CatalogRefreshView>;
+  /** 添加自定义提供方，并重取目录 */
+  addCustomProvider(payload: CustomProviderPayload): Promise<CustomProviderView>;
+  /** 读取提供方详情，用于配置回填 */
+  providerDetail(provider: string): Promise<ProviderDetailView>;
+  /** 记住当前选中的提供方 */
+  selectCredentialProvider(provider: string): void;
+  /** 删除一个自定义提供方，并重取目录 */
+  removeCustomProvider(provider: string): Promise<void>;
   /** 提交输入 */
   send(input: string): Promise<void>;
   /** 提交并乐观回显 */
@@ -106,13 +160,61 @@ export function createActions(store: AppStore): Actions {
   };
   const notifyOnly = (error: unknown): void => { dispatch(noticeSet(message(error))); };
 
-  const loadCatalog = (): Promise<void> => {
-    const inFlight = catalogLoads.get(store);
+  const loadModels = (): Promise<void> => {
+    const inFlight = modelLoads.get(store);
     if (inFlight !== undefined) return inFlight;
-    const pending = fetchCatalog()
-      .then(catalog => { dispatch(catalogLoaded(catalog)); })
-      .finally(() => { catalogLoads.delete(store); });
-    catalogLoads.set(store, pending);
+    const pending = fetchModels()
+      .then(view => { dispatch(modelsLoaded(view.models)); })
+      .finally(() => { modelLoads.delete(store); });
+    modelLoads.set(store, pending);
+    return pending;
+  };
+
+  const loadProviders = (): Promise<void> => {
+    const inFlight = providerLoads.get(store);
+    if (inFlight !== undefined) return inFlight;
+    const pending = fetchProviders()
+      .then(view => { dispatch(providersLoaded(view.providers, view.canPersistCredentials)); })
+      .finally(() => { providerLoads.delete(store); });
+    providerLoads.set(store, pending);
+    return pending;
+  };
+
+  const loadSessions = (): Promise<void> => {
+    const inFlight = sessionLoads.get(store);
+    if (inFlight !== undefined) return inFlight;
+    const pending = fetchSessions()
+      .then(view => { dispatch(sessionsLoaded(view.sessions)); })
+      .finally(() => { sessionLoads.delete(store); });
+    sessionLoads.set(store, pending);
+    return pending;
+  };
+
+  const loadCommands = (): Promise<void> => {
+    const inFlight = commandLoads.get(store);
+    if (inFlight !== undefined) return inFlight;
+    const pending = fetchCommands()
+      .then(view => { dispatch(commandsLoaded(view.commands)); })
+      .finally(() => { commandLoads.delete(store); });
+    commandLoads.set(store, pending);
+    return pending;
+  };
+
+  /** 设置类操作只关心模型与提供方，两个请求并行 */
+  const loadSettings = (): Promise<void> =>
+    Promise.all([loadModels(), loadProviders()]).then(() => undefined);
+
+  const refreshCatalog = (): Promise<CatalogRefreshView> => {
+    const inFlight = catalogRefreshes.get(store);
+    if (inFlight !== undefined) return inFlight;
+    const pending = (async () => {
+      const result = await refreshCatalogRequest();
+      await loadSettings().catch(() => { /* 失败时保留旧列表 */ });
+      const text = catalogRefreshNotice(result);
+      if (text !== null) dispatch(noticeSet(text));
+      return result;
+    })().finally(() => { catalogRefreshes.delete(store); });
+    catalogRefreshes.set(store, pending);
     return pending;
   };
 
@@ -146,21 +248,23 @@ export function createActions(store: AppStore): Actions {
   /** 判断这一次选择是否仍是最新的一次 */
   const latest = (request: number): boolean => selectionRequests.get(store) === request;
 
-  const switchSession = async (session?: SessionOptionView): Promise<void> => {
-    if (session !== undefined && viewing(session)) return;
-    const request = (selectionRequests.get(store) ?? 0) + 1;
-    selectionRequests.set(store, request);
-    dispatch(sessionPending(session?.id ?? null));
+  const enterSession = async (
+    pendingId: string | null,
+    request: () => Promise<StateFrame>,
+  ): Promise<void> => {
+    const seq = (selectionRequests.get(store) ?? 0) + 1;
+    selectionRequests.set(store, seq);
+    dispatch(sessionPending(pendingId));
     dispatch(switchingSet(true));
     dispatch(settingsClosed());
     try {
-      const frame = await selectSession(session);
-      if (!latest(request)) return;
+      const frame = await request();
+      if (!latest(seq)) return;
       dispatch(frameReceived(frame));
       rememberSession(state().stream.sessionId);
     } catch (error) { notifyFailure(error); }
     finally {
-      if (latest(request)) {
+      if (latest(seq)) {
         dispatch(switchingSet(false));
         dispatch(sessionPending(null));
       }
@@ -174,17 +278,24 @@ export function createActions(store: AppStore): Actions {
     );
     if (current?.blank === true) return Promise.resolve();
     creatingSessions.set(store, true);
-    return switchSession().finally(() => { creatingSessions.set(store, false); });
+    return enterSession(null, createSession).finally(() => { creatingSessions.set(store, false); });
   };
-  const resumeSession = (session: SessionOptionView): Promise<void> => switchSession(session);
+  const resumeSession = (session: SessionOptionView): Promise<void> => {
+    if (viewing(session)) return Promise.resolve();
+    return enterSession(session.id, () => resumeSessionRequest(session));
+  };
 
   const openSettings = async (pane: SettingsPane | null): Promise<void> => {
-    try { await loadCatalog(); } catch { /* 打开前重取失败就用缓存 */ }
+    try { await loadSettings(); } catch { /* 打开前重取失败就用缓存 */ }
     dispatch(settingsOpened(pane));
   };
 
   return {
-    loadCatalog,
+    loadModels,
+    loadProviders,
+    loadSessions,
+    loadCommands,
+    refreshCatalog,
     send,
     optimisticSend,
     newSession,
@@ -208,11 +319,23 @@ export function createActions(store: AppStore): Actions {
     stopRound: () => { void cancelRound().catch(notifyOnly); },
 
     applyCredential: async (provider, key, persist) => {
-      await submitCredential(provider, key, persist);
+      const result = await submitCredential(provider, key, persist);
       dispatch(noticeSet(persist
-        ? `已为 ${provider} 保存密钥到本机，重启后仍然生效。`
-        : `已为 ${provider} 填入密钥；密钥只用于本次运行。`));
+        ? `已为 ${provider} 保存密钥到本机${result.switched}。`
+        : `已为 ${provider} 填入密钥，仅本次运行生效${result.switched}。`));
       dispatch(credentialProviderSet(provider));
+    },
+    addCustomProvider: async payload => {
+      const result = await addCustomProviderRequest(payload);
+      await loadSettings().catch(() => { /* 失败时保留旧列表 */ });
+      dispatch(noticeSet(`已添加提供方 ${result.provider}（${result.modelCount} 个模型）。`));
+      return result;
+    },
+    providerDetail: provider => providerDetailRequest(provider),
+    selectCredentialProvider: provider => { dispatch(credentialProviderSet(provider)); },
+    removeCustomProvider: async provider => {
+      await removeCustomProviderRequest(provider);
+      await loadSettings().catch(() => { /* 失败时保留旧列表 */ });
     },
     clearCredential: async provider => {
       await clearCredentialRequest(provider);

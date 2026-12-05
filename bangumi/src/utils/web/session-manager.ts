@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { SessionManager, type AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 import { AppError } from '../error/index.js';
-import type { CatalogView, SessionOptionView } from '@bgm/contract';
+import type { CatalogRefreshView, CommandsView, CustomProviderPayload, CustomProviderView, ModelsView, ProviderDetailView, ProvidersView, SessionOptionView, SessionsView } from '@bgm/contract';
 import { WebSession, type WebSessionOptions } from './session.js';
 
 interface SessionRecord {
@@ -84,12 +84,48 @@ export class WebSessionManager {
     return [...this.records.values()].map(({ web }) => ({ ...web.summary(), current: web.id === selectedId }));
   }
 
-  async catalog(clientId: string, id?: string): Promise<CatalogView> {
-    const selected = id ? this.get(id) : this.selected(clientId);
-    const catalog = await selected.catalog();
-    const sessions = new Map(catalog.sessions.map(session => [session.id, { ...session, current: session.id === selected.id }]));
-    for (const live of this.sessions(clientId, selected.id)) sessions.set(live.id, { ...sessions.get(live.id), ...live });
-    return { ...catalog, sessions: [...sessions.values()] };
+  async models(clientId: string): Promise<ModelsView> {
+    return await this.selected(clientId).modelsView();
+  }
+
+  async providers(clientId: string): Promise<ProvidersView> {
+    return await this.selected(clientId).providersView();
+  }
+
+  /** 历史会话列表：磁盘列表与内存中的活跃状态合并后下发。 */
+  async sessionList(clientId: string): Promise<SessionsView> {
+    const selected = this.selected(clientId);
+    const { sessions } = await selected.sessionsView();
+    const merged = new Map(sessions.map(session => [session.id, { ...session, current: session.id === selected.id }]));
+    for (const live of this.sessions(clientId, selected.id)) merged.set(live.id, { ...merged.get(live.id), ...live });
+    return { sessions: [...merged.values()] };
+  }
+
+  async commands(clientId: string): Promise<CommandsView> {
+    return await this.selected(clientId).commandsView();
+  }
+
+  /** 刷新模型目录：所有会话共享同一个 Pi 运行时，结果对同一进程内的全部会话生效。 */
+  async refreshCatalog(clientId: string): Promise<CatalogRefreshView> {
+    return await this.selected(clientId).refreshCatalog();
+  }
+
+  /** 添加自定义提供方：写配置后共享运行时立即生效。 */
+  async addCustomProvider(clientId: string, payload: CustomProviderPayload): Promise<CustomProviderView> {
+    return await this.selected(clientId).addCustomProvider({
+      ...payload,
+      persist: payload.persist ?? false,
+    });
+  }
+
+  /** 读回提供方详情；请求归属按请求头固定。 */
+  async providerDetail(clientId: string, provider: string): Promise<ProviderDetailView> {
+    return await this.selected(clientId).providerDetail(provider);
+  }
+
+  /** 删除一个自定义提供方：定义与密钥一起清掉。 */
+  async removeCustomProvider(clientId: string, provider: string): Promise<void> {
+    await this.selected(clientId).removeCustomProvider(provider);
   }
 
   /**

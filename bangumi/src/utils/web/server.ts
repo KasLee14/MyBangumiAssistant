@@ -300,10 +300,20 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
           : sessions.get(textValue(id, '会话 ID', 80));
         sendJson(res, 200, session.snapshot()); return;
       }
-      if (req.method === 'GET' && url.pathname === API_PATHS.catalog) {
-        const id = req.headers['x-bgm-session'];
-        sendJson(res, 200, await sessions.catalog(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80),
-          id ? textValue(id, '会话 ID', 80) : undefined));
+      if (req.method === 'GET' && url.pathname === API_PATHS.models) {
+        sendJson(res, 200, await sessions.models(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === API_PATHS.providers) {
+        sendJson(res, 200, await sessions.providers(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === API_PATHS.sessions) {
+        sendJson(res, 200, await sessions.sessionList(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === API_PATHS.commands) {
+        sendJson(res, 200, await sessions.commands(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
         return;
       }
       if (req.method === 'GET' && url.pathname === API_PATHS.tools) {

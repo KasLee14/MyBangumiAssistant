@@ -16,13 +16,13 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`fetchCatalog`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自带重连） | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、目录、工具目录、提示词目录、评估用例与进度）；改事件流（SSE）订阅 |
+| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自带重连） | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、目录、工具目录、提示词目录、评估用例与进度）；改事件流（SSE）订阅 |
 
 ### 命令候选
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `commands.ts` | 命令候选：`mergeCommands`（只把 `CatalogView.commands` 的宿主命令转成候选）+ `matchCommands`（按前缀过滤） | `web/src/utils/commands.ts` | 改宿主命令的候选形态与过滤规则 |
+| `commands.ts` | 命令候选：`mergeCommands`（只把 `CommandsView.commands` 的宿主命令转成候选）+ `matchCommands`（按前缀过滤） | `web/src/utils/commands.ts` | 改宿主命令的候选形态与过滤规则 |
 
 ### 过程与轮次派生
 
@@ -58,7 +58,7 @@
 
 **2. 不维护宿主命令的副本。**
 
-- **规则**：命令候选**全部**来自 `CatalogView.commands`，由 `mergeCommands` 转换、同名去重；前端不再保留本地命令表，`/` 开头的输入一律交给宿主。
+- **规则**：命令候选**全部**来自 `CommandsView.commands`（`GET /api/commands`），由 `mergeCommands` 转换、同名去重；前端不再保留本地命令表，`/` 开头的输入一律交给宿主。
 - **为什么**：命令的名字、说明与可用性由宿主决定，前端复制一份必然滞后。
 - **后果**：补全列表出现宿主已经不认的命令，用户点下去没有反应。
 

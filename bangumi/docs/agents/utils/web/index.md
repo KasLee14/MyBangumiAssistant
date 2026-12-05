@@ -1,10 +1,10 @@
 # web：浏览器服务端
 
-> 覆盖 `bangumi/src/utils/web/` ｜ 核对 2026-11-30
+> 覆盖 `bangumi/src/utils/web/` ｜ 核对 2026-12-05
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。25 个文件（含 `eval/` 子目录 7 个、`visual/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。26 个文件（含 `eval/` 子目录 7 个、`visual/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关。
 
@@ -25,11 +25,12 @@
 |---|---|---|
 | `packages/contract/src/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView` | 改协议 |
 | `packages/contract/src/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent` / `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
-| `bangumi/src/utils/web/server.ts` | 连接、鉴权、帧下发与只读 GET（`/api/state`、`/api/catalog`、`/api/tools`、`/api/prompts`、`/api/events`）；`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` | 改 SSE、鉴权与工具/提示词目录接口 |
-| `bangumi/src/utils/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥）。`ToolResultView.data` 承载工具结构化载荷，宿主不解释；`text` 仍是降级通道。`blank`（两侧都没有内容）是草稿会话的唯一口径，`summary()` 把它随会话列表下发。`agent_settled` 后触发一次追问推荐，`openTurn()` 清掉旧轮次的推荐。评估脚本也在这里：`runEvalCase` 逐轮提交，每轮把步骤与指标记进 `evalProgress`，`evalProgressView()` 供弹窗轮询 | 改条目、历史重建、命令行为、追问推荐触发、评估进度 |
-| `bangumi/src/utils/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime`；`new` 请求先复用已有草稿会话，没有才建 | 改开会话、切会话 |
-| `bangumi/src/utils/web/api-routes.ts` | **POST 命令表**：`GLOBAL_API_ROUTES` 4 个（`/api/session` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve`），`SESSION_API_ROUTES` 6 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear`）；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
-| `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `booleanValue` | 改请求体解析与字段校验 |
+| `bangumi/src/utils/web/server.ts` | 连接、鉴权、帧下发与只读 GET（`/api/state`、`/api/models`、`/api/providers`、`/api/sessions`、`/api/commands`、`/api/tools`、`/api/prompts`、`/api/events`）；`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` | 改 SSE、鉴权与只读目录接口 |
+| `bangumi/src/utils/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥、提供方详情、目录刷新、自定义提供方、删除自定义提供方）。`ToolResultView.data` 承载工具结构化载荷，宿主不解释；`text` 仍是降级通道。`blank`（两侧都没有内容）是草稿会话的唯一口径，`summary()` 把它随会话列表下发。目录读取按数据来源拆成四个视图：`modelsView`（内存）、`providersView`（内存 + 一次 models.json）、`sessionsView`（扫会话目录）、`commandsView`（扩展命令与技能）——打开设置只走前两个，不再被会话扫描拖慢。`agent_settled` 后触发一次追问推荐，`openTurn()` 清掉旧轮次的推荐。评估脚本也在这里：`runEvalCase` 逐轮提交，每轮把步骤与指标记进 `evalProgress`，`evalProgressView()` 供弹窗轮询 | 改条目、历史重建、命令行为、追问推荐触发、评估进度 |
+| `bangumi/src/utils/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime`；`new` 请求先复用已有草稿会话，没有才建；`models` / `providers` / `sessionList` / `commands` 四个只读视图与 `refreshCatalog`、`addCustomProvider`、`providerDetail`、`removeCustomProvider` 都转发到当前会话的 Pi 运行时 | 改开会话、切会话、只读目录、刷新模型目录、自定义提供方 |
+| `bangumi/src/utils/web/custom-provider.ts` | 自定义提供方的配置辅助：`normalizeBaseUrl` / `normalizeModels` / `providerIdFrom`（从主机名派生 id）/ `readModelsConfig` / `writeModelsConfig`（写前留 `.bak`，坏 JSON 直接拒绝、不改原文件）/ `customProviderIds`（目录里标出哪些是自定义提供方） | 改中转站校验、id 规则或 models.json 读写法 |
+| `bangumi/src/utils/web/api-routes.ts` | **POST 命令表**：`GLOBAL_API_ROUTES` 8 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve`），`SESSION_API_ROUTES` 7 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail`）；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
+| `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `textList` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
 | `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`contentResultOf` 把展示工具结果投影成正文内容块；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data`；失败文案先取 `details.error.message`（带 `code`），取不到时取 `content` 文本首行（clamp 200 字），最后才回落「工具执行失败。」，`details` 是空容器（`{}` / `[]`）时不再被序列化成正文 | 改过程区显示、改失败文案或展示工具投影 |

@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import { AppError } from '../error/index.js';
-import { booleanValue, objectValue, textValue } from './http-input.js';
-import { API_PATHS, type ServerEvent, type ThinkingLevelName } from '@bgm/contract';
+import { booleanValue, objectValue, textList, textValue } from './http-input.js';
+import { API_PATHS, type CatalogRefreshView, type CredentialSaveView, type CustomProviderView, type ProviderDetailView, type ServerEvent, type ThinkingLevelName } from '@bgm/contract';
 import type { WebSession } from './session.js';
 import type { WebSessionManager } from './session-manager.js';
 import { approveVisual, isLoopbackOrigin, pickCases, runVisualCases, VISUAL_TIMEOUT_MS } from './visual/index.js';
@@ -38,7 +38,11 @@ export type SessionApiHandler = (context: SessionApiContext, body: unknown) => P
  * `x-bgm-session`，只能放在全局表。
  */
 export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string, ApiHandler>([
-  [API_PATHS.session, handleSession],
+  [API_PATHS.sessionNew, handleSessionNew],
+  [API_PATHS.sessionResume, handleSessionResume],
+  [API_PATHS.catalogRefresh, handleCatalogRefresh],
+  [API_PATHS.customProvider, handleCustomProvider],
+  [API_PATHS.customProviderRemove, handleRemoveCustomProvider],
   [API_PATHS.evalRun, handleEvalRun],
   [API_PATHS.visualRun, handleVisualRun],
   [API_PATHS.visualApprove, handleVisualApprove],
@@ -57,19 +61,53 @@ export const SESSION_API_ROUTES: ReadonlyMap<string, SessionApiHandler> = new Ma
   [API_PATHS.thinking, handleThinking],
   [API_PATHS.credentials, handleCredentials],
   [API_PATHS.credentialsClear, handleClearCredentials],
+  [API_PATHS.credentialDetail, handleProviderDetail],
 ]);
 
-/** 新建或切换会话，并把选中会话的完整快照回给浏览器。 */
-async function handleSession({ sessions, instanceId, clientId }: ApiContext, body: unknown): Promise<ServerEvent | undefined> {
-  const payload = objectValue(body, '会话操作');
-  const action = textValue(payload.action, '会话操作', 20);
-  if (action !== 'new' && action !== 'resume') throw new AppError('INVALID_INPUT', '会话操作只能是 new 或 resume。');
-  await sessions.select(clientId, action, {
-    ...(payload.sessionId === undefined ? {} : { id: textValue(payload.sessionId, '会话 ID', 80) }),
+/** 新建会话，并把完整快照回给浏览器。 */
+async function handleSessionNew({ sessions, instanceId, clientId }: ApiContext): Promise<ServerEvent> {
+  await sessions.select(clientId, 'new');
+  return stateFrame(sessions, instanceId, clientId);
+}
+
+/** 恢复指定会话，并把完整快照回给浏览器。 */
+async function handleSessionResume({ sessions, instanceId, clientId }: ApiContext, body: unknown): Promise<ServerEvent> {
+  const payload = objectValue(body, '恢复会话');
+  await sessions.select(clientId, 'resume', {
+    id: textValue(payload.sessionId, '会话 ID', 80),
     ...(payload.path === undefined ? {} : { path: textValue(payload.path, '会话路径', 4096) }),
   });
+  return stateFrame(sessions, instanceId, clientId);
+}
+
+/** 选中会话的完整状态帧。 */
+function stateFrame(sessions: WebSessionManager, instanceId: string, clientId: string): ServerEvent {
   const { items, ...state } = sessions.selected(clientId).snapshot();
   return { type: 'state', instanceId, revision: sessions.revision, full: true, items, state };
+}
+
+/** 刷新模型目录：浏览器打开模型选择前调用，宿主负责联网、节流与超时。 */
+async function handleCatalogRefresh({ sessions, clientId }: ApiContext): Promise<CatalogRefreshView> {
+  return await sessions.refreshCatalog(clientId);
+}
+
+/** 添加自定义提供方：只接受 OpenAI 兼容的中转站，提供方 id 由宿主从主机名派生。 */
+async function handleCustomProvider({ sessions, clientId }: ApiContext, body: unknown): Promise<CustomProviderView> {
+  const payload = objectValue(body, '自定义提供方');
+  return await sessions.addCustomProvider(clientId, {
+    ...(payload.id === undefined ? {} : { id: textValue(payload.id, '提供方', 200) }),
+    baseUrl: textValue(payload.baseUrl, 'Base URL', 2048),
+    models: textList(payload.models, '模型名', 200),
+    key: textValue(payload.key, 'API Key', 4000),
+    persist: payload.persist === undefined ? false : booleanValue(payload.persist, '保存到本机'),
+  });
+}
+
+/** 删除自定义提供方：清掉 models.json 定义与本机密钥。 */
+async function handleRemoveCustomProvider({ sessions, clientId }: ApiContext, body: unknown): Promise<undefined> {
+  const payload = objectValue(body, '删除自定义提供方');
+  await sessions.removeCustomProvider(clientId, textValue(payload.provider, '提供方', 200));
+  return undefined;
 }
 
 /** 提交一条输入；上限 8000 字防止误贴大段文本。 */
@@ -101,13 +139,13 @@ async function handleThinking({ session }: SessionApiContext, body: unknown): Pr
 }
 
 /** 注入模型密钥：默认只用于本次运行，`persist` 为 true 才写入本机 Pi 凭据存储。 */
-async function handleCredentials({ session, sessions }: SessionApiContext, body: unknown): Promise<ServerEvent | undefined> {
+async function handleCredentials({ session, sessions }: SessionApiContext, body: unknown): Promise<CredentialSaveView> {
   const payload = objectValue(body, '模型密钥');
   // 长度上限防止误贴大段文本。
   const persist = payload.persist === undefined ? false : booleanValue(payload.persist, '保存到本机');
-  await session.setCredential(textValue(payload.provider, '提供方', 200), textValue(payload.key, 'API Key', 4000), persist);
+  const result = await session.setCredential(textValue(payload.provider, '提供方', 200), textValue(payload.key, 'API Key', 4000), persist);
   sessions.notifySettingsChange();
-  return undefined;
+  return result;
 }
 
 /** 清除本机保存的模型密钥。 */
@@ -116,6 +154,12 @@ async function handleClearCredentials({ session, sessions }: SessionApiContext, 
   await session.clearCredential(textValue(payload.provider, '提供方', 200));
   sessions.notifySettingsChange();
   return undefined;
+}
+
+/** 读回提供方详情：地址、模型清单与已保存密钥，供配置弹窗回填。 */
+async function handleProviderDetail({ session }: SessionApiContext, body: unknown): Promise<ProviderDetailView> {
+  const payload = objectValue(body, '提供方详情');
+  return await session.providerDetail(textValue(payload.provider, '提供方', 200));
 }
 
 /**

@@ -384,6 +384,7 @@ textarea.dlgInput {
 /* 动作行右对齐 */
 .dlgActionsEnd {
   justify-content: flex-end;
+  margin-left: auto;
 }
 
 /* 弹窗按钮基元 */
@@ -429,4 +430,60 @@ textarea.dlgInput {
 /* 主按钮悬停 */
 .dlgBtnPrimary:hover {
   background: color-mix(in srgb, var(--bgm-primary-deep) 88%, #000);
+}
+
+/* 选项主文案 */
+.dlgOptionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 选项右侧小字 */
+.dlgOptionMeta {
+  flex: none;
+  font: var(--app-font-note);
+  color: var(--bgm-text-weak);
+}
+
+/* 密钥输入框定位容器 */
+.dlgSecret {
+  position: relative;
+}
+
+/* 给右侧按钮留出位置 */
+.dlgSecretInput {
+  padding-right: 40px;
+}
+
+/* 密钥显示切换按钮 */
+.dlgRevealBtn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-cell);
+  background: none;
+  color: var(--bgm-text-muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+/* 显示切换按钮悬停 */
+.dlgRevealBtn:hover {
+  color: var(--bgm-text-strong);
+  background: var(--bgm-surface-alt);
+}
+
+/* 显示切换图标尺寸 */
+.dlgRevealBtn > svg {
+  width: 18px;
+  height: 18px;
 }

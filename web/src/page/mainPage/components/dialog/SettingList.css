@@ -1,0 +1,155 @@
+/* 设置卡片分组：纵向排列，逐张卡片 */
+.settingList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-8);
+}
+
+/* 设置卡片：可点行与开关行共用 */
+.settingCard {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-12);
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
+  background: var(--app-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--bgm-primary-text) 4%, transparent);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 卡片键盘焦点环 */
+.settingCard:focus-visible {
+  outline: 2px solid var(--bgm-primary);
+  outline-offset: 2px;
+}
+
+/* 卡片禁用态 */
+.settingCard:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* 卡片图标框：主色浅底 */
+.settingCardIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 卡片图标尺寸 */
+.settingCardIcon > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+/* 卡片标题 */
+.settingCardName {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--bgm-text-strong);
+}
+
+/* 卡片行尾箭头 */
+.settingCardChevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--bgm-text-weak);
+}
+
+/* 箭头图标尺寸 */
+.settingCardChevron > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 开关卡片的文字列 */
+.settingToggleText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 开关卡片说明 */
+.settingToggleDesc {
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+/* 开关轨道 */
+.settingSwitch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bgm-r-pill);
+  background: color-mix(in srgb, var(--bgm-text-muted) 30%, transparent);
+  cursor: pointer;
+  transition: background var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 开关打开时的轨道 */
+.settingSwitch[data-on='true'] {
+  background: var(--bgm-primary);
+}
+
+/* 开关焦点环 */
+.settingSwitch:focus-visible {
+  outline: 2px solid var(--bgm-primary);
+  outline-offset: 2px;
+}
+
+/* 开关圆点 */
+.settingSwitchKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--bgm-primary-text) 25%, transparent);
+  transition: transform var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 开关打开时圆点右移 */
+.settingSwitch[data-on='true'] .settingSwitchKnob {
+  transform: translateX(16px);
+}
+
+@media (hover: hover) {
+  /* 卡片悬停：浅底回执 */
+  .settingCard:hover:not(:disabled) {
+    background: var(--bgm-surface-alt);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：去掉所有过渡 */
+  .settingCard,
+  .settingSwitch,
+  .settingSwitchKnob {
+    transition: none;
+  }
+}

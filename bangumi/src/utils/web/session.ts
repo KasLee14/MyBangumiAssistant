@@ -1,4 +1,5 @@
 import type { AssistantMessage } from '@earendil-works/pi-ai';
+import { join } from 'node:path';
 import type {
   AgentMessage,
   ThinkingLevel,
@@ -20,6 +21,7 @@ import {
   toolCallsFrom,
 } from "@bgm/contract";
 import { contentResultOf, toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
+import { normalizeBaseUrl, normalizeModels, providerIdFrom, readModelsConfig, writeModelsConfig, customProviderIds, type CustomProviderDefinition } from './custom-provider.js';
 import { turnMetrics } from './metrics.js';
 import { stepsOf } from './eval/steps.js';
 import { EVAL_CASES, EVAL_TIMEOUT_MS, runToolCase, runTurnCase, toView, type TurnOutcome } from './eval/index.js';
@@ -27,15 +29,22 @@ import type { BangumiTool } from '../contract/tool.js';
 import { generateSuggestions, shouldSuggest, SUGGEST_TIMEOUT_MS, type SuggestGenerator, type SuggestRequest } from "./suggest.js";
 import type {
   AssistantTimingView,
-  CatalogView,
+  CatalogRefreshView,
   ChatScalarsView,
   ChatStateView,
   CommandOptionView,
+  CommandsView,
   ContextUsageView,
+  CredentialSaveView,
+  CustomProviderView,
   MessageBlock,
+  ModelsView,
   ModelOptionView,
+  ProviderDetailView,
   ProviderOptionView,
+  ProvidersView,
   SessionOptionView,
+  SessionsView,
   ThinkingLevelName,
   ThinkingView,
   TokenUsageView,
@@ -119,6 +128,9 @@ function authSourceOf(status: {
   if (status.source === "environment") return "environment";
   return "stored";
 }
+
+/** 模型目录刷新的等待上限；超时后返回已生效的部分。 */
+const CATALOG_REFRESH_TIMEOUT_MS = 15_000;
 
 /** 联合类型上逐成员去掉 `version`，让调用点只描述内容，版本由 push 维护。 */
 type WithoutVersion<T> = T extends unknown ? Omit<T, "version"> : never;
@@ -1296,7 +1308,8 @@ export class WebSession {
     this.emit();
   }
 
-  async catalog(): Promise<CatalogView> {
+  /** 可用模型列表；来自内存快照，不碰磁盘。 */
+  async modelsView(): Promise<ModelsView> {
     const session = this.runtime.session;
     const current = session.model;
     const models: ModelOptionView[] = session.modelRuntime
@@ -1310,6 +1323,35 @@ export class WebSession {
           current.provider === candidate.provider &&
           current.id === candidate.id,
       }));
+    return { models };
+  }
+
+  /** 提供方与凭据状态；只读一次 models.json，不扫描会话目录。 */
+  async providersView(): Promise<ProvidersView> {
+    const session = this.runtime.session;
+    const current = session.model;
+    const modelRuntime = session.modelRuntime;
+    const customIds = customProviderIds(join(this.runtime.services.agentDir, "models.json"));
+    const providers: ProviderOptionView[] = modelRuntime
+      .getProviders()
+      .map((provider) => {
+        const status = modelRuntime.getProviderAuthStatus(provider.id);
+        return {
+          id: provider.id,
+          label: provider.id,
+          authSource: authSourceOf(status),
+          modelCount: modelRuntime.getModels(provider.id).length,
+          custom: customIds.has(provider.id),
+          current: current !== undefined && current.provider === provider.id,
+        };
+      })
+      .sort((left, right) => left.id.localeCompare(right.id));
+    return { providers, canPersistCredentials: true };
+  }
+
+  /** 历史会话列表；每次都要扫会话目录，只给侧栏与切换兜底用。 */
+  async sessionsView(): Promise<SessionsView> {
+    const session = this.runtime.session;
     const infos = await SessionManager.list(this.cwd, this.sessionDir).catch(
       () => [],
     );
@@ -1333,6 +1375,12 @@ export class WebSession {
         current: true,
       });
     }
+    return { sessions };
+  }
+
+  /** 斜杠命令候选：扩展命令 + 技能。 */
+  async commandsView(): Promise<CommandsView> {
+    const session = this.runtime.session;
     const commands: CommandOptionView[] = session.extensionRunner
       .getRegisteredCommands()
       .map((command) => ({
@@ -1348,28 +1396,116 @@ export class WebSession {
         source: "skill",
       });
     }
-    // 可填入密钥的提供方：来自 Pi 自己的模型目录与 models.json 覆盖。
-    const modelRuntime = session.modelRuntime;
-    const providers: ProviderOptionView[] = modelRuntime
-      .getProviders()
-      .map((provider) => {
-        const status = modelRuntime.getProviderAuthStatus(provider.id);
-        return {
-          id: provider.id,
-          label: provider.id,
-          authSource: authSourceOf(status),
-          modelCount: modelRuntime.getModels(provider.id).length,
-          current: current !== undefined && current.provider === provider.id,
-        };
-      })
-      .sort((left, right) => left.id.localeCompare(right.id));
+    return { commands };
+  }
+
+  /**
+   * 刷新 Pi 的模型目录：重读 `models.json`，再按凭据向上游取最新模型条目。
+   *
+   * 这里显式传 `allowNetwork: true`：隔离层默认设了 `PI_OFFLINE`，它只影响默认值，
+   * 不影响显式请求；超时后不再等待，返回已经生效的部分。
+   */
+  async refreshCatalog(): Promise<CatalogRefreshView> {
+    const runtime = this.runtime.session.modelRuntime;
+    const keys = (): Set<string> =>
+      new Set(
+        runtime
+          .getAvailableSnapshot()
+          .map((model) => `${model.provider}\u0000${model.id}`),
+      );
+    const before = keys();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), CATALOG_REFRESH_TIMEOUT_MS);
+    let result: Awaited<ReturnType<typeof runtime.refresh>>;
+    try {
+      result = await runtime.refresh({
+        allowNetwork: true,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    const after = keys();
     return {
-      models,
-      sessions,
-      commands,
-      providers,
-      canPersistCredentials: true,
+      added: [...after].filter((key) => !before.has(key)).length,
+      removed: [...before].filter((key) => !after.has(key)).length,
+      failed: [...result.errors.keys()],
+      timedOut: result.aborted,
     };
+  }
+
+  /**
+   * 添加或更新自定义提供方：写 models.json → 重载运行时 → 保存密钥。
+   *
+   * 只支持 OpenAI 兼容的中转站；不带 id 时从 Base URL 的主机名派生，冲突就加序号。
+   */
+  async addCustomProvider(payload: {
+    id?: string;
+    baseUrl: string;
+    models: string[];
+    key: string;
+    persist: boolean;
+  }): Promise<CustomProviderView> {
+    const baseUrl = normalizeBaseUrl(payload.baseUrl);
+    const models = normalizeModels(payload.models);
+    const runtime = this.runtime.session.modelRuntime;
+    const path = join(this.runtime.services.agentDir, "models.json");
+    const config = readModelsConfig(path);
+    const id = payload.id
+      ?? providerIdFrom(baseUrl, new Set(runtime.getProviders().map((provider) => provider.id)));
+    if (payload.id !== undefined && !(id in config.providers)) {
+      throw new AppError("PROVIDER_NOT_FOUND", "该提供方不是自定义提供方。");
+    }
+    const definition: CustomProviderDefinition = {
+      baseUrl,
+      api: "openai-completions",
+      models: models.map((model) => ({ id: model })),
+    };
+    config.providers[id] = definition;
+    writeModelsConfig(path, config);
+    // 重载 models.json 后新提供方才进目录，setCredential 的前置校验才能通过。
+    await runtime.refresh({ allowNetwork: false });
+    await this.setCredential(id, payload.key, payload.persist);
+    return { provider: id, modelCount: models.length };
+  }
+
+  /**
+   * 读回某个提供方的地址、模型清单与已保存密钥；用于配置弹窗回填。
+   *
+   * `key` 只对本机凭据存储里的 `api_key` 返回，环境变量与内联密钥都返回空串。
+   */
+  async providerDetail(provider: string): Promise<ProviderDetailView> {
+    const runtime = this.runtime.session.modelRuntime;
+    const entry = (await runtime.listCredentials()).find(
+      (item) => item.providerId === provider,
+    );
+    let key = "";
+    if (entry?.type === "api_key") {
+      key = (await runtime.getAuth(provider))?.auth.apiKey ?? "";
+    }
+    return {
+      key,
+      baseUrl: runtime.getProvider(provider)?.baseUrl ?? "",
+      models: runtime.getModels(provider).map((model) => model.id),
+    };
+  }
+
+  /**
+   * 删除一个自定义提供方：清掉 models.json 定义与本机密钥，再重载运行时。
+   *
+   * 先清凭据再重载：此时运行时里还认得这个提供方，logout 的前置校验才通过。
+   */
+  async removeCustomProvider(provider: string): Promise<void> {
+    const runtime = this.runtime.session.modelRuntime;
+    const path = join(this.runtime.services.agentDir, "models.json");
+    const config = readModelsConfig(path);
+    if (!(provider in config.providers)) {
+      throw new AppError("PROVIDER_NOT_FOUND", "该提供方不是自定义提供方。");
+    }
+    delete config.providers[provider];
+    writeModelsConfig(path, config);
+    await this.clearCredential(provider);
+    await runtime.refresh({ allowNetwork: false });
   }
 
   /**
@@ -1384,7 +1520,7 @@ export class WebSession {
     provider: string,
     key: string,
     persist: boolean = false,
-  ): Promise<void> {
+  ): Promise<CredentialSaveView> {
     const modelRuntime = this.runtime.session.modelRuntime;
     if (
       !modelRuntime
@@ -1435,12 +1571,9 @@ export class WebSession {
         // 切换失败不影响密钥已经生效；浏览器仍可在模型菜单里手动选择。
       }
     }
-    this.pushNotice(
-      persist
-        ? `已为 ${provider} 保存密钥到本机，重启后仍然生效${switched}。`
-        : `已为 ${provider} 填入密钥，仅本次运行生效${switched}；重启后需要重新填写。`,
-    );
+    // 设置类操作不写会话条目：反馈由浏览器的 toast 承担。
     this.emit();
+    return { switched };
   }
 
   /**
@@ -1462,7 +1595,7 @@ export class WebSession {
       );
     }
     await modelRuntime.logout(provider);
-    this.pushNotice(`已清除 ${provider} 保存在本机的密钥。`);
+    // 设置类操作不写会话条目：反馈由浏览器的 toast 承担。
     this.emit();
   }
 

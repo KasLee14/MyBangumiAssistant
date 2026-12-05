@@ -5,9 +5,11 @@
  * 边界：不含副作用，副作用在操作层。
  */
 import type {
-  CatalogView,
+  CommandOptionView,
   EvalRunView,
   MessageBlock,
+  ModelOptionView,
+  ProviderOptionView,
   SessionOptionView,
 } from "../types/protocol";
 import type { CatalogAction } from "./reducers/catalog";
@@ -69,11 +71,28 @@ export const answerSettled = (id: string): StreamAction => ({
   id,
 });
 
-/** 目录已加载 */
-export const catalogLoaded = (catalog: CatalogView): CatalogAction => ({
-  type: "catalog/loaded",
-  catalog,
+/** 可用模型已加载 */
+export const modelsLoaded = (models: ModelOptionView[]): CatalogAction => ({
+  type: "catalog/models",
+  models,
 });
+/** 提供方已加载 */
+export const providersLoaded = (
+  providers: ProviderOptionView[],
+  canPersistCredentials: boolean,
+): CatalogAction => ({
+  type: "catalog/providers",
+  providers,
+  canPersistCredentials,
+});
+/** 历史会话列表整体替换 */
+export const sessionsLoaded = (
+  sessions: SessionOptionView[],
+): CatalogAction => ({ type: "catalog/sessionsLoaded", sessions });
+/** 命令候选已加载 */
+export const commandsLoaded = (
+  commands: CommandOptionView[],
+): CatalogAction => ({ type: "catalog/commands", commands });
 /** 历史会话列表更新 */
 export const sessionsUpdated = (
   sessions: SessionOptionView[],

@@ -26,23 +26,25 @@ export function useActions(): Actions {
 /** 目录补拉延迟：等 SSE 的会话帧先到 */
 const CATALOG_SYNC_DELAY = 800;
 
-/** 当前会话没有出现在目录里时重取目录 */
+/** 当前会话没有出现在目录里时重取会话与命令 */
 export function useCatalogSync(): void {
   const actions = useActions();
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const known = useAppSelector(state => state.catalog.sessions.some(session => session.id === state.stream.sessionId));
   useEffect(() => {
     if (sessionId !== '' && known) return;
-    if (sessionId === '') {
-      void actions.loadCatalog().catch(() => { /* 打开弹窗时会再取一次 */ });
-      return;
-    }
-    const timer = setTimeout(
-      () => { void actions.loadCatalog().catch(() => { /* 打开弹窗时会再取一次 */ }); },
-      CATALOG_SYNC_DELAY,
-    );
+    const refresh = (): void => {
+      void Promise.all([actions.loadSessions(), actions.loadCommands()]).catch(() => { /* 打开弹窗时会再取一次 */ });
+    };
+    if (sessionId === '') { refresh(); return; }
+    const timer = setTimeout(refresh, CATALOG_SYNC_DELAY);
     return () => { clearTimeout(timer); };
   }, [actions, known, sessionId]);
+  /* 命令候选随会话变化，切换后重取。 */
+  useEffect(() => {
+    if (sessionId === '') return;
+    void actions.loadCommands().catch(() => { /* 命令候选缺失不阻塞输入 */ });
+  }, [actions, sessionId]);
 }
 
 /** 按窗口宽度收放侧栏 */

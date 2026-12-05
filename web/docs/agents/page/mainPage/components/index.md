@@ -1,6 +1,6 @@
 # components：主界面可视组件
 
-> 覆盖 `web/src/page/mainPage/components/` ｜ 核对 2026-11-26
+> 覆盖 `web/src/page/mainPage/components/` ｜ 核对 2026-12-05
 
 ## 功能介绍
 
@@ -37,10 +37,13 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Modal.tsx` | 居中弹窗的共享表面：遮罩 + 玻璃表面 + 内容骨架（标题 / 副标题 / 内容 / 动作行）；入场由 CSS（`modalIn`）驱动，**关闭立即通知卸载、没有退场动画**；另提供「留场」context | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架或入场 |
-| `SettingsDialog.tsx` | 设置弹窗：两格 `SettingGrid` 状态总览（模型配置 / 模型选择）+ 一行「回答后推荐追问」开关；整格可点、无动作条 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置总览的两格、入口或追问开关 |
-| `SettingGrid.tsx` | 设置弹窗的两列网格与可点卡片（`SettingGrid` / `SettingCard`）：高卡跨两行、动作文案悬停浮出；另含开关行 `SettingToggle`（`role="switch"`） | `web/src/page/mainPage/components/dialog/SettingGrid.tsx` | 改两格布局、卡片形态或开关行 |
-| `ModelDialog.tsx` | 「模型配置」弹窗：为某个提供方填入或清除 API Key；「保存到本机」决定写 `auth.json` 还是只注入本次运行 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、保存方式或提供方下拉 |
-| `ModelPickerDialog.tsx` | 「模型选择」弹窗：从宿主报告的可用模型里挑一个，底部「使用」才是提交点 | `web/src/page/mainPage/components/dialog/ModelPickerDialog.tsx` | 改模型列表或选择流程 |
+| `SettingsDialog.tsx` | 设置弹窗：一组同款卡片（模型配置 / 模型选择）+ 一张「回答后推荐追问」开关卡；无可用模型时点「模型选择」只弹提示、不跳转 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置卡片、图标、入口或追问开关 |
+| `SettingList.tsx` | 设置卡片的同款外壳（`SettingList` / `SettingRow`）：图标、标题、行尾放大箭头；另含开关卡片 `SettingToggle`（`role="switch"`） | `web/src/page/mainPage/components/dialog/SettingList.tsx` | 改卡片形态、箭头或开关卡 |
+| `Combo.tsx` | 通用下拉（`Combo` / `ComboOption`）：触发器、选项面板、键盘上下、Escape 与点击外部关闭；选项可带右侧小字 | `web/src/page/mainPage/components/dialog/Combo.tsx` | 改下拉交互或选项布局 |
+| `SecretInput.tsx` | 带显示切换的密钥输入框：默认 `password`，眼睛按钮切明文 | `web/src/page/mainPage/components/dialog/SecretInput.tsx` | 改密钥输入或显示切换 |
+| `ModelDialog.tsx` | 「模型配置」弹窗：选提供方并填写 API Key；本机已保存时回填并可切换可见；底部「自定义」进中转站表单，「清除」删本机密钥 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、回填、提供方下拉或底部动作 |
+| `CustomProviderDialog.tsx` | 「自定义提供方」弹窗：新增或编辑中转站；当前选中的是自定义提供方时回填地址、密钥与模型名并可清除；地址只接受 http(s) | `web/src/page/mainPage/components/dialog/CustomProviderDialog.tsx` | 改中转站表单、回填或清除 |
+| `ModelPickerDialog.tsx` | 「模型选择」弹窗：下拉选择可用模型（选项右侧标提供方）；打开时先让宿主刷新一次模型目录；底部「应用」提交 | `web/src/page/mainPage/components/dialog/ModelPickerDialog.tsx` | 改模型下拉、自动刷新或提交 |
 | `SessionDialog.tsx` | 已删除：`/sessions` 命令移除后该弹窗没有入口，历史会话改由侧栏列表直接切换 | — | 恢复会话选择弹窗时重建 |
 
 ### overlays/ —— 浮层挂载

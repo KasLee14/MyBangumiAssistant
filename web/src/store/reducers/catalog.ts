@@ -5,7 +5,7 @@
  * 边界：不发请求，拉取在操作层。
  */
 import type {
-  CatalogView,
+  CommandOptionView,
   ModelOptionView,
   ProviderOptionView,
   SessionOptionView,
@@ -38,8 +38,12 @@ export const INITIAL_CATALOG_STATE: CatalogState = {
 };
 
 /** 目录 action */
-export type CatalogAction = { type: 'catalog/loaded'; catalog: CatalogView }
-  | { type: 'catalog/sessions'; sessions: SessionOptionView[] };
+export type CatalogAction =
+  | { type: 'catalog/models'; models: ModelOptionView[] }
+  | { type: 'catalog/providers'; providers: ProviderOptionView[]; canPersistCredentials: boolean }
+  | { type: 'catalog/sessions'; sessions: SessionOptionView[] }
+  | { type: 'catalog/sessionsLoaded'; sessions: SessionOptionView[] }
+  | { type: 'catalog/commands'; commands: CommandOptionView[] };
 
 /** 目录 reducer */
 export function catalogReducer(state: CatalogState = INITIAL_CATALOG_STATE, action: AppAction): CatalogState {
@@ -48,13 +52,11 @@ export function catalogReducer(state: CatalogState = INITIAL_CATALOG_STATE, acti
     for (const live of action.sessions) sessions.set(live.id, { ...sessions.get(live.id), ...live });
     return { ...state, sessions: [...sessions.values()] };
   }
-  if (action.type !== 'catalog/loaded') return state;
-  const { models, sessions, providers, canPersistCredentials } = action.catalog;
-  return {
-    models,
-    sessions,
-    providers,
-    canPersistCredentials,
-    commands: mergeCommands(action.catalog.commands),
-  };
+  if (action.type === 'catalog/sessionsLoaded') return { ...state, sessions: action.sessions };
+  if (action.type === 'catalog/models') return { ...state, models: action.models };
+  if (action.type === 'catalog/providers') {
+    return { ...state, providers: action.providers, canPersistCredentials: action.canPersistCredentials };
+  }
+  if (action.type === 'catalog/commands') return { ...state, commands: mergeCommands(action.commands) };
+  return state;
 }

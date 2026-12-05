@@ -42,3 +42,9 @@ export function booleanValue(value: unknown, label: string): boolean {
   if (typeof value !== 'boolean') throw new AppError('INVALID_INPUT', `${label}必须是布尔值。`);
   return value;
 }
+
+/** 取一个字符串数组；每一项都按 `max` 限长，非数组直接拒绝。 */
+export function textList(value: unknown, label: string, max: number): string[] {
+  if (!Array.isArray(value)) throw new AppError('INVALID_INPUT', `${label}必须是数组。`);
+  return value.map(item => textValue(item, label, max));
+}

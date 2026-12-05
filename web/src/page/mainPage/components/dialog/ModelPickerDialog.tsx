@@ -4,10 +4,11 @@
  * 职责：从可用模型里挑一个并提交切换。
  * 边界：不写入密钥，密钥在模型配置弹窗。
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { ModelOptionView } from '../../../../types/protocol';
 import { useActions, useAppSelector } from '../../../../store';
 import { selectModels } from '../../../../store';
+import { Combo, type ComboOption } from './Combo';
 import { Modal } from './Modal';
 
 /** 取错误的文案 */
@@ -26,13 +27,21 @@ export function ModelPickerDialog(): ReactNode {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const labelId = useId();
+
+  const hasModels = models.length > 0;
+  useEffect(() => {
+    if (!hasModels) return;
+    void actions.refreshCatalog().catch(() => { /* 自动检查失败不打断选择 */ });
+  }, [actions, hasModels]);
 
   const [provider = '', model = ''] = selected.split('\u0000');
   const canSubmit = !busy && provider !== '' && model !== '';
-  const currentModel = models.find(candidate => candidate.current)?.model ?? '';
-  const subtitle = currentModel === ''
-    ? '选择会保存为本机默认。'
-    : `当前 ${currentModel}；选择会保存为本机默认。`;
+  const options: ComboOption[] = models.map(candidate => ({
+    value: keyOf(candidate),
+    label: candidate.model,
+    meta: candidate.provider,
+  }));
 
   const apply = async (): Promise<void> => {
     if (!canSubmit) return;
@@ -51,40 +60,29 @@ export function ModelPickerDialog(): ReactNode {
   return (
     <Modal
       title="模型选择"
-      eyebrow={subtitle}
       onClose={actions.closePane}
       footer={(
-        <>
-          <button type="button" className="dlgBtn dlgBtnGhost" disabled={busy} onClick={actions.closePane}>取消</button>
+        <div className="dlgActions dlgActionsEnd">
           <button type="button" className="dlgBtn dlgBtnPrimary" disabled={!canSubmit} onClick={() => void apply()}>
-            使用
+            应用
           </button>
-        </>
+        </div>
       )}
     >
       {models.length === 0 ? (
         <p className="dlgHint">宿主没有报告可用模型，请先在「模型配置」里填入提供方密钥。</p>
       ) : (
-        <div className="dlgList" role="listbox" aria-label="可用模型">
-          {models.map(candidate => {
-            const candidateKey = keyOf(candidate);
-            return (
-              <button
-                key={candidateKey}
-                type="button"
-                role="option"
-                className="dlgRow"
-                aria-selected={candidateKey === selected}
-                onClick={() => { setSelected(candidateKey); setError(null); }}
-              >
-                <span className="dlgRowMain">{candidate.model}</span>
-                <span className="dlgRowMeta">
-                  {candidate.current ? `${candidate.provider} · 当前` : candidate.provider}
-                </span>
-                {candidateKey === selected ? <span className="dlgRowMark" aria-hidden="true">✓</span> : null}
-              </button>
-            );
-          })}
+        <div className="dlgFields">
+          <div className="dlgField">
+            {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- 关联走 aria-labelledby */}
+            <label id={labelId}>模型</label>
+            <Combo
+              options={options}
+              value={selected}
+              labelId={labelId}
+              onChange={next => { setSelected(next); setError(null); }}
+            />
+          </div>
         </div>
       )}
       {error ? <p className="modalError">{error}</p> : null}

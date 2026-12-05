@@ -1,6 +1,6 @@
 # store：全局状态层
 
-> 覆盖 `web/src/store/` ｜ 核对 2026-11-26
+> 覆盖 `web/src/store/` ｜ 核对 2026-12-05
 
 ## 功能介绍
 
@@ -24,14 +24,14 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `actions.ts` | action creator 的集中出口，按会话流 / 目录 / 界面三组排列；`AppAction` 从 `reducers` 转出 | `web/src/store/actions.ts` | 加一个同步动作 |
-| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、模型、思考、凭据、会话切换、目录加载、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
+| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、模型、思考、凭据、会话切换、模型/提供方/会话/命令四个目录加载、目录刷新、自定义提供方、提供方详情、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话；`refreshCatalog` 先让宿主刷新模型目录再重取模型与提供方，无变化且无失败时不提示 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
 
 ### 读取与订阅
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `selectors.ts` | 状态读取入口，按会话流 / 目录 / 界面分组；含 `selectDisplayedContent`（读显示投影）、`selectPacedTail`（收尾播放）与 `selectLastTurn`（最近一轮的轮次条目，测试台读指标用） | `web/src/store/selectors.ts` | 查某个字段该从哪个 selector 取 |
-| `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与两个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取；首帧为空时立刻取，否则先等 800ms，让 SSE 的 `sessions` 帧把刚建的会话补进列表再决定）/ `useResponsiveCollapse` | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放 |
+| `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与两个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取会话与命令；首帧为空时立刻取，否则先等 800ms，让 SSE 的 `sessions` 帧把刚建的会话补进列表再决定；另在会话切换后单独重取一次命令）/ `useResponsiveCollapse` | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放 |
 | `stream.ts` | `useStreamSubscription`：订阅宿主事件流，把每一帧交给 `frames.ts` 派发，并在 `state` / `stream` 帧上记住会话 id；不做分派或合并 | `web/src/store/stream.ts` | 改宿主事件流的订阅、重连与会话记忆 |
 | `frames.ts` | `frameActions(frame)`：一帧 SSE 事件 → 要派发的 action 列表（`fatal` / `sessions` / `stream` 增量 / `state` 全量）的**唯一分派处**；纯函数，任何接入方都用同一份判断 | `web/src/store/frames.ts` | 改「帧类型 → action」的映射 |
 | `pacing.ts` | `usePacing`：把突发到达的正文按**时间**摊平（约 60 字/秒），流式结束后把剩余字播完；含积压追赶与单帧上限 | `web/src/store/pacing.ts` | 改逐字显示速度、积压追赶或播放节奏 |
@@ -42,7 +42,7 @@
 |---|---|---|---|
 | `reducers/index.ts` | `rootReducer`（手写，不用 `combineReducers`）+ `RootState` + `AppAction` + `INITIAL_ROOT_STATE` | `web/src/store/reducers/index.ts` | 改根状态形状或 action 联合 |
 | `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、连接状态；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义 |
-| `reducers/catalog.ts` | 目录切片：模型、历史会话、提供方、能否保存凭据、**已与本地合并**的命令表 | `web/src/store/reducers/catalog.ts` | 改目录字段（模型、会话列表、命令表） |
+| `reducers/catalog.ts` | 目录切片：模型、历史会话、提供方、能否保存凭据、**已与本地合并**的命令表；四个字段各由一个局部 action 更新（`catalog/models`、`catalog/providers`、`catalog/sessions` 与 `catalog/sessionsLoaded`、`catalog/commands`） | `web/src/store/reducers/catalog.ts` | 改目录字段或局部更新语义 |
 | `reducers/ui.ts` | 界面切片：切换标记、**正在打开的会话 id**（`pendingSessionId`，侧栏据此当场高亮）、按会话 id 的草稿、设置弹窗的「目标屏 / 已渲染屏」、评估用例弹窗（`evalCaseId`）、会话弹窗、侧栏收起、置顶、过程展开计数、追问开关、瞬时提示 | `web/src/store/reducers/ui.ts` | 改界面状态（弹窗屏、评估弹窗、按会话草稿、侧栏、过程展开计数、追问开关） |
 
 ## 规则
@@ -97,6 +97,6 @@
 
 **7. 会话切换不在目录请求上等待。**
 
-- **规则**：`operations.ts` 的 `switchSession` 只做三件事——先派发 `sessionPending` 与 `switching`（侧栏当帧高亮、会话区进占位）、等 `/api/session` 的回帧、清标记；不在切换路径上 `await loadCatalog()`，也不因为切换而重取目录。旧请求晚到的帧按 `selectionRequests` 序号丢弃；`loadCatalog` 单飞，连续调用共用同一个在飞请求。
-- **为什么**：`/api/catalog` 要在宿主侧重读并逐行解析全部会话 JSONL（实测 19 个会话 5 MB 时 72–91 ms，端到端 104–172 ms），而它对「切到某个会话」没有用处——侧栏高亮与「当前」都来自 `stream.sessionId`，`SessionOptionView.current` 前端没有消费者。等它只会把「开启新对话」按在灰态里几十到几百毫秒。
+- **规则**：`operations.ts` 的 `enterSession` 只做三件事——先派发 `sessionPending` 与 `switching`（侧栏当帧高亮、会话区进占位）、等 `/api/session/new` 或 `/api/session/resume` 的回帧、清标记；不在切换路径上 `await` 目录请求，也不因为切换而重取目录。旧请求晚到的帧按 `selectionRequests` 序号丢弃；四个目录加载各自单飞，连续调用共用同一个在飞请求。
+- **为什么**：`/api/sessions` 要在宿主侧重读并逐行解析全部会话 JSONL（实测 19 个会话 5 MB 时 72–91 ms，端到端 104–172 ms），而它对「切到某个会话」没有用处——侧栏高亮与「当前」都来自 `stream.sessionId`，`SessionOptionView.current` 前端没有消费者。等它只会把「开启新对话」按在灰态里几十到几百毫秒。
 - **后果**：把目录请求放回切换路径，按钮会跟着切换一起变灰、一次切换还多发一次目录请求；去掉序号守卫，连续点击会被晚到的旧响应拉回上一个会话，界面还会停在占位上。
