@@ -38,7 +38,8 @@
   --app-font-md-h2: 700 19px/28px var(--bgm-font);
   --app-font-md-h3: 700 18px/26px var(--bgm-font);
   --app-font-md-h4: 600 14px/24px var(--bgm-font);
-  --bgm-font: "SF Pro SC", "SF Pro Display", "PingFang SC", "Lucida Grande",
+  --bgm-font: "Noto Sans SC", "SF Pro SC", "SF Pro Display", "PingFang SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", "Lucida Grande",
     "Helvetica Neue", Helvetica, Arial, Verdana, sans-serif, "Hiragino Sans GB";
   --bgm-mono: Menlo, Monaco, Consolas, "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
 }

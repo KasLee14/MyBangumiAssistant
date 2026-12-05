@@ -1532,10 +1532,12 @@ body {
   box-shadow: var(--bgm-focus);
 }
 
-/* 轮次 */
+/* 轮次：外扩绘制区，留出展示卡阴影 */
 .appTurn {
   display: flex;
   flex-direction: column;
+  padding: 0 12px 14px;
+  margin: 0 -12px -14px;
 }
 
 /* 轮次栈 */
