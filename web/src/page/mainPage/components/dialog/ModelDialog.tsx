@@ -43,6 +43,14 @@ export function ModelDialog(): ReactNode {
     return () => { cancelled = true; };
   }, [actions, provider, authSource]);
 
+  useEffect(() => {
+    if (provider !== '') return;
+    const fallback = providers.find(candidate => candidate.current) ?? providers[0];
+    if (fallback === undefined) return;
+    setProvider(fallback.id);
+    actions.selectCredentialProvider(fallback.id);
+  }, [actions, provider, providers]);
+
   const apply = async (): Promise<void> => {
     if (!canSubmit) return;
     setBusy(true);
@@ -74,6 +82,18 @@ export function ModelDialog(): ReactNode {
     }
   };
 
+  const retry = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      await Promise.all([actions.loadModels(), actions.loadProviders()]);
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Modal
       title="模型配置"
@@ -97,11 +117,12 @@ export function ModelDialog(): ReactNode {
       )}
     >
       {providers.length === 0 ? (
-        <ol className="modalSteps">
-          <li>检查数据目录里的 <code>pi/models.json</code> 是否存在且格式正确。</li>
-          <li>确认已运行项目初始化（<code>node bootstrap-pi.mjs</code>），Pi 以 npm 包形式随宿主依赖安装。</li>
-          <li>重启 <code>npm run dev</code> 后回到这里。</li>
-        </ol>
+        <div className="dlgEmpty">
+          <p className="dlgHint">没有读到任何提供方，可能是宿主未连接或模型目录加载失败。</p>
+          <button type="button" className="dlgBtn dlgBtnGhost" disabled={busy} onClick={() => void retry()}>
+            {busy ? '读取中…' : '重新读取'}
+          </button>
+        </div>
       ) : (
         <div className="dlgFields">
           <div className="dlgField">

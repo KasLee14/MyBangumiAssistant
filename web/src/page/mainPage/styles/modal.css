@@ -49,17 +49,12 @@
   color: var(--bgm-danger);
 }
 
-/* 弹窗内步骤列表项 */
-.modalSteps li {
-  color: var(--bgm-text-muted);
-}
-
-/* 弹窗内行内代码 */
-.modalSurface code {
-  background: var(--bgm-sunken);
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: 3px;
-  font-family: var(--bgm-mono);
+/* 空态容器 */
+.dlgEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-10);
 }
 
 /* 弹窗里的材质层 */

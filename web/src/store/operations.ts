@@ -333,7 +333,7 @@ export function createActions(store: AppStore): Actions {
   };
 
   const openSettings = async (pane: SettingsPane | null): Promise<void> => {
-    if (pane === null || pane === 'profile') {
+    if (pane === 'profile') {
       dispatch(settingsOpened(pane));
       return;
     }

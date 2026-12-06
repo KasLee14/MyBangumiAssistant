@@ -43,7 +43,7 @@
 | `SettingList.tsx` | 设置卡片的同款外壳（`SettingList` / `SettingRow`）：图标、标题、行尾放大箭头；另含开关卡片 `SettingToggle`（`role="switch"`） | `web/src/page/mainPage/components/dialog/SettingList.tsx` | 改卡片形态、箭头或开关卡 |
 | `Combo.tsx` | 通用下拉（`Combo` / `ComboOption`）：触发器、选项面板、键盘上下、Escape 与点击外部关闭；选项可带右侧小字 | `web/src/page/mainPage/components/dialog/Combo.tsx` | 改下拉交互或选项布局 |
 | `SecretInput.tsx` | 带显示切换的密钥输入框：默认 `password`，眼睛按钮切明文 | `web/src/page/mainPage/components/dialog/SecretInput.tsx` | 改密钥输入或显示切换 |
-| `ModelDialog.tsx` | 「模型配置」弹窗：选提供方并填写 API Key；本机已保存时回填并可切换可见；底部「自定义」进中转站表单，「清除」删本机密钥 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、回填、提供方下拉或底部动作 |
+| `ModelDialog.tsx` | 「模型配置」弹窗：选提供方并填写 API Key；本机已保存时回填并可切换可见；底部「自定义」进中转站表单，「清除」删本机密钥；读不到提供方时说明原因并可「重新读取」 | `web/src/page/mainPage/components/dialog/ModelDialog.tsx` | 改密钥填写、回填、提供方下拉、空态或底部动作 |
 | `CustomProviderDialog.tsx` | 「自定义提供方」弹窗：新增或编辑中转站；当前选中的是自定义提供方时回填地址、密钥与模型名并可清除；地址只接受 http(s) | `web/src/page/mainPage/components/dialog/CustomProviderDialog.tsx` | 改中转站表单、回填或清除 |
 | `ProfileDialog.tsx` | 「我的 Bangumi 账号」弹窗：设置里的容器，只负责标题与关闭（关闭回设置主屏）；表单实体在 `ProfileForm` | `web/src/page/mainPage/components/dialog/ProfileDialog.tsx` | 改本人账号弹窗的容器行为 |
 | `ProfileForm.tsx` | 本人账号表单：填写或清除本机保存的 username；有值时底部「打开主页」跳 `bgm.tv/user/{username}`，不做在线校验；保存或清除成功后调用 `onDone`。设置弹窗与主页账号弹窗共用 | `web/src/page/mainPage/components/dialog/ProfileForm.tsx` | 改本人账号表单、主页跳转或清除 |
