@@ -37,7 +37,9 @@ export const commentsApi: ToolApiView = {
       "author": {
         "id": 1,
         "username": "sai",
-        "nickname": "Sai"
+        "nickname": "Sai",
+        "avatar": "https://lain.bgm.tv/pic/user/l/000/00/00/1.jpg",
+        "url": "https://bgm.tv/user/sai"
       },
       "rating": 8,
       "collectionStatus": 2,

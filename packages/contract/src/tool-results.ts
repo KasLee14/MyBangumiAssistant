@@ -156,6 +156,10 @@ export interface SubjectComment {
     id: number | null;
     username: string | null;
     nickname: string | null;
+    /** 头像绝对地址，缺省为 null */
+    avatar: string | null;
+    /** 个人主页地址，缺省为 null */
+    url: string | null;
   };
   rating: number | null;
   /** 1 想看 / 2 看过 / 3 在看 / 4 搁置 / 5 抛弃 */

@@ -343,14 +343,18 @@ export function formatSubjectComment(rawInput: unknown, subjectId: number, maxCo
   const collectionStatus = asNumber(raw.type);
   const rawComment = typeof raw.comment === 'string' ? cleanBbcode(raw.comment) : null;
   const cut = truncateText(rawComment, maxCommentChars);
+  const username = asString(user.username);
+  const userId = asNumber(user.id);
 
   const result: SubjectComment = {
     id: asNumber(raw.id),
     subjectId,
     author: {
-      id: asNumber(user.id),
-      username: asString(user.username),
+      id: userId,
+      username,
       nickname: asString(user.nickname),
+      avatar: userAvatarOf(user.avatar),
+      url: username !== null ? `https://bgm.tv/user/${username}` : userId !== null ? `https://bgm.tv/user/${userId}` : null,
     },
     rating: asNumber(raw.rate),
     collectionStatus,
