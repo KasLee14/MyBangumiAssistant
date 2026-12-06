@@ -249,3 +249,6 @@ export async function runTurnCase(def: EvalCaseView, runner: TurnRunner): Promis
 
 /** 供调用方读取的超时默认值。 */
 export const EVAL_TIMEOUT_MS = DEFAULT_TIMEOUT_MS;
+
+/** 对话脚本的整条墙钟上限：给慢上游与多轮留余量。 */
+export const EVAL_TURN_TIMEOUT_MS = 300_000;

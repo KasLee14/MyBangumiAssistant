@@ -26,7 +26,7 @@ import { normalizeUsername, readProfile, writeProfile } from './profile.js';
 import { readMyCollections } from './collections.js';
 import { turnMetrics } from './metrics.js';
 import { stepsOf } from './eval/steps.js';
-import { EVAL_CASES, EVAL_TIMEOUT_MS, runToolCase, runTurnCase, toView, type TurnOutcome } from './eval/index.js';
+import { EVAL_CASES, EVAL_TIMEOUT_MS, EVAL_TURN_TIMEOUT_MS, runToolCase, runTurnCase, toView, type TurnOutcome } from './eval/index.js';
 import type { BangumiTool } from '../contract/tool.js';
 import { generateSuggestions, shouldSuggest, SUGGEST_TIMEOUT_MS, type SuggestGenerator, type SuggestRequest } from "./suggest.js";
 import type {
@@ -1188,7 +1188,7 @@ export class WebSession {
     await Promise.race([
       settled,
       new Promise<never>((_, reject) => {
-        const timer = setTimeout(() => reject(new AppError('EVAL_TIMEOUT', '整轮用例超时未结束。')), EVAL_TIMEOUT_MS * 8);
+        const timer = setTimeout(() => reject(new AppError('EVAL_TIMEOUT', '整轮用例超时未结束。')), EVAL_TURN_TIMEOUT_MS);
         timer.unref();
         void settled.finally(() => clearTimeout(timer));
       }),

@@ -51,6 +51,8 @@ export interface EvalCaseView {
   tool?: string;
   /** 目标工具的中文名，列表分组标题用 */
   toolTitle?: string;
+  /** 列表分类；缺省回退主工具 */
+  group?: string;
   /** 工具参数 */
   args?: Record<string, unknown>;
   /** 整轮用例的输入脚本：按顺序提交，一轮一次 */

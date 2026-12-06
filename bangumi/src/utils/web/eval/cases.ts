@@ -1,20 +1,13 @@
 /**
  * 评估用例
  *
- * 职责：18 条工具契约用例（离线门禁）与 8 条对话用例（浮窗里真实跑）。
+ * 职责：18 条工具契约用例与 45 条对话用例，浮窗里真实跑。
  * 边界：只放数据与中文名映射；执行、断言与回放在 runner 与 checks。
  */
-import type { EvalCaseView, EvalCatalogView, EvalCheckType, EvalCheckView } from '@bgm/contract';
+import type { EvalCaseView, EvalCatalogView, EvalCheckType } from '@bgm/contract';
 import { budgetRows } from './budgets.js';
-
-/** 断言定义：用例里只写类型与期望值，中文名在投影时补。 */
-export type EvalCheckDef = Omit<EvalCheckView, 'label'>;
-
-/** 用例定义：与公开视图同形，只把断言里的 label 换成可省略。 */
-export interface EvalCaseDef extends Omit<EvalCaseView, 'checks'> {
-  /** 断言清单 */
-  checks: readonly EvalCheckDef[];
-}
+import type { EvalCaseDef } from './defs.js';
+import { PROMPT_CASES } from './prompts.js';
 
 /** 断言类型的中文名：浏览器直接显示，不在前端维护第二份映射 */
 export const CHECK_LABELS: Readonly<Record<EvalCheckType, string>> = {
@@ -262,6 +255,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.search',
     tool: 'search',
     title: '单轮：搜索并回答',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['查一下《轻音少女》'],
     budgets: { totalMs: 60_000, toolCalls: 3, steps: 3 },
@@ -275,6 +269,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.search-then-details',
     tool: 'search',
     title: '两轮：先搜索再追问详情',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['查一下《轻音少女》这个条目。', '给我它的详情和主要角色。'],
     budgets: { totalMs: 120_000, toolCalls: 8, steps: 6 },
@@ -291,6 +286,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.calendar',
     tool: 'browse',
     title: '单轮：当季放送表',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['这周有什么新番？'],
     budgets: { totalMs: 60_000, toolCalls: 3, steps: 3 },
@@ -305,6 +301,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.details',
     tool: 'get_details',
     title: '单轮：按 ID 取详情',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['作品 1424 的评分和简介。'],
     budgets: { totalMs: 60_000, toolCalls: 2, steps: 2 },
@@ -318,6 +315,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.relations',
     tool: 'get_relations',
     title: '两轮：详情后问关联角色',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['查一下《轻音少女》这个条目。', '它的关联角色和声优是谁？'],
     budgets: { totalMs: 120_000, toolCalls: 6, steps: 5 },
@@ -331,6 +329,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.comments',
     tool: 'get_subject_comments',
     title: '单轮：公开吐槽',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['1424 这个作品大家怎么评价？'],
     budgets: { totalMs: 60_000, toolCalls: 2 },
@@ -344,6 +343,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.collections',
     tool: 'get_user_collections',
     title: '单轮：公开收藏',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['看看 sai 的公开动画收藏。'],
     budgets: { totalMs: 60_000, toolCalls: 2 },
@@ -357,6 +357,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'turn.empty',
     tool: 'search',
     title: '单轮：搜不到时的回答',
+    group: '对话冒烟',
     mode: 'turn',
     turns: ['搜一下 zzzzqqqq9999 这个作品。'],
     budgets: { totalMs: 60_000, toolCalls: 3 },
@@ -367,6 +368,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     ],
     note: '空结果不该触发连环重试，也不该编造条目。',
   },
+  ...PROMPT_CASES,
 ];
 
 /** 主工具的引用：名字与中文标题 */

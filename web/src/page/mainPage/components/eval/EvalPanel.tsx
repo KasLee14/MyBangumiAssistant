@@ -1,7 +1,7 @@
 /**
  * 测试台面板
  *
- * 职责：按主工具分组列出对话用例，点一条打开详情弹窗。
+ * 职责：按分类分组列出对话用例，点一条打开详情弹窗。
  * 边界：不执行、不展示结果；状态与指标都在弹窗里。
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
@@ -28,12 +28,12 @@ function turnCountOf(item: EvalCaseView): number {
   return count === 0 ? 0 : count;
 }
 
-/** 按主工具分组；一条用例归属它声明的那个工具 */
+/** 按分类分组；没有分类时回退主工具 */
 function sectionsOf(cases: readonly EvalCaseView[]): BranchSection[] {
   const buckets = new Map<string, { title: string; items: EvalCaseView[] }>();
   for (const item of cases) {
-    const key = item.tool ?? 'other';
-    const bucket = buckets.get(key) ?? { title: item.toolTitle ?? item.tool ?? '其它', items: [] };
+    const key = item.group ?? item.tool ?? 'other';
+    const bucket = buckets.get(key) ?? { title: item.group ?? item.toolTitle ?? item.tool ?? '其它', items: [] };
     bucket.items.push(item);
     buckets.set(key, bucket);
   }
