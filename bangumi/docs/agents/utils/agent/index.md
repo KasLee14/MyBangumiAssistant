@@ -49,7 +49,7 @@
 | `bangumi/src/utils/agent/runtime/services.ts` | `openSettings` / `openServices`：隔离设置、内联扩展工厂、不加载其它扩展与项目上下文、把入口渲染好的 `systemPrompt` 原样注入 Pi | 改服务装配 |
 | `bangumi/src/utils/agent/runtime/session.ts` | `resolveModel` / `registeredTools` / `initialToolNames` / `createSession` / `installSessionOverrides`：解析模型与思考级别、建会话、收敛可见工具、开串行执行 | 改初始可见工具、串行开关 |
 | `bangumi/src/utils/agent/runtime/transport.ts` | `createPiTransport`：按目标 URL 从共用 `AutoProxyManager` 取 dispatcher 的 fetch | 改传输 |
-| `bangumi/src/utils/agent/runtime/request-model.ts` | `rememberRequestModelTarget` / `useActualRequestModel`：把「本次请求实际使用的模型」记在上下文（WeakMap） | 需要在提供方包装里读实际模型时 |
+| `bangumi/src/utils/agent/runtime/provider.ts` | 提供方包装：只注入 HTTP 传输；模型协议、流解析和工具循环由 Pi 实现 | 改请求绑定 |
 | `bangumi/src/utils/agent/runtime/types.ts` | 运行时装配类型：从 Pi 推导的类型别名与 `BangumiRuntimeOptions`（含入口注入的 `systemPrompt`） | 加装配入参 |
 
 ### session/

@@ -14,7 +14,7 @@
 
 右下角挂**视觉测试台浮窗**（`components/visual/`）：可拖动的玻璃圆钮浮标，点击开合、松手吸附并记位置；面板沿用共享 `dockPanel` 玻璃壳与 `BranchMenu` 分支树（分组 = 场景类别，行尾是状态徽标），只显示本次打开后的执行结果，刷新页面即清空；批量动作收在面板底部。点一条打开工作台弹窗（Esc 或点遮罩关闭）：左列同组用例，中间按原尺寸切换基准图 / 本次截图 / 差异图，右侧只放判定与可折叠步骤，并给执行与批准基线。执行、截图与比对都在宿主（`bangumi/src/utils/web/visual/`），浮窗只发起请求并轮询进度。
 
-示例载荷是 17 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放。`person-subjects` 的 `image` 是后补的：人物作品接口给的是字符串 `image`，原先宿主只认 `images` 对象，快照里因此缺封面。示例已上提到共享预览目录（`web/src/components/views/preview/samples/`），因为 Agent 配置页也要用同一份：
+示例载荷是 18 份**真实查询结果的快照**，拷贝自 `artifacts/content-redesign/data/`（只读产物），按 `ToolResultOf<kind>` 的形状存放。`person-subjects` 的 `image` 是后补的：人物作品接口给的是字符串 `image`，原先宿主只认 `images` 对象，快照里因此缺封面。示例已上提到共享预览目录（`web/src/components/views/preview/samples/`），因为 Agent 配置页也要用同一份：
 
 | 示例 | 对应 kind |
 |---|---|
@@ -55,7 +55,7 @@
 | `components/visual/VisualCaseDialog.tsx` | 工作台弹窗（Esc、点遮罩关闭）：左列同组用例、中间 768 原尺寸大图（基准/本次/差异切换）、右侧判定与可折叠步骤；未执行时基准图直接读基线接口 | `web/src/page/lab/components/visual/VisualCaseDialog.tsx` | 改用例详情布局与动作 |
 | `styles/lab.css` | 三列框架、左列列表、字段控件、数组子卡与按钮；中列底色是 `--bgm-bg`（展示卡要浮起来），卡材质来自共享 `.appCard` | `web/src/page/lab/styles/lab.css` | 改实验室皮肤 |
 | `styles/visual.css` | 状态徽标、浮标状态点、面板底部动作行、详情三图与判定；浮标与面板材质来自 `web/src/styles/dock.css` | `web/src/page/lab/styles/visual.css` | 改测试台皮肤 |
-| `samples/*.json` | 17 份真实载荷快照（共享预览目录） | `web/src/components/views/preview/samples/` | 改示例数据 |
+| `samples/*.json` | 18 份真实载荷快照（共享预览目录） | `web/src/components/views/preview/samples/` | 改示例数据 |
 
 ## 规则
 

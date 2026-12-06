@@ -38,12 +38,17 @@ npm run dev:app
 | `npm run build:contract` | 只构建跨端契约 `packages/contract/dist`（改 `packages/contract/src/**` 后必须先跑） | 否 | — |
 | `npm run build:host` | 先构建契约，再构建宿主 -> `bangumi/dist/src` | 否 | — |
 | `npm run build:web` | 先构建契约，再构建前端 -> `web/dist` | 否 | — |
+| `npm run build:icon` | 从 `assets/icon` 的 SVG 生成多尺寸 ICO | 否 | — |
 | `npm run web` | 以产物形态起宿主 Web 终端（不开热更新） | 宿主产物 + `web/dist` | 否 |
 | `npm run gen:content` | 从组件 Props / meta 生成宿主 content 契约与实验室 JSON | — | — |
 | `npm run check:content` | 校验两份生成物是否与源码一致（不写盘） | — | — |
 | `npm run typecheck` | 宿主与前端依次 `tsc --noEmit` | — | — |
 | `npm run lint` | 前端 ESLint（`web/src`） | — | — |
+| `npm run check:host` | 构建契约 + 宿主 `tsc --noEmit` | 否 | — |
+| `npm run check:web` | 构建契约 + 前端六步检查链（lint → typecheck → docs → cards → comments → build） | 否 | — |
 | `npm run check:eval` | 手动：构建宿主后跑 18 条带回放的契约用例（不访问真实上游、不耗模型额度） | 否 | — |
+| `npm run check:visual` | 构建宿主后跑视觉回归（与基线比对） | 是（视觉基线） | — |
+| `npm run visual:approve` | 构建宿主后重跑视觉回归并重建基线 | 是（视觉基线） | — |
 | `npm run check` | 宿主 typecheck + 前端六步检查链（lint → typecheck → docs → cards → comments → build） | — | — |
 
 **依赖只有一份**：根 `package-lock.json` 是唯一锁文件，`node_modules` 由根统一安装与提升。不要在各子目录单独 `npm install`，那会生成第二份锁文件并让版本各自漂移。

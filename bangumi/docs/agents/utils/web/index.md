@@ -4,11 +4,11 @@
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。29 个文件（含 `eval/` 子目录 9 个、`visual/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。31 个文件（根目录 15 个、`eval/` 子目录 9 个、`visual/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关；`/api/profile` 存的是用户自己填的公开 username，只用于第一人称查公开收藏，同样不碰登录与私有数据。
 
-**帧只有四种**（`ServerEvent`，定义在 `packages/contract/src/protocol.ts`）：`state`（自愈通道，全量标量 + 要更新的 `items`）、`stream`（只带正文/思考增量）、`sessions`、`fatal`。鉴权只管回环：只监听 `127.0.0.1`，启动时生成 32 字节一次性令牌，`GET /?token=…` 换 `HttpOnly; SameSite=Strict` Cookie（或 `x-bgm-token` 头），`Host` 必须是回环；端口被占用最多向后顺延 20 个（`PORT_ATTEMPTS`）。
+**帧只有五种**（`ServerEvent`，定义在 `packages/contract/src/protocol.ts`）：`state`（自愈通道，全量标量 + 要更新的 `items`）、`stream`（只带正文/思考增量）、`sessions`、`subscriptions`（订阅增删或刷新后的完整列表）、`fatal`。鉴权只管回环：只监听 `127.0.0.1`，启动时生成 32 字节一次性令牌，`GET /?token=…` 换 `HttpOnly; SameSite=Strict` Cookie（或 `x-bgm-token` 头），`Host` 必须是回环；端口被占用最多向后顺延 20 个（`PORT_ATTEMPTS`）。
 
 ## 读法
 
@@ -30,8 +30,9 @@
 | `bangumi/src/utils/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime`；`new` 请求先复用已有草稿会话，没有才建；`models` / `providers` / `sessionList` / `commands` 四个只读视图与 `refreshCatalog`、`addCustomProvider`、`providerDetail`、`removeCustomProvider`、`collectionsView` 都转发到当前会话的 Pi 运行时 | 改开会话、切会话、只读目录、刷新模型目录、自定义提供方、本人收藏 |
 | `bangumi/src/utils/web/custom-provider.ts` | 自定义提供方的配置辅助：`normalizeBaseUrl` / `normalizeModels` / `providerIdFrom`（从主机名派生 id）/ `readModelsConfig` / `writeModelsConfig`（写前留 `.bak`，坏 JSON 直接拒绝、不改原文件）/ `customProviderIds`（目录里标出哪些是自定义提供方） | 改中转站校验、id 规则或 models.json 读写法 |
 | `bangumi/src/utils/web/profile.ts` | 本人账号文件 `bangumi-profile.json`（与 models.json 同目录）：`normalizeUsername` 校验字母/数字/下划线、`readProfile` 缺失或损坏按未配置处理、`writeProfile` 传 `null` 表示清除 | 改账号文件格式或校验规则 |
-| `bangumi/src/utils/web/collections.ts` | **本人动画收藏读取**：`readMyCollections(agentDir)` 读本机账号的公开动画在看（`type=3`）与想看（`type=1`），各取最近 20 条并投影成 `MyCollectionsView`；同时读一次 `/v0/users/{username}` 取昵称与头像，资料失败时这两个字段为 null 且不影响收藏；未配置账号时返回空列表；每次新建 `BangumiClient` 并在 `finally` 关闭 | 改主页数据来源、条数上限或字段投影 |
-| `bangumi/src/utils/web/api-routes.ts` | **POST 命令表**：`GLOBAL_API_ROUTES` 8 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`）；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
+| `bangumi/src/utils/web/collections.ts` | **本人动画收藏读取**：`readMyCollections(agentDir)` 读本机账号的公开动画在看（`type=3`）与想看（`type=1`），按 50 条一页翻到 300 条上限并投影成 `MyCollectionsView`；同时读一次 `/v0/users/{username}` 取昵称与头像，资料失败时这两个字段为 null 且不影响收藏；未配置账号时返回空列表；每次新建 `BangumiClient` 并在 `finally` 关闭 | 改主页数据来源、条数上限或字段投影 |
+| `bangumi/src/utils/web/subscriptions.ts` | **本地订阅**：读写 `<agentDir>/bgm-subscriptions.json`（`version` + `items`，上限 500），`addSubscription` 先按 bgmId 拉一次 AniBT 存快照再落盘，`refreshSubscriptions` 按上次检查时间从旧到新串行刷新前 N 条、失败保留旧快照并记 `failed`，`removeSubscription` 只删本机记录 | 改订阅文件格式、刷新策略、状态合并 |
+| `bangumi/src/utils/web/api-routes.ts` | **命令表**：`GLOBAL_API_ROUTES` 11 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/subscriptions/add` / `/api/subscriptions/remove` / `/api/subscriptions/refresh` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`），`GET_API_ROUTES` 覆盖只读目录与订阅列表；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
 | `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `textList` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |

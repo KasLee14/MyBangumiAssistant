@@ -81,7 +81,7 @@
 
 **5. JS 与 CSS 的动效令牌一一对应。**
 
-- **规则**：`web/src/styles/base/motion/motion.css` 与 `web/src/constants/motion.ts` 是同一套刻度（CSS 侧给过渡用，JS 侧给 motion 的 `transition` 用），改一处必须同时改另一处；只有 JS 侧消费的档位（如 `DURATION.reveal`）不建同名 CSS 令牌。
+- **规则**：`web/src/styles/base/motion/motion.css` 与 `web/src/constants/motion.ts` 是同一套刻度（CSS 侧给过渡用，JS 侧给 motion 的 `transition` 用），改一处必须同时改另一处；JS 侧只保留被 motion 消费的档位，CSS 侧可以多出只在样式里用的曲线。
 - **为什么**：同一个过渡若出现两条曲线，界面上会看到两种节奏。
 - **后果**：缓动或时长只在一边改，同一组件的 CSS 过渡与 JS 动画速度不一致，观感是「卡一下」。
 

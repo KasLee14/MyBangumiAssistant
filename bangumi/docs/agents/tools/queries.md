@@ -4,29 +4,37 @@
 
 ## 功能介绍
 
-7 个查询工具把 Bangumi 与蜜柑计划的公开数据取回宿主，投影成裁剪后的 JSON 交给模型。本文只回答三件事：每个工具取什么、请求哪个接口、能否回链到对应站点的页面。
+10 个查询工具与 2 个本地订阅工具把 Bangumi、AniBT 与蜜柑计划的公开数据取回宿主，投影成裁剪后的 JSON 交给模型。本文只回答三件事：每个工具取什么、请求哪个接口、能否回链到对应站点的页面。
 
-工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md) 与 [mikan](../utils/mikan/index.md)。除 `search_releases` 抓蜜柑的 HTML 搜索页外，其余工具都走 Bangumi 的 JSON API；页面 URL 只是给模型与用户的回链。
+工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md)、[anibt](../utils/anibt/index.md) 与 [mikan](../utils/mikan/index.md)。除 `search_releases` 抓蜜柑的 HTML 搜索页外，其余查询工具都走 Bangumi 的 JSON API；本地订阅工具读本机文件，只有 `add`/`refresh` 会按 bgmId 请求 AniBT 的 JSON 接口。页面 URL 只是给模型与用户的回链。
 
 同一份事实也供工具页的 API 视图：各工具目录的 `api.ts` 声明端点、入参、出参与 `resultKind`，经 `launcher/tool-catalog.ts` 投影后由前端直接渲染，浏览器不写第二份。页面地址不写死在 `api.ts`：运行态回链与文档态样例的模板都在 `packages/contract/src/results.ts` 的 `RESULT_SPECS.site`，`api.ts` 只给样例参数（如 `{ subjectId: 1424 }`）。
 
-请求源只有三个：
+请求源有四个：
 
-- `https://api.bgm.tv` 的 v0 接口：`search`、`browse`、`get_details`、`get_relations`、`get_user_collections`。
+- `https://api.bgm.tv` 的 v0 接口：`search_subjects`、`search_persons`、`search_characters`、`get_calendar`、`browse_subjects`、`get_details`、`get_relations`、`get_user_collections`。
 - `https://next.bgm.tv` 的 p1 接口：`get_subject_comments` 专用。
 - `https://mikanani.me` 的搜索页：`search_releases` 专用，抓 HTML 而不是 JSON。
+- `https://anibt.net` 的公开 JSON 接口：`get_subscriptions`（`refresh=true`）与 `manage_subscription`（`add`）专用，按 bgmId 查字幕组与最近资源。
 
 ## 索引
 
 | 工具 | 取什么 | 上游 | 页面 |
 |---|---|---|---|
-| `search` | 关键词搜作品/人物/角色 | `v0/search/{subjects,persons,characters}`（POST） | 搜索结果页，不是单条详情页 |
+| `search_subjects` | 关键词搜作品，可叠加类型/标签/评分/排名/日期 | `v0/search/subjects`（POST） | 搜索结果页，不是单条详情页 |
+| `search_persons` | 关键词搜现实人物与公司 | `v0/search/persons`（POST） | 人物搜索结果页 |
+| `search_characters` | 关键词搜虚构角色 | `v0/search/characters`（POST） | 角色搜索结果页 |
 | `search_releases` | 按番名搜蜜柑的动画资源种子 | 蜜柑 `/Home/Search?searchstr=`（GET，HTML） | 蜜柑搜索结果页 |
-| `browse` | 当季放送表；按类型/年月/排行浏览 | `calendar`；`v0/subjects` | `/calendar`；`/<类型>/browser` |
+| `get_calendar` | 当季每日放送表 | `calendar` | `/calendar` |
+| `browse_subjects` | 按类型/年月/排行浏览作品 | `v0/subjects` | `/<类型>/browser` |
 | `get_details` | 单个实体的详细资料 | `v0/{subjects,persons,characters,episodes}/{id}` | 详情页，一对一 |
 | `get_relations` | 作品/人物的关联列表 | `v0/subjects/{id}/{subjects,characters,persons}`、`v0/episodes`、`v0/persons/{id}/{subjects,characters}` | 详情页的关联 tab |
 | `get_subject_comments` | 作品公开吐槽 | `p1/subjects/{id}/comments` | `/subject/{id}/comments` |
 | `get_user_collections` | 用户的公开收藏 | `v0/users/{username}/collections` | `/user/{username}/collections` |
+| `get_subscriptions` | 本机订阅与最新资源 | 本机 `bgm-subscriptions.json`；`refresh=true` 时 `GET /api/anime/groups?bgmId=` | 无站内页；订阅卡片在「我的 Bangumi」 |
+| `manage_subscription` | 加/删本机订阅 | 只写本机文件；`add` 时拉一次 `GET /api/anime/groups?bgmId=` | 无站内页；订阅卡片在「我的 Bangumi」 |
+
+本地订阅不是 Bangumi 数据：`get_subscriptions` 的 `refresh` 与 `manage_subscription` 的 `add` 会请求 AniBT，其余情况只读本机文件。资源条目带 `releaseId` 与 `magnet`，种子地址由 `https://anibt.net/api/torrent/{releaseId}.torrent` 拼出；`state` 区分 `ok` / `no_resources` / `not_found` / `failed`，失败时保留旧快照。
 
 “提示词”一节给两样：**模型可见说明**（工具声明里的原文）与一句**会触发它的用户话术**。
 

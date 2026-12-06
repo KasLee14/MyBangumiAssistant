@@ -18,7 +18,7 @@
 
 | 要改什么 | 在哪 | 先读哪篇 |
 |---|---|---|
-| 整页装配、五个生命周期订阅 | `web/src/page/mainPage/index.tsx` | 本页「规则」第 1 条 |
+| 整页装配、四个生命周期订阅 | `web/src/page/mainPage/index.tsx` | 本页「规则」第 1 条 |
 | 侧栏（品牌 / 连接状态 / 会话列表 / 底部入口行 / 工具管理入口）、两列骨架、收起态气泡、外壳图标 | `web/src/page/mainPage/components/shell/` | [components](components/index.md) |
 | 输入卡、命令候选、发送与停止、思考强度 | `web/src/page/mainPage/components/composer/` | [components](components/index.md) |
 | 设置 / 模型 / 模型选择 / 历史会话弹窗 | `web/src/page/mainPage/components/dialog/` | [components](components/index.md) |
@@ -27,7 +27,7 @@
 | 我的 Bangumi 主页（在看 / 想看 / 账号 / 同步） | `web/src/page/mainPage/components/me/` | [components](components/index.md) |
 | 测试台浮窗（本轮指标、用例列表、执行结果） | `web/src/page/mainPage/components/eval/` | [components](components/index.md) |
 | 会话相对时间文案、凭据来源措辞 | `web/src/page/mainPage/utils/` | [utils](utils/index.md) |
-| 页面皮肤（框架 / 输入区 / 确认卡 / 弹窗 / 主页） | `web/src/page/mainPage/styles/` | [styles](styles/index.md) |
+| 页面皮肤（框架 / 输入区 / 弹窗 / 主页） | `web/src/page/mainPage/styles/` | [styles](styles/index.md) |
 | 会话分组顺序 | `web/src/page/mainPage/constants/` | [constants](constants/index.md) |
 
 ### 分层文档
@@ -45,7 +45,7 @@
 
 **1. 容器组件读 store，展示组件 props 驱动；五个订阅只挂在本页入口。**
 
-- **规则**：`Shell` / `Sidebar` / `Composer` / `DialogStage` 这些容器从 store 取数，按槽位把数据与回调交给子组件；`Hero` 与会话流、过程区组件一律 props 驱动，需要写全局状态时由容器注入回调（如 `Hero` 的 `onPick` / `onOpenSettings`）。五个生命周期订阅（事件流、逐字摊平、目录同步、侧栏响应式、Esc）都调用在 `web/src/page/mainPage/index.tsx`，不下沉进外壳。
+- **规则**：`Shell` / `Sidebar` / `Composer` / `DialogStage` 这些容器从 store 取数，按槽位把数据与回调交给子组件；`Hero` 与会话流、过程区组件一律 props 驱动，需要写全局状态时由容器注入回调（如 `Hero` 的 `onPick` / `onOpenSettings`）。四个生命周期订阅（事件流、逐字摊平、目录同步、侧栏响应式）都调用在 `web/src/page/mainPage/index.tsx`，不下沉进外壳。
 - **为什么**：本页是 store 的唯一消费入口，而 `web/src/components/` 的共享组件不读 store（见 [../../components/index.md](../../components/index.md) 规则 1）——两层分工后，同一批组件才能在实验室预览与真实会话里渲染同一份数据，流式期的重渲染范围也才收得住；订阅驱动的是 store 里的共享状态，与外壳内部结构无关，放进外壳会让外壳的任何一次重挂载都重建事件流（见 [../../store/index.md](../../store/index.md) 规则 3）。
 - **后果**：展示组件一旦自己读 store，它就回不到「同一批组件渲染模拟数据」的状态，实验室与首屏引导都要另写一套，流式期还会出现整树重渲染；订阅下沉则表现为事件流反复重连、流式一半停住。
 

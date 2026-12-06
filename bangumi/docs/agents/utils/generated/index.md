@@ -16,7 +16,7 @@
 
 ## 读法
 
-1. 查「当前有没有展示工具」→ `src/tools/impl/content/index.ts` 的 `CONTENT_TOOLS`（按 `exposed` 过滤后为空）。
+1. 查「当前有没有展示工具」→ `src/tools/impl/content/index.ts` 的 `CONTENT_TOOLS`（当前是写死的空数组）。
 2. 查「生成物有哪些导出」→ 只有 `CONTENT_SPECS` / `ContentKind` / `CONTENT_KINDS` / `contentGuidance()`。
 3. 排查「生成物过期」→ 跑 `npm run check:content`（仓库根）或 `npm run gen:content`。
 4. 要恢复卡片 → 先重建前端卡片目录与 `<Kind>.meta.ts`（`exposed: true`），再重新生成；契约里的 `exposed` 是唯一开关。

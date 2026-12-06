@@ -35,7 +35,7 @@
 | `index.ts` | 视图入口：交付 `ToolResultView`、数据池、预览与正文标记解析；外部只从这里进，`impl/`、`parts/` 与 `registry` 不再被外部按文件名引用 | `web/src/components/views/index.ts` | 加 / 改视图公共面 |
 | `registry.tsx` | `TOOL_VIEWS`：kind → 组件；18 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 18 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
-| `preview/samples/*.json` | 17 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
+| `preview/samples/*.json` | 18 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
 | `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并、记录来源搜索词与来源作品/人物；放送表里的作品也按摘要进作品池），`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `staffSubjects`、`characterSubjects`、`characterPersons`、`episodeSubjects` 分别记源作品或源人物 | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
 | `show/parse.ts` | 展示标记解析：`parseShow` 只认整行标记（意图 + `key=value` 参数，允许列表前缀），按 `@bgm/contract` 的 `SHOW_SPECS` 校验意图与参数白名单，非法返回 `null` 并告警一次；`looksLikeShow` 区分「未知意图」与普通文本 | `web/src/components/views/show/parse.ts` | 改标记语法、参数校验或降级 |
 | `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload }` 或 `{ missing }`（缺什么数据），`comments` 按标记里的 `ids` 挑、最多 3 条；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
@@ -74,7 +74,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.ts` | 会话展示入口：交付 `Stage`、`UserBubble` 与 `ConfirmationCard`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
+| `index.ts` | 会话展示入口：交付 `Stage` 与 `UserBubble`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
 | `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动中按 rAF 节流量轮次位置、停稳 150ms 后再校准一次；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」，不含助手回答；`onSendSuggestion` 只是透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
 
 #### 轮次与流式
@@ -87,7 +87,6 @@
 | `AssistantBody.tsx` | 助手正文：块序列渲染——先按行切文本段与展示段（代码围栏内不解析），再按意图取数并收集载荷里的实体名，最后裁掉重复名单行；取不到数据出一句「这轮没有取到 X，暂时无法展开。」，同一轮重复标记显示「同上」；解析失败按普通文本显示，原始标记只留在 `title` 与控制台 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、取数、降级或裁重 |
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
-| `ConfirmationCard.tsx` | 写入确认卡：待授权 / 已授权 / 已取消；`answering` 只用于防重复提交，不是宿主 `busy` | `web/src/components/conversation/ConfirmationCard.tsx` | 改写入确认卡 |
 | `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击直接发送，本地 `sending` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
 | `TurnUsage.tsx` | 本轮用量：胶囊（数据库图标 + `用量 57.8k tok`）与明细浮层（缓存命中 / 未缓存输入 / 缓存读取 / 缓存写入 / 输出，有费用时补一行） | `web/src/components/conversation/TurnUsage.tsx` | 改用量胶囊或浮层的字段与排版 |
 | `ActionIcons.tsx` | 轮尾与用量图标：复制、完成、用量三枚描边图标 | `web/src/components/conversation/ActionIcons.tsx` | 改轮尾图标形状或尺寸 |

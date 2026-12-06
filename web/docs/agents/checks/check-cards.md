@@ -11,7 +11,7 @@
 
 同一个脚本两种模式：`gen:cards` 写盘（内容没变就不写，避免 dev 期触发 HMR），`check:cards` 只比对。生成物永远不许手改——手改的部分会在下一次运行被覆盖，而这一步会先把它判红。
 
-模型侧现在只剩 6 个查询工具，`CONTENT_TOOLS` 由契约里的 `exposed` 标记过滤，当前为空。
+模型侧现在有 10 个查询工具；`CONTENT_TOOLS` 当前直接导出空数组，恢复卡片时再按 `CONTENT_SPECS[kind].exposed` 装配。
 
 ## 命令
 

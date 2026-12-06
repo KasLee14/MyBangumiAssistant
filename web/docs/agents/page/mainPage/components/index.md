@@ -66,14 +66,14 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `MeView.tsx` | 我的 Bangumi 主页：标题行（账号设置 / 同步最新数据）、账号卡（真实头像与昵称、在看 / 想看计数、上次同步时间）、在看与想看两个页签、收藏行（封面 58px，封面与标题均可点进条目页，整卡悬停抬升）；数据未到时不写「加载中」，渲染 shimmer 骨架屏；未配置账号时换成空状态卡；账号弹窗由本组件用共享 `Modal` + `ProfileForm` 就地挂载，关闭不落到设置主屏；**打开主页不主动刷新**，只有没有数据时才拉一次，之后靠同步按钮 | `web/src/page/mainPage/components/me/MeView.tsx` | 改主页布局、收藏行、骨架、空状态或主页内的账号弹窗 |
+| `MeView.tsx` | 我的 Bangumi 主页：标题行（账号设置 / 同步最新数据或刷新订阅）、账号卡（真实头像与昵称、在看 / 想看计数、上次同步时间）、在看 / 想看 / 订阅三个页签、收藏行（封面 58px，封面与标题均可点进条目页，整卡悬停抬升，行尾「订阅/已订阅」按钮）、订阅卡片（最新集、字幕组、分辨率、大小、下载 `.torrent` 与复制磁力）；**首屏直接用 `create.ts` 灌入的本地缓存渲染**，没有缓存时才自动拉一次；数据未到时不写「加载中」，渲染 shimmer 骨架屏；未配置账号时换成空状态卡；账号弹窗由本组件用共享 `Modal` + `ProfileForm` 就地挂载，关闭不落到设置主屏；**打开主页不主动刷新**，只有没有数据时才拉一次，之后靠同步/刷新按钮 | `web/src/page/mainPage/components/me/MeView.tsx` | 改主页布局、收藏行、订阅卡片、骨架、空状态或主页内的账号弹窗 |
 
 ### eval/ —— 测试台
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `EvalDock.tsx` | 测试台浮标：`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；几何来自共享 `utils/dockGeometry.ts`（`panelPoint` 决定面板摆浮标另一侧），圆钮用共享 `.dockButton` 类 | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
-| `EvalPanel.tsx` | 测试台面板：按**分类**分组列出 45 条对话用例（8 条冒烟 + 17 条组件 + 20 条需求，共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果**；面板壳用共享 `.dockPanel` / `.dockPanelHead` / `.dockPanelBody` 类 | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
+| `EvalPanel.tsx` | 测试台面板：按**分类**分组列出 43 条对话用例（8 条冒烟 + 15 条组件 + 20 条需求，共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果**；面板壳用共享 `.dockPanel` / `.dockPanelHead` / `.dockPanelBody` 类 | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
 | `EvalCaseDialog.tsx` | 用例详情弹窗（共享 `Modal`，940 宽，窄屏折单栏）：左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏指标验收与断言；「开始执行」后由宿主新建会话跑真实对话，弹窗每 700ms 轮询 `/api/eval/progress` 逐轮长出结果，关闭弹窗不打断执行 | `web/src/page/mainPage/components/eval/EvalCaseDialog.tsx` | 改执行入口、流程展示或结果呈现 |
 | `EvalMetricTable.tsx` | 指标验收表：指标 / 标准 / 本次 / 判定；行来自宿主（标准来自用例预算，实测来自执行结果） | `web/src/page/mainPage/components/eval/EvalMetricTable.tsx` | 改验收表排版或数值格式 |
 

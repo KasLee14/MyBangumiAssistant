@@ -22,7 +22,7 @@
 |---|---|---|
 | `bangumi/src/utils/error/index.ts` | 唯一运行时入口：再导出 `errors.ts` 与 `diagnostic.ts`；浏览器不引本文件 | 宿主内部引错误契约 |
 | `bangumi/src/utils/error/errors.ts` | `AppError` / `SafeError` / `safeError`、`sanitizeErrorDiagnostic` | 加错误码、改对外错误形状 |
-| `bangumi/src/utils/error/diagnostic.ts` | 结构化诊断：`ERROR_DIAGNOSTIC_SCHEMA`、`createErrorDiagnostic`、`isErrorDiagnostic`、`errorCauses`、`fallbackErrorDiagnostic`、`rememberErrorDebug` / `takeErrorDebug`、`assistantErrorDiagnostic` / `classifyProviderFailure` / `withAssistantDiagnostic`、`correlateDiagnostic` / `correlatedDiagnostic` | 改诊断字段、给某类失败补诊断 |
+| `bangumi/src/utils/error/diagnostic.ts` | 结构化诊断：`ERROR_DIAGNOSTIC_SCHEMA`、`createErrorDiagnostic`、`isErrorDiagnostic`、`errorCauses`、`fallbackErrorDiagnostic`、`assistantErrorDiagnostic` / `classifyProviderFailure` / `withAssistantDiagnostic` | 改诊断字段、给某类失败补诊断 |
 | `bangumi/src/utils/error/diagnostic-types.ts` | 转发 `@bgm/contract` 的纯数据契约：`ERROR_ORIGINS` / `ERROR_STAGES` / `ERROR_RECOVERIES`、`DiagnosticIssue` / `DiagnosticCause` / `ErrorDiagnostic` | 浏览器只引用类型时 |
 
 ## 规范

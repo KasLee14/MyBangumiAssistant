@@ -52,7 +52,7 @@
 
 **4. 注入项只加「入口能提供的事实」。**
 
-- **规则**：`HostCapability` 只放 `tools`、`systemPrompt`、`promptSections`、`toolPrompts` 与 `promptNotes`——前者是工具声明清单，其余是入口从 `src/prompt/` 渲染/取出的文案事实，且 `toolPrompts` 的键必须与 `tools` 的名字集合一致（对账在 `launcherMain`）。需要新事实时先问「它能不能由这五项投影出来」，能就不要加。
+- **规则**：`HostCapability` 只放 `tools`、`systemPrompt`、`promptSections`、`toolPrompts`、`toolContracts` 与 `promptNotes` 六项——`tools` 是工具声明清单，其余是入口从 `src/prompt/` 渲染/取出的文案事实，且 `toolPrompts` 的键必须与 `tools` 的名字集合一致（对账在 `launcherMain`）。需要新事实时先问「它能不能由这六项投影出来」，能就不要加。
 - **为什么**：入口是唯一注入点，注入项越多，底层越容易从「被注入」退回「自己知道」。
 
 ## 边界

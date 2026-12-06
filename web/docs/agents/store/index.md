@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-`web/src/store/` 是**跨页面共享的真相**：会话流（宿主下发的条目与标量）、目录（模型 / 历史会话 / 提供方 / 命令）、界面（弹窗、草稿、侧栏、过程展开）、主页（是否显示与在看/想看数据）。用**裸 redux**（不引 RTK、不挂中间件）+ `react-redux`，异步动作是闭包 `dispatch` 的普通函数。
+`web/src/store/` 是**跨页面共享的真相**：会话流（宿主下发的条目与标量）、目录（模型 / 历史会话 / 提供方 / 命令）、界面（弹窗、草稿、侧栏、过程展开）、主页（是否显示、在看/想看数据与本地订阅）。用**裸 redux**（不引 RTK、不挂中间件）+ `react-redux`，异步动作是闭包 `dispatch` 的普通函数。
 
 三个切片：`stream` / `catalog` / `ui`，外加主页切片 `me`——四个。切片之外还有三件事住在这里：**事件流订阅**（`web/src/store/stream.ts`）、**帧 → action 的分派**（`web/src/store/frames.ts`）与**流式逐字摊平**（`web/src/store/pacing.ts`）。
 
@@ -16,7 +16,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `create.ts` | store 实例：`createStore(rootReducer, …)`；首屏定死侧栏形态、读入置顶与追问开关、**用本地缓存预填会话列表**；**置顶、追问开关与会话列表三处落盘订阅**（会话列表按签名去重）；导出 `AppStore` / `AppDispatch` 与几个类型 | `web/src/store/create.ts` | 改首屏初值、落盘订阅或 store 实例 |
+| `create.ts` | store 实例：`createStore(rootReducer, …)`；首屏定死侧栏形态、读入置顶与追问开关、**用本地缓存预填会话列表、本人收藏与订阅**；**置顶、追问开关、会话列表与「我的 Bangumi」两处落盘订阅**（会话列表按签名去重，收藏按 `fetchedAt`、订阅按数组引用） | `web/src/store/create.ts` | 改首屏初值、落盘订阅或 store 实例 |
 | `index.ts` | store 入口：重导出 `store`、类型、hooks、选择器、动作与订阅；页面与组件只从这里进 | `web/src/store/index.ts` | 加 / 改 store 公共面 |
 
 ### 动作（同步与异步）
@@ -30,7 +30,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `selectors.ts` | 状态读取入口，按会话流 / 目录 / 界面分组；含 `selectDisplayedContent`（读显示投影）、`selectPacedTail`（收尾播放）与 `selectLastTurn`（最近一轮的轮次条目，测试台读指标用） | `web/src/store/selectors.ts` | 查某个字段该从哪个 selector 取 |
+| `selectors.ts` | 状态读取入口，按会话流 / 目录 / 界面分组；含 `selectDisplayedContent`（读显示投影）与 `selectPacedTail`（收尾播放） | `web/src/store/selectors.ts` | 查某个字段该从哪个 selector 取 |
 | `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与两个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取会话与命令；首帧为空时立刻取，否则先等 800ms，让 SSE 的 `sessions` 帧把刚建的会话补进列表再决定；另在会话切换后单独重取一次命令）/ `useResponsiveCollapse` | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放 |
 | `stream.ts` | `useStreamSubscription`：订阅宿主事件流，把每一帧交给 `frames.ts` 派发，并在 `state` / `stream` 帧上记住会话 id；不做分派或合并 | `web/src/store/stream.ts` | 改宿主事件流的订阅、重连与会话记忆 |
 | `frames.ts` | `frameActions(frame)`：一帧 SSE 事件 → 要派发的 action 列表（`fatal` / `sessions` / `stream` 增量 / `state` 全量）的**唯一分派处**；纯函数，任何接入方都用同一份判断 | `web/src/store/frames.ts` | 改「帧类型 → action」的映射 |
@@ -76,7 +76,7 @@
 
 **4. reducer 保持纯净。**
 
-- **规则**：reducer 只改 state——不发请求、不读 `localStorage`、不 `Date.now()`。落盘只发生在 `web/src/store/create.ts` 的一处订阅里（置顶）。
+- **规则**：reducer 只改 state——不发请求、不读 `localStorage`、不 `Date.now()`。落盘只发生在 `web/src/store/create.ts` 的一处订阅里（置顶、追问开关、会话列表、本人收藏与订阅）。
 - **为什么**：副作用进 reducer 后无法从 action 序列推出状态变化，纯函数保证也会失效。
 - **后果**：调试与回放失真；同一 action 播两次得到不同状态。
 

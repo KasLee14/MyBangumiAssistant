@@ -22,7 +22,7 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/utils/bangumi/index.ts` | 域入口：`BangumiClient`、`BangumiError` / `toErrorPayload`、归一原语、实体投影、`BGM_V0_ORIGIN` / `BGM_P1_ORIGIN` | 工具面引用 |
-| `bangumi/src/utils/bangumi/client.ts` | `BangumiClient`：`v0()` / `p1()` 两个上游、默认超时 25s（可被 `BANGUMI_REQUEST_TIMEOUT_MS` 覆盖，1000～120000）、并发 4、重试 2 次、HTTP 状态到错误码的映射 | 改上游地址、超时、重试、错误映射 |
+| `bangumi/src/utils/bangumi/client.ts` | `BangumiClient`：`v0()` / `p1()` 两个上游、客户端自身默认超时 25s（宿主由 `--timeout` 控制，默认 60000ms；`BANGUMI_REQUEST_TIMEOUT_MS` 仅在直接构造客户端时生效）、并发 4、重试 2 次、HTTP 状态到错误码的映射 | 改上游地址、超时、重试、错误映射 |
 | `bangumi/src/utils/bangumi/proxy.ts` | `AutoProxyManager`：环境变量 → Windows 系统代理（TTL 15s）→ 直连；按代理地址缓存 `ProxyAgent`，`close()` 关连接池 | 改代理发现顺序、排查「直连还是走代理」 |
 | `bangumi/src/utils/bangumi/errors.ts` | `BangumiError` + 8 个错误码与 `toErrorPayload` | 加错误码、改错误信封 |
 | `bangumi/src/utils/bangumi/records.ts` | 归一原语：`asRecord` / `asArray` / `asString` / `asNumber`、`truncateText`、`cleanBbcode`、`normalizeInfobox`、`unixSecondsToIso`、`buildPageMeta`、五张类型标签表（从 `@bgm/contract` 的 `labels.ts` 转发） | 改截断、清洗、分页元信息、转发标签表 |
@@ -35,7 +35,7 @@
 **1. 只读是产品边界，不是临时省略。**
 
 - **规则**：客户端只暴露 `v0` / `p1` 的查询；没有账户、凭据、收藏修改、目录创建任何入口。
-- **为什么**：域入口写明「不感知 Pi、Web、会话与工具面」，工具面只通过这里取能力；多一条修改入口，就会绕过 7 个工具的全量可见面，模型可见能力与产品口径分叉。
+- **为什么**：域入口写明「不感知 Pi、Web、会话与工具面」，工具面只通过这里取能力；多一条修改入口，就会绕过 10 个工具的全量可见面，模型可见能力与产品口径分叉。
 
 **2. 数据域是叶子，不得反向依赖。**
 

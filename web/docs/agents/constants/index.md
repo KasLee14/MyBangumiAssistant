@@ -28,7 +28,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `motion.ts` | `EASE_OUT` / `EASE_IN_OUT` / `EASE_SPRING` / `EASE_SPRING_SOFT`、`DURATION`（`instant` / `fast` / `base` / `slow` / `reveal` / `slower`）、`SHIFT`（`row` / `panel` / `reveal`）、`STAGGER`；与 `web/src/styles/base/motion/motion.css` 一一对应 | `web/src/constants/motion.ts` | 改 JS 侧动效时长、缓动、入场位移、错峰间隔（必须与 CSS 侧同步） |
+| `motion.ts` | `EASE_OUT` / `EASE_SPRING`、`DURATION`（`instant` / `fast` / `base` / `slow` / `reveal` / `slower`）、`SHIFT`（`row` / `panel` / `reveal`）、`STAGGER`；只列被 motion 实际消费的档位 | `web/src/constants/motion.ts` | 改 JS 侧动效时长、缓动、入场位移、错峰间隔（必须与 CSS 侧同步） |
 
 ## 规则
 
