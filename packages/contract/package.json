@@ -1,6 +1,6 @@
 {
   "name": "@bgm/contract",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "宿主与前端共用的跨端契约：视图类型、诊断类型与消息块投影。",

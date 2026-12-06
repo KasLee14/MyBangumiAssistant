@@ -13,7 +13,7 @@ import type { AnibtGroup, AnibtRelease, AnibtResources } from './types.js';
 const ANIBT_ORIGIN = 'https://anibt.net';
 
 /** 可识别的项目 UA */
-const USER_AGENT = 'my-bangumi-assistant/0.1.0 (local; https://bgm.tv/)';
+const USER_AGENT = 'my-bangumi-assistant/0.2.0 (local; https://bgm.tv/)';
 
 /** 单次请求超时 */
 const TIMEOUT_MS = 20_000;

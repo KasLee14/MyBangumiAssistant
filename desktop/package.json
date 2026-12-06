@@ -1,6 +1,6 @@
 {
   "name": "bgm-assistant-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Bangumi 助手的桌面壳：用 Electron 窗口加载 web/ 的前端，不另外实现界面",

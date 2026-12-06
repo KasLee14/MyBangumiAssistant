@@ -1,6 +1,6 @@
 {
   "name": "bgm-assistant-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Bangumi 助手的浏览器侧前端：React 19 + 裸 redux + 手写 CSS。",

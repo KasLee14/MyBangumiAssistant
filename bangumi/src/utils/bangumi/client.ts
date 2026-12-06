@@ -4,7 +4,7 @@ import { AutoProxyManager } from './proxy.js';
 
 export const BGM_V0_ORIGIN = 'https://api.bgm.tv';
 export const BGM_P1_ORIGIN = 'https://next.bgm.tv';
-const DEFAULT_USER_AGENT = 'my-bangumi-assistant/0.1.0 (local-readonly; https://bgm.tv/)';
+const DEFAULT_USER_AGENT = 'my-bangumi-assistant/0.2.0 (local-readonly; https://bgm.tv/)';
 const DEFAULT_TIMEOUT_MS = 25_000;
 const MAX_CONCURRENCY = 4;
 const MAX_RETRIES = 2;
