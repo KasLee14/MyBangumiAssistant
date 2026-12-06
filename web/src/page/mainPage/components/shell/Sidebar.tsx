@@ -6,19 +6,19 @@
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { motion } from 'motion/react';
 import type { SessionOptionView } from '../../../../types/protocol';
 import { PATH } from '../../../../constants/paths';
-import { DURATION, EASE_SPRING, SHIFT, STAGGER } from '../../../../constants/motion';
 import { useActions, useAppSelector } from '../../../../store';
 import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { orderSessions } from '../../utils/orderSessions';
-import { EditIcon, GearIcon, MeIcon, PanelIcon, WrenchIcon } from './icons';
+import { ArchiveIcon, EditIcon, GearIcon, MeIcon, PanelIcon, WrenchIcon } from './icons';
+import { SessionMenu } from './SessionMenu';
+import { SessionRow } from './SessionRow';
 
-/** 行内菜单的开合目标 */
-type OpenMenu = { kind: 'row'; sessionId: string } | null;
+/** 更多菜单的开合目标 */
+type OpenMenu = { session: SessionOptionView; anchor: HTMLElement } | null;
 
 /** 侧栏 */
 export function Sidebar(): ReactNode {
@@ -31,17 +31,19 @@ export function Sidebar(): ReactNode {
   const switching = useAppSelector(state => state.ui.switching);
   const pendingSessionId = useAppSelector(state => state.ui.pendingSessionId);
   const pinned = useAppSelector(state => state.ui.pinned);
+  const archived = useAppSelector(state => state.ui.archived);
   const meOpen = useAppSelector(state => state.me.open);
 
   const currentId = pendingSessionId ?? (switching ? null : sessionId);
 
   const [open, setOpen] = useState<OpenMenu>(null);
+  const [archivedOpen, setArchivedOpen] = useState(false);
   const hint = useHoverCard<SessionOptionView>();
   const now = Date.now();
 
   useEffect(() => {
     if (open === null) return;
-    const onPointerDown = (event: MouseEvent): void => {
+    const onPointerDown = (event: PointerEvent): void => {
       const target = event.target;
       if (target instanceof Element && target.closest('[data-menu-surface], [data-menu-trigger]') !== null) return;
       setOpen(null);
@@ -49,12 +51,13 @@ export function Sidebar(): ReactNode {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
+      open.anchor.focus();
       setOpen(null);
     };
-    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [open]);
@@ -75,20 +78,30 @@ export function Sidebar(): ReactNode {
   const groups = useMemo(() => {
     const buckets = new Map<string, SessionOptionView[]>(SESSION_GROUP_ORDER.map(label => [label, []]));
     const pinnedSet = new Set(pinned);
+    const archivedSet = new Set(archived);
     const pinnedRows: SessionOptionView[] = [];
     for (const id of pinned) {
       const session = ordered.find(candidate => candidate.id === id);
-      if (session !== undefined && session.blank !== true) pinnedRows.push(session);
+      if (session !== undefined && session.blank !== true && !archivedSet.has(session.id)) pinnedRows.push(session);
     }
     if (pinnedRows.length > 0) buckets.set('置顶', pinnedRows);
     for (const session of ordered) {
-      if (session.blank === true || pinnedSet.has(session.id)) continue;
+      if (session.blank === true || pinnedSet.has(session.id) || archivedSet.has(session.id)) continue;
       buckets.get(sessionDayGroup(session.modified, now))?.push(session);
     }
     return SESSION_GROUP_ORDER
       .map(label => ({ label, items: buckets.get(label) ?? [] }))
       .filter(group => group.items.length > 0);
-  }, [ordered, pinned, now]);
+  }, [ordered, pinned, archived, now]);
+
+  const archivedRows = useMemo(() => {
+    const rows: SessionOptionView[] = [];
+    for (const id of archived) {
+      const session = ordered.find(candidate => candidate.id === id);
+      if (session !== undefined && session.blank !== true) rows.push(session);
+    }
+    return rows;
+  }, [archived, ordered]);
 
   const metaOf = (session: SessionOptionView): string => {
     if (session.busy) return '运行中';
@@ -183,64 +196,49 @@ export function Sidebar(): ReactNode {
         ) : groups.map(group => (
           <Fragment key={group.label}>
             <div className="appSidebarGroup">{group.label}</div>
-            {group.items.map((session, position) => {
-              const rowOpen = open?.kind === 'row' && open.sessionId === session.id;
-              const isPinned = pinned.includes(session.id);
-              return (
-                <motion.div
-                  className="appNavItem"
-                  key={session.id}
-                  data-menu-open={rowOpen}
-                  initial={{ opacity: 0, y: SHIFT.row, scale: .985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{
-                    duration: DURATION.slow,
-                    ease: EASE_SPRING,
-                    delay: Math.min(position, 8) * STAGGER,
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="appNavRow"
-                    data-current={session.id === currentId}
-                    {...hint.bind(session)}
-                    onClick={() => { resume(session); }}
-                  >
-                    <span className="appNavTitle">{session.name || '新会话'}</span>
-                    {group.label === '置顶' ? null : <span className="appNavMeta">{metaOf(session)}</span>}
-                  </button>
-                  <button
-                    type="button"
-                    className="appNavAction"
-                    data-menu-trigger="true"
-                    title="更多"
-                    aria-haspopup="menu"
-                    aria-expanded={rowOpen}
-                    onClick={() => { setOpen(rowOpen ? null : { kind: 'row', sessionId: session.id }); }}
-                  >
-                    ···
-                  </button>
-                  {rowOpen ? (
-                    <div className="appNavMenu" data-menu-surface="true" role="menu">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="appMenuRow"
-                        onClick={() => {
-                          actions.togglePinned(session.id);
-                          setOpen(null);
-                        }}
-                      >
-                        {isPinned ? '取消置顶' : '置顶'}
-                        <span className="appMenuHint">{isPinned ? '移出置顶' : '固定到最前'}</span>
-                      </button>
-                    </div>
-                  ) : null}
-                </motion.div>
-              );
-            })}
+            {group.items.map((session, position) => (
+              <SessionRow
+                key={session.id}
+                session={session}
+                current={session.id === currentId}
+                meta={group.label === '置顶' ? null : metaOf(session)}
+                menuOpen={open?.session.id === session.id}
+                hint={hint.bind(session)}
+                order={position}
+                onResume={() => { resume(session); }}
+                onMenuOpen={anchor => { setOpen({ session, anchor }); }}
+              />
+            ))}
           </Fragment>
         ))}
+        {archivedRows.length === 0 ? null : (
+          <div className="appSidebarArchived" data-open={archivedOpen}>
+            <button
+              type="button"
+              className="appSidebarArchivedToggle"
+              aria-expanded={archivedOpen}
+              onClick={() => { setArchivedOpen(value => !value); }}
+            >
+              <span className="appSidebarArchivedIcon"><ArchiveIcon /></span>
+              <span className="appSidebarArchivedLabel">已归档</span>
+              <span className="appSidebarArchivedCount">{archivedRows.length}</span>
+              <span className="appSidebarArchivedArrow" aria-hidden="true" />
+            </button>
+            {archivedOpen ? archivedRows.map(session => (
+              <SessionRow
+                key={session.id}
+                session={session}
+                current={session.id === currentId}
+                meta={relativeTimeLabel(session.modified, now)}
+                menuOpen={open?.session.id === session.id}
+                hint={hint.bind(session)}
+                order={null}
+                onResume={() => { resume(session); }}
+                onMenuOpen={anchor => { setOpen({ session, anchor }); }}
+              />
+            )) : null}
+          </div>
+        )}
       </div>
 
       <div className="appSidebarFooter">
@@ -263,6 +261,22 @@ export function Sidebar(): ReactNode {
           <GearIcon />
         </button>
       </div>
+
+      {open === null ? null : (
+        <SessionMenu
+          anchor={open.anchor}
+          pinned={pinned.includes(open.session.id)}
+          archived={archived.includes(open.session.id)}
+          onTogglePinned={() => {
+            actions.togglePinned(open.session.id);
+            setOpen(null);
+          }}
+          onToggleArchived={() => {
+            actions.toggleArchived(open.session.id);
+            setOpen(null);
+          }}
+        />
+      )}
 
       <HoverCard
         anchor={hint.anchor}

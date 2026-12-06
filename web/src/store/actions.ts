@@ -151,6 +151,11 @@ export const pinnedToggled = (sessionId: string): UiAction => ({
   type: "ui/pinnedToggled",
   sessionId,
 });
+/** 归档或取消归档 */
+export const archivedToggled = (sessionId: string): UiAction => ({
+  type: "ui/archivedToggled",
+  sessionId,
+});
 /** 展开或折叠进程区一条 */
 export const processToggled = (key: string, open: boolean): UiAction => ({
   type: "ui/processToggled",

@@ -38,7 +38,9 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `pinnedStorage.ts` | 置顶会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.pinned-sessions'`），每层容错、失败按「没有置顶」处理 | `web/src/utils/pinnedStorage.ts` | 改置顶会话的本地读写 |
+| `idListStorage.ts` | 字符串 id 列表的通用 `localStorage` 读写：`loadIdList(key)` 坏数据按空数组、`saveIdList(key, ids)` 失败不抛；置顶与归档共用这一份容错 | `web/src/utils/idListStorage.ts` | 改 id 列表的解析或写入容错 |
+| `pinnedStorage.ts` | 置顶会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.pinned-sessions'`），转发 `idListStorage` | `web/src/utils/pinnedStorage.ts` | 改置顶会话的本地读写 |
+| `archiveStorage.ts` | 归档会话的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.archived-sessions'`），转发 `idListStorage` | `web/src/utils/archiveStorage.ts` | 改归档会话的本地读写 |
 | `suggestPref.ts` | 追问开关的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.suggest-followups'`，存 `on` / `off`），缺省为开 | `web/src/utils/suggestPref.ts` | 改「回答后推荐追问」开关的本地读写 |
 | `sessionCache.ts` | 侧栏会话列表的 `localStorage` 缓存（`STORAGE_KEY = 'bgm-assistant.sessions.v1'`）：只存 `id` / `path` / `name` / `modified` / `messageCount`，带结构版本、7 天时效与 300 条上限；`sessionsSignature` 给出差异签名 | `web/src/utils/sessionCache.ts` | 改首屏列表缓存或差异比较 |
 | `meCache.ts` | 「我的 Bangumi」的 `localStorage` 缓存：收藏视图与订阅列表各一份（键 `bgm-assistant.me-collections.v1` / `bgm-assistant.me-subscriptions.v1`），带结构版本、7 天时效与结构校验；`clearMeCache` 在切换/清除账号时清空 | `web/src/utils/meCache.ts` | 改主页首屏缓存或切账号失效 |
@@ -82,6 +84,6 @@
 
 **5. 本地持久化只走 `utils/*Storage.ts`。**
 
-- **规则**：组件与 reducer 都不碰 `localStorage`；读写集中在 `pinnedStorage.ts` / `suggestPref.ts` / `sessionCache.ts` / `meCache.ts`，落盘由 `web/src/store/create.ts` 的订阅触发。
+- **规则**：组件与 reducer 都不碰 `localStorage`；读写集中在 `idListStorage.ts`（置顶与归档的薄包装 `pinnedStorage.ts` / `archiveStorage.ts`）、`suggestPref.ts` / `sessionCache.ts` / `meCache.ts`，落盘由 `web/src/store/create.ts` 的订阅触发。
 - **为什么**：`localStorage` 在隐私模式下会直接抛异常，容错逻辑只写一遍。
 - **后果**：分散读写会让首屏在隐私模式下崩溃，或让 reducer 变成有副作用的函数。

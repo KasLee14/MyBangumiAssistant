@@ -1,7 +1,7 @@
 /**
  * store 实例
  *
- * 职责：创建全局状态容器，并把置顶与追问开关订阅落盘。
+ * 职责：创建全局状态容器，并把置顶、归档与追问开关订阅落盘。
  * 边界：不含业务动作，动作在操作层。
  */
 import { createStore } from "redux";
@@ -10,6 +10,7 @@ import { INITIAL_CATALOG_STATE } from "./reducers/catalog";
 import { INITIAL_ME_STATE } from "./reducers/me";
 import { INITIAL_UI_STATE } from "./reducers/ui";
 import { loadPinned, savePinned } from "../utils/pinnedStorage";
+import { loadArchived, saveArchived } from "../utils/archiveStorage";
 import { loadCachedSessions, saveCachedSessions, sessionsSignature } from "../utils/sessionCache";
 import { loadCachedCollections, loadCachedSubscriptions, saveCachedCollections, saveCachedSubscriptions } from "../utils/meCache";
 import { loadSuggestPref, saveSuggestPref } from "../utils/suggestPref";
@@ -30,6 +31,7 @@ export const store = createStore(rootReducer, {
     ...INITIAL_UI_STATE,
     collapsed: initialCollapsed(),
     pinned: loadPinned(),
+    archived: loadArchived(),
     suggestEnabled: loadSuggestPref(),
   },
   me: {
@@ -41,6 +43,8 @@ export const store = createStore(rootReducer, {
 
 /** 上次落盘的置顶列表 */
 let persistedPinned = store.getState().ui.pinned;
+/** 上次落盘的归档列表 */
+let persistedArchived = store.getState().ui.archived;
 /** 上次落盘的追问开关 */
 let persistedSuggest = store.getState().ui.suggestEnabled;
 /** 上次落盘的会话列表 */
@@ -50,10 +54,14 @@ let persistedMeView = store.getState().me.view;
 /** 上次落盘的订阅列表 */
 let persistedSubscriptions = store.getState().me.subscriptions;
 store.subscribe(() => {
-  const { pinned, suggestEnabled } = store.getState().ui;
+  const { pinned, archived, suggestEnabled } = store.getState().ui;
   if (pinned !== persistedPinned) {
     persistedPinned = pinned;
     savePinned(pinned);
+  }
+  if (archived !== persistedArchived) {
+    persistedArchived = archived;
+    saveArchived(archived);
   }
   if (suggestEnabled !== persistedSuggest) {
     persistedSuggest = suggestEnabled;

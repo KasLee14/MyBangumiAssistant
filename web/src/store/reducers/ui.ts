@@ -32,6 +32,8 @@ export interface UiState {
   collapsed: boolean;
   /** 置顶的会话 id，按置顶顺序 */
   pinned: string[];
+  /** 已归档的会话 id，按归档顺序 */
+  archived: string[];
   /** 过程区展开状态，键为会话与轮次 */
   processOpen: Record<string, boolean>;
   /** 回答后是否推荐追问 */
@@ -56,6 +58,7 @@ export const INITIAL_UI_STATE: UiState = {
   lastSettingsPane: null,
   collapsed: false,
   pinned: [],
+  archived: [],
   processOpen: {},
   suggestEnabled: true,
   notice: null,
@@ -78,6 +81,7 @@ export type UiAction =
   | { type: 'ui/collapsedSet'; collapsed: boolean }
   | { type: 'ui/collapsedToggled' }
   | { type: 'ui/pinnedToggled'; sessionId: string }
+  | { type: 'ui/archivedToggled'; sessionId: string }
   | { type: 'ui/processToggled'; key: string; open: boolean }
   | { type: 'ui/suggestEnabledSet'; enabled: boolean }
   | { type: 'ui/credentialProviderSet'; provider: string };
@@ -114,7 +118,20 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
       const pinned = state.pinned.includes(action.sessionId)
         ? state.pinned.filter(id => id !== action.sessionId)
         : [action.sessionId, ...state.pinned];
-      return { ...state, pinned };
+      const archived = pinned.includes(action.sessionId)
+        ? state.archived.filter(id => id !== action.sessionId)
+        : state.archived;
+      return { ...state, pinned, archived };
+    }
+    case 'ui/archivedToggled': {
+      if (state.archived.includes(action.sessionId)) {
+        return { ...state, archived: state.archived.filter(id => id !== action.sessionId) };
+      }
+      return {
+        ...state,
+        archived: [action.sessionId, ...state.archived],
+        pinned: state.pinned.filter(id => id !== action.sessionId),
+      };
     }
     case 'ui/processToggled':
       return state.processOpen[action.key] === action.open

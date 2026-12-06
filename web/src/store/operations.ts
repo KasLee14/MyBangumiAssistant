@@ -42,6 +42,7 @@ import {
   rememberSession,
 } from '../utils/api';
 import {
+  archivedToggled,
   commandsLoaded,
   collapsedToggled,
   credentialProviderSet,
@@ -170,6 +171,8 @@ export interface Actions {
   toggleSuggest(): void;
   /** 置顶或取消置顶 */
   togglePinned(sessionId: string): void;
+  /** 归档或取消归档 */
+  toggleArchived(sessionId: string): void;
   /** 停止当前轮 */
   stopRound(): void;
   /** 提交密钥 */
@@ -453,6 +456,7 @@ export function createActions(store: AppStore): Actions {
     toggleSidebar: () => { dispatch(collapsedToggled()); },
     toggleSuggest: () => { dispatch(suggestEnabledSet(!state().ui.suggestEnabled)); },
     togglePinned: sessionId => { dispatch(pinnedToggled(sessionId)); },
+    toggleArchived: sessionId => { dispatch(archivedToggled(sessionId)); },
 
     stopRound: () => { void cancelRound().catch(notifyOnly); },
 

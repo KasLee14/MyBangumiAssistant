@@ -17,9 +17,11 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Shell.tsx` | 主界面外壳：**唯一的装配点**；只做两件事——从 store 取数、按槽位交给组件，业务逻辑一律不在这里（唯一例外是首屏入口与追问胶囊共用的发送回调注入）；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合；加一个新的界面区域 |
-| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并高亮）** / 分组会话列表 / 底部入口行（工具管理入口与设置入口）；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；点会话或新对话会先关闭主页；未发送的草稿会话只在**当前**时以「新对话」占位行显示在最前（无时间、无菜单），其余草稿行一律不列；行入场由 motion 在挂载时播一次，列表重排不重播；会话行悬停时由共享 `HoverCard` 在行右侧弹出「标题 + 最后对话时间」（原生 `title` 已取消，浮窗不显示会话文件路径与消息条数）；会话行尾「···」是侧栏里唯一的菜单；屏外行与分组标题用 `content-visibility` 跳过布局与绘制 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组渲染或行内菜单 |
+| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并高亮）** / 分组会话列表 / 列表末尾的「已归档」入口（收起时只显示图标、计数与箭头，展开后列出归档会话） / 底部入口行（工具管理入口与设置入口）；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；点会话或新对话会先关闭主页；未发送的草稿会话只在**当前**时以「新对话」占位行显示在最前（无时间、无菜单），其余草稿行一律不列；行入场由 motion 在挂载时播一次，列表重排不重播；会话行悬停时由共享 `HoverCard` 在行右侧弹出「标题 + 最后对话时间」（原生 `title` 已取消，浮窗不显示会话文件路径与消息条数）；会话行尾「···」唤起 `SessionMenu` 浮窗（置顶 / 归档），菜单同时只开一个；屏外行与分组标题用 `content-visibility` 跳过布局与绘制 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档入口或菜单开合 |
+| `SessionRow.tsx` | 会话行：`.appNavItem` 容器 + 标题 / 时间行 + 行尾「···」按钮；`order` 给出时用 motion 播一次入场，归档组传 `null` 跳过动效 | `web/src/page/mainPage/components/shell/SessionRow.tsx` | 改单行会话的标题、时间或更多按钮 |
+| `SessionMenu.tsx` | 会话行的更多菜单浮窗：portal 到 body 后 fixed 定位在触发按钮旁（右侧放不下就翻到左侧、上下同理），含「置顶 / 取消置顶」与「归档 / 取消归档」；打开时聚焦第一项，开合与回调由侧栏给 | `web/src/page/mainPage/components/shell/SessionMenu.tsx` | 改菜单项、定位或浮窗样式 |
 | `CollapseBubbles.tsx` | 收起态左上角的两个入口气泡；绝对定位在 `.appFrame` 上（不参与 grid），只在收起态可见 | `web/src/page/mainPage/components/shell/CollapseBubbles.tsx` | 改收起态入口 |
-| `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px；含工具管理扳手与「我的 Bangumi」人形 | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |
+| `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px；含工具管理扳手、「我的 Bangumi」人形、置顶上箭头、归档收纳盒与更多三点 | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |
 
 ### composer/ —— 输入区
 
@@ -83,8 +85,8 @@
 
 **1. 滚动容器里的浮层不用卡内绝对定位。**
 
-- **规则**：父级是滚动容器时，浮层只有两条出路——**就地展开**（`Sidebar.tsx` 的会话行菜单挂在行内，不脱离文档流）或 **portal 到 body 再 fixed 定位**（`StatsDock.tsx` 的读数浮层、共享 `hoverCard` 的会话行悬停浮窗）。两种都不用「留在卡内 + 绝对定位」。
-- **为什么**：输入卡位于 `.scrollBody`（`overflow-y: auto`）内、会话列表在 `.appSidebarScroll`（同样 `overflow-y: auto`）内，卡内绝对定位的浮层会被滚动容器裁掉——列表第一行与最后一行最明显。
+- **规则**：父级是滚动容器时，浮层只有两条出路——**就地展开**（如 `ThinkingPicker` 的下拉，不脱离文档流）或 **portal 到 body 再 fixed 定位**（`StatsDock.tsx` 的读数浮层、共享 `hoverCard` 的会话行悬停浮窗、`SessionMenu.tsx` 的会话行菜单）。两种都不用「留在卡内 + 绝对定位」。
+- **为什么**：输入卡位于 `.scrollBody`（`overflow-y: auto`）内、会话列表在 `.appSidebarScroll`（同样 `overflow-y: auto`）内，卡内绝对定位的浮层会被滚动容器裁掉——列表第一行与最后一行最明显；挂进行内的菜单还会撑高行，把绝对定位的行尾按钮挤出原位。
 - **后果**：浮层被裁掉一半且只在特定滚动位置复现；若改用 JS 算坐标，滚动、窗口缩放、字体加载都要各补一次重算。
 
 ### 单一真相源

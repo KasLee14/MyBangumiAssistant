@@ -1,7 +1,7 @@
 /**
  * 外壳图标
  *
- * 职责：提供侧栏与气泡共用的四枚 16px 图标。
+ * 职责：提供侧栏与气泡共用的八枚 16px 图标。
  * 边界：不含业务语义，只画形状。
  */
 import type { ReactNode } from 'react';
@@ -30,6 +30,39 @@ export function EditIcon(): ReactNode {
     <svg {...ICON}>
       <path d="M2.8 13.2h10.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       <path d="M4.2 10.4l6.6-6.6 2.2 2.2-6.6 6.6H4.2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** 置顶箭头 */
+export function PinIcon(): ReactNode {
+  return (
+    <svg {...ICON}>
+      <path d="M8 12.6V4.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M4.8 7.2 8 4l3.2 3.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4.6 13.6h6.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** 归档收纳盒 */
+export function ArchiveIcon(): ReactNode {
+  return (
+    <svg {...ICON}>
+      <rect x="2.5" y="3" width="11" height="3.2" rx="0.9" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M3.6 6.2v6.1c0 .7.6 1.3 1.3 1.3h6.2c.7 0 1.3-.6 1.3-1.3V6.2" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M6.4 8.8h3.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** 更多三点 */
+export function EllipsisIcon(): ReactNode {
+  return (
+    <svg {...ICON} fill="currentColor" stroke="none">
+      <circle cx="3.4" cy="8" r="1.15" />
+      <circle cx="8" cy="8" r="1.15" />
+      <circle cx="12.6" cy="8" r="1.15" />
     </svg>
   );
 }
