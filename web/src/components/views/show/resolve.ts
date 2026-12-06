@@ -129,21 +129,9 @@ export function resolveShow(block: ShowBlock, pool: ViewPool): ShowData {
 
     case 'works': {
       const person = Number(params['person']);
-      if (params['voice'] === '1') {
-        const data = entriesOfSource(pool.personCharacters, id => pool.characterPersons.get(id), person);
-        if (data.length === 0) return { missing: '这位声优的配音作品' };
-        return { kind: 'person_characters', payload: { kind: 'person_characters', personId: person, data, page: pageOf(data.length) } };
-      }
-      const data = entriesOfSource(pool.subjects, id => pool.subjectPersons.get(id), person);
-      if (data.length === 0) return { missing: '这位人物参与的作品' };
-      return { kind: 'person_subjects', payload: { kind: 'person_subjects', personId: person, data, page: pageOf(data.length) } };
-    }
-
-    case 'relations': {
-      const subject = Number(params['subject']);
-      const data = entriesOfSource(pool.subjects, id => pool.relationSubjects.get(id), subject);
-      if (data.length === 0) return { missing: '这部作品的关联条目' };
-      return { kind: 'subject_relations', payload: { kind: 'subject_relations', subjectId: subject, data, page: pageOf(data.length) } };
+      const data = entriesOfSource(pool.personCharacters, id => pool.characterPersons.get(id), person);
+      if (data.length === 0) return { missing: '这位声优的配音角色' };
+      return { kind: 'person_characters', payload: { kind: 'person_characters', personId: person, data, page: pageOf(data.length) } };
     }
 
     case 'episodes': {

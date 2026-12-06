@@ -1,22 +1,19 @@
 /**
  * 人物列表视图
  *
- * 职责：渲染人物卡片、横条卡与按职位分组的人名行。
+ * 职责：渲染人物头像砖网格与按职位分组的人名行。
  * 边界：只读人物摘要，不判空、不做分页。
  */
 import { Fragment, type ReactNode } from 'react';
 import type { PersonSummary, ToolResultOf } from '@bgm/contract';
 import { careerText, personTypeText } from '../../format';
-import { Poster } from '../../parts/Poster';
+import { Tile, TileGrid } from '../../parts/Tile';
 import { SiteLink } from '../../parts/SiteLink';
 
 /** 人物列表入参 */
 export type PersonListData =
   | ToolResultOf<'person_search'>
   | ToolResultOf<'subject_persons'>;
-
-/** 多人结果走横条卡的阈值 */
-const CARD_LIMIT = 4;
 
 /** 制作者条目 */
 type StaffPerson = PersonSummary & { eps?: string };
@@ -32,51 +29,20 @@ function epsText(value: string | undefined): string | null {
   return /^\d+$/.test(value) ? `全 ${value} 话` : value;
 }
 
-/** 卡片网格里的人 */
-function PersonCard({ item }: { item: PersonSummary }): ReactNode {
-  const role = roleText(item);
-  return (
-    <li className="vCard">
-      <a className="vCardLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-        <Poster src={item.image} name={item.name} fit="contain" />
-        <span className="vCardBody">
-          <span className="vCardName">{item.name}</span>
-          {role === null ? null : <span className="vCardCn">{role}</span>}
-        </span>
-      </a>
-    </li>
-  );
-}
-
-/** 横条卡里的人 */
-function PersonStrip({ item }: { item: PersonSummary }): ReactNode {
-  const role = roleText(item);
-  return (
-    <li className="vStrip">
-      <a className="vStripLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-        <Poster src={item.image} name={item.name} shape="rectMd" fit="contain" />
-        <span className="vStripBody">
-          <span className="vStripName">{item.name}</span>
-          {role === null ? null : <span className="vStripMeta">{role}</span>}
-        </span>
-      </a>
-    </li>
-  );
-}
-
-/** 人物搜索：少量卡片网格，多量横条卡 */
+/** 人物搜索：头像砖网格 */
 function searchBody(items: readonly PersonSummary[]): ReactNode {
-  if (items.length <= CARD_LIMIT) {
-    return (
-      <ul className="vGrid" data-cols="4">
-        {items.map((item, index) => <PersonCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
-      </ul>
-    );
-  }
   return (
-    <ul className="vStrips">
-      {items.map((item, index) => <PersonStrip key={`${item.id ?? 'x'}-${index}`} item={item} />)}
-    </ul>
+    <TileGrid>
+      {items.map((item, index) => (
+        <Tile
+          key={`${item.id ?? 'x'}-${index}`}
+          url={item.url}
+          src={item.image}
+          name={item.name}
+          meta={roleText(item)}
+        />
+      ))}
+    </TileGrid>
   );
 }
 

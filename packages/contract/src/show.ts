@@ -1,7 +1,7 @@
 /**
  * 展示意图
  *
- * 职责：十一种展示意图、参数白名单与一句能力的唯一来源。
+ * 职责：十种展示意图、参数白名单与一句能力的唯一来源。
  * 边界：只描述"想看什么"；形态、取数与渲染在前端 views/show。
  */
 
@@ -12,7 +12,6 @@ export const SHOW_INTENTS = [
   'cast',
   'staff',
   'works',
-  'relations',
   'episodes',
   'archive',
   'comments',
@@ -57,7 +56,7 @@ export interface ShowIntentSpec {
 
 const WEEKDAY: ShowParamSpec = { key: 'weekday', form: 'number', required: false };
 
-/** 十一种意图；顺序即提示词顺序 */
+/** 十种意图；顺序即提示词顺序 */
 export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
   airing: {
     intent: 'airing',
@@ -92,20 +91,10 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
   },
   works: {
     intent: 'works',
-    label: '参与作品',
-    summary: '一个制作人员或声优参与的作品',
-    params: [
-      { key: 'person', form: 'id', required: true },
-      { key: 'voice', form: 'enum', values: ['1', '0'], required: false },
-    ],
-    example: '[[show:works|person=13565&voice=1]]',
-  },
-  relations: {
-    intent: 'relations',
-    label: '关联作品',
-    summary: '续作、前作、同系列与改编，带关系名',
-    params: [{ key: 'subject', form: 'id', required: true }],
-    example: '[[show:relations|subject=1424]]',
+    label: '配音角色',
+    summary: '一位声优配过的角色与所属作品',
+    params: [{ key: 'person', form: 'id', required: true }],
+    example: '[[show:works|person=13565]]',
   },
   episodes: {
     intent: 'episodes',
@@ -146,7 +135,7 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
   entities: {
     intent: 'entities',
     label: '实体列表',
-    summary: '搜索结果里的一组作品、人物或角色',
+    summary: '搜索结果或关联查询里的一组作品、人物或角色',
     params: [
       { key: 'subjects', form: 'ids', required: false },
       { key: 'persons', form: 'ids', required: false },

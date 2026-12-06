@@ -56,10 +56,6 @@ export interface ViewPool {
   readonly characterPersons: Map<number, number>;
   /** 章节的源作品，按章节 id 索引 */
   readonly episodeSubjects: Map<number, number>;
-  /** 参与作品的源人物，按作品 id 索引 */
-  readonly subjectPersons: Map<number, number>;
-  /** 关联作品的源作品，按作品 id 索引 */
-  readonly relationSubjects: Map<number, number>;
   /** 最近一次放送表 */
   calendar: Record<string, unknown> | null;
 }
@@ -95,8 +91,6 @@ export function emptyPool(): ViewPool {
     characterSubjects: new Map(),
     characterPersons: new Map(),
     episodeSubjects: new Map(),
-    subjectPersons: new Map(),
-    relationSubjects: new Map(),
     calendar: null,
   };
 }
@@ -151,25 +145,11 @@ export function buildPool(items: readonly TranscriptItemView[]): ViewPool {
       continue;
     }
     if (kind === 'subject_relations') {
-      const sourceId = typeof data.subjectId === 'number' ? data.subjectId : null;
-      for (const entry of asArray(data.data)) {
-        putSubject(pool, entry, null);
-        const id = (entry as SubjectSummary).id;
-        if (sourceId !== null && typeof id === 'number' && !pool.relationSubjects.has(id)) {
-          pool.relationSubjects.set(id, sourceId);
-        }
-      }
+      for (const entry of asArray(data.data)) putSubject(pool, entry, null);
       continue;
     }
     if (kind === 'person_subjects') {
-      const personId = typeof data.personId === 'number' ? data.personId : null;
-      for (const entry of asArray(data.data)) {
-        putSubject(pool, entry, null);
-        const id = (entry as SubjectSummary).id;
-        if (personId !== null && typeof id === 'number' && !pool.subjectPersons.has(id)) {
-          pool.subjectPersons.set(id, personId);
-        }
-      }
+      for (const entry of asArray(data.data)) putSubject(pool, entry, null);
       continue;
     }
     if (kind === 'person_search') {

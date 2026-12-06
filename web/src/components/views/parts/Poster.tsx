@@ -8,7 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { readImage, type Reading } from '../../content';
 
 /** 封面形状 */
-export type PosterShape = 'cover' | 'thumb' | 'rectSm' | 'rectMd' | 'charRect' | 'figure';
+export type PosterShape = 'cover' | 'thumb' | 'rectSm' | 'rectMd' | 'charRect' | 'figure' | 'portrait' | 'frame';
 
 /** 封面入参 */
 export interface PosterProps {
@@ -20,6 +20,8 @@ export interface PosterProps {
   shape?: PosterShape | undefined;
   /** 立绘不裁切 */
   fit?: 'contain' | undefined;
+  /** 裁切对齐，缺省居中 */
+  align?: 'top' | undefined;
 }
 
 /** 形状对应的类名 */
@@ -30,6 +32,8 @@ const SHAPE_CLASS: Record<PosterShape, string> = {
   rectMd: 'vRectMd',
   charRect: 'vCharRect',
   figure: 'vFigure',
+  portrait: 'vPortrait',
+  frame: 'vFrame',
 };
 
 /** 校验图片地址时不告警的上下文 */
@@ -52,7 +56,7 @@ function posterSrc(src: string | null | undefined): string | null {
 }
 
 /** 封面：加载中转圈，无图与失败出文案 */
-export function Poster({ src, name, shape = 'cover', fit }: PosterProps): ReactNode {
+export function Poster({ src, name, shape = 'cover', fit, align }: PosterProps): ReactNode {
   const [outcome, setOutcome] = useState<LoadOutcome>(null);
   const url = posterSrc(src);
   const status = posterState(url, outcome);
@@ -76,6 +80,7 @@ export function Poster({ src, name, shape = 'cover', fit }: PosterProps): ReactN
       data-empty={status === 'ready' ? '0' : '1'}
       data-state={status}
       data-fit={fit}
+      data-align={align}
       role={status === 'ready' ? undefined : 'img'}
       aria-label={label}
       aria-busy={status === 'loading' ? true : undefined}

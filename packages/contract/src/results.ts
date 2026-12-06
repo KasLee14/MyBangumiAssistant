@@ -116,7 +116,7 @@ export const RESULT_SPECS = {
   subject_relations: {
     tool: 'get_relations',
     label: '关联作品',
-    intent: 'relations',
+    intent: 'entities',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/relations'],
       page: 'https://bgm.tv/subject/{subjectId}/relations',
@@ -152,7 +152,7 @@ export const RESULT_SPECS = {
   person_subjects: {
     tool: 'get_relations',
     label: '参与作品',
-    intent: 'works',
+    intent: 'entities',
     site: {
       templates: ['https://bgm.tv/person/{personId}/works'],
       page: 'https://bgm.tv/person/{personId}/works',

@@ -130,49 +130,6 @@ const BROWSE_PAYLOAD = JSON.stringify({
   page: { ...PAGE, total: 3, returnedCount: 3 },
 }, null, 2);
 
-/** 关系数据：三条不同关系 */
-const RELATION_DATA = [
-  { id: 1, type: 2, typeLabel: '动画', name: '续作动画', nameCn: '续作动画', date: null, platform: null, score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null, image: 'https://lain.bgm.tv/pic/cover/l/48/9d/1424_q8FMQ.jpg', url: 'https://bgm.tv/subject/1', relation: '续集' },
-  { id: 2, type: 1, typeLabel: '书籍', name: '漫画版', nameCn: '漫画版', date: null, platform: null, score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null, image: 'https://lain.bgm.tv/pic/cover/l/da/a9/1472_l8Btm.jpg', url: 'https://bgm.tv/subject/2', relation: '漫画' },
-  { id: 3, type: 4, typeLabel: '游戏', name: '游戏版', nameCn: '游戏版', date: null, platform: null, score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null, image: 'https://lain.bgm.tv/pic/cover/l/ac/79/1473_yPAHP.jpg', url: 'https://bgm.tv/subject/3', relation: '游戏' },
-];
-
-/** 关系卡片不加载封面：分组布局是重点，避免网络抖动影响基线 */
-const RELATION_ITEMS = RELATION_DATA.map(item => ({ ...item, image: null }));
-
-/** 关系分组：三条数据的正常基线 */
-const RELATION_PAYLOAD = JSON.stringify({
-  kind: 'subject_relations', subjectId: 1424, data: RELATION_ITEMS, page: PAGE,
-}, null, 2);
-
-/** 关系分组：全部归「其他」 */
-const NULL_RELATION = JSON.stringify({
-  kind: 'subject_relations', subjectId: 1424,
-  data: RELATION_ITEMS.map(item => ({ ...item, relation: null })), page: PAGE,
-}, null, 2);
-
-/** 关系分组：超长分组名 */
-const LONG_RELATION = JSON.stringify({
-  kind: 'subject_relations', subjectId: 1424,
-  data: RELATION_ITEMS.map(item => ({
-    ...item,
-    relation: '这是一个非常长的关系名称用来验证分组标题不会撑破横滑卡',
-  })), page: PAGE,
-}, null, 2);
-
-/** 职位数据：三条不同职位 */
-const STAFF_DATA = [
-  { id: 11, type: 1, typeLabel: '个人', name: '山田尚子', nameCn: '山田尚子', date: null, platform: null, score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null, image: 'https://lain.bgm.tv/pic/cover/l/48/9d/1424_q8FMQ.jpg', url: 'https://bgm.tv/person/11', staff: '导演' },
-  { id: 12, type: 1, typeLabel: '个人', name: '吉田玲子', nameCn: '吉田玲子', date: null, platform: null, score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null, image: 'https://lain.bgm.tv/pic/cover/l/da/a9/1472_l8Btm.jpg', url: 'https://bgm.tv/person/12', staff: '脚本' },
-  { id: 13, type: 1, typeLabel: '个人', name: '堀内修', nameCn: '堀内修', date: null, platform: null, score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null, image: 'https://lain.bgm.tv/pic/cover/l/ac/79/1473_yPAHP.jpg', url: 'https://bgm.tv/person/13', staff: '作画监督' },
-];
-
-/** 职位分组：全部归「其他」 */
-const NULL_STAFF = JSON.stringify({
-  kind: 'person_subjects', personId: 13565,
-  data: STAFF_DATA.map(item => ({ ...item, staff: null, image: null })), page: PAGE,
-}, null, 2);
-
 /** 自检：少一条数据，用来制造尺寸差 */
 const SELF_CHECK_SIZE_BASELINE = searchPayload(SEARCH_DATA.slice(0, 2));
 
@@ -182,7 +139,7 @@ const SELF_CHECK_PIXEL_BASELINE = searchPayload(SEARCH_DATA.map((item, index) =>
 )));
 
 /**
- * 一期用例集：SubjectList 的 18 条视觉、1 条行为与 2 条自检。
+ * 一期用例集：SubjectList 的 12 条视觉、1 条行为与 2 条自检。
  *
  * 载荷字段与阈值的依据见各条 `note`；自检用例的基线由 `reference` 阶段用
  * `baselinePayload` 生成，`test` 阶段用 `payload` 比对，必须判 `changed`。
@@ -212,31 +169,6 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     threshold: DEFAULT_THRESHOLD,
     payload: BROWSE_PAYLOAD,
     note: '三列表格，Rank 并进标题，没有类型与日期列；无封面避免图床抖动。',
-  },
-  {
-    id: 'subject-relations@baseline',
-    label: '关系分组',
-    group: '正常',
-    title: '关联作品：关系分组',
-    component: 'SubjectList',
-    kind: 'subject_relations',
-    case: 'default',
-    shot: 'preview',
-    threshold: DEFAULT_THRESHOLD,
-    payload: RELATION_PAYLOAD,
-    note: '按 relation 分组横滑，每组标题带数量。',
-  },
-  {
-    id: 'person-subjects@baseline',
-    label: '职位分组',
-    group: '正常',
-    title: '参与作品：职位分组',
-    component: 'SubjectList',
-    kind: 'person_subjects',
-    case: 'default',
-    shot: 'preview',
-    threshold: DEFAULT_THRESHOLD,
-    note: '按 staff 分组，六列封面墙。',
   },
   {
     id: 'subject-search@empty',
@@ -351,57 +283,6 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     threshold: DEFAULT_THRESHOLD,
     payload: searchPayload([]),
     note: '空态提示按工具名回落为通用文案，不出现按 search 的建议。',
-  },
-  {
-    id: 'person-subjects@empty',
-    label: '空结果',
-    group: '边界与字段',
-    title: '参与作品：空结果',
-    component: 'SubjectList',
-    kind: 'person_subjects',
-    case: 'empty',
-    shot: 'preview',
-    threshold: DEFAULT_THRESHOLD,
-    note: '空态提示按 get_relations 工具给，与 search 的提示不同。',
-  },
-  {
-    id: 'subject-relations@null-relation',
-    label: '关系键全空',
-    group: '分组结构',
-    title: '关联作品：关系键全空',
-    component: 'SubjectList',
-    kind: 'subject_relations',
-    case: 'default',
-    shot: 'preview',
-    threshold: DEFAULT_THRESHOLD,
-    payload: NULL_RELATION,
-    note: 'relation 全为 null：全部归「其他」，不出现空分组标题。',
-  },
-  {
-    id: 'subject-relations@long-relation',
-    label: '超长关系名',
-    group: '分组结构',
-    title: '关联作品：超长关系名',
-    component: 'SubjectList',
-    kind: 'subject_relations',
-    case: 'default',
-    shot: 'preview',
-    threshold: DEFAULT_THRESHOLD,
-    payload: LONG_RELATION,
-    note: 'relation 40 字：分组标题换行或省略，不撑破横滑轨道。',
-  },
-  {
-    id: 'person-subjects@null-staff',
-    label: '职位键全空',
-    group: '分组结构',
-    title: '参与作品：职位键全空',
-    component: 'SubjectList',
-    kind: 'person_subjects',
-    case: 'default',
-    shot: 'preview',
-    threshold: DEFAULT_THRESHOLD,
-    payload: NULL_STAFF,
-    note: 'staff 全为 null：全部归「其他」，六列封面墙正常。',
   },
   {
     id: 'subject-search@long-text',
