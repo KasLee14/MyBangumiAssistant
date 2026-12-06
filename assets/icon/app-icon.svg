@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Bangumi 助手">
   <!--
-    应用图标母版：唯一真相源。
-    改这里，然后跑 `npm run build:icon` 重新生成 ICO、各档 PNG 与 web favicon。
+    应用图标母版（透明）：浏览器标签页 favicon。
+    改这里，然后跑 `npm run build:icon` 重新生成 web/public/favicon.svg。
+    桌面窗口与打包用的白底版见同目录 app-icon-solid.svg，两份的图形路径要一起改。
     无背景矩形：整个画布透明，四角 alpha 为 0，图标直接叠在桌面/任务栏/标签页上。
     图形沿用「顶部单缺口」轮廓：顶边留 54/512 缺口（x 280–334），尾巴从底边开口（x 196–248）伸出。
     外层 transform 把整组居中并放大：内层原有 1.55 倍排版乘以外层 1.093 倍合成 1.694，

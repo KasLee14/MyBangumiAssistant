@@ -1,9 +1,12 @@
 /**
  * 应用图标构建
  *
- * 职责：把 assets/icon/app-icon.svg 渲染成各档 PNG 与一个多尺寸 ICO，并把母版复制成 web favicon。
+ * 职责：把两份 SVG 母版分别渲染成 ICO 与 web favicon。
  * 边界：只读母版、只写产物；不改源码、不碰窗口配置。
  *
+ * 白底母版 app-icon-solid.svg → 多尺寸 ICO（桌面窗口与 electron-builder 打包图标）；
+ * 透明母版 app-icon.svg → web/public/favicon.svg（浏览器标签页）。
+ * ICO 内部是 PNG-in-ICO；需要单张 PNG 素材时再按 ICON_SIZES 补生成。
  * 用 Electron 自身渲染而不是引入图像依赖：Chromium 的渲染结果与最终显示一致，
  * 且项目里已有 electron.exe。用法：npm run build:icon
  */
@@ -32,7 +35,10 @@ const { app, BrowserWindow } = await import('electron');
 
 const ROOT = join(import.meta.dirname, '..');
 const ICON_DIR = join(ROOT, 'assets', 'icon');
+/** 透明母版：浏览器标签页用，原样复制成 favicon。 */
 const SVG_PATH = join(ICON_DIR, 'app-icon.svg');
+/** 白底母版：桌面窗口与打包用，渲染成多尺寸 ICO。 */
+const SOLID_SVG_PATH = join(ICON_DIR, 'app-icon-solid.svg');
 const WEB_PUBLIC = join(ROOT, 'web', 'public');
 
 // 同桌面壳：默认 userData 目录在本机对 Chromium 的沙箱文件访问会拒绝，缓存建不起来
@@ -51,8 +57,6 @@ const log = message => {
   console.log(line);
 };
 
-/** 输出 PNG 的边长；512 是母版尺寸，其余按需降采样。 */
-const PNG_SIZES = [512, 256, 128, 64, 48, 32, 24, 16];
 /** ICO 内含的尺寸；Windows 10/11 会按 DPI 自动挑最合适的一档。 */
 const ICO_SIZES = [16, 24, 32, 48, 256];
 
@@ -90,9 +94,9 @@ function buildIco(images) {
   return Buffer.concat([header, ...entries, ...bodies]);
 }
 
-/** 离屏渲染母版，返回 512 见方的 NativeImage。 */
-async function renderMaster() {
-  const svg = await readFile(SVG_PATH, 'utf8');
+/** 离屏渲染指定母版，返回 512 见方的 NativeImage。 */
+async function renderMaster(svgPath) {
+  const svg = await readFile(svgPath, 'utf8');
   const html = `<!doctype html><html><head><meta charset="utf-8">
     <style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}
     svg{display:block;width:${CANVAS}px;height:${CANVAS}px}</style></head>
@@ -129,18 +133,13 @@ async function main() {
   await mkdir(ICON_DIR, { recursive: true });
   await mkdir(WEB_PUBLIC, { recursive: true });
 
-  const master = await renderMaster();
+  const master = await renderMaster(SOLID_SVG_PATH);
   log(`rendered ${JSON.stringify(master.getSize())}`);
   const pngBySize = new Map();
 
-  for (const size of PNG_SIZES) {
-    log(`resize ${size}`);
+  for (const size of ICO_SIZES) {
     const image = size === CANVAS ? master : master.resize({ width: size, height: size, quality: 'best' });
-    log(`toPNG ${size} ${JSON.stringify(image.getSize())}`);
-    const png = image.toPNG();
-    pngBySize.set(size, png);
-    await writeFile(join(ICON_DIR, `app-icon-${size}.png`), png);
-    log(`written ${size} ${png.length}`);
+    pngBySize.set(size, image.toPNG());
   }
 
   const ico = buildIco(ICO_SIZES.map(size => ({ size, data: pngBySize.get(size) })));
@@ -150,8 +149,7 @@ async function main() {
   await copyFile(SVG_PATH, join(WEB_PUBLIC, 'favicon.svg'));
   log('favicon copied');
 
-  log(`完成：PNG ${PNG_SIZES.map(s => `${s}px`).join('/')}`);
-  log(`完成：ICO ${ICO_SIZES.map(s => `${s}px`).join('/')}（${ico.length} 字节）`);
+  log(`完成：${join(ICON_DIR, 'app-icon.ico')}（${ICO_SIZES.map(s => `${s}px`).join('/')}，${ico.length} 字节）`);
   log(`完成：${join(WEB_PUBLIC, 'favicon.svg')}`);
 }
 
