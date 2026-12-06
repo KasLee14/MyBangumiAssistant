@@ -412,6 +412,64 @@ export interface ProvidersView {
   canPersistCredentials: boolean;
 }
 
+/**
+ * 本人 Bangumi 账号。
+ *
+ * 只存公开的 username（主页 `/user/` 后那一段），不涉及登录、凭据或私有收藏；
+ * 设置后模型在用户说「我」时就用它查询公开收藏。
+ */
+export interface ProfilePayload {
+  /** Bangumi username；空串表示清除本机保存的账号。 */
+  username: string;
+}
+
+/** 本人账号视图；`username` 为 null 表示还没配置。 */
+export interface ProfileView {
+  username: string | null;
+}
+
+/** 本人收藏里的一条动画。 */
+export interface MyCollectionItem {
+  /** Bangumi 条目 ID */
+  subjectId: number;
+  /** 原名 */
+  name: string;
+  /** 中文名；没有时为空串 */
+  nameCn: string;
+  /** 封面地址；没有时为 null */
+  image: string | null;
+  /** 条目评分 */
+  score: number | null;
+  /** 收藏更新时间 */
+  updatedAt: string | null;
+  /** 个人短评 */
+  comment: string | null;
+}
+
+/** 一种收藏状态的最近条目。 */
+export interface MyCollectionLane {
+  /** 该状态的总条数；上游没给时为 null */
+  total: number | null;
+  /** 最近更新的条目 */
+  items: MyCollectionItem[];
+}
+
+/** 本人动画收藏视图。 */
+export interface MyCollectionsView {
+  /** 本机保存的账号；null 表示还没配置 */
+  username: string | null;
+  /** Bangumi 昵称；拉取失败或没有时回退为 null */
+  nickname: string | null;
+  /** 头像地址；拉取失败或没有时回退为 null */
+  avatar: string | null;
+  /** 在看 */
+  doing: MyCollectionLane;
+  /** 想看 */
+  wish: MyCollectionLane;
+  /** 拉取完成时间（毫秒时间戳） */
+  fetchedAt: number;
+}
+
 /** 历史会话列表。 */
 export interface SessionsView {
   sessions: SessionOptionView[];

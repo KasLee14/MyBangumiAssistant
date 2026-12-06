@@ -1,13 +1,23 @@
 /**
  * 外壳图标
  *
- * 职责：提供侧栏与气泡共用的三枚 16px 图标。
+ * 职责：提供侧栏与气泡共用的四枚 16px 图标。
  * 边界：不含业务语义，只画形状。
  */
 import type { ReactNode } from 'react';
 
 /** 图标公共属性 */
 const ICON = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true } as const;
+
+/** 本人账号 */
+export function MeIcon(): ReactNode {
+  return (
+    <svg {...ICON}>
+      <circle cx="8" cy="5.4" r="2.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M3.4 13.2c.5-2.4 2.3-3.7 4.6-3.7s4.1 1.3 4.6 3.7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 /** 折叠或展开侧栏 */
 export function PanelIcon(): ReactNode {

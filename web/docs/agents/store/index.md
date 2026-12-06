@@ -4,13 +4,13 @@
 
 ## 功能介绍
 
-`web/src/store/` 是**跨页面共享的真相**：会话流（宿主下发的条目与标量）、目录（模型 / 历史会话 / 提供方 / 命令）、界面（弹窗、草稿、侧栏、过程展开）。用**裸 redux**（不引 RTK、不挂中间件）+ `react-redux`，异步动作是闭包 `dispatch` 的普通函数。
+`web/src/store/` 是**跨页面共享的真相**：会话流（宿主下发的条目与标量）、目录（模型 / 历史会话 / 提供方 / 命令）、界面（弹窗、草稿、侧栏、过程展开）、主页（是否显示与在看/想看数据）。用**裸 redux**（不引 RTK、不挂中间件）+ `react-redux`，异步动作是闭包 `dispatch` 的普通函数。
 
-三个切片：`stream` / `catalog` / `ui`。切片之外还有三件事住在这里：**事件流订阅**（`web/src/store/stream.ts`）、**帧 → action 的分派**（`web/src/store/frames.ts`）与**流式逐字摊平**（`web/src/store/pacing.ts`）。
+三个切片：`stream` / `catalog` / `ui`，外加主页切片 `me`——四个。切片之外还有三件事住在这里：**事件流订阅**（`web/src/store/stream.ts`）、**帧 → action 的分派**（`web/src/store/frames.ts`）与**流式逐字摊平**（`web/src/store/pacing.ts`）。
 
 ## 索引
 
-按功能模块分组：**装配与类型**是入口，**动作**是写入侧，**读取与订阅**是读取侧，**reducers/** 是三个切片的真相源。
+按功能模块分组：**装配与类型**是入口，**动作**是写入侧，**读取与订阅**是读取侧，**reducers/** 是四个切片的真相源。
 
 ### 装配与类型
 
@@ -23,8 +23,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `actions.ts` | action creator 的集中出口，按会话流 / 目录 / 界面三组排列；`AppAction` 从 `reducers` 转出 | `web/src/store/actions.ts` | 加一个同步动作 |
-| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、模型、思考、凭据、会话切换、模型/提供方/会话/命令四个目录加载、目录刷新、自定义提供方、提供方详情、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话；`refreshCatalog` 先让宿主刷新模型目录再重取模型与提供方，无变化且无失败时不提示；`loadSessions` 与首屏缓存或上次结果的签名一致时不重渲染整列 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
+| `actions.ts` | action creator 的集中出口，按会话流 / 目录 / 界面 / 主页四组排列；`AppAction` 从 `reducers` 转出 | `web/src/store/actions.ts` | 加一个同步动作 |
+| `operations.ts` | 异步动作：`createActions(store)` 返回一束闭包 `dispatch` 的普通函数（提交、取消、模型、思考、凭据、会话切换、模型/提供方/会话/命令四个目录加载、目录刷新、自定义提供方、提供方详情、本人账号的读与存、**主页收藏加载与主页开关**、追问开关等）；`newSession` 在当前会话已是草稿时直接返回，不重复建会话；`refreshCatalog` 先让宿主刷新模型目录再重取模型与提供方，无变化且无失败时不提示；`loadSessions` 与首屏缓存或上次结果的签名一致时不重渲染整列；`loadMyCollections` 在飞时复用同一请求，**打开主页时只在还没有数据的情况下拉一次**，之后由同步按钮显式刷新；保存或清除账号后会自动重拉 | `web/src/store/operations.ts` | 加一个打宿主接口的异步动作 |
 
 ### 读取与订阅
 
@@ -36,11 +36,12 @@
 | `frames.ts` | `frameActions(frame)`：一帧 SSE 事件 → 要派发的 action 列表（`fatal` / `sessions` / `stream` 增量 / `state` 全量）的**唯一分派处**；纯函数，任何接入方都用同一份判断 | `web/src/store/frames.ts` | 改「帧类型 → action」的映射 |
 | `pacing.ts` | `usePacing`：把突发到达的正文按**时间**摊平（约 60 字/秒），流式结束后把剩余字播完；含积压追赶与单帧上限 | `web/src/store/pacing.ts` | 改逐字显示速度、积压追赶或播放节奏 |
 
-### reducers/ —— 三个切片
+### reducers/ —— 四个切片
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `reducers/index.ts` | `rootReducer`（手写，不用 `combineReducers`）+ `RootState` + `AppAction` + `INITIAL_ROOT_STATE` | `web/src/store/reducers/index.ts` | 改根状态形状或 action 联合 |
+| `reducers/me.ts` | 主页切片：是否显示主页（`open`）、收藏拉取中（`loading`）、最近一次 `MyCollectionsView`（`view`）与失败原因（`error`） | `web/src/store/reducers/me.ts` | 加 / 改主页字段或加载状态 |
 | `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、连接状态；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义 |
 | `reducers/catalog.ts` | 目录切片：模型、历史会话、提供方、能否保存凭据、**已与本地合并**的命令表；四个字段各由一个局部 action 更新（`catalog/models`、`catalog/providers`、`catalog/sessions` 与 `catalog/sessionsLoaded`、`catalog/commands`） | `web/src/store/reducers/catalog.ts` | 改目录字段或局部更新语义 |
 | `reducers/ui.ts` | 界面切片：切换标记、**正在打开的会话 id**（`pendingSessionId`，侧栏据此当场高亮）、按会话 id 的草稿、设置弹窗的「目标屏 / 已渲染屏」、评估用例弹窗（`evalCaseId`）、会话弹窗、侧栏收起、置顶、过程展开计数、追问开关、瞬时提示 | `web/src/store/reducers/ui.ts` | 改界面状态（弹窗屏、评估弹窗、按会话草稿、侧栏、过程展开计数、追问开关） |

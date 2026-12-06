@@ -399,6 +399,7 @@ textarea.dlgInput {
   font-weight: 500;
   border-radius: var(--app-radius-control);
   cursor: pointer;
+  text-decoration: none;
   transition: border-color var(--app-dur-fast) var(--app-ease-out), background var(--app-dur-fast) var(--app-ease-out);
 }
 

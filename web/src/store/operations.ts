@@ -8,6 +8,7 @@ import type {
   CatalogRefreshView,
   CustomProviderPayload,
   CustomProviderView,
+  ProfileView,
   ProviderDetailView,
   ServerEvent,
   SessionOptionView,
@@ -20,12 +21,15 @@ import {
   createSession,
   fetchCommands,
   fetchModels,
+  fetchMyCollections,
+  fetchProfile,
   fetchProviders,
   fetchSessions,
   providerDetail as providerDetailRequest,
   refreshCatalog as refreshCatalogRequest,
   removeCustomProvider as removeCustomProviderRequest,
   resumeSession as resumeSessionRequest,
+  saveProfile as saveProfileRequest,
   selectModel as selectModelRequest,
   selectThinkingLevel as selectThinkingLevelRequest,
   submitCredential,
@@ -37,6 +41,11 @@ import {
   collapsedToggled,
   credentialProviderSet,
   modelsLoaded,
+  meClosed,
+  meFailed,
+  meLoaded,
+  meLoading,
+  meOpened,
   noticeSet,
   pendingEchoSet,
   pinnedToggled,
@@ -102,6 +111,18 @@ export interface Actions {
   addCustomProvider(payload: CustomProviderPayload): Promise<CustomProviderView>;
   /** 读取提供方详情，用于配置回填 */
   providerDetail(provider: string): Promise<ProviderDetailView>;
+  /** 读取本机保存的本人 Bangumi 账号 */
+  loadProfile(): Promise<ProfileView>;
+  /** 保存本人 Bangumi 账号 */
+  saveProfile(username: string): Promise<ProfileView>;
+  /** 清除本人 Bangumi 账号 */
+  clearProfile(): Promise<ProfileView>;
+  /** 打开我的 Bangumi 主页 */
+  openMe(): void;
+  /** 关闭我的 Bangumi 主页 */
+  closeMe(): void;
+  /** 拉取在看与想看 */
+  loadMyCollections(): Promise<void>;
   /** 记住当前选中的提供方 */
   selectCredentialProvider(provider: string): void;
   /** 删除一个自定义提供方，并重取目录 */
@@ -292,9 +313,37 @@ export function createActions(store: AppStore): Actions {
   };
 
   const openSettings = async (pane: SettingsPane | null): Promise<void> => {
+    if (pane === null || pane === 'profile') {
+      dispatch(settingsOpened(pane));
+      return;
+    }
     try { await loadSettings(); } catch { /* 打开前重取失败就用缓存 */ }
     dispatch(settingsOpened(pane));
   };
+
+  /** 在飞的主页收藏请求 */
+  let meLoad: Promise<void> | null = null;
+
+  /** 拉取本机账号的在看与想看 */
+  const loadMyCollections = (): Promise<void> => {
+    if (meLoad !== null) return meLoad;
+    dispatch(meLoading());
+    const pending = fetchMyCollections()
+      .then(view => { dispatch(meLoaded(view)); })
+      .catch(error => { dispatch(meFailed(message(error))); })
+      .finally(() => { meLoad = null; });
+    meLoad = pending;
+    return pending;
+  };
+
+  /** 打开主页；只有还没有数据时才拉一次，之后靠同步按钮刷新 */
+  const openMe = (): void => {
+    dispatch(meOpened());
+    if (state().me.view === null) void loadMyCollections();
+  };
+
+  /** 关闭主页 */
+  const closeMe = (): void => { dispatch(meClosed()); };
 
   return {
     loadModels,
@@ -311,6 +360,9 @@ export function createActions(store: AppStore): Actions {
     },
 
     openSettings,
+    loadMyCollections,
+    openMe,
+    closeMe,
     openCredentialPane: provider => {
       dispatch(credentialProviderSet(provider));
       dispatch(settingsOpened('credential'));
@@ -338,6 +390,19 @@ export function createActions(store: AppStore): Actions {
       return result;
     },
     providerDetail: provider => providerDetailRequest(provider),
+    loadProfile: () => fetchProfile(),
+    saveProfile: async username => {
+      const view = await saveProfileRequest(username);
+      dispatch(noticeSet(`已保存本人 Bangumi 账号：${view.username ?? ''}。`));
+      if (state().me.open) void loadMyCollections();
+      return view;
+    },
+    clearProfile: async () => {
+      const view = await saveProfileRequest('');
+      dispatch(noticeSet('已清除本人 Bangumi 账号。'));
+      if (state().me.open) void loadMyCollections();
+      return view;
+    },
     selectCredentialProvider: provider => { dispatch(credentialProviderSet(provider)); },
     removeCustomProvider: async provider => {
       await removeCustomProviderRequest(provider);

@@ -9,6 +9,7 @@ import { MotionConfig } from 'motion/react';
 import { Stage, UserBubble } from '../../../../components/conversation';
 import { ComposerSeat } from '../composer/ComposerSeat';
 import { Hero } from '../hero/Hero';
+import { MeView } from '../me/MeView';
 import { DialogStage } from '../overlays/DialogStage';
 import { Toast } from '../overlays/Toast';
 import { EvalDock } from '../eval/EvalDock';
@@ -37,6 +38,7 @@ export function Shell(): ReactNode {
   const switching = useAppSelector(state => state.ui.switching);
   const heroPhase = useAppSelector(selectHeroPhase);
   const ready = useAppSelector(state => state.stream.ready);
+  const meOpen = useAppSelector(state => state.me.open);
 
   const toggleProcess = useCallback((key: string, open: boolean): void => {
     dispatch(processToggled(key, open));
@@ -55,32 +57,34 @@ export function Shell(): ReactNode {
       <div className="appFrame" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
         <Sidebar />
         <main className="appConversation">
-          <Stage
-            items={items}
-            liveContent={liveContent}
-            liveThinking={liveThinking}
-            busy={busy}
-            status={status}
-            cancelling={cancelling}
-            startedAt={startedAt}
-            sessionId={sessionId}
-            pacedTail={pacedTail}
-            loading={switching}
-            openMap={openMap}
-            onToggleProcess={toggleProcess}
-            onToggleRow={toggleProcess}
-            onSendSuggestion={sendNow}
-            composer={<ComposerSeat />}
-            hero={heroPhase
-              ? (
-                <Hero
-                  onPick={sendNow}
-                  onOpenSettings={() => { void actions.openSettings(null).catch(() => { /* 失败已提示 */ }); }}
-                />
-              )
-              : undefined}
-            pendingEcho={pendingEcho === null ? undefined : <UserBubble key="pending-echo" text={pendingEcho.text} />}
-          />
+          {meOpen ? <MeView /> : (
+            <Stage
+              items={items}
+              liveContent={liveContent}
+              liveThinking={liveThinking}
+              busy={busy}
+              status={status}
+              cancelling={cancelling}
+              startedAt={startedAt}
+              sessionId={sessionId}
+              pacedTail={pacedTail}
+              loading={switching}
+              openMap={openMap}
+              onToggleProcess={toggleProcess}
+              onToggleRow={toggleProcess}
+              onSendSuggestion={sendNow}
+              composer={<ComposerSeat />}
+              hero={heroPhase
+                ? (
+                  <Hero
+                    onPick={sendNow}
+                    onOpenSettings={() => { void actions.openSettings(null).catch(() => { /* 失败已提示 */ }); }}
+                  />
+                )
+                : undefined}
+              pendingEcho={pendingEcho === null ? undefined : <UserBubble key="pending-echo" text={pendingEcho.text} />}
+            />
+          )}
         </main>
         <CollapseBubbles />
         <DialogStage />

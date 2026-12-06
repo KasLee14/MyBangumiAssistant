@@ -22,6 +22,8 @@ import {
 } from "@bgm/contract";
 import { contentResultOf, toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
 import { normalizeBaseUrl, normalizeModels, providerIdFrom, readModelsConfig, writeModelsConfig, customProviderIds, type CustomProviderDefinition } from './custom-provider.js';
+import { normalizeUsername, readProfile, writeProfile } from './profile.js';
+import { readMyCollections } from './collections.js';
 import { turnMetrics } from './metrics.js';
 import { stepsOf } from './eval/steps.js';
 import { EVAL_CASES, EVAL_TIMEOUT_MS, runToolCase, runTurnCase, toView, type TurnOutcome } from './eval/index.js';
@@ -40,9 +42,11 @@ import type {
   MessageBlock,
   ModelsView,
   ModelOptionView,
+  MyCollectionsView,
   ProviderDetailView,
   ProviderOptionView,
   ProvidersView,
+  ProfileView,
   SessionOptionView,
   SessionsView,
   ThinkingLevelName,
@@ -1347,6 +1351,29 @@ export class WebSession {
       })
       .sort((left, right) => left.id.localeCompare(right.id));
     return { providers, canPersistCredentials: true };
+  }
+
+  /** 本人 Bangumi 账号；只读本机 profile 文件，不联网校验。 */
+  profileView(): ProfileView {
+    return { username: readProfile(this.runtime.services.agentDir) };
+  }
+
+  /** 本人动画在看与想看；未配置账号时返回空列表。 */
+  collectionsView(): Promise<MyCollectionsView> {
+    return readMyCollections(this.runtime.services.agentDir);
+  }
+
+  /** 保存本人账号；写盘后下一轮对话即可生效。 */
+  setProfile(username: string): ProfileView {
+    const normalized = normalizeUsername(username);
+    writeProfile(this.runtime.services.agentDir, normalized);
+    return { username: normalized };
+  }
+
+  /** 清除本人账号；只清本机记录，不动其它设置。 */
+  clearProfile(): ProfileView {
+    writeProfile(this.runtime.services.agentDir, null);
+    return { username: null };
   }
 
   /** 历史会话列表；每次都要扫会话目录，只给侧栏与切换兜底用。 */

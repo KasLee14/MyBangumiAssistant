@@ -21,6 +21,8 @@ export interface BangumiExtensionConfig {
   promptNotes: readonly PromptNoteRule[];
   /** 离线测试可注入标题生成器，不请求真实模型。 */
   generateSessionTitle?: SessionTitleGenerator;
+  /** 本人 Bangumi username；每轮读取，null 表示还没配置。 */
+  profile?: () => string | null;
   /** 仅用于集成测试，不创建真实网络客户端。 */
   client?: BangumiClient;
   /** 与 launcher 的模型请求共用同一自动代理实例；不注入时客户端自建。 */

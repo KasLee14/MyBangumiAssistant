@@ -308,6 +308,14 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         sendJson(res, 200, await sessions.providers(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
         return;
       }
+      if (req.method === 'GET' && url.pathname === API_PATHS.profile) {
+        sendJson(res, 200, sessions.profileView(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === API_PATHS.collections) {
+        sendJson(res, 200, await sessions.collectionsView(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
+        return;
+      }
       if (req.method === 'GET' && url.pathname === API_PATHS.sessions) {
         sendJson(res, 200, await sessions.sessionList(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
         return;

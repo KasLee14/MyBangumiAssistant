@@ -4,9 +4,9 @@
 
 ## 功能介绍
 
-`web/src/page/mainPage/styles/` 是主界面专有的五件皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。
+`web/src/page/mainPage/styles/` 是主界面专有的六件皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。
 
-五件都只新增 `.app*` / `.eval*` 类，不覆写共享原语（前缀分区见 [../../../styles/index.md](../../../styles/index.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
+六件都只新增 `.app*` / `.me*` / `.eval*` 类，不覆写共享原语（前缀分区见 [../../../styles/index.md](../../../styles/index.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
 
 ## 索引
 
@@ -17,6 +17,7 @@
 | `frame.css` | 页面框架与会话区：`.appFrame` 网格与两列骨架、侧栏各行、会话头与滚动体、轮次与气泡、轮首头行（`.procHead*`）与过程折叠块、运行状态行（`.runStatus*`）、轮尾（`.turnFoot*` 与用量浮层）、turn 导轨、空会话首屏；末尾含 `prefers-reduced-motion` 降级段 | `web/src/page/mainPage/styles/frame.css` | 改两列骨架、侧栏、会话流、轮次 chrome 或首屏形态 |
 | `composer.css` | 输入区与浮层：输入卡与 `.appGlow` 玻璃填充、上沿点阵猫娘、发送键、命令弹窗、思考强度菜单、读数浮层 | `web/src/page/mainPage/styles/composer.css` | 改输入卡形态或它的浮层 |
 | `cards.css` | 接管输入区的确认卡与会话内提示 | `web/src/page/mainPage/styles/cards.css` | 改确认卡或提示行形态 |
+| `me.css` | 我的 Bangumi 主页：**白底**页面、标题行、账号卡（真实头像裁圆）与统计、页签、收藏行（封面 58px，悬停抬升 / 按下回落）、shimmer 骨架屏、空状态卡，以及侧栏「我的 Bangumi」导航行；行内标题宽度按 85% / 70% / 30% 三级限宽 | `web/src/page/mainPage/styles/me.css` | 改主页或侧栏导航行形态 |
 | `modal.css` | 弹窗：`.modalOverlay` + `.modalSurface` 共享表面、`modalIn` 入场（关闭立即卸载，没有退场动画）、`.dlg*` 内容骨架 | `web/src/page/mainPage/styles/modal.css` | 改弹窗表面、入场或表单骨架 |
 | `eval.css` | 测试台的结果与指标部分：三段比例条（宽度由 `--eval-share` 决定）、用例行状态点、结果卡与弹窗内排版；浮标与浮层面板的材质和几何已移到共享 `styles/dock.css` | `web/src/page/mainPage/styles/eval.css` | 改测试台的指标条、结果卡或弹窗内容排版 |
 

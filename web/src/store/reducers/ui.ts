@@ -8,7 +8,7 @@ import type { AppAction } from './index';
 import type { EvalRunView } from '../../types/protocol';
 
 /** 设置行的子弹窗 */
-export type SettingsPane = 'credential' | 'model' | 'custom';
+export type SettingsPane = 'credential' | 'model' | 'custom' | 'profile';
 
 /** 界面状态 */
 export interface UiState {

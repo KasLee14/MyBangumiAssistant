@@ -15,7 +15,7 @@ import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { orderSessions } from '../../utils/orderSessions';
-import { EditIcon, GearIcon, PanelIcon, WrenchIcon } from './icons';
+import { EditIcon, GearIcon, MeIcon, PanelIcon, WrenchIcon } from './icons';
 
 /** 行内菜单的开合目标 */
 type OpenMenu = { kind: 'row'; sessionId: string } | null;
@@ -31,6 +31,7 @@ export function Sidebar(): ReactNode {
   const switching = useAppSelector(state => state.ui.switching);
   const pendingSessionId = useAppSelector(state => state.ui.pendingSessionId);
   const pinned = useAppSelector(state => state.ui.pinned);
+  const meOpen = useAppSelector(state => state.me.open);
 
   const currentId = pendingSessionId ?? (switching ? null : sessionId);
 
@@ -97,6 +98,7 @@ export function Sidebar(): ReactNode {
   };
 
   const resume = (session: SessionOptionView): void => {
+    actions.closeMe();
     void actions.resumeSession(session).catch(() => { /* 失败已提示 */ });
   };
 
@@ -138,11 +140,27 @@ export function Sidebar(): ReactNode {
       <button
         type="button"
         className="appSidebarNew"
-        onClick={() => { void actions.newSession().catch(() => { /* 失败已提示 */ }); }}
+        onClick={() => {
+          actions.closeMe();
+          void actions.newSession().catch(() => { /* 失败已提示 */ });
+        }}
       >
         <EditIcon />
         开启新对话
       </button>
+
+      <nav className="appSidebarNav" aria-label="我的">
+        <button
+          type="button"
+          className="appSidebarMe"
+          data-current={meOpen}
+          aria-current={meOpen ? 'page' : undefined}
+          onClick={actions.openMe}
+        >
+          <span className="appSidebarMeIcon"><MeIcon /></span>
+          <span className="appSidebarMeLabel">我的 Bangumi</span>
+        </button>
+      </nav>
 
       <div className="appSidebarScroll">
         {draft === undefined ? null : (

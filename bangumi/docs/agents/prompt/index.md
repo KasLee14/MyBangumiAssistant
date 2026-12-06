@@ -7,12 +7,13 @@
 模型侧的文案分两层，统一由 `prompt/index.ts` 的 `PROMPT_CONFIG` 描述：
 
 - **系统提示词**：七段，`parts/` 下每段一个 `PromptSection` 对象（`{ tag, text }`），由 `index.ts` 按「身份 → 路由 → 规则 → 结果协议 → 展示意图 → 回答形状 → 回答方式」渲染成 `<tag>\n正文\n</tag>` 再拼接，导出 `BANGUMI_SYSTEM_PROMPT`。每段必须常驻，因为模型在任何一轮都可能用到。
+- **本人账号段**：不在这七段里。账号是运行时值（用户在设置里改），由 `utils/agent/extension/profile.ts` 在每轮 `before_agent_start` 现场写进 `systemPromptOptions.sections.user_profile`，模型收到的系统段是七段 + 这一段。
 - **工具契约**：`tools/` 下一个工具一个文件，写成一个 `ToolContract` 对象（`tag`、`readings` 数据口径、`example` 一条合法参数）。段文本**不手写**：入口的 `buildToolPrompts` 把对象与工具声明的 `results` 一起交给 `renderToolContract`，统一渲染成「首句列结果（中文名 + 默认意图）→ `口径：` → `示例：`」的 `<xxx_contract>`（标签如 `<search_contract>`）。它们**不进初始系统提示词**，由 `utils/agent/extension/disclosure.ts` 在该工具执行成功后追加到结果文本末尾，模型下一次请求才看到。
 - **动态段**：`parts/notes.ts` 的 `PromptNoteRule`，带人读 `condition` 与机器判定 `when`（字段路径 + 目标值），工具成功后按 `when` 判定再追加；目前只有 `search` 的 `<search_page_note>`（`page.hasMore = true` 时提示「其余条目未查看」）。
 
 `PROMPT_CONFIG` 的三项分别是 `system`（段数组，顺序即渲染顺序）、`tool`（工具名到 `ToolContract` 的映射）与 `notes`（动态段）。入口从它取四样东西注入：渲染好的系统字符串、契约映射、渲染后的契约段与动态段。
 
-展示知识按两层分工：`parts/view.ts` 的 `SHOW_CATALOG` 常驻，给出**十一种展示意图（show）与一句能力**、标记语法与四条守恒硬规则，保证模型在没调用工具的一轮也知道有哪些意图可用；工具契约的首句由 `results` 自动渲染出**该工具产出哪些结果、各默认哪个意图**，`readings` 再补字段口径与裁剪要求，只在调用后付 token。意图清单不手写——`@bgm/contract` 的 `SHOW_INTENTS` 与 `SHOW_SPECS`（中文名、一句能力、参数白名单、一条合法标记）是唯一来源，`SHOW_CATALOG` 由它们渲染，前端 `web/src/components/views/show/parse.ts` 也按同一份参数白名单校验正文标记。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
+展示知识按两层分工：`parts/view.ts` 的 `SHOW_CATALOG` 常驻，给出**十种展示意图（show）与一句能力**、标记语法与四条守恒硬规则，保证模型在没调用工具的一轮也知道有哪些意图可用；工具契约的首句由 `results` 自动渲染出**该工具产出哪些结果、各默认哪个意图**，`readings` 再补字段口径与裁剪要求，只在调用后付 token。意图清单不手写——`@bgm/contract` 的 `SHOW_INTENTS` 与 `SHOW_SPECS`（中文名、一句能力、参数白名单、一条合法标记）是唯一来源，`SHOW_CATALOG` 由它们渲染，前端 `web/src/components/views/show/parse.ts` 也按同一份参数白名单校验正文标记。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
 
 `prompt/index.ts` 还导出 `BANGUMI_PROMPT_SECTIONS`、`BANGUMI_TOOL_CONTRACTS`、`BANGUMI_PROMPT_NOTES` 与 `buildToolPrompts`：`src/launcherMain.ts` 先跑 `assertToolResultCoverage`，再渲染契约——工具清单与契约清单缺一个或多一个、`example` 不是该工具 schema 能解析的参数，都直接让启动失败；前三项同时供 `/api/prompts` 投影，工具契约还会多投影 `readings` / `example` 两个槽位。
 

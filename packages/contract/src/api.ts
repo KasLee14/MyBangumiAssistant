@@ -19,6 +19,8 @@ export const API_PATHS = {
   state: '/api/state',
   models: '/api/models',
   providers: '/api/providers',
+  profile: '/api/profile',
+  collections: '/api/collections',
   sessions: '/api/sessions',
   commands: '/api/commands',
   catalogRefresh: '/api/catalog/refresh',

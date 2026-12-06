@@ -6,7 +6,7 @@
 
 宿主与 Pi 的交界面，分三个子域，每个子域都有自己的 `index.ts` 作为唯一导出面：
 
-- **`extension/`**：一次 Pi 扩展。建作用域，注册会话标题与工具契约披露钩子，再把入口注入的工具清单逐个投影成 Pi 定义装进 Pi。
+- **`extension/`**：一次 Pi 扩展。建作用域，注册会话标题、本人账号段注入与工具契约披露钩子，再把入口注入的工具清单逐个投影成 Pi 定义装进 Pi。
 - **`runtime/`**：一次会话运行时。模型提供方、Pi 服务、会话创建与初始可见工具、undici 传输。
 - **`session/`**：会话标题这类与 Pi 会话生命周期相关、但不属于扩展装配的附加能力。
 
@@ -32,11 +32,12 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/utils/agent/extension/index.ts` | 子域唯一导出面 | 域外取扩展工厂与工具投影 |
-| `bangumi/src/utils/agent/extension/factory.ts` | 唯一装配入口，只表达顺序：建作用域 → 注册会话标题 → 装工具契约披露 → 按 `config.tools` 逐个 `registerTool` | 改注册顺序 |
+| `bangumi/src/utils/agent/extension/factory.ts` | 唯一装配入口，只表达顺序：建作用域 → 注册会话标题 → 装本人账号段 → 装工具契约披露 → 按 `config.tools` 逐个 `registerTool` | 改注册顺序 |
 | `bangumi/src/utils/agent/extension/disclosure.ts` | `installToolPromptDisclosure`：`tool_result` 钩子把该工具的契约段与命中的动态段追加到结果文本末尾；保留 `details` 与 `structuredContent`，失败与未知工具原样返回 | 改披露时机、改结果包装 |
+| `bangumi/src/utils/agent/extension/profile.ts` | `installUserProfile`：`before_agent_start` 钩子把本人 username 写进 `systemPromptOptions.sections.user_profile`（未配置时给引导句），设置保存后下一轮即生效 | 改「我」是谁的注入口径 |
 | `bangumi/src/utils/agent/extension/blueprint.ts` | 工具声明 → Pi `ToolDefinition`：zod 转 JSON Schema、`exposure: 'direct'`、`defaultActive: true`、参数校验与错误信封；`toolBlueprint` 另供目录页取注册形状 | 改模型可见形状 |
 | `bangumi/src/utils/agent/extension/scope.ts` | 作用域：配置、复用注入的客户端/代理、观察当前模型 | 找一个能力的持有者 |
-| `bangumi/src/utils/agent/extension/config.ts` | `BangumiExtensionConfig`：`timeoutMs`、必填的 `tools` / `toolPrompts` / `promptNotes`、可注入的 `generateSessionTitle` / `client` / `proxyManager` | 加入口注入项 |
+| `bangumi/src/utils/agent/extension/config.ts` | `BangumiExtensionConfig`：`timeoutMs`、必填的 `tools` / `toolPrompts` / `promptNotes`、可注入的 `generateSessionTitle` / `profile` / `client` / `proxyManager` | 加入口注入项 |
 
 ### runtime/
 
@@ -92,8 +93,8 @@
 
 **7. 扩展不持有提示词文案。**
 
-- **规则**：系统提示词由 `src/prompt/` 的 `PROMPT_CONFIG` 渲染、经 `launcherMain` 注入，运行时在 `services.ts` 原样交给 Pi；工具契约与动态段同样由入口注入，`disclosure.ts` 只负责在调用成功后把对应段追加到结果文本，不写人设、不拼路由、不改契约文案。
-- **为什么**：提示词一处写、一处渲染；扩展再写一份就成了第三个来源。
+- **规则**：系统提示词由 `src/prompt/` 的 `PROMPT_CONFIG` 渲染、经 `launcherMain` 注入，运行时在 `services.ts` 原样交给 Pi；工具契约与动态段同样由入口注入，`disclosure.ts` 只负责在调用成功后把对应段追加到结果文本，不写人设、不拼路由、不改契约文案。唯一例外是 `profile.ts` 的本人账号段：它的值每轮都可能变（用户在设置里改），只能在 `before_agent_start` 现场渲染。
+- **为什么**：提示词一处写、一处渲染；扩展再写一份就成了第三个来源。账号段是运行时值，静态渲染拿不到，所以留在注入点。
 
 **8. 工具契约与动态段只在调用后披露。**
 

@@ -10,7 +10,7 @@ import type {
   CredentialSaveView,
   CustomProviderPayload, CustomProviderView,
   EvalCatalogView, EvalProgressView, EvalRunView,
-  ModelPayload, ModelsView, PromptCatalogView, ProviderDetailView, ProvidersView, ResumeSessionPayload,
+  ModelPayload, ModelsView, MyCollectionsView, ProfilePayload, ProfileView, PromptCatalogView, ProviderDetailView, ProvidersView, ResumeSessionPayload,
   ServerEvent, SessionsView, SubmitPayload,
   ThinkingPayload, ToolCatalogView, VisualCatalogView, VisualProgressView, VisualRunView,
 } from '../types/protocol';
@@ -106,6 +106,26 @@ export async function fetchProviders(): Promise<ProvidersView> {
   const response = await fetch(`.${API_PATHS.providers}`, { headers: { accept: 'application/json', ...headers() } });
   if (!response.ok) throw new Error(`无法读取提供方列表（HTTP ${response.status}）。`);
   return await response.json() as ProvidersView;
+}
+
+/** 读取本机保存的本人 Bangumi 账号 */
+export async function fetchProfile(): Promise<ProfileView> {
+  const response = await fetch(`.${API_PATHS.profile}`, { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取本人账号（HTTP ${response.status}）。`);
+  return await response.json() as ProfileView;
+}
+
+/** 保存本人账号；空串表示清除 */
+export function saveProfile(username: string): Promise<ProfileView> {
+  const payload: ProfilePayload = { username };
+  return post<ProfilePayload, ProfileView>(API_PATHS.profile, payload);
+}
+
+/** 读取本机账号的在看与想看 */
+export async function fetchMyCollections(): Promise<MyCollectionsView> {
+  const response = await fetch(`.${API_PATHS.collections}`, { headers: { accept: 'application/json', ...headers() } });
+  if (!response.ok) throw new Error(`无法读取在看与想看（HTTP ${response.status}）。`);
+  return await response.json() as MyCollectionsView;
 }
 
 /** 读取历史会话列表 */

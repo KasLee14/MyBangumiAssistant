@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { SessionManager, type AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 import { AppError } from '../error/index.js';
-import type { CatalogRefreshView, CommandsView, CustomProviderPayload, CustomProviderView, ModelsView, ProviderDetailView, ProvidersView, SessionOptionView, SessionsView } from '@bgm/contract';
+import type { CatalogRefreshView, CommandsView, CustomProviderPayload, CustomProviderView, ModelsView, MyCollectionsView, ProviderDetailView, ProvidersView, ProfileView, SessionOptionView, SessionsView } from '@bgm/contract';
 import { WebSession, type WebSessionOptions } from './session.js';
 
 interface SessionRecord {
@@ -121,6 +121,26 @@ export class WebSessionManager {
   /** 读回提供方详情；请求归属按请求头固定。 */
   async providerDetail(clientId: string, provider: string): Promise<ProviderDetailView> {
     return await this.selected(clientId).providerDetail(provider);
+  }
+
+  /** 读本人账号；文件在隔离数据目录，与会话无关。 */
+  profileView(clientId: string): ProfileView {
+    return this.selected(clientId).profileView();
+  }
+
+  /** 本人动画在看与想看；未配置账号时返回空列表。 */
+  collectionsView(clientId: string): Promise<MyCollectionsView> {
+    return this.selected(clientId).collectionsView();
+  }
+
+  /** 保存本人账号。 */
+  setProfile(clientId: string, username: string): ProfileView {
+    return this.selected(clientId).setProfile(username);
+  }
+
+  /** 清除本人账号。 */
+  clearProfile(clientId: string): ProfileView {
+    return this.selected(clientId).clearProfile();
   }
 
   /** 删除一个自定义提供方：定义与密钥一起清掉。 */

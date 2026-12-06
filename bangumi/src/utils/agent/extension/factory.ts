@@ -9,6 +9,7 @@ import { registerSessionTitles } from '../session/index.js';
 import { toolDefinition } from './blueprint.js';
 import type { BangumiExtensionConfig } from './config.js';
 import { installToolPromptDisclosure } from './disclosure.js';
+import { installUserProfile } from './profile.js';
 import { createAgentScope } from './scope.js';
 
 export type { BangumiExtensionConfig };
@@ -17,6 +18,8 @@ export function createBangumiExtension(config: BangumiExtensionConfig): Extensio
   return (pi) => {
     const scope = createAgentScope(pi, config);
     registerSessionTitles(pi, config.generateSessionTitle, (ctx, message, type) => ctx.ui.notify(message, type));
+    // 本人账号每轮随系统提示词下发，设置保存后不必重启宿主。
+    installUserProfile(pi, config.profile ?? (() => null));
     // 工具契约只在调用后随结果披露，初始系统提示词里没有。
     installToolPromptDisclosure(pi, config.toolPrompts, config.promptNotes);
     const cache = new Map<string, string>();

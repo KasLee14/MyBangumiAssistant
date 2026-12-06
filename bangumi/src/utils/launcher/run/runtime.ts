@@ -8,6 +8,7 @@ import {
   createBangumiExtension,
   createBangumiRuntime,
 } from "../../agent/index.js";
+import { readProfile } from "../../web/profile.js";
 import type { HostContext, LauncherHost } from "../host.js";
 import { proxyManager } from "../setup/index.js";
 
@@ -35,6 +36,7 @@ export function runtimeFor(
       tools: ctx.capability.tools,
       toolPrompts: ctx.capability.toolPrompts,
       promptNotes: ctx.capability.promptNotes,
+      profile: () => readProfile(ctx.agentDir),
     }),
     ...(ctx.args.provider === undefined ? {} : { provider: ctx.args.provider }),
     ...(ctx.args.model === undefined ? {} : { model: ctx.args.model }),

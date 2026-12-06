@@ -18,6 +18,7 @@ import { Modal } from './Modal';
 import { ModelDialog } from './ModelDialog';
 import { ModelPickerDialog } from './ModelPickerDialog';
 import { CustomProviderDialog } from './CustomProviderDialog';
+import { ProfileDialog } from './ProfileDialog';
 
 /** 图标公共属性 */
 const ICON = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, 'aria-hidden': true } as const;
@@ -30,6 +31,11 @@ function ConfigIcon(): ReactNode {
 /** 模型选择图标：两层堆叠 */
 function LayersIcon(): ReactNode {
   return <svg {...ICON}><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /></svg>;
+}
+
+/** 账号图标：人像轮廓 */
+function UserIcon(): ReactNode {
+  return <svg {...ICON}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>;
 }
 
 /** 设置弹窗 */
@@ -46,6 +52,7 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
   if (activePane === 'credential') return <ModelDialog />;
   if (activePane === 'model') return <ModelPickerDialog />;
   if (activePane === 'custom') return <CustomProviderDialog />;
+  if (activePane === 'profile') return <ProfileDialog />;
 
   return (
     <Modal
@@ -71,6 +78,11 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
             }
             actions.switchPane('model');
           }}
+        />
+        <SettingRow
+          icon={<UserIcon />}
+          name="我的 Bangumi 账号"
+          onSelect={() => { actions.switchPane('profile'); }}
         />
       </SettingList>
       <SettingToggle

@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import { AppError } from '../error/index.js';
 import { booleanValue, objectValue, textList, textValue } from './http-input.js';
-import { API_PATHS, type CatalogRefreshView, type CredentialSaveView, type CustomProviderView, type ProviderDetailView, type ServerEvent, type ThinkingLevelName } from '@bgm/contract';
+import { API_PATHS, type CatalogRefreshView, type CredentialSaveView, type CustomProviderView, type ProfileView, type ProviderDetailView, type ServerEvent, type ThinkingLevelName } from '@bgm/contract';
 import type { WebSession } from './session.js';
 import type { WebSessionManager } from './session-manager.js';
 import { approveVisual, isLoopbackOrigin, pickCases, runVisualCases, VISUAL_TIMEOUT_MS } from './visual/index.js';
@@ -62,6 +62,7 @@ export const SESSION_API_ROUTES: ReadonlyMap<string, SessionApiHandler> = new Ma
   [API_PATHS.credentials, handleCredentials],
   [API_PATHS.credentialsClear, handleClearCredentials],
   [API_PATHS.credentialDetail, handleProviderDetail],
+  [API_PATHS.profile, handleProfile],
 ]);
 
 /** 新建会话，并把完整快照回给浏览器。 */
@@ -160,6 +161,13 @@ async function handleClearCredentials({ session, sessions }: SessionApiContext, 
 async function handleProviderDetail({ session }: SessionApiContext, body: unknown): Promise<ProviderDetailView> {
   const payload = objectValue(body, '提供方详情');
   return await session.providerDetail(textValue(payload.provider, '提供方', 200));
+}
+
+/** 保存本人 Bangumi 账号；空串表示清除，只写本机文件、不联网校验。 */
+async function handleProfile({ session }: SessionApiContext, body: unknown): Promise<ProfileView> {
+  const payload = objectValue(body, '本人账号');
+  const username = textValue(payload.username, 'Bangumi 用户名', 100, true).trim();
+  return username === '' ? session.clearProfile() : session.setProfile(username);
 }
 
 /**

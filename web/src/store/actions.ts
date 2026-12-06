@@ -1,7 +1,7 @@
 /**
  * action creators
  *
- * 职责：给出会话流、目录与界面三组动作的构造器。
+ * 职责：给出会话流、目录、界面与主页四组动作的构造器。
  * 边界：不含副作用，副作用在操作层。
  */
 import type {
@@ -9,10 +9,12 @@ import type {
   EvalRunView,
   MessageBlock,
   ModelOptionView,
+  MyCollectionsView,
   ProviderOptionView,
   SessionOptionView,
 } from "../types/protocol";
 import type { CatalogAction } from "./reducers/catalog";
+import type { MeAction } from "./reducers/me";
 import type {
   PendingEcho,
   StreamAction,
@@ -179,3 +181,14 @@ export const credentialProviderSet = (provider: string): UiAction => ({
   type: "ui/credentialProviderSet",
   provider,
 });
+
+/** 打开我的 Bangumi 主页 */
+export const meOpened = (): MeAction => ({ type: "me/opened" });
+/** 关闭我的 Bangumi 主页 */
+export const meClosed = (): MeAction => ({ type: "me/closed" });
+/** 开始拉取在看与想看 */
+export const meLoading = (): MeAction => ({ type: "me/loading" });
+/** 拉取完成 */
+export const meLoaded = (view: MyCollectionsView): MeAction => ({ type: "me/loaded", view });
+/** 拉取失败 */
+export const meFailed = (message: string): MeAction => ({ type: "me/failed", message });
