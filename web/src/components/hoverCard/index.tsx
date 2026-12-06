@@ -4,7 +4,7 @@
  * 职责：按锚点定位并渲染玻璃浮窗，内容由调用方给。
  * 边界：不取数、不判内容，开合与载荷由 useHoverCard 给。
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 /** 浮窗与锚点的间距 */
@@ -28,9 +28,9 @@ interface CardPoint {
 /** 锚点事件集 */
 export interface HoverCardEvents {
   /** 指针进入锚点 */
-  onMouseEnter(event: MouseEvent<HTMLElement>): void;
+  onPointerEnter(event: PointerEvent<HTMLElement>): void;
   /** 指针离开锚点 */
-  onMouseLeave(): void;
+  onPointerLeave(): void;
 }
 
 /** 悬停状态与锚点 */
@@ -62,7 +62,8 @@ export function useHoverCard<T>(): HoverCardControl<T> {
   const [state, setState] = useState<{ value: T; anchor: HTMLElement } | null>(null);
   const timer = useRef(0);
 
-  const enter = useCallback((value: T) => (event: MouseEvent<HTMLElement>): void => {
+  const enter = useCallback((value: T) => (event: PointerEvent<HTMLElement>): void => {
+    if (event.pointerType === 'touch') return;
     if (timer.current !== 0) {
       clearTimeout(timer.current);
       timer.current = 0;
@@ -83,8 +84,8 @@ export function useHoverCard<T>(): HoverCardControl<T> {
   }, []);
 
   const bind = useCallback((value: T): HoverCardEvents => ({
-    onMouseEnter: enter(value),
-    onMouseLeave: leave,
+    onPointerEnter: enter(value),
+    onPointerLeave: leave,
   }), [enter, leave]);
 
   return {

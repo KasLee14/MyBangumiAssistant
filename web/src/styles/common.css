@@ -83,11 +83,13 @@
     border-color var(--app-dur-fast) var(--app-ease-out);
 }
 
-/* 会话行悬停：浅底 + 描边 */
-.appNavRow:hover {
-  background: color-mix(in srgb, var(--bgm-primary) 10%, transparent);
-  border-color: var(--app-hairline);
-  color: var(--bgm-text);
+@media (hover: hover) {
+  /* 会话行悬停：浅底 + 描边 */
+  .appNavRow:hover {
+    background: color-mix(in srgb, var(--bgm-primary) 10%, transparent);
+    border-color: var(--app-hairline);
+    color: var(--bgm-text);
+  }
 }
 
 /* 当前项：粉底 + 描边 + 主色字 */

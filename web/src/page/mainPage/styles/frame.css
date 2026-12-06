@@ -1113,17 +1113,27 @@ body {
     color var(--app-dur-fast) var(--app-ease-out);
 }
 
-/* 更多按钮显示条件 */
-.appNavItem:hover .appNavAction,
+/* 聚焦或菜单打开时显示更多按钮 */
 .appNavItem:focus-within .appNavAction,
 .appNavItem[data-menu-open='true'] .appNavAction {
   opacity: 1;
 }
 
-/* 悬停时隐藏行尾时间 */
-.appNavItem:hover .appNavMeta,
+/* 菜单打开时隐藏行尾时间 */
 .appNavItem[data-menu-open='true'] .appNavMeta {
   opacity: 0;
+}
+
+@media (hover: hover) {
+  /* 悬停时显示更多按钮 */
+  .appNavItem:hover .appNavAction {
+    opacity: 1;
+  }
+
+  /* 悬停时隐藏行尾时间 */
+  .appNavItem:hover .appNavMeta {
+    opacity: 0;
+  }
 }
 
 /* 更多按钮悬停 */

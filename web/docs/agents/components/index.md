@@ -144,11 +144,13 @@
 
 `web/src/components/hoverCard/` 是**悬停浮窗**：鼠标停在锚点上时，在锚点一侧渲染一张玻璃文本卡。两个消费方分属不同层——主界面侧栏（`Sidebar.tsx`）与共享会话容器（`Stage.tsx`），因此提到共享层。
 
-浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡行内菜单，也不用处理「指针移入浮窗」的续命逻辑。层级 55 夹在浮标（50）与弹窗（60）之间，弹窗打开时不会浮在其上。
+浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡会话行菜单，也不用处理「指针移入浮窗」的续命逻辑。层级 55 夹在浮标（50）与会话菜单（56）、弹窗（60）之间，弹窗打开时不会浮在其上。
+
+**触摸不弹卡**：`useHoverCard` 绑的是 `onPointerEnter`，`pointerType === 'touch'` 直接返回；触屏上点行不会留下粘住不消失的信息卡。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 悬停浮窗：`useHoverCard()` 持有锚点与载荷（`bind(value)` 展开到锚点上，离开 80ms 后关闭，快速划过相邻锚点不闪），`HoverCard` 用 portal 挂到 body、fixed 定位、按视口四边留白夹紧，`placement` 决定从锚点右侧还是左侧展开；**宽高一律交给 CSS，不做测量**，同一内容每次悬停结果必须一致 | `web/src/components/hoverCard/index.tsx` | 改悬停触发、定位、边界收敛或关闭时机 |
+| `index.tsx` | 悬停浮窗：`useHoverCard()` 持有锚点与载荷（`bind(value)` 展开到锚点上，离开 80ms 后关闭，快速划过相邻锚点不闪；触摸指针直接跳过），`HoverCard` 用 portal 挂到 body、fixed 定位、按视口四边留白夹紧，`placement` 决定从锚点右侧还是左侧展开；**宽高一律交给 CSS，不做测量**，同一内容每次悬停结果必须一致 | `web/src/components/hoverCard/index.tsx` | 改悬停触发、定位、边界收敛或关闭时机 |
 | `hoverCard.css` | 浮窗材质（叠 `.appGlass`）与三种文本行：`appHoverCardTitle` 单行省略、`appHoverCardMeta` 次要行、`appHoverCardText` 最多四行截断；**宽度上限写在标题与正文两个文字盒上（各 `min(300px, 100vw - 24px)`），容器 `width: max-content` 随内容撑开**——正文可用宽 300 是 12px 字宽的整数倍，最长行贴边，浮窗总宽约 326 | `web/src/components/hoverCard/hoverCard.css` | 改浮窗外观、宽度上限或文本截断 |
 
 ### 浮标能力（已迁出）
