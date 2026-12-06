@@ -10,7 +10,6 @@ import type { ProcessItem, TurnGroup } from '../../types/turns';
 import type { ViewPool } from '../views';
 import { turnProcessKey } from '../../utils/process';
 import { AssistantBody } from './AssistantBody';
-import { ConfirmationCard } from './ConfirmationCard';
 import { LiveBody } from './LiveBody';
 import { ErrorRow, NoticeRow, SessionBanner, UserBubble } from './MessageParts';
 import { ProcessGroup, TurnProcessBar } from './ProcessGroup';
@@ -23,7 +22,7 @@ const warnedKinds = new Set<string>();
 
 /** 基础条目类型 */
 const BASE_KINDS: ReadonlySet<string> = new Set([
-  'header', 'user', 'assistant', 'notice', 'error', 'reasoning', 'tool', 'turn', 'confirmation',
+  'header', 'user', 'assistant', 'notice', 'error', 'reasoning', 'tool', 'turn',
 ]);
 
 /** 判断是否为基础条目 */
@@ -65,13 +64,6 @@ function BodyItem({ item, pool, animate }: {
   if (item.kind === 'notice') return <div className="appRow"><NoticeRow text={item.text} /></div>;
   if (item.kind === 'error') return <div className="appRow"><ErrorRow text={item.text} /></div>;
   if (item.kind === 'header') return <div className="appRow"><SessionBanner text={item.text} /></div>;
-  if (item.kind === 'confirmation') {
-    return (
-      <div className="appRow">
-        <ConfirmationCard confirmation={item.confirmation} answering={false} showActions={false} />
-      </div>
-    );
-  }
   if (!isBaseKind(item.kind) && !warnedKinds.has(item.kind)) {
     warnedKinds.add(item.kind);
     console.warn(`[content] 未登记的条目 kind「${item.kind}」，该条目已丢弃。`);

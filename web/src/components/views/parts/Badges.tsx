@@ -15,14 +15,6 @@ export interface TypeTagProps {
   label?: string | null | undefined;
 }
 
-/** 类型文本入参 */
-export interface TypeTextProps {
-  /** 作品类型数字 */
-  type: number | null | undefined;
-  /** 上游给的类型名 */
-  label?: string | null | undefined;
-}
-
 /** 排名标签入参 */
 export interface RankTagProps {
   /** 站内排名 */
@@ -58,14 +50,6 @@ export function TypeTag({ type, label }: TypeTagProps): ReactNode {
   if (text === null || text === '') return null;
   const key = typeof type === 'number' && Number.isFinite(type) ? type : null;
   return <span className="vTypeTag" data-type={key ?? undefined}>{text}</span>;
-}
-
-/** 类型文本：无类型时返回 null */
-export function TypeText({ type, label }: TypeTextProps): ReactNode {
-  if (typeof type !== 'number' || !Number.isFinite(type)) return null;
-  const text = label === null || label === undefined || label === '' ? subjectTypeText(type) : label;
-  if (text === null || text === '') return null;
-  return <span className="vTypeText">{text}</span>;
 }
 
 /** 排名标签：0 或负数为未上榜 */

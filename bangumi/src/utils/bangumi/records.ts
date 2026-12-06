@@ -6,6 +6,10 @@
  */
 export type JsonRecord = Record<string, unknown>;
 
+import type { PageMeta } from '@bgm/contract';
+
+export type { PageMeta } from '@bgm/contract';
+
 export {
   CHARACTER_TYPE_LABELS,
   COLLECTION_TYPE_LABELS,
@@ -108,17 +112,6 @@ export function normalizeInfobox(
   }
 
   return list.length > maxItems ? { items, truncated: true } : { items };
-}
-
-export interface PageMeta {
-  total: number | null;
-  limit: number;
-  offset: number;
-  returnedCount: number;
-  nextOffset: number | null;
-  hasMore: boolean;
-  complete: boolean;
-  totalKind?: 'exact' | 'estimated' | 'unknown';
 }
 
 export function buildPageMeta(input: {

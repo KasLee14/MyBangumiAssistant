@@ -28,38 +28,6 @@ export function redact(text: string, secrets: readonly string[] = []): string {
     .replace(/([?&]gh=)[^\s&"']+/gi, '$1[REDACTED]');
 }
 
-/** 保留可能跨流式片段的凭据尾部，避免逐片段脱敏漏掉完整值。 */
-export class StreamingRedactor {
-  private pending = '';
-  private readonly reserve: number;
-  constructor(private readonly secrets: readonly string[]) {
-    this.reserve = Math.max(1, ...secrets.map((secret) => secret.length)) - 1;
-  }
-  push(chunk: string): string {
-    this.pending += chunk;
-    let cut = Math.max(0, this.pending.length - this.reserve);
-    for (const secret of this.secrets) {
-      if (!secret) continue;
-      let index = this.pending.indexOf(secret);
-      while (index >= 0 && index < cut) {
-        if (index + secret.length > cut) {
-          cut = index;
-          break;
-        }
-        index = this.pending.indexOf(secret, index + secret.length);
-      }
-    }
-    const output = redact(this.pending.slice(0, cut), this.secrets);
-    this.pending = this.pending.slice(cut);
-    return output;
-  }
-  finish(): string {
-    const output = redact(this.pending, this.secrets);
-    this.pending = '';
-    return output;
-  }
-}
-
 export function credentialValues(env: NodeJS.ProcessEnv = process.env): string[] {
   return [
     ...localSecrets,

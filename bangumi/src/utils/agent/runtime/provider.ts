@@ -22,11 +22,9 @@ import { credentialValues, redact, registerCredentials } from '../../text/index.
 import {
   assistantErrorDiagnostic,
   classifyProviderFailure,
-  rememberErrorDebug,
   sanitizeErrorDiagnostic,
   withAssistantDiagnostic,
 } from '../../error/index.js';
-import { useActualRequestModel } from './request-model.js';
 import type { BangumiRuntimeOptions } from './types.js';
 
 /** 给供应商终止错误补脱敏诊断，不改写原始流事件。 */
@@ -44,11 +42,6 @@ function protectProviderErrors(
           const diagnostic =
             assistantErrorDiagnostic(event.error) ??
             classifyProviderFailure(event.error);
-          if (!assistantErrorDiagnostic(event.error))
-            rememberErrorDebug(
-              diagnostic,
-              new Error(event.error.errorMessage ?? "模型请求失败。"),
-            );
           const safe = sanitizeErrorDiagnostic(diagnostic);
           const message = {
             ...event.error,
@@ -93,7 +86,6 @@ export function withProviderFetch(
       context: TranscriptContext,
       options?: ApiStreamOptions<T>,
     ) => {
-      useActualRequestModel(context, model);
       return protectProviderErrors(
         model,
         () =>
@@ -106,7 +98,6 @@ export function withProviderFetch(
       );
     },
     streamSimple: (model, context, options) => {
-      useActualRequestModel(context, model);
       return protectProviderErrors(
         model,
         () =>

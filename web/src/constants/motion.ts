@@ -8,14 +8,8 @@
 /** 出场与落位缓动 */
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-/** 进出对称缓动 */
-export const EASE_IN_OUT = [0.4, 0, 0.2, 1] as const;
-
 /** 明显弹性缓动 */
 export const EASE_SPRING = [0.34, 1.9, 0.64, 1] as const;
-
-/** 大面积收敛弹性缓动 */
-export const EASE_SPRING_SOFT = [0.34, 1.22, 0.64, 1] as const;
 
 /** 时长，单位秒 */
 export const DURATION = {

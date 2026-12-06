@@ -91,7 +91,6 @@ export function Sidebar(): ReactNode {
   }, [ordered, pinned, now]);
 
   const metaOf = (session: SessionOptionView): string => {
-    if (session.awaitingConfirmation) return '待确认';
     if (session.busy) return '运行中';
     if (session.id === currentId) return '当前';
     return relativeTimeLabel(session.modified, now);

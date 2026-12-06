@@ -27,9 +27,6 @@ export type CreatedSession = Awaited<
 export type Turn = Parameters<
   NonNullable<CreatedSession['session']['agent']['finishTurn']>
 >[0];
-export type FinishOutcome = Awaited<
-  ReturnType<NonNullable<CreatedSession['session']['agent']['finishTurn']>>
->;
 /** 会话工厂的返回值由上游定义：展开 created 后补 services 与 diagnostics。 */
 export type CreateRuntimeResult = Awaited<
   ReturnType<CreateAgentSessionRuntimeFactory>

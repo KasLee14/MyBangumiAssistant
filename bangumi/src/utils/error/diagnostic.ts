@@ -73,27 +73,7 @@ export function fallbackErrorDiagnostic(error: unknown, code: string): ErrorDiag
     diagnostic.origin = code === 'BGM_OUTPUT_LIMIT' ? 'http' : 'mcp'; diagnostic.stage = 'stream'; diagnostic.reason = 'response_bytes_limit'; diagnostic.recovery = 'correct_parameters';
   }
   if (error !== null && typeof error === 'object') fallbackDiagnostics.set(error, diagnostic);
-  rememberErrorDebug(diagnostic, error);
   return diagnostic;
-}
-
-/** 原文/堆栈只进入本地 trace，永不进入诊断 DTO、模型反馈或 Web SSE。有界且按 errorId 隔离。 */
-const debugRecords = new Map<string, { value: unknown; bytes: number }>();
-let debugBytes = 0;
-export function rememberErrorDebug(diagnostic: ErrorDiagnostic, error: unknown, responseText?: string): void {
-  const value = { ...(error instanceof Error ? { name: error.name, message: error.message.slice(0, 2000), stack: error.stack?.slice(0, 8000) } : {}),
-    ...(typeof error === 'string' ? { thrownValue: error.slice(0, 2000) } : {}),
-    ...(responseText === undefined ? {} : { responseText: responseText.slice(0, 128 * 1024), responseCharacters: responseText.length, captureTruncated: responseText.length > 128 * 1024 }) };
-  const bytes = Buffer.byteLength(JSON.stringify(value));
-  const previous = debugRecords.get(diagnostic.errorId); if (previous) debugBytes -= previous.bytes;
-  debugRecords.set(diagnostic.errorId, { value, bytes }); debugBytes += bytes;
-  while (debugRecords.size > 32 || debugBytes > 1024 * 1024) {
-    const id = debugRecords.keys().next().value!; debugBytes -= debugRecords.get(id)!.bytes; debugRecords.delete(id);
-  }
-}
-export function takeErrorDebug(errorId: string): unknown {
-  const record = debugRecords.get(errorId); if (!record) return undefined;
-  debugRecords.delete(errorId); debugBytes -= record.bytes; return record.value;
 }
 
 export function withAssistantDiagnostic(message: AssistantMessage, diagnostic: ErrorDiagnostic): AssistantMessage {
@@ -104,17 +84,6 @@ export function assistantErrorDiagnostic(message: AssistantMessage): ErrorDiagno
   const value = message.diagnostics?.findLast(item => item.type === 'bangumi_error')?.details?.diagnostic;
   return isErrorDiagnostic(value) ? value : undefined;
 }
-const diagnosticLinks = new Map<string, NonNullable<ErrorDiagnostic['links']>>();
-export function correlateDiagnostic(diagnostic: ErrorDiagnostic, links: NonNullable<ErrorDiagnostic['links']>): ErrorDiagnostic {
-  diagnosticLinks.set(diagnostic.errorId, links);
-  while (diagnosticLinks.size > 512) diagnosticLinks.delete(diagnosticLinks.keys().next().value!);
-  return { ...diagnostic, links };
-}
-export function correlatedDiagnostic(diagnostic: ErrorDiagnostic): ErrorDiagnostic {
-  const links = diagnostic.links ?? diagnosticLinks.get(diagnostic.errorId);
-  return links ? { ...diagnostic, links } : diagnostic;
-}
-
 export function classifyProviderFailure(message: AssistantMessage): ErrorDiagnostic {
   const evidence: ErrorDiagnostic['evidence'] = { provider: message.provider, model: message.model, api: message.api, rawStopReason: message.rawStopReason ?? null,
     ...(message.responseId ? { responseId: message.responseId.slice(0, 300) } : {}) };

@@ -76,14 +76,6 @@ export function readRunFile(runId: string, name: string): Buffer | undefined {
   return existsSync(path) ? readFileSync(path) : undefined;
 }
 
-/** 清掉早先的运行产物，只留最近一次；跑一次整批就会攒很多图。 */
-export function pruneRuns(keep: readonly string[]): void {
-  if (!existsSync(runRoot())) return;
-  for (const name of readdirSync(runRoot())) {
-    if (!keep.includes(name)) rmSync(join(runRoot(), name), { recursive: true, force: true });
-  }
-}
-
 /** 一次执行的索引：把结果整份落盘，浏览器之后还能按目录回看。 */
 export type RunMeta = VisualRunView;
 

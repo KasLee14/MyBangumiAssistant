@@ -5,7 +5,6 @@
  * 边界：不做渲染，也不改状态。
  */
 import type { RootState } from './reducers';
-import type { TranscriptItemView } from '../types/protocol';
 
 /** 屏幕上的流式正文 */
 export const selectDisplayedContent = (state: RootState) => state.stream.displayedContent;
@@ -43,12 +42,3 @@ export const selectCredentialProvider = (state: RootState): string =>
   ?? state.catalog.providers.find(provider => provider.current)?.id
   ?? state.catalog.providers[0]?.id
   ?? '';
-
-/** 最近一轮的轮次条目；还没有轮次时为 null */
-export const selectLastTurn = (state: RootState): Extract<TranscriptItemView, { kind: 'turn' }> | null => {
-  for (let index = state.stream.items.length - 1; index >= 0; index -= 1) {
-    const item = state.stream.items[index];
-    if (item !== undefined && item.kind === 'turn') return item;
-  }
-  return null;
-};

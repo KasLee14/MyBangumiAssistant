@@ -22,7 +22,6 @@ export const INITIAL_SCALARS: ChatScalarsView = {
   contextUsage: null,
   liveContent: [],
   liveThinking: '',
-  pending: null,
 };
 
 /** 乐观回显的本地条目 */
@@ -49,8 +48,6 @@ export interface StreamState extends ChatScalarsView {
   displayedContent: MessageBlock[];
   /** 摊平正在追赶的目标 */
   pacedTarget: MessageBlock[];
-  /** 应答在途的确认 id */
-  answering: string | null;
 }
 
 /** 初始会话流状态 */
@@ -63,7 +60,6 @@ export const INITIAL_STREAM_STATE: StreamState = {
   pendingEcho: null,
   displayedContent: [],
   pacedTarget: [],
-  answering: null,
 };
 
 /** 按 id 合并增量帧条目 */
@@ -104,10 +100,7 @@ export type StreamAction =
   | { type: 'stream/pacedDone' }
   | { type: 'stream/fatal'; message: string }
   | { type: 'stream/connected'; connected: boolean }
-  | { type: 'stream/pendingEchoSet'; echo: PendingEcho }
-  | { type: 'stream/pendingEchoClear' }
-  | { type: 'stream/answerStarted'; id: string }
-  | { type: 'stream/answerSettled'; id: string };
+  | { type: 'stream/pendingEchoSet'; echo: PendingEcho };
 
 /** 会话流 reducer */
 export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action: AppAction): StreamState {
@@ -125,17 +118,13 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
         && items.some(item => item.kind === 'user' && item.text === echo.text);
       const otherSession = echo !== null && frame.state.sessionId !== echo.sessionId;
       const pendingEcho = echo === null || settledByHost || otherSession ? null : echo;
-      const answering = state.answering !== null
-        && (switched || frame.state.pending?.id !== state.answering)
-        ? null
-        : state.answering;
       const live = frame.state.liveContent;
       const nextRound = frame.items.some(item => item.kind === 'user');
       const tail = !switched && !nextRound
         && live.length === 0 && state.pacedTarget.length > 0 && state.displayedContent.length > 0;
       return {
         ...state, ...frame.state,
-        instanceId: frame.instanceId, revision: frame.revision, items, connected: true, pendingEcho, answering,
+        instanceId: frame.instanceId, revision: frame.revision, items, connected: true, pendingEcho,
         pacedTarget: tail ? state.pacedTarget : live,
         displayedContent: tail ? state.displayedContent : live,
       };
@@ -185,19 +174,12 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
         connected: false,
         busy: false,
         cancelling: false,
-        answering: null,
       };
     }
     case 'stream/connected':
       return state.connected === action.connected ? state : { ...state, connected: action.connected };
     case 'stream/pendingEchoSet':
       return { ...state, pendingEcho: action.echo };
-    case 'stream/pendingEchoClear':
-      return state.pendingEcho === null ? state : { ...state, pendingEcho: null };
-    case 'stream/answerStarted':
-      return state.answering === action.id ? state : { ...state, answering: action.id };
-    case 'stream/answerSettled':
-      return state.answering === action.id ? { ...state, answering: null } : state;
     default:
       return state;
   }
