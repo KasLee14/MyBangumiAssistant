@@ -5,7 +5,7 @@
  * 边界：只读声明事实，不执行工具，不持有运行时；清单本身由入口注入。
  */
 import { toolBlueprint } from '../agent/index.js';
-import type { BangumiTool, ToolCatalog, ToolCatalogEntry } from '../contract/tool.js';
+import type { BangumiTool, ToolCatalog, ToolCatalogEntry, ToolCatalogGroup } from '../contract/tool.js';
 import type { ToolCatalogEntryView, ToolCatalogGroupView, ToolCatalogView } from '@bgm/contract';
 
 /** 查询工具组 */
@@ -14,6 +14,14 @@ const READ_GROUP = {
   title: 'Bangumi 只读工具',
   summary: '作品、角色、人物、章节、评论与公开收藏的聚合查询。',
   effect: 'read',
+} as const;
+
+/** 本地订阅组 */
+const WRITE_GROUP = {
+  id: 'bangumi-local',
+  title: '本地订阅',
+  summary: '把在看/想看加入本地订阅，并读取 AniBT 最新资源；只写本机，不改 Bangumi 账户。',
+  effect: 'write',
 } as const;
 
 /** 一个工具声明 → 目录项：注册形状取自 blueprint，呈现规格取自声明 */
@@ -48,10 +56,13 @@ function entryView(tool: ToolCatalogEntry, effect: 'read' | 'write'): ToolCatalo
   };
 }
 
-/** 声明清单 → 工具目录：只剩查询组 */
+/** 声明清单 → 工具目录：查询组 + 本地订阅组 */
 export function buildToolCatalog(tools: readonly BangumiTool[]): ToolCatalog {
   const query = tools.filter(tool => (tool.presentation.group ?? 'read') === 'read');
-  return [{ ...READ_GROUP, tools: query.map(catalogEntry) }];
+  const local = tools.filter(tool => tool.presentation.effect === 'write');
+  const groups: ToolCatalogGroup[] = [{ ...READ_GROUP, tools: query.map(catalogEntry) }];
+  if (local.length > 0) groups.push({ ...WRITE_GROUP, tools: local.map(catalogEntry) });
+  return groups;
 }
 
 /** 组装宿主工具目录视图；顺序与工具清单一致 */

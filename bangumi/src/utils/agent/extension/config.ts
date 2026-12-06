@@ -13,6 +13,8 @@ import type { SessionTitleGenerator } from '../session/index.js';
 export interface BangumiExtensionConfig {
   /** 单次上游请求超时。 */
   timeoutMs: number;
+  /** 本机数据目录；订阅等本地工具写这里。 */
+  agentDir: string;
   /** 工具声明清单：由入口注入，扩展只负责把它们装进 Pi。 */
   tools: readonly BangumiTool[];
   /** 工具名到调用时披露段的映射：由入口注入，入口已对账。 */

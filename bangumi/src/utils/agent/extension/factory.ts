@@ -29,6 +29,7 @@ export function createBangumiExtension(config: BangumiExtensionConfig): Extensio
       shown.clear();
     });
     // 声明即注册：清单与注册结果同源，不存在漏注册的第三种状态。
-    for (const tool of config.tools) pi.registerTool(toolDefinition(tool, scope.client, cache, shown));
+    const deps = { agentDir: config.agentDir };
+    for (const tool of config.tools) pi.registerTool(toolDefinition(tool, scope.client, cache, shown, deps));
   };
 }

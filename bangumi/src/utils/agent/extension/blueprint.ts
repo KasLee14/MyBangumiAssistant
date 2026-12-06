@@ -13,7 +13,7 @@ import {
   toErrorPayload,
   type BangumiClient,
 } from '../../bangumi/index.js';
-import type { BangumiTool } from '../../contract/tool.js';
+import type { BangumiTool, ToolDeps } from '../../contract/tool.js';
 
 /** 一个工具在模型侧的注册定义（不含执行）。 */
 export type ToolBlueprint = Omit<ToolDefinition, 'execute'>;
@@ -39,9 +39,9 @@ function sortedValue(value: unknown): unknown {
   return value;
 }
 
-/** 只有查询工具参与轮内去重。 */
+/** 只有查询工具参与轮内去重；写工具每次都要真的执行。 */
 function cacheableOf(tool: BangumiTool): boolean {
-  return tool.terminate !== true && tool.presentation.group !== 'display';
+  return tool.terminate !== true && tool.presentation.group !== 'display' && tool.presentation.effect !== 'write';
 }
 
 /**
@@ -92,6 +92,7 @@ export function toolDefinition(
   client: BangumiClient,
   cache?: ToolCache,
   shown?: ShownCards,
+  deps?: ToolDeps,
 ): ToolDefinition {
   return {
     ...toolBlueprint(tool),
@@ -112,7 +113,7 @@ export function toolDefinition(
         if (cached !== undefined) {
           return toolResult({ value: JSON.parse(cached), cached: true }, false, tool.terminate === true);
         }
-        const value = await tool.execute(client, args, signal);
+        const value = await tool.execute(client, args, signal, deps);
         if (key !== '') cache?.set(key, JSON.stringify(value));
         if (isCard) shown?.add(tool.name);
         return toolResult({ value }, false, tool.terminate === true);

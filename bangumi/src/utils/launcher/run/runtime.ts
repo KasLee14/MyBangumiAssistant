@@ -32,6 +32,7 @@ export function runtimeFor(
     ...(modelRuntime === undefined ? {} : { modelRuntime }),
     extension: createBangumiExtension({
       timeoutMs: ctx.timeoutMs,
+      agentDir: ctx.agentDir,
       proxyManager: proxyManager(),
       tools: ctx.capability.tools,
       toolPrompts: ctx.capability.toolPrompts,

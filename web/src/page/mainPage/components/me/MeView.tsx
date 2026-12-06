@@ -1,11 +1,11 @@
 /**
  * 我的 Bangumi 主页
  *
- * 职责：展示账号、动画在看与想看，并触发同步。
+ * 职责：展示账号、动画在看与想看、本地订阅，并触发同步与下载。
  * 边界：只读 store，拉取与开弹窗走操作层。
  */
 import { useState, type ReactNode } from 'react';
-import type { MyCollectionItem } from '../../../../types/protocol';
+import type { MyCollectionItem, SubscriptionItem } from '../../../../types/protocol';
 import { useActions, useAppSelector } from '../../../../store';
 import { Poster } from '../../../../components/views/parts/Poster';
 import { relativeTimeLabel } from '../../utils/relativeTime';
@@ -13,7 +13,7 @@ import { Modal } from '../dialog/Modal';
 import { ProfileForm } from '../dialog/ProfileForm';
 
 /** 主页页签 */
-type MeTab = 'doing' | 'wish';
+type MeTab = 'doing' | 'wish' | 'subs';
 
 /** 账号人形图标 */
 function UserIcon(): ReactNode {
@@ -35,8 +35,23 @@ function RefreshIcon(): ReactNode {
   );
 }
 
+/** 订阅图标 */
+function PlusIcon(): ReactNode {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
 /** 收藏行 */
-function MeRow({ item, tab }: { item: MyCollectionItem; tab: MeTab }): ReactNode {
+function MeRow({ item, tab, subscribed, busy, onSubscribe }: {
+  item: MyCollectionItem;
+  tab: 'doing' | 'wish';
+  subscribed: boolean;
+  busy: boolean;
+  onSubscribe(): void;
+}): ReactNode {
   const title = item.nameCn !== '' ? item.nameCn : item.name;
   const secondary = item.nameCn !== '' && item.name !== item.nameCn ? item.name : '';
   const url = `https://bgm.tv/subject/${item.subjectId}`;
@@ -56,6 +71,64 @@ function MeRow({ item, tab }: { item: MyCollectionItem; tab: MeTab }): ReactNode
           {day === '' ? null : <span>{day}</span>}
         </div>
       </div>
+      <button
+        type="button"
+        className="meSubBtn"
+        disabled={subscribed || busy}
+        onClick={onSubscribe}
+      >
+        <PlusIcon />
+        {subscribed ? '已订阅' : '订阅'}
+      </button>
+    </li>
+  );
+}
+
+/** 订阅卡片 */
+function SubscriptionCard({ item, busy, onRemove, onCopy }: {
+  item: SubscriptionItem;
+  busy: boolean;
+  onRemove(): void;
+  onCopy(text: string): void;
+}): ReactNode {
+  const title = item.nameCn !== '' ? item.nameCn : item.name !== '' ? item.name : `#${item.bgmId}`;
+  const latest = item.releases[0] ?? null;
+  const state = item.state === 'not_found' ? 'AniBT 未收录'
+    : item.state === 'no_resources' ? '已收录，暂无发布'
+      : item.state === 'failed' ? '上次刷新失败' : null;
+  return (
+    <li className="meSubCard">
+      <div className="meSubHead">
+        <a className="meSubTitle" href={`https://bgm.tv/subject/${item.bgmId}`} target="_blank" rel="noreferrer">
+          {title}
+        </a>
+        <button type="button" className="meSubRemove" disabled={busy} onClick={onRemove}>取消</button>
+      </div>
+      {state === null ? null : <div className="meSubState">{state}</div>}
+      {latest === null ? null : (
+        <div className="meSubLatest">
+          <span className="meSubEp">{latest.episode ?? '—'}</span>
+          <span className="meSubMeta">
+            {latest.groupName ?? '未知字幕组'}
+            {latest.resolution === null ? '' : ` · ${latest.resolution}`}
+            {latest.size === null ? '' : ` · ${(latest.size / 1024 / 1024 / 1024).toFixed(1)} GB`}
+          </span>
+        </div>
+      )}
+      {item.releases.length === 0 ? null : (
+        <div className="meSubLinks">
+          {item.releases.map(release => (
+            <span className="meSubLink" key={release.releaseId}>
+              <a href={`https://anibt.net/api/torrent/${release.releaseId}.torrent`} target="_blank" rel="noreferrer">
+                下载 {release.episode ?? ''}
+              </a>
+              {release.magnet === null ? null : (
+                <button type="button" onClick={() => { onCopy(release.magnet ?? ''); }}>磁力</button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
     </li>
   );
 }
@@ -130,22 +203,48 @@ export function MeView(): ReactNode {
   const view = useAppSelector(state => state.me.view);
   const loading = useAppSelector(state => state.me.loading);
   const error = useAppSelector(state => state.me.error);
+  const subscriptions = useAppSelector(state => state.me.subscriptions);
+  const subsLoading = useAppSelector(state => state.me.subscriptionsLoading);
+  const subsError = useAppSelector(state => state.me.subscriptionsError);
   const [tab, setTab] = useState<MeTab>('doing');
   const [accountOpen, setAccountOpen] = useState(false);
   const username = view === null ? null : view.username;
-  const lane = view === null ? null : (tab === 'doing' ? view.doing : view.wish);
+  const lane = view === null || tab === 'subs' ? null : (tab === 'doing' ? view.doing : view.wish);
   const synced = view === null ? '' : relativeTimeLabel(new Date(view.fetchedAt).toISOString(), Date.now());
   const total = lane === null ? null : lane.total ?? lane.items.length;
-  const sync = (): void => { void actions.loadMyCollections(); };
+  const subscribed = new Set((subscriptions ?? []).map(item => item.bgmId));
+  const subCount = subscriptions === null ? 0 : subscriptions.length;
+  const sync = (): void => {
+    if (tab === 'subs') {
+      void actions.refreshSubscriptions();
+      return;
+    }
+    void actions.loadMyCollections();
+  };
+  const subscribe = (item: MyCollectionItem): void => {
+    void actions.addSubscription({
+      bgmId: item.subjectId,
+      name: item.name,
+      nameCn: item.nameCn,
+      image: item.image,
+    });
+  };
+  const copyMagnet = (text: string): void => {
+    void navigator.clipboard.writeText(text).then(
+      () => { actions.notice('磁力链接已复制。'); },
+      () => { actions.notice('复制失败，请手动选择链接。'); },
+    );
+  };
   const openAccount = (): void => { setAccountOpen(true); };
   const closeAccount = (): void => { setAccountOpen(false); };
+  const busy = loading || subsLoading;
   return (
     <section className="meView">
       <div className="mePanel">
         <header className="meHead">
           <div className="meHeadText">
             <h1 className="meTitle">我的 Bangumi</h1>
-            <p className="meSub">动画收藏 · 只读{username === null ? '' : ` · 账号 ${username}`}</p>
+            <p className="meSub">动画收藏 · 本地订阅{username === null ? '' : ` · 账号 ${username}`}</p>
           </div>
           <div className="meActions">
             {username === null ? null : (
@@ -154,21 +253,20 @@ export function MeView(): ReactNode {
                 账号设置
               </button>
             )}
-            <button type="button" className="meSync" disabled={loading || username === null} aria-busy={loading} onClick={sync}>
+            <button type="button" className="meSync" disabled={busy || (tab !== 'subs' && username === null)} aria-busy={busy} onClick={sync}>
               <RefreshIcon />
-              {loading && view !== null ? '同步中…' : '同步最新数据'}
+              {tab === 'subs' ? (subsLoading ? '刷新中…' : '刷新订阅') : (loading && view !== null ? '同步中…' : '同步最新数据')}
             </button>
           </div>
         </header>
         {error === null ? null : <p className="meError">{error}</p>}
+        {subsError === null ? null : <p className="meError">{subsError}</p>}
         {view === null ? (
           <MeSkeleton />
-        ) : username === null || lane === null ? (
-          <MeEmpty onSetup={openAccount} />
         ) : (
           <>
             <MeAccount
-              username={username}
+              username={username ?? ''}
               nickname={view.nickname}
               avatar={view.avatar}
               doing={view.doing.total}
@@ -176,34 +274,58 @@ export function MeView(): ReactNode {
               synced={synced}
             />
             <div className="meTabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                className="meTab"
-                data-active={tab === 'doing'}
-                onClick={() => { setTab('doing'); }}
-              >
+              <button type="button" role="tab" className="meTab" data-active={tab === 'doing'} onClick={() => { setTab('doing'); }}>
                 在看<em>{view.doing.total ?? view.doing.items.length}</em>
               </button>
-              <button
-                type="button"
-                role="tab"
-                className="meTab"
-                data-active={tab === 'wish'}
-                onClick={() => { setTab('wish'); }}
-              >
+              <button type="button" role="tab" className="meTab" data-active={tab === 'wish'} onClick={() => { setTab('wish'); }}>
                 想看<em>{view.wish.total ?? view.wish.items.length}</em>
               </button>
+              <button type="button" role="tab" className="meTab" data-active={tab === 'subs'} onClick={() => { setTab('subs'); }}>
+                订阅<em>{subCount}</em>
+              </button>
             </div>
-            <ul className="meList">
-              {lane.items.map(item => <MeRow key={item.subjectId} item={item} tab={tab} />)}
-            </ul>
-            {lane.items.length === 0 ? (
-              <p className="meNote">这个状态还没有条目。</p>
+            {tab === 'subs' ? (
+              subscriptions === null ? (
+                <MeSkeleton />
+              ) : subscriptions.length === 0 ? (
+                <p className="meNote">还没有订阅。切到「在看」或「想看」，点某一部的「订阅」。</p>
+              ) : (
+                <ul className="meSubList">
+                  {subscriptions.map(item => (
+                    <SubscriptionCard
+                      key={item.bgmId}
+                      item={item}
+                      busy={subsLoading}
+                      onRemove={() => { void actions.removeSubscription(item.bgmId); }}
+                      onCopy={copyMagnet}
+                    />
+                  ))}
+                </ul>
+              )
+            ) : username === null || lane === null ? (
+              <MeEmpty onSetup={openAccount} />
             ) : (
-              <p className="meNote">
-                仅展示最近更新的 {lane.items.length} 部 · 共 {total ?? lane.items.length} 部
-              </p>
+              <>
+                <ul className="meList">
+                  {lane.items.map(item => (
+                    <MeRow
+                      key={item.subjectId}
+                      item={item}
+                      tab={tab}
+                      subscribed={subscribed.has(item.subjectId)}
+                      busy={subsLoading}
+                      onSubscribe={() => { subscribe(item); }}
+                    />
+                  ))}
+                </ul>
+                {lane.items.length === 0 ? (
+                  <p className="meNote">这个状态还没有条目。</p>
+                ) : (
+                  <p className="meNote">
+                    仅展示最近更新的 {lane.items.length} 部 · 共 {total ?? lane.items.length} 部
+                  </p>
+                )}
+              </>
             )}
           </>
         )}

@@ -7,8 +7,9 @@
 import { RESULT_SPECS, type ToolResultKind } from '@bgm/contract';
 import type { PromptSection, ToolContract } from '../../utils/contract/prompt.js';
 
-/** 结果清单：中文名后括注默认展示意图，按工具声明顺序 */
+/** 结果清单：中文名后括注默认展示意图，按工具声明顺序；没有结果种类时说明是本地数据 */
 function outcomeList(kinds: readonly ToolResultKind[]): string {
+  if (kinds.length === 0) return '本机订阅数据（无对应卡片）';
   return kinds.map((kind) => `${RESULT_SPECS[kind].label}（${RESULT_SPECS[kind].intent}）`).join('、');
 }
 

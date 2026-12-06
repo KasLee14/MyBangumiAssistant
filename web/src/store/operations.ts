@@ -12,10 +12,12 @@ import type {
   ProviderDetailView,
   ServerEvent,
   SessionOptionView,
+  SubscriptionPayload,
   ThinkingLevelName,
 } from '../types/protocol';
 import {
   addCustomProvider as addCustomProviderRequest,
+  addSubscription as addSubscriptionRequest,
   cancelRound,
   clearCredential as clearCredentialRequest,
   createSession,
@@ -25,9 +27,12 @@ import {
   fetchProfile,
   fetchProviders,
   fetchSessions,
+  fetchSubscriptions,
   providerDetail as providerDetailRequest,
   refreshCatalog as refreshCatalogRequest,
+  refreshSubscriptions as refreshSubscriptionsRequest,
   removeCustomProvider as removeCustomProviderRequest,
+  removeSubscription as removeSubscriptionRequest,
   resumeSession as resumeSessionRequest,
   saveProfile as saveProfileRequest,
   selectModel as selectModelRequest,
@@ -46,6 +51,9 @@ import {
   meLoaded,
   meLoading,
   meOpened,
+  meSubscriptionsFailed,
+  meSubscriptionsLoaded,
+  meSubscriptionsLoading,
   noticeSet,
   pendingEchoSet,
   pinnedToggled,
@@ -62,6 +70,7 @@ import {
 import type { AppStore } from './create';
 import type { SettingsPane } from './reducers/ui';
 import { sessionsSignature } from '../utils/sessionCache';
+import { clearMeCache } from '../utils/meCache';
 
 /** 会话状态帧 */
 type StateFrame = Extract<ServerEvent, { type: 'state' }>;
@@ -123,6 +132,14 @@ export interface Actions {
   closeMe(): void;
   /** 拉取在看与想看 */
   loadMyCollections(): Promise<void>;
+  /** 读取本地订阅 */
+  loadSubscriptions(): Promise<void>;
+  /** 新增订阅 */
+  addSubscription(payload: SubscriptionPayload): Promise<void>;
+  /** 删除订阅 */
+  removeSubscription(bgmId: number): Promise<void>;
+  /** 手动刷新订阅 */
+  refreshSubscriptions(): Promise<void>;
   /** 记住当前选中的提供方 */
   selectCredentialProvider(provider: string): void;
   /** 删除一个自定义提供方，并重取目录 */
@@ -336,10 +353,69 @@ export function createActions(store: AppStore): Actions {
     return pending;
   };
 
+  /** 在飞的订阅列表请求 */
+  let subsLoad: Promise<void> | null = null;
+
+  /** 读本地订阅；只读本机，不自动刷新 */
+  const loadSubscriptions = (): Promise<void> => {
+    if (subsLoad !== null) return subsLoad;
+    dispatch(meSubscriptionsLoading());
+    const pending = fetchSubscriptions()
+      .then(view => { dispatch(meSubscriptionsLoaded(view.items)); })
+      .catch(error => { dispatch(meSubscriptionsFailed(message(error))); })
+      .finally(() => { subsLoad = null; });
+    subsLoad = pending;
+    return pending;
+  };
+
+  /** 新增订阅；成功后把返回项并入列表 */
+  const addSubscription = async (payload: SubscriptionPayload): Promise<void> => {
+    dispatch(meSubscriptionsLoading());
+    try {
+      const item = await addSubscriptionRequest(payload);
+      const current = state().me.subscriptions ?? [];
+      const next = current.some(entry => entry.bgmId === item.bgmId)
+        ? current.map(entry => (entry.bgmId === item.bgmId ? item : entry))
+        : [item, ...current];
+      dispatch(meSubscriptionsLoaded(next));
+      const label = item.nameCn !== '' ? item.nameCn : item.name !== '' ? item.name : `#${item.bgmId}`;
+      dispatch(noticeSet(item.state === 'ok' ? `已订阅「${label}」。` : `已订阅「${label}」，AniBT 暂无资源。`));
+    } catch (error) {
+      dispatch(meSubscriptionsFailed(message(error)));
+    }
+  };
+
+  /** 删除订阅；成功后从列表移除 */
+  const removeSubscription = async (bgmId: number): Promise<void> => {
+    dispatch(meSubscriptionsLoading());
+    try {
+      await removeSubscriptionRequest(bgmId);
+      dispatch(meSubscriptionsLoaded((state().me.subscriptions ?? []).filter(entry => entry.bgmId !== bgmId)));
+      dispatch(noticeSet('已取消订阅。'));
+    } catch (error) {
+      dispatch(meSubscriptionsFailed(message(error)));
+    }
+  };
+
+  /** 手动刷新前 10 条订阅 */
+  const refreshSubscriptions = async (): Promise<void> => {
+    dispatch(meSubscriptionsLoading());
+    try {
+      const view = await refreshSubscriptionsRequest(10);
+      dispatch(meSubscriptionsLoaded(view.items));
+      dispatch(noticeSet(view.failed === 0
+        ? `已刷新 ${view.refreshed} 条订阅。`
+        : `已刷新 ${view.refreshed} 条，${view.failed} 条失败，旧数据保留。`));
+    } catch (error) {
+      dispatch(meSubscriptionsFailed(message(error)));
+    }
+  };
+
   /** 打开主页；只有还没有数据时才拉一次，之后靠同步按钮刷新 */
   const openMe = (): void => {
     dispatch(meOpened());
     if (state().me.view === null) void loadMyCollections();
+    if (state().me.subscriptions === null) void loadSubscriptions();
   };
 
   /** 关闭主页 */
@@ -361,6 +437,10 @@ export function createActions(store: AppStore): Actions {
 
     openSettings,
     loadMyCollections,
+    loadSubscriptions,
+    addSubscription,
+    removeSubscription,
+    refreshSubscriptions,
     openMe,
     closeMe,
     openCredentialPane: provider => {
@@ -393,12 +473,14 @@ export function createActions(store: AppStore): Actions {
     loadProfile: () => fetchProfile(),
     saveProfile: async username => {
       const view = await saveProfileRequest(username);
+      clearMeCache();
       dispatch(noticeSet(`已保存本人 Bangumi 账号：${view.username ?? ''}。`));
       if (state().me.open) void loadMyCollections();
       return view;
     },
     clearProfile: async () => {
       const view = await saveProfileRequest('');
+      clearMeCache();
       dispatch(noticeSet('已清除本人 Bangumi 账号。'));
       if (state().me.open) void loadMyCollections();
       return view;

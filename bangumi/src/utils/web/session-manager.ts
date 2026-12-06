@@ -2,8 +2,9 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { SessionManager, type AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 import { AppError } from '../error/index.js';
-import type { CatalogRefreshView, CommandsView, CustomProviderPayload, CustomProviderView, ModelsView, MyCollectionsView, ProviderDetailView, ProvidersView, ProfileView, SessionOptionView, SessionsView } from '@bgm/contract';
+import type { CommandsView, ModelsView, ProvidersView, SessionOptionView, SessionsView, SubscriptionItem } from '@bgm/contract';
 import { WebSession, type WebSessionOptions } from './session.js';
+import { WebServices } from './services.js';
 
 interface SessionRecord {
   runtime: AgentSessionRuntime;
@@ -29,6 +30,10 @@ export class WebSessionManager {
   private readonly views = new Map<string, string>();
   private readonly selections = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
+  /** 订阅变更监听：进程级，与具体会话无关。 */
+  private readonly subscriptionListeners = new Set<(items: SubscriptionItem[]) => void>();
+  /** 进程级设置：模型目录、提供方、凭据与本人账号，所有会话共用。 */
+  readonly services: WebServices;
   private readonly initialId: string;
   private closing = false;
   private disposal: Promise<void> | undefined;
@@ -36,6 +41,13 @@ export class WebSessionManager {
 
   constructor(private readonly options: WebSessionManagerOptions) {
     this.initialId = options.initial.runtime.session.sessionId;
+    this.services = new WebServices({
+      agentDir: options.initial.runtime.services.agentDir,
+      modelRuntime: options.initial.runtime.session.modelRuntime,
+      onSubscriptionsChanged: items => {
+        for (const listener of this.subscriptionListeners) listener(items);
+      },
+    });
   }
 
   async start(): Promise<void> {
@@ -48,6 +60,12 @@ export class WebSessionManager {
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
+  }
+
+  /** 订阅变更监听；返回取消函数。 */
+  subscribeSubscriptions(listener: (items: SubscriptionItem[]) => void): () => void {
+    this.subscriptionListeners.add(listener);
+    return () => { this.subscriptionListeners.delete(listener); };
   }
 
   private async add(runtime: AgentSessionRuntime): Promise<WebSession> {
@@ -85,11 +103,32 @@ export class WebSessionManager {
   }
 
   async models(clientId: string): Promise<ModelsView> {
-    return await this.selected(clientId).modelsView();
+    return this.services.modelsView(this.selected(clientId).currentModel());
   }
 
   async providers(clientId: string): Promise<ProvidersView> {
-    return await this.selected(clientId).providersView();
+    return this.services.providersView(this.selected(clientId).currentModel());
+  }
+
+  /**
+   * 填完密钥后若当前模型仍不可用，切到第一个可用模型。
+   *
+   * 只有本会话受影响：其它标签页的会话各自持有自己的模型选择。
+   */
+  async applyModelFallback(clientId: string): Promise<string> {
+    const web = this.selected(clientId);
+    const available = this.services.availableModels();
+    const current = web.currentModel();
+    const usable = current !== undefined
+      && available.some(candidate => candidate.provider === current.provider && candidate.id === current.id);
+    if (usable || available[0] === undefined) return '';
+    const first = available[0];
+    try {
+      await web.applyModel(first);
+      return `，已切换到 ${first.provider}/${first.id}`;
+    } catch {
+      return '';
+    }
   }
 
   /** 历史会话列表：磁盘列表与内存中的活跃状态合并后下发。 */
@@ -103,49 +142,6 @@ export class WebSessionManager {
 
   async commands(clientId: string): Promise<CommandsView> {
     return await this.selected(clientId).commandsView();
-  }
-
-  /** 刷新模型目录：所有会话共享同一个 Pi 运行时，结果对同一进程内的全部会话生效。 */
-  async refreshCatalog(clientId: string): Promise<CatalogRefreshView> {
-    return await this.selected(clientId).refreshCatalog();
-  }
-
-  /** 添加自定义提供方：写配置后共享运行时立即生效。 */
-  async addCustomProvider(clientId: string, payload: CustomProviderPayload): Promise<CustomProviderView> {
-    return await this.selected(clientId).addCustomProvider({
-      ...payload,
-      persist: payload.persist ?? false,
-    });
-  }
-
-  /** 读回提供方详情；请求归属按请求头固定。 */
-  async providerDetail(clientId: string, provider: string): Promise<ProviderDetailView> {
-    return await this.selected(clientId).providerDetail(provider);
-  }
-
-  /** 读本人账号；文件在隔离数据目录，与会话无关。 */
-  profileView(clientId: string): ProfileView {
-    return this.selected(clientId).profileView();
-  }
-
-  /** 本人动画在看与想看；未配置账号时返回空列表。 */
-  collectionsView(clientId: string): Promise<MyCollectionsView> {
-    return this.selected(clientId).collectionsView();
-  }
-
-  /** 保存本人账号。 */
-  setProfile(clientId: string, username: string): ProfileView {
-    return this.selected(clientId).setProfile(username);
-  }
-
-  /** 清除本人账号。 */
-  clearProfile(clientId: string): ProfileView {
-    return this.selected(clientId).clearProfile();
-  }
-
-  /** 删除一个自定义提供方：定义与密钥一起清掉。 */
-  async removeCustomProvider(clientId: string, provider: string): Promise<void> {
-    await this.selected(clientId).removeCustomProvider(provider);
   }
 
   /**

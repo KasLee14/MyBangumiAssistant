@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AppError, safeError } from '../error/index.js';
-import { GLOBAL_API_ROUTES, SESSION_API_ROUTES } from './api-routes.js';
+import { GET_API_ROUTES, GLOBAL_API_ROUTES, SESSION_API_ROUTES, type ApiEnv } from './api-routes.js';
 import { readJsonBody, textValue } from './http-input.js';
 import { SECURITY_HEADERS, sendJson, sendPng, sendText } from './http-response.js';
 import {
@@ -19,10 +19,6 @@ import {
 } from '@bgm/contract';
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
-import { evalCatalog } from './eval/index.js';
-import { visualCatalog, visualProgress } from './visual/index.js';
-import { readBaseline } from './visual/store.js';
-import { readRunFile } from './visual/store.js';
 
 export interface WebTerminalOptions {
   sessions: WebSessionManager;
@@ -156,6 +152,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   // 评估用例列表按主工具分组：分组标题用注册表里的中文名，不在这里另维护一张表。
   const evalToolRefs = options.tools.groups.flatMap(group =>
     group.tools.map(tool => ({ name: tool.name, title: tool.title })));
+  const env: ApiEnv = { tools: options.tools, prompts: options.prompts, evalToolRefs };
   const token = randomBytes(32).toString('hex');
   const instanceId = randomUUID();
   const clients = new Set<StreamClient>();
@@ -258,6 +255,10 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     flushTimer = setTimeout(() => { flushTimer = undefined; flush(); }, FLUSH_MS);
   };
   const unsubscribe = sessions.subscribe(schedule);
+  /** 订阅变更直接下发，不走 16ms 合并窗口：一天也没几次，没必要攒。 */
+  const unsubscribeSubscriptions = sessions.subscribeSubscriptions(items => {
+    for (const client of clients) writeEvent(client, { type: 'subscriptions', items });
+  });
 
   /**
    * 全部 POST 命令的唯一入口：校验身份 → 查路由表 → 交给对应 handler。
@@ -269,12 +270,12 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   const dispatch = async (pathname: string, body: unknown, req: IncomingMessage): Promise<unknown> => {
     const clientId = textValue(req.headers['x-bgm-client'], '浏览器 ID', 80);
     const global = GLOBAL_API_ROUTES.get(pathname);
-    if (global) return await global({ sessions, instanceId, req, clientId, origin, token }, body);
+    if (global) return await global({ sessions, instanceId, req, clientId, origin, token, env }, body);
     // 请求归属以发出时的会话 ID 为准，不能在 await 后改用当前查看的会话。
     const session = sessions.get(textValue(req.headers['x-bgm-session'], '会话 ID', 80));
     const route = SESSION_API_ROUTES.get(pathname);
     if (route === undefined) throw new AppError('INVALID_INPUT', '未知的 Web 终端命令。');
-    return await route({ sessions, instanceId, req, clientId, origin, token, session }, body);
+    return await route({ sessions, instanceId, req, clientId, origin, token, env, session }, body);
   };
 
   const server = createServer((req, res) => {
@@ -294,81 +295,15 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         return;
       }
       if (!authorized(req)) { sendJson(res, 401, { code: 'WEB_UNAUTHORIZED', message: '访问凭据无效，请重新打开启动时打印的地址。' }); return; }
-      if (req.method === 'GET' && url.pathname === API_PATHS.state) {
-        const id = req.headers['x-bgm-session'];
-        const session = id === undefined ? sessions.selected(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80))
-          : sessions.get(textValue(id, '会话 ID', 80));
-        sendJson(res, 200, session.snapshot()); return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.models) {
-        sendJson(res, 200, await sessions.models(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.providers) {
-        sendJson(res, 200, await sessions.providers(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.profile) {
-        sendJson(res, 200, sessions.profileView(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.collections) {
-        sendJson(res, 200, await sessions.collectionsView(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.sessions) {
-        sendJson(res, 200, await sessions.sessionList(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.commands) {
-        sendJson(res, 200, await sessions.commands(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80)));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.tools) {
-        sendJson(res, 200, options.tools);
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.prompts) {
-        sendJson(res, 200, options.prompts);
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.evalCases) {
-        sendJson(res, 200, evalCatalog(evalToolRefs));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.evalProgress) {
-        const id = req.headers['x-bgm-session'];
-        const session = id === undefined
-          ? sessions.selected(textValue(req.headers['x-bgm-client'], '浏览器 ID', 80))
-          : sessions.get(textValue(id, '会话 ID', 80));
-        sendJson(res, 200, session.evalProgressView());
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.visualCases) {
-        sendJson(res, 200, visualCatalog());
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.visualProgress) {
-        sendJson(res, 200, visualProgress({ sessionOnly: url.searchParams.get('session') === '1' }));
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.visualBaseline) {
-        const component = url.searchParams.get('component') ?? '';
-        const caseId = url.searchParams.get('id') ?? '';
-        if (!/^[A-Za-z0-9_-]+$/.test(component) || !/^[A-Za-z0-9@_-]+$/.test(caseId)) {
-          sendText(res, 400, '基线参数不合法。');
+      if (req.method === 'GET') {
+        const route = GET_API_ROUTES.get(url.pathname);
+        if (route !== undefined) {
+          const result = await route({ sessions, instanceId, req, origin, token, env, url });
+          if (result.kind === 'json') sendJson(res, 200, result.body);
+          else if (result.kind === 'text') sendText(res, result.status, result.body);
+          else sendPng(res, result.bytes);
           return;
         }
-        const bytes = readBaseline(component, caseId);
-        if (bytes === undefined) { sendText(res, 404, '还没有基线图。'); return; }
-        sendPng(res, bytes);
-        return;
-      }
-      if (req.method === 'GET' && url.pathname === API_PATHS.visualImage) {
-        const bytes = readRunFile(url.searchParams.get('run') ?? '', url.searchParams.get('name') ?? '');
-        if (bytes === undefined) { sendText(res, 404, '找不到这张截图。'); return; }
-        sendPng(res, bytes);
-        return;
       }
       if (req.method === 'GET' && url.pathname === API_PATHS.events) {
         const clientId = textValue(url.searchParams.get('clientId'), '浏览器 ID', 80);
@@ -431,6 +366,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   }
   if (boundPort < 0) {
     unsubscribe();
+    unsubscribeSubscriptions();
     const code = (lastError as NodeJS.ErrnoException | null)?.code;
     const reason = code === 'EADDRINUSE'
       ? `${options.port}～${Math.min(65535, options.port + PORT_ATTEMPTS - 1)} 都被占用`
@@ -456,6 +392,7 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     if (heartbeat) clearInterval(heartbeat);
     if (flushTimer) clearTimeout(flushTimer);
     unsubscribe();
+    unsubscribeSubscriptions();
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
     for (const client of clients) { client.closed = true; try { client.res.end(); } catch { /* 已断开。 */ } }

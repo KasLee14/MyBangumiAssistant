@@ -43,6 +43,14 @@ export function booleanValue(value: unknown, label: string): boolean {
   return value;
 }
 
+/** 取一个有限整数；上下界同时生效。 */
+export function integerValue(value: unknown, label: string, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+    throw new AppError('INVALID_INPUT', `${label}必须是 ${min}–${max} 之间的整数。`);
+  }
+  return value;
+}
+
 /** 取一个字符串数组；每一项都按 `max` 限长，非数组直接拒绝。 */
 export function textList(value: unknown, label: string, max: number): string[] {
   if (!Array.isArray(value)) throw new AppError('INVALID_INPUT', `${label}必须是数组。`);

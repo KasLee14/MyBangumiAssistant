@@ -1,3 +1,165 @@
+/* 订阅按钮 */
+.meSubBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  flex: none;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: 500 12px/1 var(--bgm-font);
+  cursor: pointer;
+  transition: border-color var(--app-dur-fast) var(--app-ease-out), color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 订阅按钮悬停 */
+.meSubBtn:hover:not(:disabled) {
+  border-color: var(--bgm-border);
+  color: var(--bgm-text);
+}
+
+/* 订阅按钮禁用 */
+.meSubBtn:disabled {
+  color: var(--bgm-text-weak);
+  cursor: default;
+}
+
+/* 订阅按钮图标 */
+.meSubBtn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 订阅列表 */
+.meSubList {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 订阅卡片 */
+.meSubCard {
+  padding: 14px 16px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 14px;
+  background: var(--bgm-surface);
+}
+
+/* 订阅卡片头部 */
+.meSubHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 订阅标题 */
+.meSubTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bgm-text-strong);
+  font: 600 14px/1.4 var(--bgm-font);
+  text-decoration: none;
+}
+
+/* 订阅标题悬停 */
+.meSubTitle:hover {
+  color: var(--bgm-primary-text);
+}
+
+/* 取消订阅 */
+.meSubRemove {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--bgm-text-weak);
+  font: 500 12px/1 var(--bgm-font);
+  cursor: pointer;
+}
+
+/* 取消订阅悬停 */
+.meSubRemove:hover:not(:disabled) {
+  color: var(--bgm-danger);
+}
+
+/* 订阅状态说明 */
+.meSubState {
+  margin-top: 6px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-weak);
+}
+
+/* 最新资源行 */
+.meSubLatest {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* 最新集数 */
+.meSubEp {
+  font: 700 18px/1 var(--bgm-font);
+  color: var(--bgm-primary-text);
+}
+
+/* 最新资源说明 */
+.meSubMeta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+/* 下载与磁力行 */
+.meSubLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* 单个下载入口 */
+.meSubLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 下载种子 */
+.meSubLink a {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-primary-deep);
+  color: #fff;
+  font: 600 12px/1 var(--bgm-font);
+  text-decoration: none;
+}
+
+/* 复制磁力 */
+.meSubLink button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: 500 12px/1 var(--bgm-font);
+  cursor: pointer;
+}
+
 /* 我的 Bangumi 滚动容器 */
 .meView {
   height: 100%;

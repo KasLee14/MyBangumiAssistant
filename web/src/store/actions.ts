@@ -12,6 +12,7 @@ import type {
   MyCollectionsView,
   ProviderOptionView,
   SessionOptionView,
+  SubscriptionItem,
 } from "../types/protocol";
 import type { CatalogAction } from "./reducers/catalog";
 import type { MeAction } from "./reducers/me";
@@ -58,21 +59,6 @@ export const pendingEchoSet = (echo: PendingEcho): StreamAction => ({
   type: "stream/pendingEchoSet",
   echo,
 });
-/** 清除乐观回显 */
-export const pendingEchoCleared = (): StreamAction => ({
-  type: "stream/pendingEchoClear",
-});
-/** 确认应答已发出 */
-export const answerStarted = (id: string): StreamAction => ({
-  type: "stream/answerStarted",
-  id,
-});
-/** 确认应答已落地 */
-export const answerSettled = (id: string): StreamAction => ({
-  type: "stream/answerSettled",
-  id,
-});
-
 /** 可用模型已加载 */
 export const modelsLoaded = (models: ModelOptionView[]): CatalogAction => ({
   type: "catalog/models",
@@ -192,3 +178,9 @@ export const meLoading = (): MeAction => ({ type: "me/loading" });
 export const meLoaded = (view: MyCollectionsView): MeAction => ({ type: "me/loaded", view });
 /** 拉取失败 */
 export const meFailed = (message: string): MeAction => ({ type: "me/failed", message });
+/** 开始读写订阅 */
+export const meSubscriptionsLoading = (): MeAction => ({ type: "me/subscriptionsLoading" });
+/** 订阅读写完成 */
+export const meSubscriptionsLoaded = (items: SubscriptionItem[]): MeAction => ({ type: "me/subscriptionsLoaded", items });
+/** 订阅读写失败 */
+export const meSubscriptionsFailed = (message: string): MeAction => ({ type: "me/subscriptionsFailed", message });

@@ -7,9 +7,11 @@
 import { createStore } from "redux";
 import { INITIAL_ROOT_STATE, rootReducer } from "./reducers";
 import { INITIAL_CATALOG_STATE } from "./reducers/catalog";
+import { INITIAL_ME_STATE } from "./reducers/me";
 import { INITIAL_UI_STATE } from "./reducers/ui";
 import { loadPinned, savePinned } from "../utils/pinnedStorage";
 import { loadCachedSessions, saveCachedSessions, sessionsSignature } from "../utils/sessionCache";
+import { loadCachedCollections, loadCachedSubscriptions, saveCachedCollections, saveCachedSubscriptions } from "../utils/meCache";
 import { loadSuggestPref, saveSuggestPref } from "../utils/suggestPref";
 
 /** 首屏按窗口宽度定侧栏形态 */
@@ -30,6 +32,11 @@ export const store = createStore(rootReducer, {
     pinned: loadPinned(),
     suggestEnabled: loadSuggestPref(),
   },
+  me: {
+    ...INITIAL_ME_STATE,
+    view: loadCachedCollections(), /* 先展示上次结果，进主页不再等请求 */
+    subscriptions: loadCachedSubscriptions(),
+  },
 });
 
 /** 上次落盘的置顶列表 */
@@ -38,6 +45,10 @@ let persistedPinned = store.getState().ui.pinned;
 let persistedSuggest = store.getState().ui.suggestEnabled;
 /** 上次落盘的会话列表 */
 let persistedSessions = store.getState().catalog.sessions;
+/** 上次落盘的本人收藏 */
+let persistedMeView = store.getState().me.view;
+/** 上次落盘的订阅列表 */
+let persistedSubscriptions = store.getState().me.subscriptions;
 store.subscribe(() => {
   const { pinned, suggestEnabled } = store.getState().ui;
   if (pinned !== persistedPinned) {
@@ -52,6 +63,15 @@ store.subscribe(() => {
   if (sessions !== persistedSessions && sessionsSignature(sessions) !== sessionsSignature(persistedSessions)) {
     persistedSessions = sessions;
     saveCachedSessions(sessions);
+  }
+  const { view, subscriptions } = store.getState().me;
+  if (view !== persistedMeView) {
+    persistedMeView = view;
+    if (view !== null) saveCachedCollections(view);
+  }
+  if (subscriptions !== persistedSubscriptions) {
+    persistedSubscriptions = subscriptions;
+    if (subscriptions !== null) saveCachedSubscriptions(subscriptions);
   }
 });
 

@@ -15,18 +15,6 @@ export type { ToolFamily };
  * 负责呈现。
  */
 
-/** 写入预览：一次具体修改的确认请求，浏览器只呈现宿主生成的文本。 */
-export interface ConfirmationView {
-  id: string;
-  title: string;
-  /** 宿主按完整计划生成的确认按钮文案。 */
-  confirmLabel?: string;
-  /** 宿主生成的中文操作说明和完整范围，按普通正文呈现并保留换行。 */
-  preview: string;
-  state: 'pending' | 'accepted' | 'rejected' | 'expired';
-  hint: string;
-}
-
 /**
  * 条目公共字段。
  *
@@ -249,8 +237,7 @@ export type TranscriptItemView =
     })
   | ReasoningItemView
   | ToolItemView
-  | TurnItemView
-  | (TranscriptItemBase & { kind: 'confirmation'; confirmation: ConfirmationView });
+  | TurnItemView;
 
 /** Pi 的思考强度名称；`off` 表示关闭思考。 */
 export type ThinkingLevelName = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
@@ -346,8 +333,6 @@ export interface ChatScalarsView {
   /** 正在流式输出的助手内容块与思考文本；思考不进块序列（见 Streaming 的折叠块）。 */
   liveContent: MessageBlock[];
   liveThinking: string;
-  /** 等待浏览器确认的写入预览。 */
-  pending: ConfirmationView | null;
 }
 
 export interface ChatStateView extends ChatScalarsView { items: TranscriptItemView[] }
@@ -372,7 +357,6 @@ export interface SessionOptionView {
   blank?: boolean;
   /** 活跃会话的后台状态；未载入的历史会话没有这些字段。 */
   busy?: boolean;
-  awaitingConfirmation?: boolean;
 }
 
 /** 斜杠命令提示：来自 Pi 已注册的扩展命令、提示模板与技能。 */
@@ -510,6 +494,82 @@ export interface CustomProviderPayload {
 export interface CustomProviderView {
   provider: string;
   modelCount: number;
+}
+
+/** 订阅里的一条可用资源，字段来自 AniBT。 */
+export interface SubscriptionRelease {
+  /** 上游资源 ID，用于拼种子地址 */
+  releaseId: string;
+  /** 发布标题 */
+  title: string;
+  /** 集数键；合集可能是 `01-12`，缺失为 null */
+  episode: string | null;
+  /** 字节数 */
+  size: number | null;
+  /** 磁力链接 */
+  magnet: string | null;
+  /** 字幕组名 */
+  groupName: string | null;
+  /** 分辨率，如 1080p */
+  resolution: string | null;
+  /** 字幕类型：EXTERNAL / INTERNAL / EMBEDDED / NONE */
+  subtitle: string | null;
+  /** 发布时间（毫秒时间戳） */
+  publishedAt: number | null;
+}
+
+/** 订阅状态：正常、已收录但无发布、AniBT 未收录、上次刷新失败。 */
+export type SubscriptionState = 'ok' | 'no_resources' | 'not_found' | 'failed';
+
+/** 一个本地订阅。 */
+export interface SubscriptionItem {
+  /** Bangumi 条目 ID */
+  bgmId: number;
+  /** 原名 */
+  name: string;
+  /** 中文名；没有时为空串 */
+  nameCn: string;
+  /** 封面地址；没有时为 null */
+  image: string | null;
+  /** 加入订阅的时间（毫秒时间戳） */
+  addedAt: number;
+  /** 上次成功检查的时间；从未检查为 null */
+  lastCheckedAt: number | null;
+  /** 最近一次检查的结果 */
+  state: SubscriptionState;
+  /** 最近几条资源，按发布时间倒序 */
+  releases: SubscriptionRelease[];
+}
+
+/** 订阅列表视图。 */
+export interface SubscriptionsView {
+  /** 本机保存的账号；null 表示还没配置 */
+  username: string | null;
+  items: SubscriptionItem[];
+  /** 读取完成时间（毫秒时间戳） */
+  fetchedAt: number;
+}
+
+/** 新增订阅的入参；名称与封面缺省时由宿主补。 */
+export interface SubscriptionPayload {
+  bgmId: number;
+  name?: string;
+  nameCn?: string;
+  image?: string | null;
+}
+
+/** 删除订阅的入参。 */
+export interface SubscriptionRemovePayload {
+  bgmId: number;
+}
+
+/** 一次手动刷新的结果。 */
+export interface SubscriptionRefreshView {
+  items: SubscriptionItem[];
+  /** 本次成功刷新的条数 */
+  refreshed: number;
+  /** 本次失败并保留旧快照的条数 */
+  failed: number;
 }
 
 /* ============================================================
@@ -704,6 +764,7 @@ export type ServerEvent =
   | { type: 'state'; instanceId: string; revision: number; full: boolean; items: TranscriptItemView[]; state: ChatScalarsView }
   | { type: 'stream'; instanceId: string; revision: number; delta: StreamDeltaView }
   | { type: 'sessions'; sessions: SessionOptionView[] }
+  | { type: 'subscriptions'; items: SubscriptionItem[] }
   | { type: 'fatal'; message: string };
 
 /** 客户端提交的命令载荷，全部是按需字段而非通用透传。 */
@@ -712,8 +773,6 @@ export interface SubmitPayload {
   /** 本轮结束后是否生成追问推荐；缺省视为 true，兼容旧客户端。 */
   suggest?: boolean;
 }
-/** 写入确认回应；`accepted` 为 false 即拒绝，宿主按默认取消处理。 */
-export interface ConfirmPayload { id: string; accepted: boolean }
 /** 模型切换：提供方与模型 ID 都必须来自模型列表。 */
 export interface ModelPayload { provider: string; model: string }
 /** 思考强度切换；级别必须来自宿主下发的可用列表。 */
@@ -727,15 +786,11 @@ export interface CredentialPayload { provider: string; key: string; persist?: bo
 export interface CredentialSaveView { switched: string }
 /** 清除某个提供方保存在本机的密钥；环境变量与 `models.json` 内联密钥不受影响。 */
 export interface ClearCredentialPayload { provider: string }
-/** 读回某个提供方的地址、模型清单与已保存密钥；用于配置弹窗回填。 */
-export interface ProviderDetailPayload { provider: string }
 /** 提供方详情；`key` 为空串表示本机没有可回填的 `api_key`。 */
 export interface ProviderDetailView {
   key: string;
   baseUrl: string;
   models: string[];
 }
-/** 删除一个自定义提供方：同时清理它的 `models.json` 定义与本机密钥。 */
-export interface RemoveCustomProviderPayload { provider: string }
 /** 恢复指定会话；新建会话不需要请求体。 */
 export interface ResumeSessionPayload { sessionId: string; path?: string }

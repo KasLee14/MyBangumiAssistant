@@ -26,6 +26,14 @@ export interface ToolPresentation {
   readonly contentKind?: ContentKind;
   /** 目录分组；缺省为查询工具 */
   readonly group?: 'read' | 'display';
+  /** 读写性质；缺省为只读 */
+  readonly effect?: 'read' | 'write';
+}
+
+/** 工具执行可用的本地依赖；写本地数据的工具才用到。 */
+export interface ToolDeps {
+  /** 本机数据目录 */
+  readonly agentDir: string;
 }
 
 /** 一个工具的全部声明事实：注册、目录与呈现都只从这里投影。 */
@@ -42,7 +50,7 @@ export interface BangumiTool {
   readonly results?: readonly ToolResultKind[];
   /** 执行后跳过自动追随的模型请求（展示类工具用） */
   readonly terminate?: boolean;
-  execute(client: BangumiClient, args: unknown, signal?: AbortSignal): Promise<JsonRecord>;
+  execute(client: BangumiClient, args: unknown, signal?: AbortSignal, deps?: ToolDeps): Promise<JsonRecord>;
 }
 
 /** 目录页里一个工具的注册事实。 */

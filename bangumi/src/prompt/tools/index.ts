@@ -7,24 +7,34 @@
 import * as z from 'zod';
 import type { PromptSection, ToolContract } from '../../utils/contract/prompt.js';
 import type { BangumiTool } from '../../utils/contract/tool.js';
-import { browseContract } from './browse.js';
+import { browseSubjectsContract } from './browse-subjects.js';
 import { collectionsContract } from './collections.js';
 import { commentsContract } from './comments.js';
 import { detailsContract } from './details.js';
+import { getCalendarContract } from './get-calendar.js';
+import { manageContract } from './manage.js';
 import { relationsContract } from './relations.js';
 import { releasesContract } from './releases.js';
 import { renderToolContract } from './render.js';
-import { searchContract } from './search.js';
+import { searchCharactersContract } from './search-characters.js';
+import { searchPersonsContract } from './search-persons.js';
+import { searchSubjectsContract } from './search-subjects.js';
+import { subscriptionsContract } from './subscriptions.js';
 
-/** 七个查询工具的调用约定；键与工具名逐字一致。 */
+/** 十二个工具的调用约定；键与工具名逐字一致。 */
 export const TOOL_CONTRACTS: Readonly<Record<string, ToolContract>> = {
-  search: searchContract,
+  search_subjects: searchSubjectsContract,
+  search_persons: searchPersonsContract,
+  search_characters: searchCharactersContract,
   search_releases: releasesContract,
-  browse: browseContract,
+  get_calendar: getCalendarContract,
+  browse_subjects: browseSubjectsContract,
   get_details: detailsContract,
   get_relations: relationsContract,
   get_subject_comments: commentsContract,
   get_user_collections: collectionsContract,
+  get_subscriptions: subscriptionsContract,
+  manage_subscription: manageContract,
 };
 
 /** 示例必须是该工具 schema 能解析的合法参数；写错就带病启动，宁可在入口停住。 */
@@ -52,9 +62,6 @@ export function buildToolPrompts(tools: readonly BangumiTool[]): Readonly<Record
       throw new Error(`工具 ${tool.name} 没有声明调用约定。`);
     }
     const kinds = tool.results ?? [];
-    if (kinds.length === 0) {
-      throw new Error(`工具 ${tool.name} 没有声明 results，无法渲染契约。`);
-    }
     assertExample(tool, contract);
     prompts[tool.name] = renderToolContract(tool.name, contract, kinds);
   }

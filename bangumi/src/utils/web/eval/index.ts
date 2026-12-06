@@ -5,6 +5,7 @@
  * 边界：不持有状态；每次调用都从用例数据重新投影。
  */
 export { EVAL_CASES, CHECK_LABELS, evalCatalog, toView } from './cases.js';
+export type { EvalToolRef } from './cases.js';
 export type { EvalCaseDef, EvalCheckDef } from './defs.js';
 export { runChecks, pick, type CheckContext } from './checks.js';
 export { budgetRows, METRIC_LABELS } from './budgets.js';

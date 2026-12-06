@@ -4,7 +4,7 @@
  * 职责：把一帧宿主事件翻译成要派发的动作列表。
  * 边界：不做状态变更，变更由 reducer 负责。
  */
-import { deltaReceived, frameReceived, sessionsUpdated, streamFatal } from './actions';
+import { deltaReceived, frameReceived, meSubscriptionsLoaded, sessionsUpdated, streamFatal } from './actions';
 import type { AppAction } from './actions';
 import type { ServerEvent } from '../types/protocol';
 
@@ -15,6 +15,8 @@ export function frameActions(frame: ServerEvent): AppAction[] {
       return [streamFatal(frame.message)];
     case 'sessions':
       return [sessionsUpdated(frame.sessions)];
+    case 'subscriptions':
+      return [meSubscriptionsLoaded(frame.items)];
     case 'stream':
       return [deltaReceived(frame)];
     case 'state':

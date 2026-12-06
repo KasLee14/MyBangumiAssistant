@@ -11,7 +11,7 @@ import type {
   CustomProviderPayload, CustomProviderView,
   EvalCatalogView, EvalProgressView, EvalRunView,
   ModelPayload, ModelsView, MyCollectionsView, ProfilePayload, ProfileView, PromptCatalogView, ProviderDetailView, ProvidersView, ResumeSessionPayload,
-  ServerEvent, SessionsView, SubmitPayload,
+  ServerEvent, SessionsView, SubmitPayload, SubscriptionItem, SubscriptionPayload, SubscriptionRefreshView, SubscriptionsView,
   ThinkingPayload, ToolCatalogView, VisualCatalogView, VisualProgressView, VisualRunView,
 } from '../types/protocol';
 import type { StreamHandlers } from '../types/api';
@@ -41,8 +41,20 @@ async function post<T, R = void>(path: string, body: T): Promise<R> {
     body: JSON.stringify(body),
   });
   if (response.ok) return await response.json() as R;
+  throw await failure(response);
+}
+
+/** 发 GET 请求，非 2xx 抛错 */
+async function get<T>(path: string): Promise<T> {
+  const response = await fetch(`.${path}`, { headers: { accept: 'application/json', ...headers() } });
+  if (response.ok) return await response.json() as T;
+  throw await failure(response);
+}
+
+/** 把错误响应翻成异常；宿主给的 message 优先 */
+async function failure(response: Response): Promise<Error> {
   const info = await response.json().catch(() => null) as ApiErrorView | null;
-  throw new Error(info?.message ?? `请求失败（HTTP ${response.status}）。`);
+  return new Error(info?.message ?? `请求失败（HTTP ${response.status}）。`);
 }
 
 /** 提交一条输入并带上追问开关 */
@@ -95,24 +107,18 @@ export function clearCredential(provider: string): Promise<void> {
 }
 
 /** 读取可用模型 */
-export async function fetchModels(): Promise<ModelsView> {
-  const response = await fetch(`.${API_PATHS.models}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取模型列表（HTTP ${response.status}）。`);
-  return await response.json() as ModelsView;
+export function fetchModels(): Promise<ModelsView> {
+  return get<ModelsView>(API_PATHS.models);
 }
 
 /** 读取提供方与凭据状态 */
-export async function fetchProviders(): Promise<ProvidersView> {
-  const response = await fetch(`.${API_PATHS.providers}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取提供方列表（HTTP ${response.status}）。`);
-  return await response.json() as ProvidersView;
+export function fetchProviders(): Promise<ProvidersView> {
+  return get<ProvidersView>(API_PATHS.providers);
 }
 
 /** 读取本机保存的本人 Bangumi 账号 */
-export async function fetchProfile(): Promise<ProfileView> {
-  const response = await fetch(`.${API_PATHS.profile}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取本人账号（HTTP ${response.status}）。`);
-  return await response.json() as ProfileView;
+export function fetchProfile(): Promise<ProfileView> {
+  return get<ProfileView>(API_PATHS.profile);
 }
 
 /** 保存本人账号；空串表示清除 */
@@ -122,24 +128,38 @@ export function saveProfile(username: string): Promise<ProfileView> {
 }
 
 /** 读取本机账号的在看与想看 */
-export async function fetchMyCollections(): Promise<MyCollectionsView> {
-  const response = await fetch(`.${API_PATHS.collections}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取在看与想看（HTTP ${response.status}）。`);
-  return await response.json() as MyCollectionsView;
+export function fetchMyCollections(): Promise<MyCollectionsView> {
+  return get<MyCollectionsView>(API_PATHS.collections);
+}
+
+/** 读取本地订阅与 AniBT 快照 */
+export function fetchSubscriptions(): Promise<SubscriptionsView> {
+  return get<SubscriptionsView>(API_PATHS.subscriptions);
+}
+
+/** 新增订阅；宿主会拉一次 AniBT 存快照 */
+export function addSubscription(payload: SubscriptionPayload): Promise<SubscriptionItem> {
+  return post<SubscriptionPayload, SubscriptionItem>(API_PATHS.subscriptionAdd, payload);
+}
+
+/** 删除订阅；只删本机记录 */
+export function removeSubscription(bgmId: number): Promise<{ removed: boolean }> {
+  return post<{ bgmId: number }, { removed: boolean }>(API_PATHS.subscriptionRemove, { bgmId });
+}
+
+/** 手动刷新订阅；按上次检查时间从旧到新刷新前 limit 条 */
+export function refreshSubscriptions(limit = 10): Promise<SubscriptionRefreshView> {
+  return post<{ limit: number }, SubscriptionRefreshView>(API_PATHS.subscriptionRefresh, { limit });
 }
 
 /** 读取历史会话列表 */
-export async function fetchSessions(): Promise<SessionsView> {
-  const response = await fetch(`.${API_PATHS.sessions}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取历史会话（HTTP ${response.status}）。`);
-  return await response.json() as SessionsView;
+export function fetchSessions(): Promise<SessionsView> {
+  return get<SessionsView>(API_PATHS.sessions);
 }
 
 /** 读取斜杠命令候选 */
-export async function fetchCommands(): Promise<CommandsView> {
-  const response = await fetch(`.${API_PATHS.commands}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取命令候选（HTTP ${response.status}）。`);
-  return await response.json() as CommandsView;
+export function fetchCommands(): Promise<CommandsView> {
+  return get<CommandsView>(API_PATHS.commands);
 }
 
 /** 让宿主刷新一次模型目录；返回本次可用模型的变化 */
@@ -163,17 +183,13 @@ export function removeCustomProvider(provider: string): Promise<void> {
 }
 
 /** 读取宿主工具目录 */
-export async function fetchTools(): Promise<ToolCatalogView> {
-  const response = await fetch(`.${API_PATHS.tools}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取工具目录（HTTP ${response.status}）。`);
-  return await response.json() as ToolCatalogView;
+export function fetchTools(): Promise<ToolCatalogView> {
+  return get<ToolCatalogView>(API_PATHS.tools);
 }
 
 /** 读取宿主提示词目录 */
-export async function fetchPrompts(): Promise<PromptCatalogView> {
-  const response = await fetch(`.${API_PATHS.prompts}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取提示词目录（HTTP ${response.status}）。`);
-  return await response.json() as PromptCatalogView;
+export function fetchPrompts(): Promise<PromptCatalogView> {
+  return get<PromptCatalogView>(API_PATHS.prompts);
 }
 
 /** 用例清单缓存：同一页面会话内只取一次，面板与弹窗共用 */
@@ -182,9 +198,7 @@ let evalCasesCache: EvalCatalogView | null = null;
 /** 读取评估用例清单 */
 export async function fetchEvalCases(): Promise<EvalCatalogView> {
   if (evalCasesCache !== null) return evalCasesCache;
-  const response = await fetch(`.${API_PATHS.evalCases}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取评估用例（HTTP ${response.status}）。`);
-  evalCasesCache = await response.json() as EvalCatalogView;
+  evalCasesCache = await get<EvalCatalogView>(API_PATHS.evalCases);
   return evalCasesCache;
 }
 
@@ -194,10 +208,8 @@ export function runEvalCase(caseId: string): Promise<EvalRunView> {
 }
 
 /** 读当前评估进度：每轮结束多一块，弹窗据此逐轮更新 */
-export async function fetchEvalProgress(): Promise<EvalProgressView> {
-  const response = await fetch(`.${API_PATHS.evalProgress}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取评估进度（HTTP ${response.status}）。`);
-  return await response.json() as EvalProgressView;
+export function fetchEvalProgress(): Promise<EvalProgressView> {
+  return get<EvalProgressView>(API_PATHS.evalProgress);
 }
 
 /** 视觉用例清单缓存 */
@@ -206,9 +218,7 @@ let visualCasesCache: VisualCatalogView | null = null;
 /** 读取视觉回归用例清单 */
 export async function fetchVisualCases(): Promise<VisualCatalogView> {
   if (visualCasesCache !== null) return visualCasesCache;
-  const response = await fetch(`.${API_PATHS.visualCases}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取视觉用例（HTTP ${response.status}）。`);
-  const view = await response.json() as VisualCatalogView;
+  const view = await get<VisualCatalogView>(API_PATHS.visualCases);
   visualCasesCache = view;
   return view;
 }
@@ -224,10 +234,8 @@ export function runVisualRegression(payload: VisualRunPayload): Promise<{ runs: 
 }
 
 /** 读视觉进度；session 时只返回本次结果 */
-export async function fetchVisualProgress(session = false): Promise<VisualProgressView> {
-  const response = await fetch(`.${API_PATHS.visualProgress}${session ? '?session=1' : ''}`, { headers: { accept: 'application/json', ...headers() } });
-  if (!response.ok) throw new Error(`无法读取视觉进度（HTTP ${response.status}）。`);
-  return await response.json() as VisualProgressView;
+export function fetchVisualProgress(session = false): Promise<VisualProgressView> {
+  return get<VisualProgressView>(`${API_PATHS.visualProgress}${session ? '?session=1' : ''}`);
 }
 
 /** 把一次执行的截图批准为基线 */

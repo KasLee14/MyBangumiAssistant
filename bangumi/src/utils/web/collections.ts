@@ -8,32 +8,50 @@ import type { MyCollectionItem, MyCollectionLane, MyCollectionsView } from '@bgm
 import { asArray, asRecord, BangumiClient, truncateText } from '../bangumi/index.js';
 import { readProfile } from './profile.js';
 
-/** 每种状态最多返回的条目数 */
-const LANE_LIMIT = 20;
+/** 每页条数，与上游上限一致 */
+const PAGE_SIZE = 50;
 
-/** 拉取一种收藏状态 */
+/** 每种状态最多返回的条目数 */
+const MAX_ITEMS = 300;
+
+/** 翻页间隔，避免连续请求触发上游限流 */
+const PAGE_GAP_MS = 150;
+
+/** 一条收藏的字段投影 */
+function itemOf(row: Record<string, unknown>): MyCollectionItem {
+  const subject = asRecord(row.subject);
+  const images = asRecord(subject.images);
+  const subjectId = typeof row.subject_id === 'number'
+    ? row.subject_id
+    : (typeof subject.id === 'number' ? subject.id : 0);
+  return {
+    subjectId,
+    name: typeof subject.name === 'string' ? subject.name : '',
+    nameCn: typeof subject.name_cn === 'string' ? subject.name_cn : '',
+    image: typeof images.small === 'string' ? images.small : null,
+    score: typeof subject.score === 'number' ? subject.score : null,
+    updatedAt: typeof row.updated_at === 'string' ? row.updated_at : null,
+    comment: truncateText(row.comment, 80).text || null,
+  };
+}
+
+/** 拉取一种收藏状态；按 50 条一页翻到总数上限 */
 async function readLane(client: BangumiClient, username: string, type: 1 | 3): Promise<MyCollectionLane> {
-  const raw = asRecord(await client.v0(`/v0/users/${encodeURIComponent(username)}/collections`, {
-    query: { subject_type: 2, type, limit: LANE_LIMIT, offset: 0 },
-  }));
-  const items = asArray(raw.data).map((entry): MyCollectionItem => {
-    const row = asRecord(entry);
-    const subject = asRecord(row.subject);
-    const images = asRecord(subject.images);
-    const subjectId = typeof row.subject_id === 'number'
-      ? row.subject_id
-      : (typeof subject.id === 'number' ? subject.id : 0);
-    return {
-      subjectId,
-      name: typeof subject.name === 'string' ? subject.name : '',
-      nameCn: typeof subject.name_cn === 'string' ? subject.name_cn : '',
-      image: typeof images.small === 'string' ? images.small : null,
-      score: typeof subject.score === 'number' ? subject.score : null,
-      updatedAt: typeof row.updated_at === 'string' ? row.updated_at : null,
-      comment: truncateText(row.comment, 80).text || null,
-    };
-  });
-  return { total: typeof raw.total === 'number' ? raw.total : null, items };
+  const items: MyCollectionItem[] = [];
+  let total: number | null = null;
+  let offset = 0;
+  for (;;) {
+    const raw = asRecord(await client.v0(`/v0/users/${encodeURIComponent(username)}/collections`, {
+      query: { subject_type: 2, type, limit: PAGE_SIZE, offset },
+    }));
+    if (typeof raw.total === 'number') total = raw.total;
+    const page = asArray(raw.data).map(entry => itemOf(asRecord(entry)));
+    items.push(...page);
+    if (page.length === 0 || items.length >= MAX_ITEMS || (total !== null && items.length >= total)) break;
+    offset += page.length;
+    await new Promise(resolve => setTimeout(resolve, PAGE_GAP_MS));
+  }
+  return { total, items: items.slice(0, MAX_ITEMS) };
 }
 
 /** 读昵称与头像；用户资料失败不影响收藏读取 */
