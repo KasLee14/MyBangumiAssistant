@@ -14,6 +14,7 @@ import { EpisodeDetail } from './impl/EpisodeDetail';
 import { EpisodeList } from './impl/EpisodeList';
 import { PersonDetail } from './impl/PersonDetail';
 import { PersonList } from './impl/PersonList';
+import { ReleaseList } from './impl/ReleaseList';
 import { SubjectDetail } from './impl/SubjectDetail';
 import { SubjectList } from './impl/SubjectList';
 
@@ -22,7 +23,7 @@ export type ToolViewTable = {
   [K in ToolResultKind]: ComponentType<{ data: ToolResultOf<K> }>;
 };
 
-/** 十七种结果种类各一个视图，漏一个 tsc 就报 */
+/** 十八种结果种类各一个视图，漏一个 tsc 就报 */
 export const TOOL_VIEWS = {
   subject_search: SubjectList,
   person_search: PersonList,
@@ -41,4 +42,5 @@ export const TOOL_VIEWS = {
   person_characters: CharacterList,
   subject_comments: CommentStream,
   user_collections: CollectionList,
+  releases: ReleaseList,
 } satisfies ToolViewTable;

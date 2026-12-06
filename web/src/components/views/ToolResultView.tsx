@@ -19,6 +19,7 @@ const EMPTY_HINT: Readonly<Record<string, string>> = {
   get_relations: '这部作品还没有登记关联条目。',
   get_subject_comments: '这部作品还没有评论。',
   get_user_collections: '这个用户没有公开收藏。',
+  search_releases: '换个关键词，或者用中文译名、日文原名再试一次。',
 };
 
 /** 已告警过的结果键 */

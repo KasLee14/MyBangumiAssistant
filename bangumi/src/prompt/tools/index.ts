@@ -12,12 +12,14 @@ import { collectionsContract } from './collections.js';
 import { commentsContract } from './comments.js';
 import { detailsContract } from './details.js';
 import { relationsContract } from './relations.js';
+import { releasesContract } from './releases.js';
 import { renderToolContract } from './render.js';
 import { searchContract } from './search.js';
 
-/** 六个查询工具的调用约定；键与工具名逐字一致。 */
+/** 七个查询工具的调用约定；键与工具名逐字一致。 */
 export const TOOL_CONTRACTS: Readonly<Record<string, ToolContract>> = {
   search: searchContract,
+  search_releases: releasesContract,
   browse: browseContract,
   get_details: detailsContract,
   get_relations: relationsContract,

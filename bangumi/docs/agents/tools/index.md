@@ -4,7 +4,7 @@
 
 ## 功能介绍
 
-模型看到的全部能力都在这一层：**6 个只读查询工具 + 0 个展示工具**。这是日常迭代的主入口——加能力、改参数、改中文标题都从这里开始。
+模型看到的全部能力都在这一层：**7 个只读查询工具 + 0 个展示工具**。这是日常迭代的主入口——加能力、改参数、改中文标题都从这里开始。
 
 查询工具一个工具一个文件夹（`impl/read/<工具>/`），固定四个文件：`index.ts` 只声明 `name`、`description`、`presentation`、`results` 并整合 `schema`、`api` 与 `execute`；`schema.ts` 只放 zod 输入契约；`execute.ts` 收纳全部执行逻辑（模式互斥、上游分派与载荷拼装）；`api.ts` 只声明上游 API 事实（端点、入参、出参示例、结果种类与可回链页面）。
 
@@ -12,7 +12,7 @@
 
 全部工具在 `lib/catalog.ts` 汇总成 `BANGUMI_TOOLS`，`src/launcherMain.ts` 只从这里取清单注入宿主。Pi 的注册定义、工具目录与过程区标题都由 `utils/` 从这份清单投影，这一层不再交出注册函数或目录；给模型的路由文案在 [prompt](../prompt/index.md)，不在这一层。
 
-工具的使用约定（默认展示意图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation`、`schema`、`results` 与 `api`。6 个工具的场景文案在 `@bgm/contract` 的 `TOOL_SCENARIOS`，系统提示词的 `<tool_routing>` 由它渲染（同源），配置页也直接读它。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败；`results` 必须与 `@bgm/contract` 的 `RESULT_SPECS` 对得上，`assertToolResultCoverage` 在启动时校验「每个声明都有契约、每个契约都有工具、每个请求类型都挂到一个结果上」。
+工具的使用约定（默认展示意图、字段口径、调用示例）也不在这一层：写在 `bangumi/src/prompt/tools/<工具>.ts`，一个工具一个文件，调用后才随结果进入上下文；本层只声明 `name`、`description`、`presentation`、`schema`、`results` 与 `api`。7 个工具的场景文案在 `@bgm/contract` 的 `TOOL_SCENARIOS`，系统提示词的 `<tool_routing>` 由它渲染（同源），配置页也直接读它。新增工具时两处要一起改，`launcherMain` 的对账会在漏写契约时让启动失败；`results` 必须与 `@bgm/contract` 的 `RESULT_SPECS` 对得上，`assertToolResultCoverage` 在启动时校验「每个声明都有契约、每个契约都有工具、每个请求类型都挂到一个结果上」。
 
 它只依赖 `utils/bangumi`（客户端与投影）、`utils/contract`（`BangumiTool` 声明形状）与 `utils/generated`（content 契约，当前为空），不依赖 agent、web、launcher——工具是被注入的，不是被底层发现的。
 
@@ -31,6 +31,7 @@
 | 工具 | 文件夹 | 覆盖的上游 |
 |---|---|---|
 | `search` | `bangumi/src/tools/impl/read/search/` | `/v0/search/subjects`、`/v0/search/persons`、`/v0/search/characters` |
+| `search_releases` | `bangumi/src/tools/impl/read/releases/` | 蜜柑计划 `/Home/Search`（HTML 页面，非 JSON API） |
 | `browse` | `bangumi/src/tools/impl/read/browse/` | `/calendar`、`/v0/subjects` |
 | `get_details` | `bangumi/src/tools/impl/read/details/` | `/v0/subjects/{id}`、`/v0/persons/{id}`、`/v0/characters/{id}`、`/v0/episodes/{id}` |
 | `get_relations` | `bangumi/src/tools/impl/read/relations/` | `/v0/subjects/{id}/{...}`、`/v0/persons/{id}/{...}`、`/v0/episodes` |
@@ -44,7 +45,7 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/tools/index.ts` | 唯一导出面：`BANGUMI_TOOLS` | 入口注入 |
-| `bangumi/src/tools/lib/catalog.ts` | 有序清单：6 个查询工具 + `CONTENT_TOOLS`（当前为空） | 加查询工具、调声明顺序 |
+| `bangumi/src/tools/lib/catalog.ts` | 有序清单：7 个查询工具 + `CONTENT_TOOLS`（当前为空） | 加查询工具、调声明顺序 |
 | `bangumi/src/tools/lib/coverage.ts` | `assertToolResultCoverage`：工具声明的 `results` 与 `RESULT_SPECS` 双向对账，并校验每个 api 请求类型的 `resultKind` 归属 | 加结果种类、排查启动失败 |
 | `bangumi/src/tools/lib/contract.ts` | `defineTool`（含必填的 `results`）、`rejectUnexpectedFields`、`SUBJECT_TYPE` | 加共享输入原语 |
 | `bangumi/src/tools/impl/read/<工具>/index.ts` | 单工具声明：name、description、presentation、results，整合 schema 与 execute | 改工具名 / 中文标题 / 摘要字段 / 结果种类 |
@@ -72,12 +73,12 @@
 
 **4. 工具名、参数与结果种类是模型契约，改它等于改协议。**
 
-- **规则**：6 个查询工具名、参数名与 `results` 里的 kind 逐字固定。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
+- **规则**：7 个查询工具名、参数名与 `results` 里的 kind 逐字固定。新增能力优先扩展现有工具的 `mode` / `entity` / `kind`，不新起同义工具。
 - **为什么**：模型按名字与参数调用，`TOOL_ROUTING`（见 [prompt](../prompt/index.md)）也按它们写，改名会让模型按旧路由调用；kind 同时是前端路由与回链的键。改掉其中一个，都会让另一侧静默失配。
 
 **5. 工具面只增不改的能力边界。**
 
-- **规则**：不增加修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现；模型可见工具固定为 6 个查询工具。
+- **规则**：不增加修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现；模型可见工具固定为 7 个查询工具。
 - **为什么**：匿名公开只读是既定产品口径，工具清单就是这条口径的可执行版本。
 
 **6. 结果种类只声明一次，并与跨端契约对账。**

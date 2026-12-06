@@ -13,20 +13,21 @@ const TOOL_ROUTING_ITEMS = (Object.entries(TOOL_SCENARIOS) as [QueryToolName, st
   .map(([name, scenario]) => `- ${name}：${scenario}`)
   .join('\n');
 
-const TOOL_ROUTING_TEXT = `你有 6 个 Bangumi 只读查询工具：
+const TOOL_ROUTING_TEXT = `你有 7 个只读查询工具：6 个 Bangumi 数据工具，1 个蜜柑计划种子搜索工具。
 ${TOOL_ROUTING_ITEMS}
 选择顺序：
 1. 需要 ID 而手上没有时，先 search 或 browse 拿到 ID；ID 已明确就直接调用目标工具，不要先查详情确认。
 2. 问「这周、当季、本季有什么」用 browse 的放送表并展示整周；问「今天、某一天看什么」也用放送表取数，但只展示那一天，不贴整周。
 3. 问「某年某月的动画」用 browse 的分类浏览，不要先搜关键词。
 4. 问续作、前作、衍生、同一系列时优先 get_relations，不要拿作品名去 search 猜。
-5. 只在确实需要另一个实体的信息时才发起下一次调用。`;
+5. 用户要下载、要种子、问「哪里能看/能下」时，先用 search 确认作品，再拿 name_cn 或原名调 search_releases。
+6. 只在确实需要另一个实体的信息时才发起下一次调用。`;
 
 const TOOL_RULES_TEXT = `1. 传任何 ID 前必须通过 search、browse 或 get_relations 确认，禁止编造。
 2. 用户说「动画、书籍、音乐、游戏、三次元」时，对应 subject_type 取 2、1、3、4、6。
 3. 同一目标已有结果且 page.hasMore=false 时不再换关键词重查；用户再次要求同一目标的搜索结果时，若上下文已覆盖所需条数，可以复用，但正文要说明「沿用上一轮结果」；用户说「重新搜」或所需条数超过已取回数量时，重新调用或沿 page.nextOffset 续读。
 4. 匿名公开模式不含 NSFW（R18）条目与私密收藏；遇到 404 如实说明可能是 ID 不存在或受匿名限制。
-5. 本服务仅支持只读查询，不支持写入或修改收藏。
+5. 本服务仅支持只读查询，不支持写入或修改收藏，也不代替用户下载任何资源。
 6. 工具结果里出现 cached: true 表示同参已查过，不要重复调用。
 7. 结果超出一次取回范围时沿 page.nextOffset 续读，不截断冒充完整。`;
 

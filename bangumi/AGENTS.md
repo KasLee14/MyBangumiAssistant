@@ -26,9 +26,9 @@
 - **为什么**：前端有 HMR、宿主没有，跑着的进程只加载启动时的产物；`npm run web` 这条路还会直接跑旧产物，而且**不报错**。
 - **后果**：整条链路只有一半更新，症状看起来像前端 bug。
 
-**2. 6 个查询工具 + 0 个展示工具是产品边界。**
+**2. 7 个查询工具 + 0 个展示工具是产品边界。**
 
-- **规则**：模型能看到 `search`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 六个查询工具；11 个 `render_*` 展示工具已全部退场，结果由前端按 `toolName + data.kind` 渲染成视图。不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。清单在 `bangumi/src/tools/lib/catalog.ts`，声明到 Pi 的投影在 `bangumi/src/utils/agent/extension/blueprint.ts`。
+- **规则**：模型能看到 `search`、`search_releases`、`browse`、`get_details`、`get_relations`、`get_subject_comments`、`get_user_collections` 七个查询工具；11 个 `render_*` 展示工具已全部退场，结果由前端按 `toolName + data.kind` 渲染成视图。不增加任何修改类工具、账户凭据通道、NSFW 与私有收藏读取，也不恢复按需发现。清单在 `bangumi/src/tools/lib/catalog.ts`，声明到 Pi 的投影在 `bangumi/src/utils/agent/extension/blueprint.ts`。
 - **为什么**：匿名公开只读是既定产品口径；展示不进模型侧后，模型每次回答少一次工具调用，也不再需要把 JSON 抄成卡片的字段。
 - **后果**：任何修改能力或账户访问一旦回归，产品承诺与文档会同时失真，模型侧也没有边界可依。
 

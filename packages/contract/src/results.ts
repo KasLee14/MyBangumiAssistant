@@ -29,7 +29,7 @@ export interface ResultSpec {
   readonly site: SiteSpec;
 }
 
-/** 17 种结果：kind → 工具、视图与回链 */
+/** 18 种结果：kind → 工具、视图与回链 */
 export const RESULT_SPECS = {
   subject_search: {
     tool: 'search',
@@ -183,6 +183,15 @@ export const RESULT_SPECS = {
     site: {
       templates: ['https://bgm.tv/user/{username}/collections'],
       page: 'https://bgm.tv/user/{username}/collections',
+    },
+  },
+  releases: {
+    tool: 'search_releases',
+    label: '蜜柑资源',
+    intent: 'entities',
+    site: {
+      templates: ['https://mikanani.me/Home/Search?searchstr={query}'],
+      page: 'https://mikanani.me/Home/Search?searchstr={sourceQuery}',
     },
   },
 } as const satisfies Record<ToolResultKind, ResultSpec>;

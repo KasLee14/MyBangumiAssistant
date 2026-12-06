@@ -4,22 +4,24 @@
 
 ## 功能介绍
 
-6 个查询工具把 Bangumi 的公开数据取回宿主，投影成裁剪后的 JSON 交给模型。本文只回答三件事：每个工具取什么、请求哪个接口、能否回链到 bgm.tv 的一个页面。
+7 个查询工具把 Bangumi 与蜜柑计划的公开数据取回宿主，投影成裁剪后的 JSON 交给模型。本文只回答三件事：每个工具取什么、请求哪个接口、能否回链到对应站点的页面。
 
-工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md)。查询工具不抓页面，也不解析 HTML；页面 URL 只是给模型与用户的回链。
+工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md) 与 [mikan](../utils/mikan/index.md)。除 `search_releases` 抓蜜柑的 HTML 搜索页外，其余工具都走 Bangumi 的 JSON API；页面 URL 只是给模型与用户的回链。
 
 同一份事实也供工具页的 API 视图：各工具目录的 `api.ts` 声明端点、入参、出参与 `resultKind`，经 `launcher/tool-catalog.ts` 投影后由前端直接渲染，浏览器不写第二份。页面地址不写死在 `api.ts`：运行态回链与文档态样例的模板都在 `packages/contract/src/results.ts` 的 `RESULT_SPECS.site`，`api.ts` 只给样例参数（如 `{ subjectId: 1424 }`）。
 
-请求源只有两个：
+请求源只有三个：
 
 - `https://api.bgm.tv` 的 v0 接口：`search`、`browse`、`get_details`、`get_relations`、`get_user_collections`。
 - `https://next.bgm.tv` 的 p1 接口：`get_subject_comments` 专用。
+- `https://mikanani.me` 的搜索页：`search_releases` 专用，抓 HTML 而不是 JSON。
 
 ## 索引
 
 | 工具 | 取什么 | 上游 | 页面 |
 |---|---|---|---|
 | `search` | 关键词搜作品/人物/角色 | `v0/search/{subjects,persons,characters}`（POST） | 搜索结果页，不是单条详情页 |
+| `search_releases` | 按番名搜蜜柑的动画资源种子 | 蜜柑 `/Home/Search?searchstr=`（GET，HTML） | 蜜柑搜索结果页 |
 | `browse` | 当季放送表；按类型/年月/排行浏览 | `calendar`；`v0/subjects` | `/calendar`；`/<类型>/browser` |
 | `get_details` | 单个实体的详细资料 | `v0/{subjects,persons,characters,episodes}/{id}` | 详情页，一对一 |
 | `get_relations` | 作品/人物的关联列表 | `v0/subjects/{id}/{subjects,characters,persons}`、`v0/episodes`、`v0/persons/{id}/{subjects,characters}` | 详情页的关联 tab |
@@ -27,6 +29,24 @@
 | `get_user_collections` | 用户的公开收藏 | `v0/users/{username}/collections` | `/user/{username}/collections` |
 
 “提示词”一节给两样：**模型可见说明**（工具声明里的原文）与一句**会触发它的用户话术**。
+
+## search_releases
+
+**取什么**：按关键词抓蜜柑计划的搜索页，返回命中的番剧卡片与资源行（标题、字幕组、大小、发布时间、`.torrent` 下载地址、详情页地址）。**这是唯一抓 HTML 的工具**，也是唯一不经过 `utils/bangumi` 的工具。
+
+**提示词**：
+
+> 模型可见说明：在蜜柑计划（Mikan Project）按关键词搜索动画资源种子：返回命中的番剧条目与资源列表（标题、字幕组、大小、发布时间、种子下载页）。只读，不下载、不登录。
+>
+> 触发示例：「葬送的芙莉莲哪里能下」「帮我找一下这部番的字幕组种子」。
+
+**请求**（`bangumi/src/utils/mikan/client.ts`）：
+
+```http
+GET https://mikanani.me/Home/Search?searchstr=%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%8E%B2
+```
+
+页面没有分页参数，一次返回全部匹配资源；解析在 `parse.ts`，站点改版时会抛 `INVALID_RESPONSE` 而不是静默返回空。搜索结果不含磁力链接，只给种子文件地址与详情页。
 
 ## search
 

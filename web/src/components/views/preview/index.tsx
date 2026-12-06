@@ -18,6 +18,7 @@ import personCharacters from './samples/person-characters.json';
 import personDetails from './samples/person-details.json';
 import personSearch from './samples/person-search.json';
 import personSubjects from './samples/person-subjects.json';
+import releases from './samples/releases.json';
 import subjectBrowse from './samples/subject-browse.json';
 import subjectCharacters from './samples/subject-characters.json';
 import subjectComments from './samples/subject-comments.json';
@@ -46,6 +47,7 @@ export interface PreviewView extends PreviewSeed {
 /** 工具名到过程区图标族 */
 const FAMILY: Readonly<Record<QueryToolName, ToolFamily>> = {
   search: 'search',
+  search_releases: 'search',
   browse: 'calendar',
   get_details: 'detail',
   get_relations: 'list',
@@ -53,9 +55,10 @@ const FAMILY: Readonly<Record<QueryToolName, ToolFamily>> = {
   get_user_collections: 'list',
 };
 
-/** 十七种结果：逐种给中文名、分组与示例；漏一种 tsc 就报 */
+/** 十八种结果：逐种给中文名、分组与示例；漏一种 tsc 就报 */
 const SEEDS = {
   subject_search: { name: '作品搜索', unit: '条目', sample: subjectSearch },
+  releases: { name: '蜜柑资源', unit: '条目', sample: releases },
   subject_browse: { name: '分类浏览', unit: '条目', sample: subjectBrowse },
   subject_relations: { name: '关联作品', unit: '条目', sample: subjectRelations },
   person_subjects: { name: '参与作品', unit: '条目', sample: personSubjects },
@@ -74,7 +77,7 @@ const SEEDS = {
   user_collections: { name: '公开收藏', unit: '评论与收藏', sample: userCollections },
 } satisfies Record<ToolResultKind, PreviewSeed>;
 
-/** 十七种可预览结果，按视图单元顺序 */
+/** 十八种可预览结果，按视图单元顺序 */
 export const PREVIEW_VIEWS: readonly PreviewView[] = (Object.keys(SEEDS) as ToolResultKind[])
   .map(kind => ({ kind, ...SEEDS[kind] }));
 

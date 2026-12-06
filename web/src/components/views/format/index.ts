@@ -30,6 +30,23 @@ const COLLECT_VERB: Record<number, string> = { 1: '读', 2: '看', 3: '听', 4: 
 /** 性别英文枚举的中文名 */
 const GENDER_LABEL: Record<string, string> = { male: '男', female: '女' };
 
+/** 字幕语言：先精确组合后单一语言 */
+const LANGUAGE_LABELS: readonly (readonly [RegExp, string])[] = [
+  [/简繁日|简繁日双/i, '简繁日'],
+  [/简日|简日双语/i, '简日'],
+  [/繁日|繁日双语/i, '繁日'],
+  [/简繁|简中|繁中|CHS|CHT/i, '简繁'],
+  [/简体/i, '简体'],
+  [/繁体/i, '繁体'],
+  [/RAW/i, 'RAW'],
+];
+
+/** 画质档位：先匹配分辨率 */
+const RESOLUTION_PATTERN = /(2160p|4K|1080p|720p)/i;
+
+/** 片源：分辨率缺失时兜底 */
+const SOURCE_PATTERN = /(BDRip|BDRemux|WEB-DL|WEBRip)/i;
+
 /** 评分：非有限数或 ≤0 视为缺失 */
 export function scoreText(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
@@ -123,4 +140,19 @@ export function characterTypeText(value: number | null | undefined): string | nu
 /** 总数口径：估计值加「约」，未知不加 */
 export function totalKindPrefix(kind: TotalKind | null | undefined): string {
   return kind === 'estimated' ? '约 ' : '';
+}
+
+/** 资源标题里的字幕语言 */
+export function releaseLanguageText(title: string | null | undefined): string | null {
+  if (typeof title !== 'string' || title.length === 0) return null;
+  for (const [pattern, label] of LANGUAGE_LABELS) {
+    if (pattern.test(title)) return label;
+  }
+  return null;
+}
+
+/** 资源标题里的画质档位 */
+export function releaseResolutionText(title: string | null | undefined): string | null {
+  if (typeof title !== 'string' || title.length === 0) return null;
+  return RESOLUTION_PATTERN.exec(title)?.[1] ?? SOURCE_PATTERN.exec(title)?.[1] ?? null;
 }

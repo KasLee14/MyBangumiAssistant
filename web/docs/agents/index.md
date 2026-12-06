@@ -34,7 +34,7 @@
 | 页面 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | 主界面 | 会话流 + 外壳 + 输入区 + 弹窗 | `web/docs/agents/page/mainPage/index.md` | 改主界面（会话流、侧栏、输入区、弹窗、首屏） |
-| 卡片实验室 | 17 种结果种类的沙盒：选种类、改载荷、切边界状态（按种类预览，不按展示意图） | `web/docs/agents/page/lab/index.md` | 改实验室（种类表、示例载荷、字段表单、预览） |
+| 卡片实验室 | 18 种结果种类的沙盒：选种类、改载荷、切边界状态（按种类预览，不按展示意图） | `web/docs/agents/page/lab/index.md` | 改实验室（种类表、示例载荷、字段表单、预览） |
 | 工具管理 | 宿主注册工具的说明、参数与配置 | `web/docs/agents/page/tools/index.md` | 改工具管理页（列表、详情、参数投影） |
 | Agent 配置 | 提示词分段与工具/API/产出/回链 | `web/docs/agents/page/agent/index.md` | 改配置页（提示词详情、工具总览、API 预览） |
 

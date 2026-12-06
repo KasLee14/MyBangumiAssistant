@@ -1,7 +1,7 @@
 /**
  * 工具结果载荷契约
  *
- * 职责：把 17 种 result.kind 的形状写成跨端类型，宿主 execute 与前端视图共用。
+ * 职责：把 18 种 result.kind 的形状写成跨端类型，宿主 execute 与前端视图共用。
  * 边界：只是类型；不含校验、默认值与投影逻辑。
  *
  * 落地位置：`packages/contract/src/tool-results.ts`，并从 `packages/contract/src/index.ts` 导出。
@@ -202,8 +202,27 @@ export interface CalendarDay {
   subjects: SubjectSummary[];
 }
 
+/** 蜜柑命中的一部番剧 */
+export interface MikanBangumiItem {
+  id: string;
+  title: string;
+  coverUrl: string;
+  hasUpdate: boolean;
+}
+
+/** 蜜柑的一条资源种子 */
+export interface MikanReleaseItem {
+  id: string;
+  title: string;
+  subgroup: string;
+  size: string;
+  pubDate: string;
+  torrentUrl: string;
+  episodeUrl: string;
+}
+
 /* ============================================================
- * 17 种载荷：键即 result.kind
+ * 18 种载荷：键即 result.kind
  * ============================================================ */
 
 /** 条目详情：在条目摘要之上追加详情字段 */
@@ -310,6 +329,7 @@ export interface ToolResultMap {
   person_characters: { personId: number; data: PersonCharacter[]; page: PageMeta };
   subject_comments: { source: string; subjectId: number; data: SubjectComment[]; page: PageMeta };
   user_collections: { visibility: string; username: string; data: UserCollection[]; page: PageMeta };
+  releases: { query: string; bangumis: MikanBangumiItem[]; releases: MikanReleaseItem[]; page: PageMeta };
 }
 
 /** 判别键 */
@@ -326,6 +346,7 @@ export type AnyToolResult = {
 /** 查询工具名（用于路由表的第一层键） */
 export type QueryToolName =
   | 'search'
+  | 'search_releases'
   | 'browse'
   | 'get_details'
   | 'get_relations'

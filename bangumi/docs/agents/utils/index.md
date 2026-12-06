@@ -4,22 +4,23 @@
 
 ## 功能介绍
 
-工具面以外的全部宿主实现都在这一层，按功能域分成 **8 个目录**：**每个域一个 `index.ts` 作为唯一的对外导出面**，跨域只认域入口。工具面在 `bangumi/src/tools/`，由 `src/launcherMain.ts` 注入；`utils/` 下任何文件都不得反向 import 它。
+工具面以外的全部宿主实现都在这一层，按功能域分成 **9 个目录**：**每个域一个 `index.ts` 作为唯一的对外导出面**，跨域只认域入口。工具面在 `bangumi/src/tools/`，由 `src/launcherMain.ts` 注入；`utils/` 下任何文件都不得反向 import 它。
 
 这一层只认识两样外部事实：**Pi 的装配接口**（agent 域）与 **`@bgm/contract` 跨端契约**（contract / generated / error 的纯类型来源）。对话循环、工具协议、会话落盘与前端渲染都不在这里。
 
 ## 读法
 
-1. 先按「这是哪一类事」选域：启动参数 → launcher；模型与会话 → agent；HTTP 与 SSE → web；上游数据 → bangumi；跨域形状 → contract；错误 → error；生成物 → generated；字符串脱敏 → text。
+1. 先按「这是哪一类事」选域：启动参数 → launcher；模型与会话 → agent；HTTP 与 SSE → web；上游数据 → bangumi；蜜柑搜索 → mikan；跨域形状 → contract；错误 → error；生成物 → generated；字符串脱敏 → text。
 2. 进该域的 `index.md` 定位到文件；域内文件之间直接互相引用是允许的，跨域必须走 `index.ts`。
 3. 判断「这段代码该放哪」用两条硬判据：**它被谁消费**、**它持有什么状态**。不知道时先读 [agent](agent/index.md) 与 [launcher](launcher/index.md) 两篇的装配顺序。
 
-## 8 个域
+## 9 个域
 
 | 域 | 它是什么 | 什么时候进去 |
 |---|---|---|
 | [agent](agent/index.md) | Pi 会话装配：扩展、运行时、会话标题 | 改模型请求、注册时机、可见工具、会话名 |
 | [bangumi](bangumi/index.md) | 只读数据域：客户端、代理、错误、归一与实体投影 | 改上游请求、错误码、字段投影 |
+| [mikan](mikan/index.md) | 蜜柑计划只读搜索：抓取搜索页并解析资源 | 改蜜柑搜索、站点改版后修选择器 |
 | [contract](contract/index.md) | 跨域纯类型：工具声明、目录、呈现规格与注入契约 | 工具面与 Web 需要同一种形状时 |
 | [error](error/index.md) | 错误形状与结构化诊断 | 加错误码、改诊断字段、改对外错误文案 |
 | [generated](generated/index.md) | content 生成契约的宿主入口（再导出 `@bgm/contract/content`） | 查协议类型、排查展示工具参数过期 |
@@ -43,7 +44,7 @@
 **3. 不在 `utils/` 根平铺文件；新域必须带 `index.ts`。**
 
 - **规则**：新功能要么进已有域，要么新开一个有明确一句话职责、带 `index.ts` 的域。
-- **为什么**：8 个域已经覆盖了宿主的全部职责，根目录再散文件就退化成杂物袋，「底层不认识工具」这条边界也就没人守了。
+- **为什么**：9 个域已经覆盖了宿主的全部职责，根目录再散文件就退化成杂物袋，「底层不认识工具」这条边界也就没人守了。
 
 **4. 工具面不得出现在这一层。**
 
