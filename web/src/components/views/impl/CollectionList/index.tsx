@@ -8,7 +8,6 @@ import type { ReactNode } from 'react';
 import type { SubjectSummary, ToolResultOf, UserCollection } from '@bgm/contract';
 import { relTimeText, statusShort } from '../../format';
 import { Stars } from '../../parts/Badges';
-import { MetaRow } from '../../parts/Meta';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
 
@@ -40,10 +39,12 @@ function CollectionRow({ item }: { item: UserCollection }): ReactNode {
             <span className="vTitleMain">{name}</span>
             {cn === null ? null : <span className="vTitleCn">{cn}</span>}
           </a>
+        </span>
+        <span className="vCollectMeta">
           <Stars value={item.personalRating} />
           {status === null ? null : <span className="vRel">{status}</span>}
+          <span className="vLineMeta">{time}</span>
         </span>
-        <span className="vLineMeta"><MetaRow parts={[time]} /></span>
         {item.comment === undefined || item.comment === ''
           ? null
           : <span className="vCollectCommentIn">{item.comment}</span>}

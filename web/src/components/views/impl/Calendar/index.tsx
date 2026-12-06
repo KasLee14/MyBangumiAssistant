@@ -28,14 +28,23 @@ function rankByScore(items: readonly SubjectSummary[]): SubjectSummary[] {
   return [...items].sort((left, right) => (right.score ?? -1) - (left.score ?? -1));
 }
 
+/** 优先中文名，缺失回退原名 */
+function titleOf(item: SubjectSummary): string {
+  const cn = item.nameCn;
+  return cn !== null && cn !== '' ? cn : item.name;
+}
+
 /** 一张放送卡 */
 function AirCard({ item }: { item: SubjectSummary }): ReactNode {
+  const score = scoreText(item.score);
   return (
     <li className="vCalCard">
       <a className="vCalLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
-        <Poster src={coverUrl(item.image)} name={item.name} />
-        <span className="vCalName">{item.name}</span>
-        <span className="vCalScore">{scoreText(item.score) ?? ''}</span>
+        <span className="vCalCover">
+          <Poster src={coverUrl(item.image)} name={item.name} />
+          {score === null ? null : <span className="vCalScore">{score}</span>}
+        </span>
+        <span className="vCalName">{titleOf(item)}</span>
       </a>
     </li>
   );

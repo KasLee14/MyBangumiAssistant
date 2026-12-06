@@ -1282,7 +1282,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding-top: 8px;
+  padding-top: 6px;
 }
 
 /* 日历卡 */
@@ -1290,39 +1290,24 @@
   min-width: 0;
 }
 
-/* 日历卡链接：卡片容器 */
+/* 日历卡链接：无壳，只纵向排布 */
 .vCalLink {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 6px;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-control);
-  background: var(--app-surface);
-  box-shadow: var(--app-shadow-raised);
-  transition:
-    transform var(--app-dur-base) var(--app-ease-spring),
-    box-shadow var(--app-dur-fast) var(--app-ease-out),
-    border-color var(--app-dur-fast) var(--app-ease-out);
+  gap: 6px;
 }
 
-/* 日历卡悬停：抬升 */
-.vCalLink:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--bgm-primary) 34%, transparent);
-  box-shadow: var(--app-shadow-card);
+/* 日历卡悬停：标题转主色 */
+.vCalLink:hover .vCalName {
+  color: var(--bgm-primary-text);
 }
 
-/* 日历卡按下：回落 */
-.vCalLink:active {
-  transform: translateY(0) scale(0.995);
-  box-shadow: var(--app-shadow-raised);
-}
-
-/* 日历封面 */
+/* 日历封面：定位基准，flex 消除行盒间隙 */
 .vCalCover {
+  position: relative;
+  display: flex;
   width: 100%;
-  box-shadow: var(--app-shadow-raised);
+  line-height: 0;
 }
 
 /* 日历名称 */
@@ -1336,10 +1321,18 @@
   -webkit-box-orient: vertical;
 }
 
-/* 日历评分 */
+/* 日历评分：封面右下角白底胶囊 */
 .vCalScore {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 2px 6px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
   font: 600 10px/1.4 var(--bgm-mono);
   color: var(--bgm-primary-text);
+  font-variant-numeric: tabular-nums;
 }
 
 /* 排行列表 */
@@ -1703,20 +1696,143 @@
 /* 详情头行 */
 .vDetailHeaderRow {
   display: flex;
-  gap: 13px;
+  gap: 14px;
   align-items: flex-start;
-  margin-bottom: 14px;
+  margin-bottom: 13px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+
+/* 详情头信息列 */
+.vDetailHeadBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 详情头标题：顶齐封面 */
+.vDetailHeaderRow .vDetailName {
+  margin: 0;
 }
 
 /* 详情大评分 */
 .vDetailScoreBig {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 7px;
   font: 500 26px/1.2 var(--bgm-mono);
   color: var(--bgm-primary-text);
   letter-spacing: var(--app-tracking-num);
   font-variant-numeric: tabular-nums;
+}
+
+/* 评分尾注：人数与排名靠右 */
+.vDetailScoreTail {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  white-space: nowrap;
+}
+
+/* 大评分里的五星 */
+.vDetailScoreBig .vStars {
+  font-size: 12px;
+}
+
+/* 收藏比例条 */
+.vCollectBar {
+  display: flex;
+  height: 6px;
+  margin-bottom: 9px;
+  border-radius: var(--bgm-r-pill);
+  overflow: hidden;
+  background: var(--bgm-sunken);
+}
+
+/* 收藏比例段：宽度按档位人数分配 */
+.vCollectBar > i {
+  flex: 0 1 0;
+  flex-grow: var(--collectW, 0);
+  height: 100%;
+  min-width: 2px;
+}
+
+/* 收藏双列 */
+.vCollectGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+}
+
+/* 收藏项 */
+.vCollectItem {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+/* 收藏色点 */
+.vCollectDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* 收藏数值 */
+.vCollectValue {
+  margin-left: auto;
+  font: 500 12px/1.4 var(--bgm-mono);
+  color: var(--bgm-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 收藏占比 */
+.vCollectPct {
+  width: 26px;
+  text-align: right;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 想看档：浅主色 */
+.vCollectBar > i[data-k="wish"],
+.vCollectDot[data-k="wish"] {
+  background: color-mix(in srgb, var(--bgm-primary) 34%, #fff);
+}
+
+/* 看过档：主色 */
+.vCollectBar > i[data-k="collect"],
+.vCollectDot[data-k="collect"] {
+  background: var(--bgm-primary);
+}
+
+/* 在看档：暖黄 */
+.vCollectBar > i[data-k="doing"],
+.vCollectDot[data-k="doing"] {
+  background: #f0b96f;
+}
+
+/* 搁置档：淡紫 */
+.vCollectBar > i[data-k="onHold"],
+.vCollectDot[data-k="onHold"] {
+  background: #c9c1e6;
+}
+
+/* 抛弃档：灰 */
+.vCollectBar > i[data-k="dropped"],
+.vCollectDot[data-k="dropped"] {
+  background: #d8d2d1;
 }
 
 /* 大评分的单位 */
@@ -2384,12 +2500,6 @@
   contain: content;
 }
 
-/* 日历封面 */
-.vCalCover {
-  box-shadow: none;
-  border: 1px solid var(--bgm-border-soft);
-}
-
 /* 日历清单 */
 .vCalList {
   contain: layout;
@@ -2414,12 +2524,6 @@
   -webkit-box-orient: vertical;
   text-overflow: ellipsis;
   word-break: break-word;
-}
-
-/* 日历评分 */
-.vCalScore {
-  margin-top: auto;
-  min-height: 1.5em;
 }
 
 /* 窄排行行 */
@@ -2455,6 +2559,49 @@
 .vFigureCol {
   display: flex;
   justify-content: center;
+}
+
+/* 详情相框链接 */
+.vFrameLink {
+  display: block;
+  width: 100%;
+}
+
+/* 详情相框：白底内衬与投影 */
+.vFrame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: auto;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--app-radius-cell);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-raised);
+  transition: border-color var(--app-dur-fast) var(--app-ease-out), box-shadow var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 相框悬停：边框与投影加重 */
+.vFrameLink:hover .vFrame {
+  border-color: color-mix(in srgb, var(--bgm-primary) 55%, transparent);
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 详情相框：图按原比例，最长 340 */
+.vFrame img {
+  position: static;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+/* 无图时的相框占位高度 */
+.vFrame[data-empty="1"] {
+  min-height: 200px;
+  box-shadow: var(--app-shadow-raised);
 }
 
 /* 角色档案 */
@@ -3107,41 +3254,33 @@
 .vCollectList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
-/* 收藏行：卡片容器 */
+/* 收藏行：白底细边分组 */
 .vCollectRow {
   display: flex;
-  gap: 11px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 8px 10px;
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-panel);
   background: var(--app-surface);
-  box-shadow: var(--app-shadow-raised);
   transition:
-    transform var(--app-dur-base) var(--app-ease-spring),
-    box-shadow var(--app-dur-fast) var(--app-ease-out),
-    border-color var(--app-dur-fast) var(--app-ease-out);
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
 }
 
-/* 收藏行悬停：抬升 */
+/* 收藏行悬停：细边加深 */
 .vCollectRow:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--bgm-primary) 34%, transparent);
-  box-shadow: var(--app-shadow-card);
+  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
 }
 
-/* 收藏行按下：回落 */
-.vCollectRow:active {
-  transform: translateY(0) scale(0.998);
-  box-shadow: var(--app-shadow-raised);
-}
-
-/* 收藏行链接 */
+/* 收藏行链接：按 3:4 顶对齐 */
 .vCollectRowLink {
   flex: none;
   display: inline-flex;
+  align-items: flex-start;
 }
 
 /* 收藏正文 */
@@ -3162,13 +3301,24 @@
   min-width: 0;
 }
 
-/* 收藏行首：五星靠右 */
-.vCollectTop .vStars {
-  margin-left: auto;
+/* 收藏行元信息：五星、状态与时间同一行 */
+.vCollectMeta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
 }
 
-/* 列表内收藏短评 */
+/* 收藏行时间：弱化字号 */
+.vCollectMeta .vLineMeta {
+  font: var(--app-font-tiny);
+}
+
+/* 收藏短评：灰块与首尾引号 */
 .vCollectCommentIn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 4.5%);
   font: var(--app-font-note);
   line-height: 1.6;
   color: var(--bgm-text-muted);
@@ -3178,18 +3328,21 @@
   -webkit-box-orient: vertical;
 }
 
-@media (max-width: 640px) {
-  /* 双列条组 */
-  .vStrips {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* 短评首引号 */
+.vCollectCommentIn::before {
+  content: '“';
+}
+
+/* 短评尾引号 */
+.vCollectCommentIn::after {
+  content: '”';
 }
 
 /* 详情头封面宽度 */
 .vDetailMedia {
   flex: none;
   display: block;
-  width: 62px;
+  width: 84px;
 }
 
 /* 人物详情头像宽度 */

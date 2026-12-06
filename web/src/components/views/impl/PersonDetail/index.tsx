@@ -95,8 +95,8 @@ function dossier(data: PersonDetailData): ReactNode {
   return (
     <div className="vDossierCols vDossierColsWide">
       <div className="vFigureCol">
-        <a className="vMediaLink" href={link} target="_blank" rel="noreferrer">
-          <Poster src={item.image} name={item.name} shape="figure" fit="contain" />
+        <a className="vFrameLink" href={link} target="_blank" rel="noreferrer">
+          <Poster src={item.image} name={item.name} shape="frame" />
         </a>
       </div>
       <div className="vDossierCol">

@@ -4,10 +4,10 @@
  * 职责：渲染主栏摘要评分与侧栏固定资料、收藏构成。
  * 边界：只读详情载荷，缺字段整行省略。
  */
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { InfoboxItem, SubjectDetails, ToolResultOf } from '@bgm/contract';
 import { countText, dateText, scoreText } from '../../format';
-import { RankTag, TypeTag } from '../../parts/Badges';
+import { RankTag, Stars, TypeTag } from '../../parts/Badges';
 import { Bar, Kv, MetaRow, Section } from '../../parts/Meta';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
@@ -80,15 +80,44 @@ function ratingBars(distribution: Record<string, number> | null | undefined): Re
   ));
 }
 
-/** 收藏构成五档 */
+/** 评分尾注：评分人数与排名 */
+function scoreTail(item: SubjectDetails): ReactNode {
+  const count = countText(item.ratingCount);
+  const ranked = item.rank !== null && item.rank !== undefined;
+  if (count === null && !ranked) return null;
+  return (
+    <span className="vDetailScoreTail">
+      {count === null ? null : <span>{`${count} 人评分`}</span>}
+      {count === null || !ranked ? null : <span className="vDot" aria-hidden="true">·</span>}
+      {ranked ? <RankTag value={item.rank} /> : null}
+    </span>
+  );
+}
+
+/** 收藏构成：比例条加双列数值 */
 function collectionStats(stats: SubjectDetails['collectionStats']): ReactNode {
   if (stats === null) return null;
+  const total = COLLECT_KEYS.reduce((sum, [key]) => sum + (stats[key] ?? 0), 0);
   return (
-    <div className="vStatGrid">
-      {COLLECT_KEYS.map(([key, label]) => (
-        <span className="vStat" key={key}><b>{countText(stats[key]) ?? '0'}</b><small>{label}</small></span>
-      ))}
-    </div>
+    <>
+      <div className="vCollectBar">
+        {COLLECT_KEYS.map(([key]) => (
+          <i key={key} data-k={key} style={{ '--collectW': stats[key] ?? 0 } as CSSProperties} />
+        ))}
+      </div>
+      <div className="vCollectGrid">
+        {COLLECT_KEYS.map(([key, label]) => (
+          <span className="vCollectItem" key={key}>
+            <i className="vCollectDot" data-k={key} />
+            <span>{label}</span>
+            <b className="vCollectValue">{countText(stats[key]) ?? '0'}</b>
+            {total === 0 ? null : (
+              <small className="vCollectPct">{Math.round(((stats[key] ?? 0) / total) * 100)}%</small>
+            )}
+          </span>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -111,7 +140,7 @@ export function SubjectDetail({ data }: { data: ToolResultOf<'subject_details'> 
                 <Poster src={item.image} name={item.name} />
               </a>
             </span>
-            <div>
+            <div className="vDetailHeadBody">
               <h3 className="vDetailName">
                 <a className="vDetailNameLink" href={link} target="_blank" rel="noreferrer">{item.name}</a>
               </h3>
@@ -123,7 +152,8 @@ export function SubjectDetail({ data }: { data: ToolResultOf<'subject_details'> 
                 <div className="vDetailScoreBig">
                   {score}
                   <small>分</small>
-                  <RankTag value={item.rank} />
+                  <Stars value={item.score} />
+                  {scoreTail(item)}
                 </div>
               )}
             </div>
