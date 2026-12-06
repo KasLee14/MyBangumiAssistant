@@ -36,9 +36,9 @@
 | `registry.tsx` | `TOOL_VIEWS`：kind → 组件；18 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 18 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
 | `preview/samples/*.json` | 18 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
-| `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并、记录来源搜索词与来源作品/人物；放送表里的作品也按摘要进作品池），`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `staffSubjects`、`characterSubjects`、`characterPersons`、`episodeSubjects` 分别记源作品或源人物 | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
+| `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并、记录来源搜索词与来源作品/人物；放送表里的作品也按摘要进作品池），出口调 `auditPool` 校验引用完整性并告警一次，`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `staffSubjects`、`characterSubjects`、`characterPersons`、`episodeSubjects` 分别记源作品或源人物 | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
 | `show/parse.ts` | 展示标记解析：`parseShow` 只认整行标记（意图 + `key=value` 参数，允许列表前缀），按 `@bgm/contract` 的 `SHOW_SPECS` 校验意图与参数白名单，非法返回 `null` 并告警一次；`looksLikeShow` 区分「未知意图」与普通文本 | `web/src/components/views/show/parse.ts` | 改标记语法、参数校验或降级 |
-| `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload }` 或 `{ missing }`（缺什么数据），`comments` 按标记里的 `ids` 挑、最多 3 条；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
+| `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload, dropped? }` 或 `{ missing }`（缺什么数据），`dropped` 是标记里请求了但没取到的条数；`comments` 与 `collections` 都能按标记里的 `ids` 挑（`comments` 最多 3 条）；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
 | `show/consume.ts` | 正文裁重：`pruneRepeatedLines` 把只由「已展示实体名 + 评分/排名/声优/日期等字段」构成的名单行整行删除，带判断词（是/最/比/因为…）的行保留；没有开关，默认裁剪 | `web/src/components/views/show/consume.ts` | 改重复名单行的判定 |
 | `ToolResultView.tsx` | 容器：失败显示「工具中文名 + 调用失败：原因」、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界；成功路径的 `.viewBlock` 挂 `.appCard`，正文、过程区、实验室、agent 页四个入口共用同一张展示卡 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
@@ -49,6 +49,24 @@
 | `parts/TextLink.tsx` | 资料值里的裸地址切成文本与外链片段，`资料` 与 `简介` 共用 | `web/src/components/views/parts/TextLink.tsx` | 改资料里地址的识别与渲染 |
 | `parts/Meta.tsx` | 排版零件：`MetaRow` / `Section` / `Kv` / `Bar` / `Group` / `Empty` | `web/src/components/views/parts/Meta.tsx` | 改元信息行、区块、键值表、条形、分组与空态 |
 | `parts/SiteLink.tsx` | 底部唯一外链：按 `data.kind` 取 `@bgm/contract` 的 `RESULT_SPECS.site` 模板渲染（作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页）；契约没有可用模板时退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
+
+#### 实体池的入池口径
+
+池里只有三张「实体表」——`subjects`、`persons`、`characters`——会被别的结果顺手引用，所以它们必须**任何结果里出现就入池**，判据只有两个：有 `id`，有非空 `name`。其余池都是单源单用，不按这条走。
+
+| 结果 | 顺带入池的实体 |
+|---|---|
+| `subject_search`、`subject_browse`、`subject_relations`、`person_subjects`、`calendar` | 作品（本身） |
+| `subject_details`、`person_details`、`character_details` | 详情内层那个实体 |
+| `user_collections` | 每条 `subject`（只有 `id` 与 `url` 的残片没有 `name`，不入） |
+| `subject_characters` | 角色（本身）与每个 `actors`（人物，`CharacterActor` 就是 `PersonSummary`） |
+| `person_characters` | `character`（角色）与 `subject`（作品，残片也入） |
+| `subject_persons` | 人物（本身） |
+| `person_search`、`character_search` | 人物 / 角色（本身） |
+| `subject_comments` | **不入**：`author` 不是 `PersonSummary` 形状 |
+| `releases` | **不入**：蜜柑条目没有 bgm id |
+
+`buildPool` 出口调 `auditPool`：收藏、声优作品、作品角色里的引用查不到目标实体时告警一次（`[pool] 引用断链…`）。这是「新增结果种类忘了写池」的红灯，也是写 `Writer` 时最容易漏的一步。
 
 十一个视图单元覆盖 18 种 kind，单元内部按 `kind` 分支：
 
@@ -84,7 +102,7 @@
 | `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按展示标记穿插展示块，只自动织入失败结果）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文；`onSendSuggestion` 原样传给轮尾 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与展示 / 状态 / 轮尾） |
 | `ToolResultCard.tsx` | 单条工具结果卡：现在只承载失败结果（成功结果改由正文标记渲染），把一条工具交给 `ToolResultView` | `web/src/components/conversation/ToolResultCard.tsx` | 改失败结果的卡与位置 |
 | `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `AssistantBody`（文本与已闭合的展示标记），末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
-| `AssistantBody.tsx` | 助手正文：块序列渲染——先按行切文本段与展示段（代码围栏内不解析），再按意图取数并收集载荷里的实体名，最后裁掉重复名单行；取不到数据出一句「这轮没有取到 X，暂时无法展开。」，同一轮重复标记显示「同上」；解析失败按普通文本显示，原始标记只留在 `title` 与控制台 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、取数、降级或裁重 |
+| `AssistantBody.tsx` | 助手正文：块序列渲染——先按行切文本段与展示段（代码围栏内不解析），再按意图取数并收集载荷里的实体名，最后裁掉重复名单行；全缺时出一句「这轮没有取到 X，暂时无法展开。」并告警一次，只缺一部分时渲染命中的几条、下方补一句「其中 N 项没有取到。」，同一轮重复标记显示「同上」（取不到数的块不参与该判定）；解析失败按普通文本显示，原始标记只留在 `title` 与控制台 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、取数、降级或裁重 |
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
 | `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击直接发送，本地 `sending` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
@@ -171,17 +189,17 @@
 
 ### 改动联动
 
-**5. 新增一种结果种类改五处。**
+**5. 新增一种结果种类改六处。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、默认展示意图与回链模板 → `views/impl/<单元>/index.tsx` 加分支并在 `views/registry.tsx` 挂一行映射 → `views/preview/index.tsx` 的 `SEEDS` 加中文名、分组与示例（`satisfies Record<ToolResultKind, PreviewSeed>` 会强制覆盖）→ 若这种结果要能被正文标记取到，`views/show/resolve.ts` 还要补按意图取数的分支。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、默认展示意图与回链模板 → `views/impl/<单元>/index.tsx` 加分支并在 `views/registry.tsx` 挂一行映射 → `views/preview/index.tsx` 的 `SEEDS` 加中文名、分组与示例（`satisfies Record<ToolResultKind, PreviewSeed>` 会强制覆盖）→ 若这种结果要能被正文标记取到，`views/show/resolve.ts` 还要补按意图取数的分支 → 若这种结果携带别的实体（作品、人物、角色），`views/pool.ts` 的 `Writer` 还要把实体写进对应实体表。
 - **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），`RESULT_SPECS` 是路由键、默认意图与回链的唯一来源，路由表是运行期唯一入口；预览条目的工具名与组件名分别从 `RESULT_SPECS` 与 `TOOL_VIEWS` 派生，不再手写第二份；几处都改，`tsc` 才能保证「宿主有、前端也有」。
-- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错；漏了 preview 种子 → `satisfies` 直接报错，实验室与工具页不会静默少一项；漏了 `show/resolve.ts` → 标记取不到数，正文只剩一句「这轮没有取到…」。
+- **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错；漏了 preview 种子 → `satisfies` 直接报错，实验室与工具页不会静默少一项；漏了 `show/resolve.ts` → 标记取不到数，正文只剩一句「这轮没有取到…」；漏了实体入池 → 别的意图引用这些 id 时同样取不到，只有控制台的 `[pool] 引用断链…` 能看见。
 
 ### 失败与降级
 
 **6. 六种「不完美」各有归属，不能混用。**
 
-- **规则**：**空结果**（`data` 是空数组、或 `calendar.days` 全空）→ 容器给场景化提示（换关键词、放宽评分下限、按分类浏览）；**失败**（`isError`）→ 显示宿主拼好的 `errorText`，容器前面加上工具中文名（「工具中文名 + 调用失败：原因」）；**未登记**（工具名或 kind 不在表里）→ 回落原始 JSON 并告警一次；**字段缺失** → 视图内逐字段降级；**正文取不到数** → 展示块出一句「这轮没有取到 X，暂时无法展开。」，原始标记只留在 `title`；**渲染期抛错** → `ContentErrorBoundary` 兜成 `ContentRaw`。同一轮重复的展示标记显示「同上」。
+- **规则**：**空结果**（`data` 是空数组、或 `calendar.days` 全空）→ 容器给场景化提示（换关键词、放宽评分下限、按分类浏览）；**失败**（`isError`）→ 显示宿主拼好的 `errorText`，容器前面加上工具中文名（「工具中文名 + 调用失败：原因」）；**未登记**（工具名或 kind 不在表里）→ 回落原始 JSON 并告警一次；**字段缺失** → 视图内逐字段降级；**正文取不到数** → 全缺时出一句「这轮没有取到 X，暂时无法展开。」并告警一次，只缺一部分时渲染命中的那几条、下方补一句「其中 N 项没有取到。」，原始标记只留在 `title`；**渲染期抛错** → `ContentErrorBoundary` 兜成 `ContentRaw`。同一轮重复的展示标记显示「同上」，取不到数的块不参与该判定。
 - **为什么**：这几件事对用户意味着完全不同的东西——「确实没有」「上游出错」「前端不认识这种结果」「字段少了一个」「这轮没查到」「视图自己崩了」。压成同一张兜底卡，任何一条脏数据都会让整块变成转储。
 - **后果**：把坏数据整块换成 JSON，会让同一份结果里正常的字段一起殉葬；反过来把未登记静默掉，则「上游加了一种新结果」会变成一片空白。
 

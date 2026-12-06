@@ -90,17 +90,30 @@ function showItem(kind: ToolResultKind, payload: Record<string, unknown>, key: s
   };
 }
 
+/** 已告警过的取不到数的标记 */
+const warnedMissing = new Set<string>();
+
 /** 一条展示段 */
 function ShowSegmentNode({ block, data, duplicate }: {
   block: ShowBlock;
   data: ShowData;
   duplicate: boolean;
 }): ReactNode {
-  if (duplicate) return <p className="vSectionNote">同上</p>;
   if (isMissing(data)) {
+    if (!warnedMissing.has(block.raw)) {
+      warnedMissing.add(block.raw);
+      console.warn(`[show] 标记取不到数：${block.raw}`);
+    }
     return <p className="vSectionNote" title={block.raw}>{`这轮没有取到${data.missing}，暂时无法展开。`}</p>;
   }
-  return <ToolResultView item={showItem(data.kind, data.payload, block.key)} />;
+  if (duplicate) return <p className="vSectionNote">同上</p>;
+  const dropped = data.dropped;
+  return (
+    <>
+      <ToolResultView item={showItem(data.kind, data.payload, block.key)} />
+      {dropped === undefined ? null : <p className="vSectionNote">{`其中 ${dropped} 项没有取到。`}</p>}
+    </>
+  );
 }
 
 /** 助手正文：文本与展示交替 */

@@ -133,9 +133,12 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
   collections: {
     intent: 'collections',
     label: '公开收藏',
-    summary: '一个公开用户收藏的作品，含个人评分与进度',
-    params: [{ key: 'user', form: 'name', required: true }],
-    example: '[[show:collections|user=sai]]',
+    summary: '一个公开用户收藏的作品，含个人评分与进度；可只挑指定的几部',
+    params: [
+      { key: 'user', form: 'name', required: true },
+      { key: 'ids', form: 'ids', required: false },
+    ],
+    example: '[[show:collections|user=sai&ids=1424,3774]]',
   },
   entities: {
     intent: 'entities',

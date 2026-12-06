@@ -99,8 +99,22 @@ function mergeRecord<T extends object>(old: T | undefined, next: T): T {
 /** 写作品池 */
 function putSubject(pool: ViewPool, entry: unknown): void {
   const subject = entry as SubjectSummary;
-  if (typeof subject.id !== 'number') return;
+  if (typeof subject.id !== 'number' || typeof subject.name !== 'string' || subject.name === '') return;
   pool.subjects.set(subject.id, mergeRecord(pool.subjects.get(subject.id), subject));
+}
+
+/** 写人物池 */
+function putPerson(pool: ViewPool, entry: unknown): void {
+  const person = entry as PersonSummary;
+  if (typeof person.id !== 'number' || typeof person.name !== 'string' || person.name === '') return;
+  pool.persons.set(person.id, mergeRecord(pool.persons.get(person.id), person));
+}
+
+/** 写角色池 */
+function putCharacter(pool: ViewPool, entry: unknown): void {
+  const character = entry as CharacterSummary;
+  if (typeof character.id !== 'number' || typeof character.name !== 'string' || character.name === '') return;
+  pool.characters.set(character.id, mergeRecord(pool.characters.get(character.id), character));
 }
 
 /** 一个结果种类怎么进池 */
@@ -116,7 +130,7 @@ function writePersonSearch(pool: ViewPool, data: Record<string, unknown>): void 
   for (const entry of asArray(data.data)) {
     const person = entry as PersonSummary;
     if (typeof person.id !== 'number') continue;
-    pool.persons.set(person.id, mergeRecord(pool.persons.get(person.id), person));
+    putPerson(pool, person);
     pool.personOrigins.set(person.id, 'person_search');
   }
 }
@@ -127,6 +141,7 @@ function writeSubjectPersons(pool: ViewPool, data: Record<string, unknown>): voi
   for (const entry of asArray(data.data)) {
     const person = entry as PersonSummary & { eps?: string };
     if (typeof person.id !== 'number') continue;
+    putPerson(pool, person);
     pool.staff.set(person.id, mergeRecord(pool.staff.get(person.id), person));
     pool.personOrigins.set(person.id, 'subject_persons');
     if (subjectId !== null) pool.staffSubjects.set(person.id, subjectId);
@@ -138,7 +153,7 @@ function writeCharacterSearch(pool: ViewPool, data: Record<string, unknown>): vo
   for (const entry of asArray(data.data)) {
     const character = entry as CharacterSummary;
     if (typeof character.id !== 'number') continue;
-    pool.characters.set(character.id, mergeRecord(pool.characters.get(character.id), character));
+    putCharacter(pool, character);
   }
 }
 
@@ -148,8 +163,10 @@ function writeSubjectCharacters(pool: ViewPool, data: Record<string, unknown>): 
   for (const entry of asArray(data.data)) {
     const character = entry as SubjectCharacter;
     if (typeof character.id !== 'number') continue;
+    putCharacter(pool, character);
     pool.subjectCharacters.set(character.id, mergeRecord(pool.subjectCharacters.get(character.id), character));
     if (subjectId !== null) pool.characterSubjects.set(character.id, subjectId);
+    for (const actor of asArray(character.actors)) putPerson(pool, actor);
   }
 }
 
@@ -157,10 +174,12 @@ function writeSubjectCharacters(pool: ViewPool, data: Record<string, unknown>): 
 function writePersonCharacters(pool: ViewPool, data: Record<string, unknown>): void {
   const personId = typeof data.personId === 'number' ? data.personId : null;
   for (const entry of asArray(data.data)) {
-    const character = entry as PersonCharacter;
-    if (typeof character.character.id !== 'number') continue;
-    pool.personCharacters.set(character.character.id, mergeRecord(pool.personCharacters.get(character.character.id), character));
-    if (personId !== null) pool.characterPersons.set(character.character.id, personId);
+    const row = entry as PersonCharacter;
+    if (typeof row.character.id !== 'number') continue;
+    putCharacter(pool, row.character);
+    putSubject(pool, row.subject);
+    pool.personCharacters.set(row.character.id, mergeRecord(pool.personCharacters.get(row.character.id), row));
+    if (personId !== null) pool.characterPersons.set(row.character.id, personId);
   }
 }
 
@@ -181,6 +200,9 @@ function writeDetails(pool: ViewPool, data: Record<string, unknown>): void {
   const kind = data.kind;
   if (inner === null || typeof inner.id !== 'number' || typeof kind !== 'string') return;
   pool.details.set(`${kind}:${inner.id}`, data);
+  if (kind === 'subject_details') putSubject(pool, inner);
+  else if (kind === 'person_details') putPerson(pool, inner);
+  else if (kind === 'character_details') putCharacter(pool, inner);
 }
 
 /** 评论流 */
@@ -209,6 +231,7 @@ function writeCollections(pool: ViewPool, data: Record<string, unknown>): void {
     if (known.has(collection.subjectId)) continue;
     known.add(collection.subjectId);
     current.push(collection);
+    putSubject(pool, collection.subject);
   }
   pool.collections.set(username, current);
 }
@@ -247,6 +270,43 @@ const WRITERS: { readonly [K in ToolResultKind]: Writer } = {
   releases: writeNothing,
 };
 
+/** 已告警过的断链引用 */
+const warnedBroken = new Set<string>();
+
+/** 实体是否带名字：没名字的残片不入池，也不算断链 */
+function namedEntry(entry: unknown): boolean {
+  if (typeof entry !== 'object' || entry === null) return false;
+  const name = (entry as { name?: unknown }).name;
+  return typeof name === 'string' && name !== '';
+}
+
+/** 池内引用断链时告警一次 */
+function auditPool(pool: ViewPool): void {
+  const check = (key: string, ok: boolean): void => {
+    if (ok || warnedBroken.has(key)) return;
+    warnedBroken.add(key);
+    console.warn(`[pool] 引用断链，实体没有进池：${key}`);
+  };
+  for (const list of pool.collections.values()) {
+    for (const entry of list) {
+      if (!namedEntry(entry.subject)) continue;
+      const id = entry.subjectId;
+      if (id !== null) check(`subject:${id}`, pool.subjects.has(id));
+    }
+  }
+  for (const row of pool.personCharacters.values()) {
+    const subjectId = row.subject.id;
+    if (subjectId !== null && namedEntry(row.subject)) check(`subject:${subjectId}`, pool.subjects.has(subjectId));
+    const characterId = row.character.id;
+    if (characterId !== null && namedEntry(row.character)) check(`character:${characterId}`, pool.characters.has(characterId));
+  }
+  for (const character of pool.subjectCharacters.values()) {
+    for (const actor of character.actors) {
+      if (actor.id !== null && namedEntry(actor)) check(`person:${actor.id}`, pool.persons.has(actor.id));
+    }
+  }
+}
+
 /** 从会话条目建池：结果按实体 id 索引，同 id 合并时保留非空字段 */
 export function buildPool(items: readonly TranscriptItemView[]): ViewPool {
   const pool = emptyPool();
@@ -261,6 +321,7 @@ export function buildPool(items: readonly TranscriptItemView[]): ViewPool {
     if (writer === undefined) continue;
     writer(pool, data, item);
   }
+  auditPool(pool);
   return pool;
 }
 
