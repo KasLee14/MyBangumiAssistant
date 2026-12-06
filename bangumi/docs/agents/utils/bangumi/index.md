@@ -26,7 +26,7 @@
 | `bangumi/src/utils/bangumi/proxy.ts` | `AutoProxyManager`：环境变量 → Windows 系统代理（TTL 15s）→ 直连；按代理地址缓存 `ProxyAgent`，`close()` 关连接池 | 改代理发现顺序、排查「直连还是走代理」 |
 | `bangumi/src/utils/bangumi/errors.ts` | `BangumiError` + 8 个错误码与 `toErrorPayload` | 加错误码、改错误信封 |
 | `bangumi/src/utils/bangumi/records.ts` | 归一原语：`asRecord` / `asArray` / `asString` / `asNumber`、`truncateText`、`cleanBbcode`、`normalizeInfobox`、`unixSecondsToIso`、`buildPageMeta`、五张类型标签表（从 `@bgm/contract` 的 `labels.ts` 转发） | 改截断、清洗、分页元信息、转发标签表 |
-| `bangumi/src/utils/bangumi/entities.ts` | 实体投影：`formatSubjectSummary` / `formatSubjectDetails` / `formatEpisode` / `formatPerson*` / `formatCharacter*` / `formatSubjectComment`；图床取址 `imageUrlOf` 同时认 `images` 对象与 `image` 字符串（人物作品接口只返回字符串） | 改返回给模型的作品、人物、角色、章节、评论字段 |
+| `bangumi/src/utils/bangumi/entities.ts` | 实体投影：`formatSubjectSummary` / `formatSubjectDetails` / `formatEpisode` / `formatPerson*` / `formatCharacter*` / `formatSubjectComment`；图床取址 `imageUrlOf` 同时认 `images` 对象与 `image` 字符串（人物作品接口只返回字符串），并统一换成 `/r/400/` 缩放版 | 改返回给模型的作品、人物、角色、章节、评论字段 |
 
 **8 个错误码**：`INVALID_INPUT`、`BGM_NOT_FOUND`、`BGM_AUTH_OR_NSFW_RESTRICTED`、`BGM_RATE_LIMITED`、`BGM_UPSTREAM_ERROR`、`BGM_NETWORK_ERROR`、`BGM_TIMEOUT`、`INVALID_RESPONSE`。
 

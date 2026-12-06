@@ -30,16 +30,39 @@ import {
   SUBJECT_TYPE_LABELS,
 } from './records.js';
 
-/** 取 Bangumi 图床地址，兼容 images 对象与 image 字符串，http 转 https */
+/** 图床缩放档：列表与详情统一取 400 宽 */
+const IMAGE_SCALE = 400;
+
+/** 把图床原图地址换成缩放地址 */
+function scaleImage(url: string): string {
+  const marker = 'lain.bgm.tv/pic/';
+  const index = url.indexOf(marker);
+  if (index < 0) return url;
+  return `${url.slice(0, index)}lain.bgm.tv/r/${IMAGE_SCALE}/pic/${url.slice(index + marker.length)}`;
+}
+
+/** 取图床地址：兼容对象与字符串，转 https 并取 400 宽 */
 export function imageUrlOf(rawImages: unknown): string | null {
   const direct = asString(rawImages);
-  if (direct !== null) return direct.replace(/^http:\/\//i, 'https://');
+  if (direct !== null) return scaleImage(direct.replace(/^http:\/\//i, 'https://'));
   const images = asRecord(rawImages);
   for (const key of ['large', 'common', 'medium', 'grid', 'small']) {
     const value = asString(images[key]);
-    if (value !== null && value !== '') return value.replace(/^http:\/\//i, 'https://');
+    if (value !== null && value !== '') return scaleImage(value.replace(/^http:\/\//i, 'https://'));
   }
   return null;
+}
+
+/** 取用户头像：兼容对象与字符串，协议相对补 https，不套图床缩放 */
+export function userAvatarOf(rawAvatar: unknown): string | null {
+  const direct = asString(rawAvatar);
+  const avatar = asRecord(rawAvatar);
+  const candidate = direct ?? ['large', 'medium', 'small']
+    .map(key => asString(avatar[key]))
+    .find(value => value !== null) ?? null;
+  if (candidate === null) return null;
+  if (candidate.startsWith('//')) return `https:${candidate}`;
+  return candidate.replace(/^http:\/\//i, 'https://');
 }
 
 export function formatSubjectSummary(rawInput: unknown): SubjectSummary {
