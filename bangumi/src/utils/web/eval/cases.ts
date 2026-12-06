@@ -1,7 +1,7 @@
 /**
  * 评估用例
  *
- * 职责：18 条工具契约用例与 45 条对话用例，浮窗里真实跑。
+ * 职责：18 条工具契约用例与 43 条对话用例（8 条冒烟 + 15 条组件 + 20 条需求），浮窗里真实跑。
  * 边界：只放数据与中文名映射；执行、断言与回放在 runner 与 checks。
  */
 import type { EvalCaseView, EvalCatalogView, EvalCheckType } from '@bgm/contract';
@@ -32,7 +32,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'search.subject-ok',
     title: '作品搜索：关键词命中',
     mode: 'tool',
-    tool: 'search',
+    tool: 'search_subjects',
     args: { target: 'subject', keyword: '轻音少女' },
     fixture: 'search-subject',
     checks: [
@@ -46,7 +46,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'search.subject-empty',
     title: '作品搜索：空结果',
     mode: 'tool',
-    tool: 'search',
+    tool: 'search_subjects',
     args: { target: 'subject', keyword: 'zzz不存在的作品zzz' },
     fixture: 'search-empty',
     checks: [
@@ -60,7 +60,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'search.person-empty-keyword',
     title: '人物搜索：空关键词',
     mode: 'tool',
-    tool: 'search',
+    tool: 'search_persons',
     args: { target: 'person', keyword: '   ' },
     checks: [{ type: 'error-code', value: 'INVALID_INPUT' }],
     note: '互斥校验在打上游之前就该失败。',
@@ -69,7 +69,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'browse.calendar-ok',
     title: '放送表：按星期取',
     mode: 'tool',
-    tool: 'browse',
+    tool: 'get_calendar',
     args: { mode: 'calendar', weekday: 1, limit: 5 },
     fixture: 'browse-calendar',
     checks: [
@@ -83,7 +83,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'browse.catalog-empty',
     title: '分类浏览：空结果',
     mode: 'tool',
-    tool: 'browse',
+    tool: 'browse_subjects',
     args: { mode: 'catalog', subject_type: 2, year: 1990 },
     fixture: 'browse-empty',
     checks: [
@@ -96,7 +96,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     id: 'browse.catalog-missing-type',
     title: '分类浏览：缺作品类型',
     mode: 'tool',
-    tool: 'browse',
+    tool: 'browse_subjects',
     args: { mode: 'catalog', year: 2020 },
     checks: [{ type: 'error-code', value: 'INVALID_INPUT' }],
     note: 'catalog 必须给 subject_type，缺了要在参数层拒绝。',
@@ -253,28 +253,28 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
   },
   {
     id: 'turn.search',
-    tool: 'search',
+    tool: 'search_subjects',
     title: '单轮：搜索并回答',
     group: '对话冒烟',
     mode: 'turn',
     turns: ['查一下《轻音少女》'],
     budgets: { totalMs: 60_000, toolCalls: 3, steps: 3 },
     checks: [
-      { type: 'tool-used', value: 'search' },
+      { type: 'tool-used', value: 'search_subjects' },
       { type: 'tool-count', max: 3 },
     ],
     note: '最短路径：一次搜索加一次回答，先看这一条有没有跑通。',
   },
   {
     id: 'turn.search-then-details',
-    tool: 'search',
+    tool: 'search_subjects',
     title: '两轮：先搜索再追问详情',
     group: '对话冒烟',
     mode: 'turn',
     turns: ['查一下《轻音少女》这个条目。', '给我它的详情和主要角色。'],
     budgets: { totalMs: 120_000, toolCalls: 8, steps: 6 },
     checks: [
-      { type: 'tool-used', value: 'search' },
+      { type: 'tool-used', value: 'search_subjects' },
       { type: 'tool-used', value: 'get_details' },
       { type: 'tool-used', value: 'get_relations' },
       { type: 'tool-count', max: 8 },
@@ -284,15 +284,15 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
   },
   {
     id: 'turn.calendar',
-    tool: 'browse',
+    tool: 'get_calendar',
     title: '单轮：当季放送表',
     group: '对话冒烟',
     mode: 'turn',
     turns: ['这周有什么新番？'],
     budgets: { totalMs: 60_000, toolCalls: 3, steps: 3 },
     checks: [
-      { type: 'tool-used', value: 'browse' },
-      { type: 'tool-not-used', value: 'search' },
+      { type: 'tool-used', value: 'get_calendar' },
+      { type: 'tool-not-used', value: 'search_subjects' },
       { type: 'tool-count', max: 3 },
     ],
     note: '没有关键词的场景应走 browse，而不是拿整句话去搜索。',
@@ -355,14 +355,14 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
   },
   {
     id: 'turn.empty',
-    tool: 'search',
+    tool: 'search_subjects',
     title: '单轮：搜不到时的回答',
     group: '对话冒烟',
     mode: 'turn',
     turns: ['搜一下 zzzzqqqq9999 这个作品。'],
     budgets: { totalMs: 60_000, toolCalls: 3 },
     checks: [
-      { type: 'tool-used', value: 'search' },
+      { type: 'tool-used', value: 'search_subjects' },
       { type: 'tool-count', max: 3 },
       { type: 'no-duplicate' },
     ],

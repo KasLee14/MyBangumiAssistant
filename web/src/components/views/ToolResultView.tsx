@@ -13,8 +13,11 @@ import { TOOL_VIEWS } from './registry';
 
 /** 空结果的分工具提示 */
 const EMPTY_HINT: Readonly<Record<string, string>> = {
-  search: '换个关键词，或者改成按分类浏览。',
-  browse: '放宽评分下限，或者换一年再看。',
+  search_subjects: '换个关键词，或者改成按分类浏览。',
+  search_persons: '换个关键词再试一次。',
+  search_characters: '换个关键词再试一次。',
+  get_calendar: '这一档还没有放送数据。',
+  browse_subjects: '放宽评分下限，或者换一年再看。',
   get_details: '这一条没有取到数据，换一条再试。',
   get_relations: '这部作品还没有登记关联条目。',
   get_subject_comments: '这部作品还没有评论。',

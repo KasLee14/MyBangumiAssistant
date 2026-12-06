@@ -4,7 +4,6 @@
  * 职责：把评分、计数、日期与枚举翻成展示文本。
  * 边界：只做文本转换，缺失一律返回 null，由视图决定省略。
  */
-import type { TotalKind } from '@bgm/contract';
 import {
   CHARACTER_TYPE_LABELS,
   COLLECTION_TYPE_LABELS,
@@ -63,12 +62,6 @@ export function countText(value: number | null | undefined): string | null {
 export function dateText(value: string | null | undefined): string | null {
   if (typeof value !== 'string' || value.length === 0) return null;
   return value.slice(0, 10).replace(/-/g, '.');
-}
-
-/** 年份：取日期的前 4 位 */
-export function yearText(value: string | null | undefined): string | null {
-  if (typeof value !== 'string' || value.length === 0) return null;
-  return value.slice(0, 4);
 }
 
 /** 相对时间：今天/昨天/N 天前/N 个月前/N 年前 */
@@ -135,11 +128,6 @@ export function personTypeText(value: number | null | undefined): string | null 
 export function characterTypeText(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   return CHARACTER_TYPE_LABELS[value] ?? null;
-}
-
-/** 总数口径：估计值加「约」，未知不加 */
-export function totalKindPrefix(kind: TotalKind | null | undefined): string {
-  return kind === 'estimated' ? '约 ' : '';
 }
 
 /** 资源标题里的字幕语言 */

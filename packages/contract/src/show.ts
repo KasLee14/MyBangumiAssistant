@@ -36,7 +36,7 @@ export interface ShowParamSpec {
   readonly form: ShowParamForm;
   /** 枚举白名单；仅 enum 有 */
   readonly values?: readonly string[];
-  /** 是否必填；`archive` 的四个实体参数是"四选一"，由解析侧判定 */
+  /** 是否必填；互斥与"至少一个"由 `exactlyOne` / `atLeastOne` 声明 */
   readonly required: boolean;
 }
 
@@ -50,6 +50,10 @@ export interface ShowIntentSpec {
   readonly summary: string;
   /** 参数清单 */
   readonly params: readonly ShowParamSpec[];
+  /** 这组参数必须恰好给一个 */
+  readonly exactlyOne?: readonly string[];
+  /** 这组参数至少给一个 */
+  readonly atLeastOne?: readonly string[];
   /** 一条合法标记，提示词按意图给例子 */
   readonly example: string;
 }
@@ -113,6 +117,7 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
       { key: 'character', form: 'id', required: false },
       { key: 'episode', form: 'id', required: false },
     ],
+    exactlyOne: ['subject', 'person', 'character', 'episode'],
     example: '[[show:archive|subject=1424]]',
   },
   comments: {
@@ -141,6 +146,7 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
       { key: 'persons', form: 'ids', required: false },
       { key: 'characters', form: 'ids', required: false },
     ],
+    atLeastOne: ['subjects', 'persons', 'characters'],
     example: '[[show:entities|subjects=1424,3774]]',
   },
 };

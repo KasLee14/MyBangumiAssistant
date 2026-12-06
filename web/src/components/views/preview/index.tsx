@@ -46,9 +46,12 @@ export interface PreviewView extends PreviewSeed {
 
 /** 工具名到过程区图标族 */
 const FAMILY: Readonly<Record<QueryToolName, ToolFamily>> = {
-  search: 'search',
+  search_subjects: 'search',
+  search_persons: 'search',
+  search_characters: 'search',
   search_releases: 'search',
-  browse: 'calendar',
+  get_calendar: 'calendar',
+  browse_subjects: 'list',
   get_details: 'detail',
   get_relations: 'list',
   get_subject_comments: 'tools',

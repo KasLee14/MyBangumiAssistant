@@ -4,7 +4,7 @@
  * 职责：按意图从会话池取数据，组装成结果种类与视图载荷。
  * 边界：不解析标记、不渲染组件；正文裁剪在 consume。
  */
-import type { CalendarDay, PageMeta, SubjectComment, SubjectSummary, ToolResultKind } from '@bgm/contract';
+import type { CalendarDay, PageMeta, ShowIntent, SubjectComment, SubjectSummary, ToolResultKind } from '@bgm/contract';
 import { COMMENT_SHOW_LIMIT } from '@bgm/contract';
 import type { ViewPool } from '../pool';
 import type { ShowBlock } from './parse';
@@ -92,113 +92,136 @@ function airing(pool: ViewPool, weekdayParam: string | undefined): ShowData {
   return { kind: 'calendar', payload: { ...calendar, days: [day], focus: { weekday } } };
 }
 
+/** 放送表：某天或整周 */
+function airingOf(block: ShowBlock, pool: ViewPool): ShowData {
+  return airing(pool, block.params['weekday']);
+}
+
+/** 条目比较：按 id 从作品池挑并排序 */
+function ranked(block: ShowBlock, pool: ViewPool): ShowData {
+  const data = pickSubjects(pool, idsOf(block.params['subjects']));
+  if (data.length === 0) return { missing: '这几部作品的条目' };
+  return {
+    kind: 'subject_browse',
+    payload: {
+      kind: 'subject_browse',
+      visibility: 'public_sfw',
+      data: sortSubjects(data, block.params['basis']),
+      page: pageOf(data.length),
+    },
+  };
+}
+
+/** 角色与声优 */
+function cast(block: ShowBlock, pool: ViewPool): ShowData {
+  const subject = Number(block.params['subject']);
+  const data = entriesOfSource(pool.subjectCharacters, id => pool.characterSubjects.get(id), subject);
+  if (data.length === 0) return { missing: '这部作品的角色' };
+  return { kind: 'subject_characters', payload: { kind: 'subject_characters', subjectId: subject, data, page: pageOf(data.length) } };
+}
+
+/** 制作人员 */
+function staff(block: ShowBlock, pool: ViewPool): ShowData {
+  const subject = Number(block.params['subject']);
+  const data = entriesOfSource(pool.staff, id => pool.staffSubjects.get(id), subject);
+  if (data.length === 0) return { missing: '这部作品的工作人员' };
+  return { kind: 'subject_persons', payload: { kind: 'subject_persons', subjectId: subject, data, page: pageOf(data.length) } };
+}
+
+/** 配音角色 */
+function works(block: ShowBlock, pool: ViewPool): ShowData {
+  const person = Number(block.params['person']);
+  const data = entriesOfSource(pool.personCharacters, id => pool.characterPersons.get(id), person);
+  if (data.length === 0) return { missing: '这位声优的配音角色' };
+  return { kind: 'person_characters', payload: { kind: 'person_characters', personId: person, data, page: pageOf(data.length) } };
+}
+
+/** 章节列表 */
+function episodes(block: ShowBlock, pool: ViewPool): ShowData {
+  const subject = Number(block.params['subject']);
+  const data = entriesOfSource(pool.episodes, id => pool.episodeSubjects.get(id), subject);
+  if (data.length === 0) return { missing: '这部作品的章节' };
+  return { kind: 'episodes', payload: { kind: 'episodes', subjectId: subject, data, page: pageOf(data.length) } };
+}
+
+/** 单条档案 */
+function archive(block: ShowBlock, pool: ViewPool): ShowData {
+  const entity = (['subject', 'person', 'character', 'episode'] as const)
+    .find(key => block.params[key] !== undefined);
+  if (entity === undefined) return { missing: '档案' };
+  const kind = `${entity}_details` as ToolResultKind;
+  const payload = pool.details.get(`${kind}:${Number(block.params[entity])}`);
+  if (payload === undefined) return { missing: '这条档案' };
+  return { kind, payload };
+}
+
+/** 评论流 */
+function comments(block: ShowBlock, pool: ViewPool): ShowData {
+  const subject = Number(block.params['subject']);
+  const stored = pool.comments.get(subject);
+  if (stored === undefined || stored.length === 0) return { missing: '这部作品的评论' };
+  const wanted = idsOf(block.params['ids']);
+  const picked = wanted.length === 0
+    ? stored
+    : wanted
+      .map(id => stored.find(item => item.id === id))
+      .filter((item): item is SubjectComment => item !== undefined);
+  const data = picked.slice(0, COMMENT_SHOW_LIMIT);
+  if (data.length === 0) return { missing: '这几条评论' };
+  return {
+    kind: 'subject_comments',
+    payload: { kind: 'subject_comments', source: 'next.bgm.tv/p1', subjectId: subject, data, page: pageOf(data.length) },
+  };
+}
+
+/** 公开收藏 */
+function collections(block: ShowBlock, pool: ViewPool): ShowData {
+  const username = block.params['user'] ?? '';
+  const data = pool.collections.get(username);
+  if (data === undefined || data.length === 0) return { missing: '这个用户的公开收藏' };
+  return {
+    kind: 'user_collections',
+    payload: { kind: 'user_collections', visibility: 'public', username, data, page: pageOf(data.length) },
+  };
+}
+
+/** 实体列表：作品、人物、角色三种，按参数命中 */
+function entities(block: ShowBlock, pool: ViewPool): ShowData {
+  const subjects = pickSubjects(pool, idsOf(block.params['subjects']));
+  if (subjects.length > 0) {
+    return {
+      kind: 'subject_search',
+      payload: { kind: 'subject_search', visibility: 'public_sfw', data: subjects, page: pageOf(subjects.length) },
+    };
+  }
+  const persons = idsOf(block.params['persons']).map(id => pool.persons.get(id)).filter(item => item !== undefined);
+  if (persons.length > 0) {
+    return { kind: 'person_search', payload: { kind: 'person_search', data: persons, page: pageOf(persons.length) } };
+  }
+  const characters = idsOf(block.params['characters']).map(id => pool.characters.get(id)).filter(item => item !== undefined);
+  if (characters.length > 0) {
+    return { kind: 'character_search', payload: { kind: 'character_search', visibility: 'public_sfw', data: characters, page: pageOf(characters.length) } };
+  }
+  return { missing: '这组条目' };
+}
+
+/** 意图到取数函数：新增意图漏写时编译失败 */
+const RESOLVERS: { readonly [K in ShowIntent]: (block: ShowBlock, pool: ViewPool) => ShowData } = {
+  airing: airingOf,
+  ranked,
+  cast,
+  staff,
+  works,
+  episodes,
+  archive,
+  comments,
+  collections,
+  entities,
+};
+
 /** 按意图取数 */
 export function resolveShow(block: ShowBlock, pool: ViewPool): ShowData {
-  const params = block.params;
-  switch (block.intent) {
-    case 'airing':
-      return airing(pool, params['weekday']);
-
-    case 'ranked': {
-      const data = pickSubjects(pool, idsOf(params['subjects']));
-      if (data.length === 0) return { missing: '这几部作品的条目' };
-      return {
-        kind: 'subject_browse',
-        payload: {
-          kind: 'subject_browse',
-          visibility: 'public_sfw',
-          data: sortSubjects(data, params['basis']),
-          page: pageOf(data.length),
-        },
-      };
-    }
-
-    case 'cast': {
-      const subject = Number(params['subject']);
-      const data = entriesOfSource(pool.subjectCharacters, id => pool.characterSubjects.get(id), subject);
-      if (data.length === 0) return { missing: '这部作品的角色' };
-      return { kind: 'subject_characters', payload: { kind: 'subject_characters', subjectId: subject, data, page: pageOf(data.length) } };
-    }
-
-    case 'staff': {
-      const subject = Number(params['subject']);
-      const data = entriesOfSource(pool.staff, id => pool.staffSubjects.get(id), subject);
-      if (data.length === 0) return { missing: '这部作品的工作人员' };
-      return { kind: 'subject_persons', payload: { kind: 'subject_persons', subjectId: subject, data, page: pageOf(data.length) } };
-    }
-
-    case 'works': {
-      const person = Number(params['person']);
-      const data = entriesOfSource(pool.personCharacters, id => pool.characterPersons.get(id), person);
-      if (data.length === 0) return { missing: '这位声优的配音角色' };
-      return { kind: 'person_characters', payload: { kind: 'person_characters', personId: person, data, page: pageOf(data.length) } };
-    }
-
-    case 'episodes': {
-      const subject = Number(params['subject']);
-      const data = entriesOfSource(pool.episodes, id => pool.episodeSubjects.get(id), subject);
-      if (data.length === 0) return { missing: '这部作品的章节' };
-      return { kind: 'episodes', payload: { kind: 'episodes', subjectId: subject, data, page: pageOf(data.length) } };
-    }
-
-    case 'archive': {
-      const entity = (['subject', 'person', 'character', 'episode'] as const)
-        .find(key => params[key] !== undefined);
-      if (entity === undefined) return { missing: '档案' };
-      const kind = `${entity}_details` as ToolResultKind;
-      const payload = pool.details.get(`${kind}:${Number(params[entity])}`);
-      if (payload === undefined) return { missing: '这条档案' };
-      return { kind, payload };
-    }
-
-    case 'comments': {
-      const subject = Number(params['subject']);
-      const stored = pool.comments.get(subject);
-      if (stored === undefined || stored.length === 0) return { missing: '这部作品的评论' };
-      const wanted = idsOf(params['ids']);
-      const picked = wanted.length === 0
-        ? stored
-        : wanted
-          .map(id => stored.find(item => item.id === id))
-          .filter((item): item is SubjectComment => item !== undefined);
-      const data = picked.slice(0, COMMENT_SHOW_LIMIT);
-      if (data.length === 0) return { missing: '这几条评论' };
-      return {
-        kind: 'subject_comments',
-        payload: { kind: 'subject_comments', source: 'next.bgm.tv/p1', subjectId: subject, data, page: pageOf(data.length) },
-      };
-    }
-
-    case 'collections': {
-      const username = params['user'] ?? '';
-      const data = pool.collections.get(username);
-      if (data === undefined || data.length === 0) return { missing: '这个用户的公开收藏' };
-      return {
-        kind: 'user_collections',
-        payload: { kind: 'user_collections', visibility: 'public', username, data, page: pageOf(data.length) },
-      };
-    }
-
-    case 'entities':
-    default: {
-      const subjects = pickSubjects(pool, idsOf(params['subjects']));
-      if (subjects.length > 0) {
-        return {
-          kind: 'subject_search',
-          payload: { kind: 'subject_search', visibility: 'public_sfw', data: subjects, page: pageOf(subjects.length) },
-        };
-      }
-      const persons = idsOf(params['persons']).map(id => pool.persons.get(id)).filter(item => item !== undefined);
-      if (persons.length > 0) {
-        return { kind: 'person_search', payload: { kind: 'person_search', data: persons, page: pageOf(persons.length) } };
-      }
-      const characters = idsOf(params['characters']).map(id => pool.characters.get(id)).filter(item => item !== undefined);
-      if (characters.length > 0) {
-        return { kind: 'character_search', payload: { kind: 'character_search', visibility: 'public_sfw', data: characters, page: pageOf(characters.length) } };
-      }
-      return { missing: '这组条目' };
-    }
-  }
+  return RESOLVERS[block.intent](block, pool);
 }
 
 /** 判断是否普通对象 */

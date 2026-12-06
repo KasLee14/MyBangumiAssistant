@@ -308,9 +308,9 @@ export interface PersonCharacter {
 
 /** 工具结果的完整映射：宿主 execute 的返回类型与前端视图的入参都从这里取 */
 export interface ToolResultMap {
-  subject_search: { visibility: string; data: SubjectSummary[]; typeCounts?: Record<string, number>; page: PageMeta };
-  person_search: { data: PersonSummary[]; page: PageMeta };
-  character_search: { visibility: string; data: CharacterSummary[]; page: PageMeta };
+  subject_search: { visibility: string; data: SubjectSummary[]; typeCounts?: Record<string, number>; sourceQuery?: string; page: PageMeta };
+  person_search: { data: PersonSummary[]; sourceQuery?: string; page: PageMeta };
+  character_search: { visibility: string; data: CharacterSummary[]; sourceQuery?: string; page: PageMeta };
   calendar: {
     asOf: string;
     season: string;
@@ -342,24 +342,15 @@ export type ToolResultKind = keyof ToolResultMap;
 /** 带 kind 的完整结果 */
 export type ToolResultOf<K extends ToolResultKind> = ToolResultMap[K] & { kind: K };
 
-/** 任意一种结果（视图路由的入参） */
-export type AnyToolResult = {
-  [K in ToolResultKind]: ToolResultOf<K>;
-}[ToolResultKind];
-
 /** 查询工具名（用于路由表的第一层键） */
 export type QueryToolName =
-  | 'search'
+  | 'search_subjects'
+  | 'search_persons'
+  | 'search_characters'
   | 'search_releases'
-  | 'browse'
+  | 'get_calendar'
+  | 'browse_subjects'
   | 'get_details'
   | 'get_relations'
   | 'get_subject_comments'
   | 'get_user_collections';
-
-/** 路由表：工具名 → kind → 视图组件 */
-export type ViewTable = {
-  [T in QueryToolName]?: {
-    [K in ToolResultKind]?: (props: { result: ToolResultOf<K> }) => unknown;
-  };
-};

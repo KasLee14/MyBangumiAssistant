@@ -32,7 +32,7 @@ export interface ResultSpec {
 /** 18 种结果：kind → 工具、视图与回链 */
 export const RESULT_SPECS = {
   subject_search: {
-    tool: 'search',
+    tool: 'search_subjects',
     label: '作品列表',
     intent: 'entities',
     site: {
@@ -41,7 +41,7 @@ export const RESULT_SPECS = {
     },
   },
   person_search: {
-    tool: 'search',
+    tool: 'search_persons',
     label: '人物列表',
     intent: 'entities',
     site: {
@@ -50,7 +50,7 @@ export const RESULT_SPECS = {
     },
   },
   character_search: {
-    tool: 'search',
+    tool: 'search_characters',
     label: '角色列表',
     intent: 'entities',
     site: {
@@ -59,7 +59,7 @@ export const RESULT_SPECS = {
     },
   },
   calendar: {
-    tool: 'browse',
+    tool: 'get_calendar',
     label: '放送表',
     intent: 'airing',
     site: {
@@ -69,7 +69,7 @@ export const RESULT_SPECS = {
     },
   },
   subject_browse: {
-    tool: 'browse',
+    tool: 'browse_subjects',
     label: '作品列表',
     intent: 'ranked',
     site: {

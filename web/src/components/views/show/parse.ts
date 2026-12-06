@@ -42,18 +42,17 @@ function acceptValue(spec: ShowParamSpec, value: string): string | null {
   return ok ? parts.join(',') : null;
 }
 
-/** 必填与互斥：archive 四选一、entities 非空 */
+/** 必填与互斥：规则全部来自 `SHOW_SPECS` 的声明 */
 function shaped(intent: ShowIntent, params: Readonly<Record<string, string>>): boolean {
-  for (const spec of SHOW_SPECS[intent].params) {
-    if (spec.required && params[spec.key] === undefined) return false;
+  const spec = SHOW_SPECS[intent];
+  for (const item of spec.params) {
+    if (item.required && params[item.key] === undefined) return false;
   }
-  if (intent === 'archive') {
-    const present = ['subject', 'person', 'character', 'episode'].filter(key => params[key] !== undefined);
-    return present.length === 1;
+  if (spec.exactlyOne !== undefined) {
+    return spec.exactlyOne.filter(key => params[key] !== undefined).length === 1;
   }
-  if (intent === 'entities') {
-    const present = ['subjects', 'persons', 'characters'].filter(key => params[key] !== undefined);
-    return present.length > 0;
+  if (spec.atLeastOne !== undefined) {
+    return spec.atLeastOne.some(key => params[key] !== undefined);
   }
   return true;
 }

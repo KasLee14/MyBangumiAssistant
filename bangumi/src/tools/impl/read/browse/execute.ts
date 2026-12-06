@@ -1,62 +1,15 @@
 /**
  * browse 执行
  *
- * 职责：calendar 与 catalog 的模式互斥校验与上游分派。
- * 边界：参数已由 schema 解析；HTTP 与字段投影在 utils/bangumi。
+ * 职责：每日放送与分类浏览两条上游分派，供两个工具共用。
+ * 边界：模式互斥已由各自的 schema 表达；HTTP 与字段投影在 utils/bangumi。
  */
-import type * as z from 'zod';
 import type { SubjectSummary, ToolResultOf } from '@bgm/contract';
 import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { BangumiError, asArray, asRecord, buildPageMeta, formatSubjectSummary } from '../../../../utils/bangumi/index.js';
-import { rejectUnexpectedFields } from '../../../lib/contract.js';
-import { schema } from './schema.js';
 
-type Args = z.infer<z.ZodObject<typeof schema>>;
-
-export async function execute(
-  client: BangumiClient,
-  args: Args,
-  signal?: AbortSignal,
-): Promise<ToolResultOf<'calendar'> | ToolResultOf<'subject_browse'>> {
-  if (args.mode === 'calendar') {
-    rejectUnexpectedFields(
-      'browse(mode="calendar")',
-      {
-        subject_type: args.subject_type,
-        cat: args.cat,
-        series: args.series,
-        platform: args.platform,
-        sort: args.sort,
-        year: args.year,
-        month: args.month,
-        offset: args.offset,
-      },
-      '每日放送仅支持 weekday 和 limit；若需按分类/年月/排行浏览，请设 mode="catalog"。',
-    );
-    return handleGetCalendar(client, { weekday: args.weekday, limit_per_day: args.limit }, signal);
-  }
-  rejectUnexpectedFields('browse(mode="catalog")', { weekday: args.weekday }, 'weekday 仅用于 mode="calendar" 每日放送。');
-  if (args.subject_type === undefined) {
-    throw new BangumiError('INVALID_INPUT', 'browse(mode="catalog") 必须提供 subject_type（1书籍/2动画/3音乐/4游戏/6三次元）。');
-  }
-  return handleBrowseSubjects(
-    client,
-    {
-      subject_type: args.subject_type,
-      cat: args.cat,
-      series: args.series,
-      platform: args.platform,
-      sort: args.sort ?? 'rank',
-      year: args.year,
-      month: args.month,
-      limit: args.limit,
-      offset: args.offset ?? 0,
-    },
-    signal,
-  );
-}
-
-async function handleGetCalendar(
+/** 每日放送：取整周后按 weekday 与每日条数过滤。 */
+export async function handleGetCalendar(
   client: BangumiClient,
   args: { weekday?: number | undefined; limit_per_day: number },
   signal?: AbortSignal,
@@ -110,7 +63,8 @@ function airDateRangeOf(days: { subjects: SubjectSummary[] }[]): { min: string; 
   return min !== undefined && max !== undefined ? { min, max } : null;
 }
 
-async function handleBrowseSubjects(
+/** 分类浏览：按类型、分类、年月与排序取一页。 */
+export async function handleBrowseSubjects(
   client: BangumiClient,
   args: {
     subject_type: 1 | 2 | 3 | 4 | 6;
