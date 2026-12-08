@@ -23,7 +23,8 @@ export type EvalCheckType =
   | 'result-contains'
   | 'error-code'
   | 'duration-ms'
-  | 'no-duplicate';
+  | 'no-duplicate'
+  | 'show-intent';
 
 /** 一条断言：类型、期望值与上限。 */
 export interface EvalCheckView {

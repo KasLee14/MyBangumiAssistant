@@ -75,7 +75,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `EvalDock.tsx` | 测试台浮标：`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；几何来自共享 `utils/dockGeometry.ts`（`panelPoint` 决定面板摆浮标另一侧），圆钮用共享 `.dockButton` 类 | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
-| `EvalPanel.tsx` | 测试台面板：按**分类**分组列出 43 条对话用例（8 条冒烟 + 15 条组件 + 20 条需求，共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果**；面板壳用共享 `.dockPanel` / `.dockPanelHead` / `.dockPanelBody` 类 | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
+| `EvalPanel.tsx` | 测试台面板：按**分类**分组列出 49 条对话用例（8 条冒烟 + 15 条组件 + 26 条需求，共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果**；面板壳用共享 `.dockPanel` / `.dockPanelHead` / `.dockPanelBody` 类 | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
 | `EvalCaseDialog.tsx` | 用例详情弹窗（共享 `Modal`，940 宽，窄屏折单栏）：左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏指标验收与断言；「开始执行」后由宿主新建会话跑真实对话，弹窗每 700ms 轮询 `/api/eval/progress` 逐轮长出结果，关闭弹窗不打断执行 | `web/src/page/mainPage/components/eval/EvalCaseDialog.tsx` | 改执行入口、流程展示或结果呈现 |
 | `EvalMetricTable.tsx` | 指标验收表：指标 / 标准 / 本次 / 判定；行来自宿主（标准来自用例预算，实测来自执行结果） | `web/src/page/mainPage/components/eval/EvalMetricTable.tsx` | 改验收表排版或数值格式 |
 

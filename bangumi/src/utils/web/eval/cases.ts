@@ -1,7 +1,7 @@
 /**
  * 评估用例
  *
- * 职责：18 条工具契约用例与 43 条对话用例（8 条冒烟 + 15 条组件 + 20 条需求），浮窗里真实跑。
+ * 职责：18 条工具契约用例与 49 条对话用例（8 条冒烟 + 15 条组件 + 26 条需求），浮窗里真实跑。
  * 边界：只放数据与中文名映射；执行、断言与回放在 runner 与 checks。
  */
 import type { EvalCaseView, EvalCatalogView, EvalCheckType } from '@bgm/contract';
@@ -19,6 +19,7 @@ export const CHECK_LABELS: Readonly<Record<EvalCheckType, string>> = {
   'error-code': '错误码',
   'duration-ms': '耗时上限',
   'no-duplicate': '重复调用检查',
+  'show-intent': '展示意图',
 };
 
 /**

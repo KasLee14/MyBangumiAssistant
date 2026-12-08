@@ -19,6 +19,8 @@ export interface CheckContext {
   errorCode?: string;
   /** 执行耗时 */
   durationMs: number;
+  /** 助手正文全文；展示意图断言用 */
+  text?: string;
 }
 
 /** 按点分路径取值；`data.0.name` 同时支持对象键与数组下标。 */
@@ -49,6 +51,15 @@ function show(value: unknown): string {
   } catch {
     return String(value);
   }
+}
+
+/** 展示标记：只取意图名，参数不参与判定 */
+const SHOW_TOKEN = /\[\[show:([a-z][a-z-]*)/gu;
+
+/** 回答里出现过的展示意图 */
+function intentsOf(text: string | undefined): string[] {
+  if (text === undefined) return [];
+  return [...text.matchAll(SHOW_TOKEN)].map(match => match[1] ?? '');
 }
 
 /** 相邻重复：同一工具连续出现两次，通常意味着重试环。 */
@@ -85,6 +96,14 @@ function judge(check: EvalCheckView, context: CheckContext): { ok: boolean; expe
     }
     case 'no-duplicate':
       return { ok: !hasAdjacentRepeat(context.calls), expected: '没有相邻重复调用', actual: hasAdjacentRepeat(context.calls) ? context.calls.join(' → ') : '没有重复' };
+    case 'show-intent': {
+      const found = intentsOf(context.text);
+      return {
+        ok: found.includes(wanted),
+        expected: `出现展示意图 ${wanted}`,
+        actual: found.length > 0 ? found.join('、') : '没有展示标记',
+      };
+    }
     default:
       return { ok: false, expected: '已知的断言类型', actual: `未知类型 ${String(check.type)}` };
   }

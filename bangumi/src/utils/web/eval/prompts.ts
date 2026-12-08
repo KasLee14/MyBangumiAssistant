@@ -1,7 +1,7 @@
 /**
  * 提示词用例
  *
- * 职责：35 条组件与需求对话用例，按 11 个分类供测试台选用。
+ * 职责：41 条组件与需求对话用例，按 10 个分类供测试台选用。
  * 边界：只放用例数据；执行、断言与指标在 run 与 budgets。
  */
 import type { EvalCaseDef, EvalCheckDef } from './defs.js';
@@ -435,7 +435,73 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     checks: checksOf(['get_user_collections'], MULTI),
     note: NEED_NOTE,
   },
+  {
+    id: 'prompt.need.collections.5',
+    title: '收藏：锐评我的品味',
+    group: NEED.collections,
+    mode: 'turn',
+    tool: 'get_user_collections',
+    turns: ['锐评一下我的收藏品味。'],
+    budgets: MULTI,
+    checks: checksOf(['get_user_collections'], MULTI),
+    note: '人工复核：写了标记就必须是 collections 带 ids；正文最多点名两部；不要出现「近几年没碰」这类无据断言。',
+  },
+  {
+    id: 'prompt.need.collections.6',
+    title: '收藏：全部动画',
+    group: NEED.collections,
+    mode: 'turn',
+    tool: 'get_user_collections',
+    turns: ['看看我的全部动画收藏。'],
+    budgets: MULTI,
+    checks: checksOf(['get_user_collections'], MULTI),
+    note: '人工复核：若写标记，确认是否带 ids 控制体量；不带 ids 时观察卡片行数。',
+  },
+  {
+    id: 'prompt.need.series.5',
+    title: '系列：搜索结果摆出来',
+    group: NEED.series,
+    mode: 'turn',
+    tool: 'search_subjects',
+    turns: ['帮我搜一下《轻音少女》，把搜到的作品摆出来。'],
+    budgets: SINGLE,
+    checks: [...checksOf(['search_subjects'], SINGLE), { type: 'show-intent', value: 'entities' }],
+    note: '人工复核：卡片底部「在 Bangumi 打开」应回搜索页，不是首条作品页。',
+  },
+  {
+    id: 'prompt.need.series.6',
+    title: '系列：作品档案摆出来',
+    group: NEED.series,
+    mode: 'turn',
+    tool: 'get_details',
+    turns: ['把《轻音少女》的详情摆出来。'],
+    budgets: SINGLE,
+    checks: [...checksOf(['get_details'], SINGLE), { type: 'show-intent', value: 'archive' }],
+    note: '人工复核：简介由卡片承载，正文不整段复述。',
+  },
+  {
+    id: 'prompt.need.rating.5',
+    title: '口碑：前五条短评摆出来',
+    group: NEED.rating,
+    mode: 'turn',
+    tool: 'get_subject_comments',
+    turns: ['把《轻音少女》的前 5 条短评摆出来。'],
+    budgets: MULTI,
+    checks: [...checksOf(['get_subject_comments'], MULTI), { type: 'show-intent', value: 'comments' }],
+    note: '人工复核：最多 3 条，超出时给「其中 N 项没有取到」；正文不整段复述评论。',
+  },
+  {
+    id: 'prompt.need.airing.5',
+    title: '追番：找种子',
+    group: NEED.airing,
+    mode: 'turn',
+    tool: 'search_releases',
+    turns: ['帮我找《葬送的芙莉莲》的种子。'],
+    budgets: MULTI,
+    checks: checksOf(['search_releases'], MULTI),
+    note: '人工复核：releases 没有对应卡片，回答不应出现 [[show:...]] 标记。',
+  },
 ];
 
-/** 35 条提示词用例：先组件，后需求 */
+/** 41 条提示词用例：先组件，后需求 */
 export const PROMPT_CASES: readonly EvalCaseDef[] = [...COMPONENT_CASES, ...NEED_CASES];

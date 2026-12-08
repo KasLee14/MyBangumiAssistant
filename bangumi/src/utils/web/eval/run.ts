@@ -40,6 +40,8 @@ export interface TurnOutcome {
   calls: string[];
   /** 本轮步骤序列 */
   steps: EvalStepView[];
+  /** 本轮助手正文全文；展示意图断言用 */
+  text: string;
   /** 本轮指标；中断或出错时可能没有 */
   metrics?: TurnMetricsView;
 }
@@ -204,6 +206,7 @@ export async function runTurnCase(def: EvalCaseView, runner: TurnRunner): Promis
   const startedAt = Date.now();
   const turns: EvalTurnResultView[] = [];
   const calls: string[] = [];
+  const texts: string[] = [];
   let interrupted = false;
 
   try {
@@ -211,6 +214,7 @@ export async function runTurnCase(def: EvalCaseView, runner: TurnRunner): Promis
       const input = inputs[index] ?? '';
       const outcome = await runner.runTurn(input);
       calls.push(...outcome.calls);
+      texts.push(outcome.text);
       turns.push({
         index: index + 1,
         input,
@@ -235,7 +239,7 @@ export async function runTurnCase(def: EvalCaseView, runner: TurnRunner): Promis
   const metrics = metricsOf(turns);
   const rows: EvalMetricRowView[] = budgetRows(def.budgets, metrics);
   const durationMs = Date.now() - startedAt;
-  const checks = runChecks(def.checks, { calls, durationMs });
+  const checks = runChecks(def.checks, { calls, durationMs, text: texts.join('\n') });
   const passed = !interrupted && checks.every(check => check.ok) && rows.every(row => row.ok);
   const last = metrics.at(-1);
   return {

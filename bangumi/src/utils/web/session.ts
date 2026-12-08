@@ -1170,6 +1170,11 @@ export class WebSession {
     const items = this.items.filter((item): item is ToolItemView => item.kind === 'tool' && item.turn === turnNumber);
     const status = turn.status === 'aborted' ? 'aborted' : turn.status === 'error' ? 'error' : 'done';
     const steps = stepsOf(this.items, turnNumber, input);
+    const answers = this.items.filter(
+      (item): item is Extract<TranscriptItemView, { kind: 'assistant' }> =>
+        item.kind === 'assistant' && item.turn === turnNumber,
+    );
+    const text = answers.map(item => item.content.map(block => block.text).join('')).join('\n');
     // 进度里补一块：弹窗轮询到它就把这一轮的步骤与指标画出来。
     if (this.evalProgress.running) {
       this.evalProgress.turns.push({
@@ -1184,6 +1189,7 @@ export class WebSession {
       status,
       calls: items.map(item => item.name),
       steps,
+      text,
       ...(turn.metrics === undefined ? {} : { metrics: turn.metrics }),
     };
   }
