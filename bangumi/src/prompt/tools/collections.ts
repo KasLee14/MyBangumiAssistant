@@ -10,7 +10,7 @@ import type { ToolContract } from '../../utils/contract/prompt.js';
 export const collectionsContract: ToolContract = {
   tag: 'collections_contract',
   readings: [
-    '正文只写结论（如「看了 12 部」）与口径。',
+    '要看自己给的评分、比较收藏里的几部时，用 collections 带 ids；不要用 ranked 代替，个人评分只在收藏条目里。',
     '只包含该用户公开可见的收藏，私密收藏不会出现；数量比用户预期少时说明这一点。',
   ],
   example: { username: 'sai', subject_type: 2, collection_type: 2, limit: 20 },

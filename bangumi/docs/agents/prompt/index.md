@@ -13,7 +13,7 @@
 
 `PROMPT_CONFIG` 的三项分别是 `system`（段数组，顺序即渲染顺序）、`tool`（工具名到 `ToolContract` 的映射）与 `notes`（动态段）。入口从它取四样东西注入：渲染好的系统字符串、契约映射、渲染后的契约段与动态段。
 
-展示知识按两层分工：`parts/view.ts` 的 `SHOW_CATALOG` 常驻，给出**十种展示意图（show）与一句能力**、标记语法与六条硬规则（第 5 条限定标记只能引用本轮已取到的数据，第 6 条要求看自己给的评分时用 `collections` 带 `ids`），保证模型在没调用工具的一轮也知道有哪些意图可用；工具契约的首句由 `results` 自动渲染出**该工具产出哪些结果、各默认哪个意图**，`readings` 再补字段口径与裁剪要求，只在调用后付 token。意图清单不手写——`@bgm/contract` 的 `SHOW_INTENTS` 与 `SHOW_SPECS`（中文名、一句能力、参数白名单、一条合法标记）是唯一来源，`SHOW_CATALOG` 由它们渲染，前端 `web/src/components/views/show/parse.ts` 也按同一份参数白名单校验正文标记。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
+展示知识按两层分工：`parts/view.ts` 的 `SHOW_CATALOG` 常驻，给出**十种展示意图（show）与一句能力**、标记语法与五条硬规则（第 5 条限定标记只能引用本轮已取到的数据；看自己给的评分用 `collections` 带 `ids` 的口径在 `collections` 契约的 `readings` 里，调用后披露），保证模型在没调用工具的一轮也知道有哪些意图可用；工具契约的首句由 `results` 自动渲染出**该工具产出哪些结果、各默认哪个意图**，`readings` 再补字段口径与裁剪要求，只在调用后付 token。意图清单不手写——`@bgm/contract` 的 `SHOW_INTENTS` 与 `SHOW_SPECS`（中文名、一句能力、参数白名单、一条合法标记）是唯一来源，`SHOW_CATALOG` 由它们渲染，前端 `web/src/components/views/show/parse.ts` 也按同一份参数白名单校验正文标记。工具的参数与枚举不在这里重复——那是 `src/tools/impl/read/<工具>/schema.ts` 的 JSON Schema，每次请求随工具声明下发。
 
 `prompt/index.ts` 还导出 `BANGUMI_PROMPT_SECTIONS`、`BANGUMI_TOOL_CONTRACTS`、`BANGUMI_PROMPT_NOTES` 与 `buildToolPrompts`：`src/launcherMain.ts` 先跑 `assertToolResultCoverage`，再渲染契约——工具清单与契约清单缺一个或多一个、`example` 不是该工具 schema 能解析的参数，都直接让启动失败；前三项同时供 `/api/prompts` 投影，工具契约还会多投影 `readings` / `example` 两个槽位。
 
@@ -37,7 +37,7 @@
 | `bangumi/src/prompt/index.ts` | `PROMPT_CONFIG`（系统段、工具契约与动态段）与由它渲染的 `BANGUMI_SYSTEM_PROMPT` / `BANGUMI_TOOL_CONTRACTS` / `BANGUMI_PROMPT_NOTES` | 改注入顺序与总入口 |
 | `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（结论先行、Markdown、长度、不写口径铺垫、出处、措辞，以及列表类只写一句结论、不写「几点说明」这类防御性段落；共 11 条） | 改人设、改回答方式 |
 | `bangumi/src/prompt/parts/instructions.ts` | `TOOL_ROUTING`（场景与选择顺序）、`TOOL_RULES`（跨工具硬规则）、`TOOL_RESULT_PROTOCOL`（结果标签与数据边界） | 改路由、改通用规则 |
-| `bangumi/src/prompt/parts/view.ts` | `SHOW_CATALOG`（十种展示意图的中文名与一句能力、标记语法、六条硬规则）与 `ANSWER_SHAPE`（答案形状：一句结论、按对象分条、每条紧跟自己的标记、不写过程说明） | 加 / 改展示意图、改展示口径 |
+| `bangumi/src/prompt/parts/view.ts` | `SHOW_CATALOG`（十种展示意图的中文名与一句能力、标记语法、五条硬规则）与 `ANSWER_SHAPE`（答案形状：一句结论、按对象分条、每条紧跟自己的标记、不写过程说明） | 加 / 改展示意图、改展示口径 |
 | `bangumi/src/prompt/parts/notes.ts` | `PROMPT_NOTES`：按工具结果追加的动态段，目前是 search 的 `<search_page_note>` | 加 / 改结果驱动提示 |
 | `bangumi/src/prompt/tools/index.ts` | `TOOL_CONTRACTS` 与 `buildToolPrompts`：工具名到契约对象的映射，以及「清单对账 + 示例校验 + 渲染」的注入前准备 | 加工具时登记契约 |
 | `bangumi/src/prompt/tools/render.ts` | `renderToolContract`：把契约对象与工具声明的结果种类渲染成 `<xxx_contract>`，首句、`口径：`、`示例：`三段格式的唯一来源 | 改契约的排版格式 |

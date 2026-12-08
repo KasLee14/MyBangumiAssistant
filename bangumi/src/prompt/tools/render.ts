@@ -10,7 +10,9 @@ import type { PromptSection, ToolContract } from '../../utils/contract/prompt.js
 /** 结果清单：中文名后括注默认展示意图，按工具声明顺序；没有结果种类时说明是本地数据 */
 function outcomeList(kinds: readonly ToolResultKind[]): string {
   if (kinds.length === 0) return '本机订阅数据（无对应卡片）';
-  return kinds.map((kind) => `${RESULT_SPECS[kind].label}（${RESULT_SPECS[kind].intent}）`).join('、');
+  return kinds
+    .map((kind) => `${RESULT_SPECS[kind].label}（${RESULT_SPECS[kind].intent ?? '无对应卡片'}）`)
+    .join('、');
 }
 
 /** 渲染一段工具契约：首句列结果，随后是口径与示例。 */
