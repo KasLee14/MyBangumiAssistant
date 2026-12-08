@@ -22,6 +22,8 @@ import { RESULT_SPECS } from '@bgm/contract';
 export interface ViewPool {
   /** 作品摘要，按作品 id 索引 */
   readonly subjects: Map<number, SubjectSummary>;
+  /** 作品来源搜索词，按作品 id 索引 */
+  readonly subjectQueries: Map<number, string>;
   /** 人物摘要，按人物 id 索引 */
   readonly persons: Map<number, PersonSummary>;
   /** Staff 人物，带职位与集数 */
@@ -68,6 +70,7 @@ function asArray(value: unknown): unknown[] {
 function emptyPool(): ViewPool {
   return {
     subjects: new Map(),
+    subjectQueries: new Map(),
     persons: new Map(),
     staff: new Map(),
     characters: new Map(),
@@ -122,7 +125,12 @@ type Writer = (pool: ViewPool, data: Record<string, unknown>, item: TranscriptIt
 
 /** 作品列表：搜索、分类浏览、关联作品、参与作品共用 */
 function writeSubjects(pool: ViewPool, data: Record<string, unknown>): void {
-  for (const entry of asArray(data.data)) putSubject(pool, entry);
+  const sourceQuery = typeof data.sourceQuery === 'string' ? data.sourceQuery : null;
+  for (const entry of asArray(data.data)) {
+    if (!isRecord(entry)) continue;
+    putSubject(pool, entry);
+    if (sourceQuery !== null && typeof entry.id === 'number') pool.subjectQueries.set(entry.id, sourceQuery);
+  }
 }
 
 /** 人物搜索 */

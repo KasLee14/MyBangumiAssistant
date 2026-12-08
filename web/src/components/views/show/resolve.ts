@@ -54,6 +54,15 @@ function pickSubjects(pool: ViewPool, list: readonly number[]): SubjectSummary[]
   return out;
 }
 
+/** 同源搜索词：全部同源才给词，混合来源给 null */
+function sourceOf(pool: ViewPool, ids: readonly (number | null)[]): string | null {
+  if (ids.length === 0) return null;
+  const queries = ids.map(id => (id === null ? undefined : pool.subjectQueries.get(id)));
+  const first = queries[0];
+  if (first === undefined) return null;
+  return queries.every(query => query === first) ? first : null;
+}
+
 /** 缺省按评分降序，缺失垫底 */
 function byScore(left: SubjectSummary, right: SubjectSummary): number {
   return (right.score ?? -1) - (left.score ?? -1);
@@ -105,12 +114,14 @@ function ranked(block: ShowBlock, pool: ViewPool): ShowData {
   const data = pickSubjects(pool, wanted);
   if (data.length === 0) return { missing: '这几部作品的条目' };
   const dropped = wanted.length - data.length;
+  const sourceQuery = sourceOf(pool, data.map(item => item.id));
   return {
     kind: 'subject_browse',
     payload: {
       kind: 'subject_browse',
       visibility: 'public_sfw',
       data: sortSubjects(data, block.params['basis']),
+      ...(sourceQuery === null ? {} : { sourceQuery }),
       page: pageOf(data.length),
     },
     ...(dropped > 0 ? { dropped } : {}),
@@ -206,9 +217,16 @@ function entities(block: ShowBlock, pool: ViewPool): ShowData {
   const subjectIds = idsOf(block.params['subjects']);
   const subjects = pickSubjects(pool, subjectIds);
   if (subjects.length > 0) {
+    const sourceQuery = sourceOf(pool, subjects.map(item => item.id));
     return {
       kind: 'subject_search',
-      payload: { kind: 'subject_search', visibility: 'public_sfw', data: subjects, page: pageOf(subjects.length) },
+      payload: {
+        kind: 'subject_search',
+        visibility: 'public_sfw',
+        data: subjects,
+        ...(sourceQuery === null ? {} : { sourceQuery }),
+        page: pageOf(subjects.length),
+      },
       ...(subjectIds.length > subjects.length ? { dropped: subjectIds.length - subjects.length } : {}),
     };
   }

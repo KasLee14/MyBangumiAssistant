@@ -53,7 +53,7 @@ function Overview({ tool, onOpenApi }: { tool: ToolCatalogEntryView; onOpenApi: 
               <span className="api-out">
                 <span className="method" data-method={variant.method}>{variant.method}</span>
                 <span className="tag pink">{variant.resultKind}</span>
-                <span className="node view">{result.intent}</span>
+                <span className="node view">{result.intent ?? '无'}</span>
               </span>
             </button>
           );
@@ -78,7 +78,7 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
         <div className="preview-stage">
           {preview === undefined ? <p className="agentEmpty">没有这个结果的预览示例。</p> : <PreviewStage view={preview} />}
           <div className="preview-cap">
-            <span>预览 · {spec.intent}</span>
+            <span>预览 · {spec.intent ?? '无'}</span>
             <span>{variant.resultKind}</span>
           </div>
         </div>
@@ -93,7 +93,7 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
           <div className="side-card appCard">
             <h4>产出</h4>
             <dl className="kv"><dt>kind</dt><dd><span className="tag pink">{variant.resultKind}</span></dd></dl>
-            <dl className="kv"><dt>意图</dt><dd><span className="node view">{spec.intent}</span></dd></dl>
+            <dl className="kv"><dt>意图</dt><dd><span className="node view">{spec.intent ?? '无'}</span></dd></dl>
             <details>
               <summary>响应示例</summary>
               <pre className="code">{variant.responseExample}</pre>

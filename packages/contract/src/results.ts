@@ -23,8 +23,8 @@ export interface ResultSpec {
   readonly tool: QueryToolName;
   /** 结果的中文名，工具契约首句由它渲染 */
   readonly label: string;
-  /** 该结果默认对应的展示意图 */
-  readonly intent: ShowIntent;
+  /** 该结果默认对应的展示意图；没有可展示形态时为 null */
+  readonly intent: ShowIntent | null;
   /** 回链到 bgm.tv 的规则 */
   readonly site: SiteSpec;
 }
@@ -188,7 +188,7 @@ export const RESULT_SPECS = {
   releases: {
     tool: 'search_releases',
     label: '蜜柑资源',
-    intent: 'entities',
+    intent: null,
     site: {
       templates: ['https://mikanani.me/Home/Search?searchstr={query}'],
       page: 'https://mikanani.me/Home/Search?searchstr={sourceQuery}',
