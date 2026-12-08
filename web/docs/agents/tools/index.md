@@ -20,7 +20,7 @@
 
 ## 检查链
 
-`npm run check` 的六步串行、每步覆盖什么、失败怎么修，逐篇写在 [checks](../checks/index.md)——本目录不重复那份清单，只说明三个脚本各自的职责。
+`npm run check` 的七步串行、每步覆盖什么、失败怎么修，逐篇写在 [checks](../checks/index.md)——本目录不重复那份清单，只说明三个脚本各自的职责。
 
 `gen:cards` 是生成器的写盘模式（内容没变则不写盘）；`check-docs.mjs` 与 `check-comments.mjs` 本身只读，没有写盘模式。
 
