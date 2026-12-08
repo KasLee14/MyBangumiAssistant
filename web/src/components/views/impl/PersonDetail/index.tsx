@@ -5,9 +5,15 @@
  * 边界：只读详情载荷，缺字段整行省略。
  */
 import type { ReactNode } from 'react';
+
 import type {
-  Bio, CharacterDetails, InfoboxItem, PersonDetails, ToolResultOf,
+  Bio,
+  CharacterDetails,
+  InfoboxItem,
+  PersonDetails,
+  ToolResultOf
 } from '@bgm/contract';
+
 import { careerText, characterTypeText, countText, genderText, personTypeText } from '../../format';
 import { Kv, Section } from '../../parts/Meta';
 import { Poster } from '../../parts/Poster';
@@ -15,17 +21,16 @@ import { SiteLink } from '../../parts/SiteLink';
 import { TextLink } from '../../parts/TextLink';
 
 /** 人物详情入参 */
-export type PersonDetailData =
-  | ToolResultOf<'person_details'>
-  | ToolResultOf<'character_details'>;
+export type PersonDetailData = ToolResultOf<'person_details'> | ToolResultOf<'character_details'>;
 
 /** 资料前 N 行的上限 */
 const INFOBOX_LIMIT = 10;
 
 /** 生日文本，缺失部分省略 */
 function birthText(bio: Bio): string | null {
-  const parts = [bio.birthYear, bio.birthMonth, bio.birthDay]
-    .filter((value): value is number => value !== null);
+  const parts = [bio.birthYear, bio.birthMonth, bio.birthDay].filter(
+    (value): value is number => value !== null
+  );
   return parts.length === 0 ? null : parts.join(' / ');
 }
 
@@ -44,7 +49,7 @@ function infoboxValue(value: InfoboxItem['value']): ReactNode {
 /** 资料行：infobox 前 N 行再加 bio 去重 */
 function profileRows(
   item: PersonDetails | CharacterDetails,
-  extra: readonly (readonly [string, ReactNode])[],
+  extra: readonly (readonly [string, ReactNode])[]
 ): (readonly [string, ReactNode])[] {
   const rows: (readonly [string, ReactNode])[] = (item.infobox ?? [])
     .slice(0, INFOBOX_LIMIT)
@@ -89,7 +94,7 @@ function dossier(data: PersonDetailData): ReactNode {
   const collects = collectText(item);
   const rows = profileRows(item, [
     ['性别', genderText(item.bio.gender)],
-    ['生日', birthText(item.bio)],
+    ['生日', birthText(item.bio)]
   ]);
   const link = item.url ?? undefined;
   return (
@@ -102,7 +107,9 @@ function dossier(data: PersonDetailData): ReactNode {
       <div className="vDossierCol">
         <div className="vNameRow">
           <h3 className="vDetailName">
-            <a className="vDetailNameLink" href={link} target="_blank" rel="noreferrer">{item.name}</a>
+            <a className="vDetailNameLink" href={link} target="_blank" rel="noreferrer">
+              {item.name}
+            </a>
           </h3>
           {collects === null ? null : <span className="vCollectCount">{collects}</span>}
         </div>
@@ -114,7 +121,9 @@ function dossier(data: PersonDetailData): ReactNode {
         )}
         <Kv rows={rows} />
         {summary === '' ? null : (
-          <Section title="简介" note={summaryNote(item)}><p className="vProse">{summary}</p></Section>
+          <Section title="简介" note={summaryNote(item)}>
+            <p className="vProse">{summary}</p>
+          </Section>
         )}
       </div>
     </div>

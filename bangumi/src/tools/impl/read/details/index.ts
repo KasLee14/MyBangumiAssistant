@@ -5,9 +5,9 @@
  * 边界：参数契约在 schema.ts，执行逻辑在 execute.ts。
  */
 import { defineTool } from '../../../lib/contract.js';
-import { schema } from './schema.js';
-import { execute } from './execute.js';
 import { detailsApi } from './api.js';
+import { execute } from './execute.js';
+import { schema } from './schema.js';
 
 export const detailsTool = defineTool({
   name: 'get_details',
@@ -17,5 +17,5 @@ export const detailsTool = defineTool({
   input: schema,
   api: detailsApi,
   results: ['subject_details', 'person_details', 'character_details', 'episode_details'],
-  execute,
+  execute
 });

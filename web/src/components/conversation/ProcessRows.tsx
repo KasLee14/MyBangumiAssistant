@@ -5,17 +5,21 @@
  * 边界：不读 store；视图由结果展台渲染，不在这里。
  */
 import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { ReasoningItemView, ToolItemView } from '../../types/protocol';
-import { MessageBlocks } from '../content';
-import { firstLine } from '../../utils/process';
-import type { ProcessItem } from '../../types/turns';
+
 import { TOOL_STATE } from '../../constants/tools';
+import type { ReasoningItemView, ToolItemView } from '../../types/protocol';
+import type { ProcessItem } from '../../types/turns';
+import { firstLine } from '../../utils/process';
 import { toolExpandable } from '../../utils/toolViews';
+import { MessageBlocks } from '../content';
 import { ToolResultView } from '../views';
 import { ChevronIcon, ProcessIcon, ReasoningIcon } from './ProcessIcons';
 
 /** 维护 until-found 折叠 */
-export function useUntilFound(open: boolean, onReveal: () => void): RefObject<HTMLDivElement | null> {
+export function useUntilFound(
+  open: boolean,
+  onReveal: () => void
+): RefObject<HTMLDivElement | null> {
   const ref = useRef<HTMLDivElement>(null);
   const reveal = useRef(onReveal);
   reveal.current = onReveal;
@@ -36,7 +40,11 @@ export function useUntilFound(open: boolean, onReveal: () => void): RefObject<HT
 }
 
 /** 思考行 */
-export const ReasoningRow = memo(function ReasoningRow({ item, open, onToggle }: {
+export const ReasoningRow = memo(function ReasoningRow({
+  item,
+  open,
+  onToggle
+}: {
   item: ReasoningItemView;
   open: boolean;
   onToggle(open: boolean): void;
@@ -70,14 +78,20 @@ export const ReasoningRow = memo(function ReasoningRow({ item, open, onToggle }:
 });
 
 /** 按类型分发过程行 */
-export const ProcessRow = memo(function ProcessRow({ item, open, onToggle }: {
+export const ProcessRow = memo(function ProcessRow({
+  item,
+  open,
+  onToggle
+}: {
   item: ProcessItem;
   open: boolean;
   onToggle(open: boolean): void;
 }): ReactNode {
-  return item.kind === 'reasoning'
-    ? <ReasoningRow item={item} open={open} onToggle={onToggle} />
-    : <ToolRow item={item} open={open} onToggle={onToggle} />;
+  return item.kind === 'reasoning' ? (
+    <ReasoningRow item={item} open={open} onToggle={onToggle} />
+  ) : (
+    <ToolRow item={item} open={open} onToggle={onToggle} />
+  );
 });
 
 /** 行内文本最大行数 */
@@ -110,7 +124,12 @@ function ToolResultBody({ item }: { item: ToolItemView }): ReactNode {
 }
 
 /** 工具行 */
-export const ToolRow = memo(function ToolRow({ item, open, onToggle, depth = 0 }: {
+export const ToolRow = memo(function ToolRow({
+  item,
+  open,
+  onToggle,
+  depth = 0
+}: {
   item: ToolItemView;
   open: boolean;
   onToggle(open: boolean): void;
@@ -122,15 +141,26 @@ export const ToolRow = memo(function ToolRow({ item, open, onToggle, depth = 0 }
   const body = useUntilFound(open, () => onToggle(true));
   /** 子调用开合状态 */
   const [openCalls, setOpenCalls] = useState<Record<string, boolean>>({});
-  const inline = item.showDetail === true && item.result?.text !== undefined && item.result.text.trim().length > 0;
+  const inline =
+    item.showDetail === true &&
+    item.result?.text !== undefined &&
+    item.result.text.trim().length > 0;
   return (
-    <div className="toolRow" data-state={item.state} data-family={item.family} data-open={open} data-depth={depth}>
+    <div
+      className="toolRow"
+      data-state={item.state}
+      data-family={item.family}
+      data-open={open}
+      data-depth={depth}
+    >
       <button
         type="button"
         className="processRowTitle"
         aria-expanded={expandable ? open : undefined}
         disabled={!expandable}
-        onClick={() => { if (expandable) onToggle(!open); }}
+        onClick={() => {
+          if (expandable) onToggle(!open);
+        }}
       >
         <ProcessIcon family={item.family} className="processIcon" />
         <span className="processLabel">{item.title}</span>

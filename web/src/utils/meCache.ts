@@ -50,17 +50,23 @@ function write<T>(key: string, value: T): void {
   try {
     const cache: Cache<T> = { version: VERSION, savedAt: Date.now(), value };
     window.localStorage.setItem(key, JSON.stringify(cache));
-  } catch { /* 忽略写入失败 */ }
+  } catch {
+    /* 忽略写入失败 */
+  }
 }
 
 /** 判断收藏视图结构完整 */
 function collectionsOk(value: unknown): value is MyCollectionsView {
   if (value === null || typeof value !== 'object') return false;
   const row = value as Partial<MyCollectionsView>;
-  const lane = (item: unknown): boolean => item !== null && typeof item === 'object' && Array.isArray((item as { items?: unknown }).items);
-  return (row.username === null || typeof row.username === 'string')
-    && typeof row.fetchedAt === 'number'
-    && lane(row.doing) && lane(row.wish);
+  const lane = (item: unknown): boolean =>
+    item !== null && typeof item === 'object' && Array.isArray((item as { items?: unknown }).items);
+  return (
+    (row.username === null || typeof row.username === 'string') &&
+    typeof row.fetchedAt === 'number' &&
+    lane(row.doing) &&
+    lane(row.wish)
+  );
 }
 
 /** 读回收藏缓存 */
@@ -76,7 +82,15 @@ export function saveCachedCollections(view: MyCollectionsView): void {
 
 /** 判断订阅数组中每一项都有 bgmId */
 function subscriptionsOk(value: unknown): value is SubscriptionItem[] {
-  return Array.isArray(value) && value.every(item => item !== null && typeof item === 'object' && typeof (item as SubscriptionItem).bgmId === 'number');
+  return (
+    Array.isArray(value) &&
+    value.every(
+      item =>
+        item !== null &&
+        typeof item === 'object' &&
+        typeof (item as SubscriptionItem).bgmId === 'number'
+    )
+  );
 }
 
 /** 读回订阅缓存 */
@@ -96,5 +110,7 @@ export function clearMeCache(): void {
   try {
     window.localStorage.removeItem(COLLECTIONS_KEY);
     window.localStorage.removeItem(SUBSCRIPTIONS_KEY);
-  } catch { /* 忽略清理失败 */ }
+  } catch {
+    /* 忽略清理失败 */
+  }
 }

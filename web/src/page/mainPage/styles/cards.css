@@ -133,7 +133,8 @@
   background: var(--bgm-primary-deep);
   border: 1px solid var(--bgm-primary-deep);
   color: var(--bgm-on-accent);
-  box-shadow: 0 var(--app-space-4) var(--app-space-16) color-mix(in srgb, var(--bgm-primary) 26%, transparent);
+  box-shadow: 0 var(--app-space-4) var(--app-space-16)
+    color-mix(in srgb, var(--bgm-primary) 26%, transparent);
 }
 
 /* 主按钮悬停：回到主色并抬升 */

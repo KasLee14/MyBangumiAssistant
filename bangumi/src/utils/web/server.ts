@@ -3,10 +3,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AppError, safeError } from '../error/index.js';
-import { GET_API_ROUTES, GLOBAL_API_ROUTES, SESSION_API_ROUTES, type ApiEnv } from './api-routes.js';
-import { readJsonBody, textValue } from './http-input.js';
-import { SECURITY_HEADERS, sendJson, sendPng, sendText } from './http-response.js';
+
 import {
   API_PATHS,
   type ChatStateView,
@@ -15,8 +12,18 @@ import {
   type ServerEvent,
   type StreamDeltaView,
   type ToolCatalogView,
-  type TranscriptItemView,
+  type TranscriptItemView
 } from '@bgm/contract';
+
+import { AppError, safeError } from '../error/index.js';
+import {
+  GET_API_ROUTES,
+  GLOBAL_API_ROUTES,
+  SESSION_API_ROUTES,
+  type ApiEnv
+} from './api-routes.js';
+import { readJsonBody, textValue } from './http-input.js';
+import { SECURITY_HEADERS, sendJson, sendPng, sendText } from './http-response.js';
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
 
@@ -76,14 +83,19 @@ interface StreamClient extends StreamBookkeeping {
  */
 export function takeFreshItems(
   items: readonly TranscriptItemView[],
-  bookkeeping: StreamBookkeeping,
+  bookkeeping: StreamBookkeeping
 ): { full: boolean; fresh: TranscriptItemView[] } {
   const first = items[0]?.id ?? 0;
   const last = items.at(-1)?.id ?? 0;
-  const full = bookkeeping.firstId === null || items.length < bookkeeping.count || first !== bookkeeping.firstId;
+  const full =
+    bookkeeping.firstId === null ||
+    items.length < bookkeeping.count ||
+    first !== bookkeeping.firstId;
   const fresh = full
     ? [...items]
-    : items.filter(item => item.id > bookkeeping.lastId || bookkeeping.versions.get(item.id) !== item.version);
+    : items.filter(
+        item => item.id > bookkeeping.lastId || bookkeeping.versions.get(item.id) !== item.version
+      );
   bookkeeping.firstId = first;
   bookkeeping.lastId = last;
   bookkeeping.count = items.length;
@@ -114,7 +126,7 @@ type LiveDelta = Pick<StreamDeltaView, 'text' | 'thinking'>;
 export function takeLiveDelta(
   previous: { liveContent: readonly MessageBlock[] | null; liveThinking: string | null },
   liveContent: readonly MessageBlock[],
-  liveThinking: string,
+  liveThinking: string
 ): LiveDelta | null {
   if (previous.liveContent === null || previous.liveThinking === null) return null;
   if (!liveThinking.startsWith(previous.liveThinking)) return null;
@@ -131,7 +143,9 @@ export function takeLiveDelta(
   if (before.type !== 'text' || after.type !== 'text') return null;
   if (!after.text.startsWith(before.text)) return null;
   const delta = after.text.slice(before.text.length);
-  return delta === '' ? { text: null, thinking } : { text: { index: liveContent.length - 1, delta }, thinking };
+  return delta === ''
+    ? { text: null, thinking }
+    : { text: { index: liveContent.length - 1, delta }, thinking };
 }
 
 /** 端口被占用时最多向后尝试的端口数。 */
@@ -147,22 +161,26 @@ const PORT_ATTEMPTS = 20;
 export async function startWebTerminal(options: WebTerminalOptions): Promise<WebTerminal> {
   const { sessions } = options;
   // 编译后本文件在 `bangumi/dist/src/utils/web/server.js`，上五级回到仓库根，再进 `web/dist`。
-  const assetsDir = resolve(options.assetsDir ?? fileURLToPath(new URL('../../../../../web/dist/', import.meta.url)));
+  const assetsDir = resolve(
+    options.assetsDir ?? fileURLToPath(new URL('../../../../../web/dist/', import.meta.url))
+  );
   const assets = createStaticAssets(assetsDir);
   // 评估用例列表按主工具分组：分组标题用注册表里的中文名，不在这里另维护一张表。
   const evalToolRefs = options.tools.groups.flatMap(group =>
-    group.tools.map(tool => ({ name: tool.name, title: tool.title })));
+    group.tools.map(tool => ({ name: tool.name, title: tool.title }))
+  );
   const env: ApiEnv = { tools: options.tools, prompts: options.prompts, evalToolRefs };
   const token = randomBytes(32).toString('hex');
   const instanceId = randomUUID();
   const clients = new Set<StreamClient>();
-  let heartbeat: ReturnType<typeof setInterval> | undefined;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
   let closing = false;
   /** 宿主自己的地址；监听成功后才知道端口，视觉回归缺省拿它当被测页面。 */
   let origin = '';
   let resolveClosed!: () => void;
-  const closed = new Promise<void>(resolve => { resolveClosed = resolve; });
+  const closed = new Promise<void>(resolve => {
+    resolveClosed = resolve;
+  });
 
   const sameToken = (candidate: string): boolean => {
     const left = Buffer.from(candidate, 'utf8');
@@ -187,8 +205,11 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   };
   const writeEvent = (client: StreamClient, event: ServerEvent): void => {
     if (client.closed) return;
-    try { client.res.write(`data: ${JSON.stringify(event)}\n\n`); }
-    catch { dropClient(client); }
+    try {
+      client.res.write(`data: ${JSON.stringify(event)}\n\n`);
+    } catch {
+      dropClient(client);
+    }
   };
   /**
    * 下发本帧：条目走 `state` 帧的 `items`，流式正文与思考走 `stream` 增量帧。
@@ -212,17 +233,28 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     }
     const { full, fresh } = takeFreshItems(state.items, client);
     const { items: _ignored, liveContent, liveThinking, ...scalars } = state;
+    void _ignored;
     // 条目有变化时必须走 `state` 帧——条目只挂在它上面；其余情况尽量发增量。
-    const delta = full || fresh.length > 0 ? null : takeLiveDelta(client, liveContent, liveThinking);
+    const delta =
+      full || fresh.length > 0 ? null : takeLiveDelta(client, liveContent, liveThinking);
     client.liveContent = liveContent;
     client.liveThinking = liveThinking;
     if (delta === null) {
       writeEvent(client, {
-        type: 'state', instanceId, revision: sessions.revision, full, items: fresh,
-        state: { ...scalars, liveContent, liveThinking },
+        type: 'state',
+        instanceId,
+        revision: sessions.revision,
+        full,
+        items: fresh,
+        state: { ...scalars, liveContent, liveThinking }
       });
     } else {
-      writeEvent(client, { type: 'stream', instanceId, revision: sessions.revision, delta: { ...delta, scalars } });
+      writeEvent(client, {
+        type: 'stream',
+        instanceId,
+        revision: sessions.revision,
+        delta: { ...delta, scalars }
+      });
     }
     const summaries = sessions.sessions(client.clientId);
     const serialized = JSON.stringify(summaries);
@@ -238,7 +270,10 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     for (const client of clients) {
       const session = sessions.selected(client.clientId);
       let state = snapshots.get(session.id);
-      if (!state) { state = session.snapshot(); snapshots.set(session.id, state); }
+      if (!state) {
+        state = session.snapshot();
+        snapshots.set(session.id, state);
+      }
       flushClient(client, state);
     }
   };
@@ -252,7 +287,10 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
   const FLUSH_MS = 16;
   const schedule = (): void => {
     if (flushTimer || closing) return;
-    flushTimer = setTimeout(() => { flushTimer = undefined; flush(); }, FLUSH_MS);
+    flushTimer = setTimeout(() => {
+      flushTimer = undefined;
+      flush();
+    }, FLUSH_MS);
   };
   const unsubscribe = sessions.subscribe(schedule);
   /** 订阅变更直接下发，不走 16ms 合并窗口：一天也没几次，没必要攒。 */
@@ -267,10 +305,15 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
    * 会话，此时还没有 `x-bgm-session`）；其余路径一律先解析会话归属，再查会话命令表，
    * 未知路径最后才拒绝。
    */
-  const dispatch = async (pathname: string, body: unknown, req: IncomingMessage): Promise<unknown> => {
+  const dispatch = async (
+    pathname: string,
+    body: unknown,
+    req: IncomingMessage
+  ): Promise<unknown> => {
     const clientId = textValue(req.headers['x-bgm-client'], '浏览器 ID', 80);
     const global = GLOBAL_API_ROUTES.get(pathname);
-    if (global) return await global({ sessions, instanceId, req, clientId, origin, token, env }, body);
+    if (global)
+      return await global({ sessions, instanceId, req, clientId, origin, token, env }, body);
     // 请求归属以发出时的会话 ID 为准，不能在 await 后改用当前查看的会话。
     const session = sessions.get(textValue(req.headers['x-bgm-session'], '会话 ID', 80));
     const route = SESSION_API_ROUTES.get(pathname);
@@ -280,21 +323,40 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
 
   const server = createServer((req, res) => {
     void (async () => {
-      if (!loopbackHost(req)) { sendText(res, 403, 'Web 终端只接受本机回环地址访问。'); return; }
+      if (!loopbackHost(req)) {
+        sendText(res, 403, 'Web 终端只接受本机回环地址访问。');
+        return;
+      }
       const url = new URL(req.url ?? '/', `http://${req.headers.host ?? '127.0.0.1'}`);
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
         const query = url.searchParams.get('token');
         if (query !== null) {
-          if (!sameToken(query)) { sendText(res, 401, '访问令牌无效，请使用启动时打印的地址。'); return; }
-          res.writeHead(302, { 'set-cookie': `bgm_web_token=${token}; HttpOnly; SameSite=Strict; Path=/`, location: '/', 'cache-control': 'no-store' });
+          if (!sameToken(query)) {
+            sendText(res, 401, '访问令牌无效，请使用启动时打印的地址。');
+            return;
+          }
+          res.writeHead(302, {
+            'set-cookie': `bgm_web_token=${token}; HttpOnly; SameSite=Strict; Path=/`,
+            location: '/',
+            'cache-control': 'no-store'
+          });
           res.end();
           return;
         }
-        if (!authorized(req)) { sendText(res, 401, '需要在启动时打印的地址上打开一次以取得访问凭据。'); return; }
+        if (!authorized(req)) {
+          sendText(res, 401, '需要在启动时打印的地址上打开一次以取得访问凭据。');
+          return;
+        }
         await assets.serve(res, url.pathname);
         return;
       }
-      if (!authorized(req)) { sendJson(res, 401, { code: 'WEB_UNAUTHORIZED', message: '访问凭据无效，请重新打开启动时打印的地址。' }); return; }
+      if (!authorized(req)) {
+        sendJson(res, 401, {
+          code: 'WEB_UNAUTHORIZED',
+          message: '访问凭据无效，请重新打开启动时打印的地址。'
+        });
+        return;
+      }
       if (req.method === 'GET') {
         const route = GET_API_ROUTES.get(url.pathname);
         if (route !== undefined) {
@@ -310,15 +372,33 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
         // EventSource 断线重连时可恢复本标签页的选择，恢复失败则使用初始会话。
         const selectedId = url.searchParams.get('sessionId');
         if (selectedId && !sessions.hasView(clientId)) {
-          try { await sessions.select(clientId, 'resume', { id: selectedId }); } catch { /* 会话已失效。 */ }
+          try {
+            await sessions.select(clientId, 'resume', { id: selectedId });
+          } catch {
+            /* 会话已失效。 */
+          }
         }
         res.writeHead(200, {
-          'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive',
-          'x-accel-buffering': 'no', ...SECURITY_HEADERS,
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-store',
+          connection: 'keep-alive',
+          'x-accel-buffering': 'no',
+          ...SECURITY_HEADERS
         });
         res.write(': connected\n\n');
-        const client: StreamClient = { res, firstId: null, lastId: 0, count: 0, versions: new Map(), closed: false,
-          clientId, sessionId: '', summaries: '', liveContent: null, liveThinking: null };
+        const client: StreamClient = {
+          res,
+          firstId: null,
+          lastId: 0,
+          count: 0,
+          versions: new Map(),
+          closed: false,
+          clientId,
+          sessionId: '',
+          summaries: '',
+          liveContent: null,
+          liveThinking: null
+        };
         clients.add(client);
         const cleanup = (): void => dropClient(client);
         req.on('close', cleanup);
@@ -329,37 +409,57 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
       }
       if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
         let result: unknown;
-        try { result = await dispatch(url.pathname, await readJsonBody(req), req); }
-        catch (error) { sendJson(res, 400, safeError(error)); return; }
+        try {
+          result = await dispatch(url.pathname, await readJsonBody(req), req);
+        } catch (error) {
+          sendJson(res, 400, safeError(error));
+          return;
+        }
         sendJson(res, 200, result ?? { ok: true });
         return;
       }
       // 其余 GET/HEAD 一律当静态资源；未命中且路径没有扩展名时由 assets.serve 回落 `index.html`
       //（前端 History 路由的深链与刷新都靠这一条）。
-      if (req.method === 'GET' || req.method === 'HEAD') { await assets.serve(res, url.pathname, true); return; }
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        await assets.serve(res, url.pathname, true);
+        return;
+      }
       sendText(res, 405, '不支持的请求方法。');
     })().catch(error => {
       const info = safeError(error);
-      if (res.headersSent) { res.destroy(); return; }
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
       sendJson(res, 500, info);
     });
   });
 
-  const listenOn = (candidate: number): Promise<void> => new Promise<void>((listen, fail) => {
-    const onError = (error: unknown): void => { server.off('listening', onListening); fail(error); };
-    const onListening = (): void => { server.off('error', onError); listen(); };
-    server.once('error', onError);
-    server.once('listening', onListening);
-    server.listen(candidate, '127.0.0.1');
-  });
+  const listenOn = (candidate: number): Promise<void> =>
+    new Promise<void>((listen, fail) => {
+      const onError = (error: unknown): void => {
+        server.off('listening', onListening);
+        fail(error instanceof Error ? error : new Error('监听端口失败'));
+      };
+      const onListening = (): void => {
+        server.off('error', onError);
+        listen();
+      };
+      server.once('error', onError);
+      server.once('listening', onListening);
+      server.listen(candidate, '127.0.0.1');
+    });
 
   // 端口被占用时顺延：默认端口常与其它本地服务冲突，实际监听端口以打印的地址为准。
   let boundPort = -1;
   let lastError: unknown;
   for (let offset = 0; offset < PORT_ATTEMPTS && options.port + offset <= 65535; offset++) {
     const candidate = options.port + offset;
-    try { await listenOn(candidate); boundPort = candidate; break; }
-    catch (error) {
+    try {
+      await listenOn(candidate);
+      boundPort = candidate;
+      break;
+    } catch (error) {
       lastError = error;
       if ((error as NodeJS.ErrnoException | null)?.code !== 'EADDRINUSE') break;
     }
@@ -368,40 +468,68 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
     unsubscribe();
     unsubscribeSubscriptions();
     const code = (lastError as NodeJS.ErrnoException | null)?.code;
-    const reason = code === 'EADDRINUSE'
-      ? `${options.port}～${Math.min(65535, options.port + PORT_ATTEMPTS - 1)} 都被占用`
-      : lastError instanceof Error ? lastError.message : '未知错误';
-    throw new AppError('WEB_START_FAILED', `无法在 127.0.0.1 上启动 Web 终端：${reason}；可用 --port 指定其它端口。`);
+    const reason =
+      code === 'EADDRINUSE'
+        ? `${options.port}～${Math.min(65535, options.port + PORT_ATTEMPTS - 1)} 都被占用`
+        : lastError instanceof Error
+          ? lastError.message
+          : '未知错误';
+    throw new AppError(
+      'WEB_START_FAILED',
+      `无法在 127.0.0.1 上启动 Web 终端：${reason}；可用 --port 指定其它端口。`
+    );
   }
-  if (boundPort !== options.port) process.stdout.write(`端口 ${options.port} 已被占用，改用 ${boundPort}。\n`);
+  if (boundPort !== options.port)
+    process.stdout.write(`端口 ${options.port} 已被占用，改用 ${boundPort}。\n`);
   origin = `http://127.0.0.1:${boundPort}`;
 
   // 心跳同时承担探活：写失败或连接已结束的客户端要立刻摘掉，否则
   // 客户端清单会一直留着已经离线的标签页。
-  heartbeat = setInterval(() => {
+  const heartbeat = setInterval(() => {
     for (const client of clients) {
-      if (client.res.writableEnded || client.res.destroyed) { dropClient(client); continue; }
-      try { client.res.write(': ping\n\n', error => { if (error) dropClient(client); }); }
-      catch { dropClient(client); }
+      if (client.res.writableEnded || client.res.destroyed) {
+        dropClient(client);
+        continue;
+      }
+      try {
+        client.res.write(': ping\n\n', error => {
+          if (error) dropClient(client);
+        });
+      } catch {
+        dropClient(client);
+      }
     }
   }, 15000);
 
   const close = async (): Promise<void> => {
     if (closing) return;
     closing = true;
-    if (heartbeat) clearInterval(heartbeat);
+    clearInterval(heartbeat);
     if (flushTimer) clearTimeout(flushTimer);
     unsubscribe();
     unsubscribeSubscriptions();
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
-    for (const client of clients) { client.closed = true; try { client.res.end(); } catch { /* 已断开。 */ } }
+    for (const client of clients) {
+      client.closed = true;
+      try {
+        client.res.end();
+      } catch {
+        /* 已断开。 */
+      }
+    }
     clients.clear();
     // server.close() 只等已有连接结束；半开连接或卡住的请求会让它永不回调，
     // 因此给一个兜底：超时后强制关闭全部连接，进程仍能退出。
     await new Promise<void>(done => {
-      const timer = setTimeout(() => { server.closeAllConnections(); done(); }, 3000);
-      server.close(() => { clearTimeout(timer); done(); });
+      const timer = setTimeout(() => {
+        server.closeAllConnections();
+        done();
+      }, 3000);
+      server.close(() => {
+        clearTimeout(timer);
+        done();
+      });
     });
     resolveClosed();
   };
@@ -418,12 +546,18 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
 
   const url = `http://127.0.0.1:${boundPort}/?token=${token}`;
   process.stdout.write(`Bangumi 助手 Web 终端：${url}\n`);
-  process.stdout.write(`（该地址带一次性令牌，仅本机可访问；浏览器换取 Cookie 后地址栏会回到 http://127.0.0.1:${boundPort}/）\n`);
+  process.stdout.write(
+    `（该地址带一次性令牌，仅本机可访问；浏览器换取 Cookie 后地址栏会回到 http://127.0.0.1:${boundPort}/）\n`
+  );
   if (options.open) {
-    const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+    const command =
+      process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
     const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
-    try { spawn(command, args, { stdio: 'ignore', detached: true }).unref(); }
-    catch { process.stdout.write('未能自动打开浏览器；请手动打开上面的地址。\n'); }
+    try {
+      spawn(command, args, { stdio: 'ignore', detached: true }).unref();
+    } catch {
+      process.stdout.write('未能自动打开浏览器；请手动打开上面的地址。\n');
+    }
   }
   return { url, port: boundPort, close, closed };
 }

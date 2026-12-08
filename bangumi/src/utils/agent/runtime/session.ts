@@ -7,32 +7,29 @@
  * 初始可见集合与白名单同源；这里只决定「可见哪些」与串行执行开关。
  */
 import {
-  type AgentSession,
   createAgentSessionFromServices,
   resolveCliModel,
+  type AgentSession
 } from '@earendil-works/pi-coding-agent';
+
+import type { SessionScope } from './services.js';
 import type {
   BangumiRuntimeOptions,
   CreatedSession,
   SessionFactoryInit,
-  SessionServices,
+  SessionServices
 } from './types.js';
-import type { SessionScope } from './services.js';
 
 /** 解析 CLI 指定的模型与思考级别，非法组合即抛错 */
 function resolveModel(
   options: BangumiRuntimeOptions,
-  modelRuntime: SessionScope['modelRuntime'],
+  modelRuntime: SessionScope['modelRuntime']
 ): ReturnType<typeof resolveCliModel> {
   const resolved = resolveCliModel({
-    ...(options.provider === undefined
-      ? {}
-      : { cliProvider: options.provider }),
+    ...(options.provider === undefined ? {} : { cliProvider: options.provider }),
     ...(options.model === undefined ? {} : { cliModel: options.model }),
-    ...(options.thinkingLevel === undefined
-      ? {}
-      : { cliThinking: options.thinkingLevel }),
-    modelRuntime,
+    ...(options.thinkingLevel === undefined ? {} : { cliThinking: options.thinkingLevel }),
+    modelRuntime
   });
   if (resolved.error) throw new Error(resolved.error);
   return resolved;
@@ -40,15 +37,11 @@ function resolveModel(
 
 /** 全部扩展注册的工具，顺序即声明顺序 */
 export function registeredTools(services: SessionServices) {
-  return services.resourceLoader
-    .getExtensions()
-    .extensions.flatMap((ext) => [...ext.tools.values()]);
+  return services.resourceLoader.getExtensions().extensions.flatMap(ext => [...ext.tools.values()]);
 }
 
 /** 初始可见集合 = 全部已注册工具（与能力白名单同一份清单）。 */
-function initialToolNames(
-  tools: ReturnType<typeof registeredTools>,
-): string[] {
+function initialToolNames(tools: ReturnType<typeof registeredTools>): string[] {
   return tools.map(({ definition }) => definition.name);
 }
 
@@ -88,15 +81,17 @@ interface SessionOverrides {
 function installSessionOverrides(session: AgentSession, overrides: SessionOverrides): void {
   if (overrides.sequentialTools) session.agent.toolExecution = 'sequential';
   if (overrides.initialActiveTools) session.setActiveToolsByName([...overrides.initialActiveTools]);
-  if (overrides.streamFunction) session.agent.streamFunction = overrides.streamFunction(session.agent.streamFunction);
-  if (overrides.finishTurn) session.agent.finishTurn = overrides.finishTurn(session.agent.finishTurn);
+  if (overrides.streamFunction)
+    session.agent.streamFunction = overrides.streamFunction(session.agent.streamFunction);
+  if (overrides.finishTurn)
+    session.agent.finishTurn = overrides.finishTurn(session.agent.finishTurn);
 }
 
 /** 建会话并收敛初始工具集；tools 是能力白名单，可见集合另行设置。 */
 export async function createSession(
   options: BangumiRuntimeOptions,
   scope: SessionScope,
-  init: SessionFactoryInit,
+  init: SessionFactoryInit
 ): Promise<CreatedSession> {
   const resolved = resolveModel(options, scope.modelRuntime);
   const thinkingLevel = options.thinkingLevel ?? resolved.thinkingLevel;
@@ -105,15 +100,13 @@ export async function createSession(
     services: scope.services,
     sessionManager: init.sessionManager,
     tools: tools.map(({ definition }) => definition.name),
-    ...(init.sessionStartEvent === undefined
-      ? {}
-      : { sessionStartEvent: init.sessionStartEvent }),
+    ...(init.sessionStartEvent === undefined ? {} : { sessionStartEvent: init.sessionStartEvent }),
     ...(resolved.model === undefined ? {} : { model: resolved.model }),
-    ...(thinkingLevel === undefined ? {} : { thinkingLevel }),
+    ...(thinkingLevel === undefined ? {} : { thinkingLevel })
   });
   installSessionOverrides(created.session, {
     initialActiveTools: initialToolNames(tools),
-    sequentialTools: true,
+    sequentialTools: true
   });
   return created;
 }

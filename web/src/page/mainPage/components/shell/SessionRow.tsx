@@ -4,11 +4,12 @@
  * 职责：渲染会话行容器、标题、时间与更多按钮。
  * 边界：不读 store，切换与开合由侧栏给。
  */
-import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import type { SessionOptionView } from '../../../../types/protocol';
+import type { ReactNode } from 'react';
+
 import type { HoverCardEvents } from '../../../../components/hoverCard';
 import { DURATION, EASE_SPRING, SHIFT, STAGGER } from '../../../../constants/motion';
+import type { SessionOptionView } from '../../../../types/protocol';
 import { EllipsisIcon } from './icons';
 
 /** 会话行入参 */
@@ -32,7 +33,16 @@ export interface SessionRowProps {
 }
 
 /** 会话行 */
-export function SessionRow({ session, current, meta, menuOpen, hint, order, onResume, onMenuOpen }: SessionRowProps): ReactNode {
+export function SessionRow({
+  session,
+  current,
+  meta,
+  menuOpen,
+  hint,
+  order,
+  onResume,
+  onMenuOpen
+}: SessionRowProps): ReactNode {
   const content = (
     <>
       <button
@@ -52,7 +62,9 @@ export function SessionRow({ session, current, meta, menuOpen, hint, order, onRe
         title="更多"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
-        onClick={event => { onMenuOpen(event.currentTarget); }}
+        onClick={event => {
+          onMenuOpen(event.currentTarget);
+        }}
       >
         <EllipsisIcon />
       </button>
@@ -60,19 +72,23 @@ export function SessionRow({ session, current, meta, menuOpen, hint, order, onRe
   );
 
   if (order === null) {
-    return <div className="appNavItem" data-menu-open={menuOpen}>{content}</div>;
+    return (
+      <div className="appNavItem" data-menu-open={menuOpen}>
+        {content}
+      </div>
+    );
   }
 
   return (
     <motion.div
       className="appNavItem"
       data-menu-open={menuOpen}
-      initial={{ opacity: 0, y: SHIFT.row, scale: .985 }}
+      initial={{ opacity: 0, y: SHIFT.row, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{
         duration: DURATION.slow,
         ease: EASE_SPRING,
-        delay: Math.min(order, 8) * STAGGER,
+        delay: Math.min(order, 8) * STAGGER
       }}
     >
       {content}

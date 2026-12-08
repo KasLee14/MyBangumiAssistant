@@ -4,9 +4,14 @@
  * 职责：请求蜜柑搜索页并把 HTML 交给解析器。
  * 边界：只发 HTTP 与判错；字段投影在 parse.ts。
  */
-import { fetch as undiciFetch, type RequestInit as UndiciRequestInit, type Response as UndiciResponse } from 'undici';
-import { AutoProxyManager } from '../bangumi/proxy.js';
+import {
+  fetch as undiciFetch,
+  type RequestInit as UndiciRequestInit,
+  type Response as UndiciResponse
+} from 'undici';
+
 import { BangumiError } from '../bangumi/errors.js';
+import { AutoProxyManager } from '../bangumi/proxy.js';
 import { parseSearchHtml } from './parse.js';
 import type { MikanSearchResult } from './types.js';
 
@@ -31,10 +36,10 @@ async function fetchHtml(url: string, signal: AbortSignal | undefined): Promise<
       headers: {
         'User-Agent': USER_AGENT,
         Accept: 'text/html,application/xhtml+xml',
-        'Accept-Language': 'zh-CN,zh;q=0.9',
+        'Accept-Language': 'zh-CN,zh;q=0.9'
       },
       signal: combined,
-      ...(resolved.dispatcher === undefined ? {} : { dispatcher: resolved.dispatcher }),
+      ...(resolved.dispatcher === undefined ? {} : { dispatcher: resolved.dispatcher })
     };
     let response: UndiciResponse;
     try {
@@ -46,16 +51,17 @@ async function fetchHtml(url: string, signal: AbortSignal | undefined): Promise<
       if (timeout.aborted) {
         throw new BangumiError('BGM_TIMEOUT', `蜜柑搜索超时（>${TIMEOUT_MS}ms）。`, {
           cause: error,
-          hint: resolved.proxyUrl === null
-            ? '当前为直连模式；蜜柑计划在部分网络下需要系统代理或 TUN 模式。'
-            : `当前通过 ${resolved.source} 代理（${resolved.proxyUrl}）访问，请检查代理节点。`,
+          hint:
+            resolved.proxyUrl === null
+              ? '当前为直连模式；蜜柑计划在部分网络下需要系统代理或 TUN 模式。'
+              : `当前通过 ${resolved.source} 代理（${resolved.proxyUrl}）访问，请检查代理节点。`
         });
       }
       throw new BangumiError('BGM_NETWORK_ERROR', '无法访问蜜柑计划。', { cause: error });
     }
     if (!response.ok) {
       throw new BangumiError('BGM_UPSTREAM_ERROR', `蜜柑搜索失败（HTTP ${response.status}）。`, {
-        status: response.status,
+        status: response.status
       });
     }
     return await response.text();
@@ -73,7 +79,7 @@ export async function searchMikan(query: string, signal?: AbortSignal): Promise<
   const result = parseSearchHtml(html, trimmed);
   if (result.releases.length === 0 && result.bangumis.length === 0 && !/<table/i.test(html)) {
     throw new BangumiError('INVALID_RESPONSE', '蜜柑搜索页结构与预期不符，未解析出任何结果。', {
-      hint: '站点可能已改版，需要更新 bangumi/src/utils/mikan/parse.ts 的选择器。',
+      hint: '站点可能已改版，需要更新 bangumi/src/utils/mikan/parse.ts 的选择器。'
     });
   }
   return result;

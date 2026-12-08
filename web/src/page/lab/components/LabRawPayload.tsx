@@ -46,8 +46,12 @@ export function LabRawPayload({ payload, onChange, onReset }: LabRawPayloadProps
       />
       {error === null ? null : <span className="labFieldError">{error}</span>}
       <div className="labRawActions">
-        <button type="button" className="labGhost" onClick={apply}>应用</button>
-        <button type="button" className="labGhost" onClick={onReset}>重置示例</button>
+        <button type="button" className="labGhost" onClick={apply}>
+          应用
+        </button>
+        <button type="button" className="labGhost" onClick={onReset}>
+          重置示例
+        </button>
       </div>
     </div>
   );

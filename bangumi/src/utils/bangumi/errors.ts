@@ -25,7 +25,7 @@ export class BangumiError extends Error {
   constructor(
     code: BangumiErrorCode,
     message: string,
-    options?: { status?: number; hint?: string; cause?: unknown },
+    options?: { status?: number; hint?: string; cause?: unknown }
   ) {
     super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
     this.name = 'BangumiError';
@@ -40,8 +40,8 @@ export class BangumiError extends Error {
         code: this.code,
         message: this.message,
         ...(this.status !== undefined ? { status: this.status } : {}),
-        ...(this.hint !== undefined ? { hint: this.hint } : {}),
-      },
+        ...(this.hint !== undefined ? { hint: this.hint } : {})
+      }
     };
   }
 }
@@ -54,7 +54,7 @@ export function toErrorPayload(err: unknown): ErrorPayload {
   return {
     error: {
       code: 'BGM_UPSTREAM_ERROR',
-      message: message || '发生未知错误。',
-    },
+      message: message || '发生未知错误。'
+    }
   };
 }

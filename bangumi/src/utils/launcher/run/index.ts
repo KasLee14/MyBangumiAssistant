@@ -1,8 +1,8 @@
 /** 阶段 2：建首个运行时，再按入口分派。 */
-import type { LauncherHost } from "../host.js";
-import { runPiEntry } from "./pi.js";
-import { printModels, startRuntime } from "./runtime.js";
-import { runWeb } from "./web.js";
+import type { LauncherHost } from '../host.js';
+import { runPiEntry } from './pi.js';
+import { printModels, startRuntime } from './runtime.js';
+import { runWeb } from './web.js';
 
 /** 入口分派：建首个运行时，再按入口二选一。 */
 export async function runEntry(host: LauncherHost): Promise<number> {

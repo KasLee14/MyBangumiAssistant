@@ -26,34 +26,36 @@ function subject(id: number, name: string, nameCn: string): Record<string, unkno
     platform: 'TV',
     images: { large: `https://lain.bgm.tv/pic/cover/l/${id}.jpg` },
     rating: { score: 8.2, rank: 128, total: 12480 },
-    tags: [{ name: '音乐', count: 1820 }, { name: '日常', count: 1640 }],
+    tags: [
+      { name: '音乐', count: 1820 },
+      { name: '日常', count: 1640 }
+    ],
     eps: 13,
-    volumes: 0,
+    volumes: 0
   };
 }
 
 /** 合成上游响应：用例里的 `fixture` 引用这里的键 */
 export const FIXTURES: Readonly<Record<string, readonly FixtureRoute[]>> = {
   'search-subject': [
-    { path: '/v0/search/subjects', body: { data: [subject(1424, 'けいおん!', '轻音少女')], total: 1 } },
+    {
+      path: '/v0/search/subjects',
+      body: { data: [subject(1424, 'けいおん!', '轻音少女')], total: 1 }
+    }
   ],
-  'search-empty': [
-    { path: '/v0/search/subjects', body: { data: [], total: 0 } },
-  ],
+  'search-empty': [{ path: '/v0/search/subjects', body: { data: [], total: 0 } }],
   'browse-calendar': [
     {
       path: '/calendar',
       body: [
         {
           weekday: { id: 1, cn: '星期一', ja: '月曜日', en: 'Monday' },
-          items: [subject(1424, 'けいおん!', '轻音少女'), subject(876, 'CLANNAD', '团子大家族')],
-        },
-      ],
-    },
+          items: [subject(1424, 'けいおん!', '轻音少女'), subject(876, 'CLANNAD', '团子大家族')]
+        }
+      ]
+    }
   ],
-  'browse-empty': [
-    { path: '/v0/subjects', body: { data: [], total: 0 } },
-  ],
+  'browse-empty': [{ path: '/v0/subjects', body: { data: [], total: 0 } }],
   'details-subject': [
     {
       path: '/v0/subjects/1424',
@@ -63,9 +65,9 @@ export const FIXTURES: Readonly<Record<string, readonly FixtureRoute[]>> = {
         collection: { wish: 1220, collect: 48210, doing: 3140, on_hold: 820, dropped: 410 },
         infobox: [{ key: '动画制作', value: '京都动画' }],
         series: false,
-        nsfw: false,
-      },
-    },
+        nsfw: false
+      }
+    }
   ],
   'details-episode': [
     {
@@ -80,18 +82,22 @@ export const FIXTURES: Readonly<Record<string, readonly FixtureRoute[]>> = {
         airdate: '2009-04-03',
         duration: '24m',
         subject_id: 1424,
-        comment: 12,
-      },
-    },
+        comment: 12
+      }
+    }
   ],
   'details-404': [
-    { path: '/v0/subjects/99999999', status: 404, body: { title: 'Not Found', description: '资源不存在。' } },
+    {
+      path: '/v0/subjects/99999999',
+      status: 404,
+      body: { title: 'Not Found', description: '资源不存在。' }
+    }
   ],
   'relations-subjects': [
     {
       path: '/v0/subjects/1424/subjects',
-      body: [{ ...subject(876, 'CLANNAD', '团子大家族'), relation: '续集' }],
-    },
+      body: [{ ...subject(876, 'CLANNAD', '团子大家族'), relation: '续集' }]
+    }
   ],
   'relations-characters': [
     {
@@ -103,10 +109,17 @@ export const FIXTURES: Readonly<Record<string, readonly FixtureRoute[]>> = {
           name: '平泽唯',
           relation: '主角',
           images: { large: 'https://lain.bgm.tv/pic/crt/l/1.jpg' },
-          actors: [{ id: 1, type: 1, name: '丰崎爱生', images: { large: 'https://lain.bgm.tv/pic/crt/l/2.jpg' } }],
-        },
-      ],
-    },
+          actors: [
+            {
+              id: 1,
+              type: 1,
+              name: '丰崎爱生',
+              images: { large: 'https://lain.bgm.tv/pic/crt/l/2.jpg' }
+            }
+          ]
+        }
+      ]
+    }
   ],
   'comments-ok': [
     {
@@ -119,16 +132,14 @@ export const FIXTURES: Readonly<Record<string, readonly FixtureRoute[]>> = {
             rate: 9,
             type: 2,
             comment: '分镜与配乐都很稳。',
-            updatedAt: '2026-01-02T03:04:05Z',
-          },
+            updatedAt: '2026-01-02T03:04:05Z'
+          }
         ],
-        total: 1,
-      },
-    },
+        total: 1
+      }
+    }
   ],
-  'comments-empty': [
-    { path: '/p1/subjects/1424/comments', body: { data: [], total: 0 } },
-  ],
+  'comments-empty': [{ path: '/p1/subjects/1424/comments', body: { data: [], total: 0 } }],
   'collections-ok': [
     {
       path: '/v0/users/sai/collections',
@@ -143,14 +154,12 @@ export const FIXTURES: Readonly<Record<string, readonly FixtureRoute[]>> = {
             updated_at: '2026-01-02T03:04:05Z',
             comment: '喜欢的作品。',
             tags: ['音乐'],
-            subject: subject(1424, 'けいおん!', '轻音少女'),
-          },
+            subject: subject(1424, 'けいおん!', '轻音少女')
+          }
         ],
-        total: 1,
-      },
-    },
+        total: 1
+      }
+    }
   ],
-  'collections-empty': [
-    { path: '/v0/users/sai/collections', body: { data: [], total: 0 } },
-  ],
+  'collections-empty': [{ path: '/v0/users/sai/collections', body: { data: [], total: 0 } }]
 };

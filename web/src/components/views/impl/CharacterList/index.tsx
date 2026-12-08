@@ -5,12 +5,19 @@
  * 边界：只读角色与声优字段，不判空、不做分页。
  */
 import type { ReactNode } from 'react';
-import type { CharacterSummary, PersonCharacter, SubjectCharacter, ToolResultOf } from '@bgm/contract';
+
+import type {
+  CharacterSummary,
+  PersonCharacter,
+  SubjectCharacter,
+  ToolResultOf
+} from '@bgm/contract';
+
 import { characterTypeText } from '../../format';
 import { TypeTag } from '../../parts/Badges';
-import { Tile, TileGrid } from '../../parts/Tile';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
+import { Tile, TileGrid } from '../../parts/Tile';
 
 /** 角色列表入参 */
 export type CharacterListData =
@@ -70,7 +77,12 @@ function GroupHead({ title, count }: { title: string; count: number }): ReactNod
 }
 
 /** 主角卡：立绘加名与一行说明 */
-function Lead({ href, src, name, note }: {
+function Lead({
+  href,
+  src,
+  name,
+  note
+}: {
   href: string | null;
   src?: string | undefined;
   name: string;
@@ -88,7 +100,12 @@ function Lead({ href, src, name, note }: {
 }
 
 /** 名单行：小立绘加名与说明 */
-function CharLine({ src, name, href, note }: {
+function CharLine({
+  src,
+  name,
+  href,
+  note
+}: {
   src?: string | undefined;
   name: string;
   href: string | null;
@@ -96,20 +113,37 @@ function CharLine({ src, name, href, note }: {
 }): ReactNode {
   return (
     <li className="vCharLine">
-      <a className="vMediaLink vCharLineMedia" href={href ?? undefined} target="_blank" rel="noreferrer">
+      <a
+        className="vMediaLink vCharLineMedia"
+        href={href ?? undefined}
+        target="_blank"
+        rel="noreferrer"
+      >
         <Poster src={src} name={name} shape="figure" fit="contain" />
       </a>
-      <a className="vCharLineName" href={href ?? undefined} target="_blank" rel="noreferrer">{name}</a>
+      <a className="vCharLineName" href={href ?? undefined} target="_blank" rel="noreferrer">
+        {name}
+      </a>
       {note === null ? null : <span className="vCharLineNote">{note}</span>}
     </li>
   );
 }
 
 /** 闲角胶囊：名与说明同一行 */
-function CharChip({ href, name, note }: { href: string | null; name: string; note: ReactNode }): ReactNode {
+function CharChip({
+  href,
+  name,
+  note
+}: {
+  href: string | null;
+  name: string;
+  note: ReactNode;
+}): ReactNode {
   return (
     <li className="vCharChip">
-      <a className="vCharChipName" href={href ?? undefined} target="_blank" rel="noreferrer">{name}</a>
+      <a className="vCharChipName" href={href ?? undefined} target="_blank" rel="noreferrer">
+        {name}
+      </a>
       {note === null ? null : <span className="vCharChipNote">{note}</span>}
     </li>
   );
@@ -222,14 +256,19 @@ function personCharacters(items: readonly PersonCharacter[]): ReactNode {
                   href={item.character.url}
                   src={item.character.image}
                   name={item.character.name}
-                  note={(
+                  note={
                     <span className="vCharLeadWorks">
-                      <a className="vCharLeadWork" href={item.subject.url ?? undefined} target="_blank" rel="noreferrer">
+                      <a
+                        className="vCharLeadWork"
+                        href={item.subject.url ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         {subjectTitle(item.subject)}
                       </a>
                       <TypeTag type={item.subject.type} label={item.subject.typeLabel} />
                     </span>
-                  )}
+                  }
                 />
               ))}
             </ul>
@@ -241,14 +280,19 @@ function personCharacters(items: readonly PersonCharacter[]): ReactNode {
                   src={item.character.image}
                   name={item.character.name}
                   href={item.character.url}
-                  note={(
+                  note={
                     <>
-                      <a className="vCharLineWork" href={item.subject.url ?? undefined} target="_blank" rel="noreferrer">
+                      <a
+                        className="vCharLineWork"
+                        href={item.subject.url ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         {subjectTitle(item.subject)}
                       </a>
                       <TypeTag type={item.subject.type} label={item.subject.typeLabel} />
                     </>
-                  )}
+                  }
                 />
               ))}
             </ul>

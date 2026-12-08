@@ -5,6 +5,7 @@
  * 边界：只动背景位置；不接管子内容；减少动效时不扫。
  */
 import { type ReactNode } from 'react';
+
 import './HoverSheen.css';
 
 /** 掠光容器 */

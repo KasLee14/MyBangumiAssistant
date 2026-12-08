@@ -4,9 +4,15 @@
  * 职责：按场景类别分组列出用例，行尾带状态徽标，底部放批量动作。
  * 边界：不执行、不取数；状态与回调都由浮标传入。
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import type { VisualCaseView, VisualGroupView, VisualRunView, VisualStatus } from '../../../../types/protocol';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+
 import { BranchMenu, type BranchSection } from '../../../../components/branchMenu';
+import type {
+  VisualCaseView,
+  VisualGroupView,
+  VisualRunView,
+  VisualStatus
+} from '../../../../types/protocol';
 
 /** 徽标文案与状态词 */
 const BADGE: Readonly<Record<VisualStatus | 'idle', { mark: string; text: string }>> = {
@@ -15,7 +21,7 @@ const BADGE: Readonly<Record<VisualStatus | 'idle', { mark: string; text: string
   changed: { mark: '⚠', text: '有变化' },
   missing: { mark: '＋', text: '缺基线' },
   orphan: { mark: '−', text: '基线多余' },
-  error: { mark: '✕', text: '执行失败' },
+  error: { mark: '✕', text: '执行失败' }
 };
 
 /** 种类中文名；自检组不带前缀 */
@@ -23,7 +29,7 @@ const KIND_LABEL: Readonly<Record<string, string>> = {
   subject_search: '作品搜索',
   subject_browse: '分类浏览',
   subject_relations: '关联作品',
-  person_subjects: '参与作品',
+  person_subjects: '参与作品'
 };
 
 /** 分组顺序 */
@@ -67,7 +73,10 @@ function leafLabel(item: VisualCaseView): string {
 }
 
 /** 按场景类别分组 */
-function sectionsOf(groups: readonly VisualGroupView[], runs: readonly VisualRunView[]): BranchSection[] {
+function sectionsOf(
+  groups: readonly VisualGroupView[],
+  runs: readonly VisualRunView[]
+): BranchSection[] {
   const buckets = new Map<string, VisualCaseView[]>();
   for (const group of groups) {
     for (const item of group.cases) {
@@ -79,9 +88,9 @@ function sectionsOf(groups: readonly VisualGroupView[], runs: readonly VisualRun
   }
   const ordered = [
     ...GROUP_ORDER.filter(key => buckets.has(key)),
-    ...[...buckets.keys()].filter(key => !GROUP_ORDER.includes(key as (typeof GROUP_ORDER)[number])),
+    ...[...buckets.keys()].filter(key => !GROUP_ORDER.includes(key as (typeof GROUP_ORDER)[number]))
   ];
-  return ordered.map((key) => {
+  return ordered.map(key => {
     const items = buckets.get(key) ?? [];
     return {
       value: key,
@@ -89,8 +98,8 @@ function sectionsOf(groups: readonly VisualGroupView[], runs: readonly VisualRun
       children: items.map(item => ({
         value: item.id,
         label: leafLabel(item),
-        trailing: badgeOf(item, runs),
-      })),
+        trailing: badgeOf(item, runs)
+      }))
     };
   });
 }
@@ -121,10 +130,20 @@ export interface VisualPanelProps {
 
 /** 视觉测试台面板 */
 export function VisualPanel({
-  groups, runs, running, left, top, picked, onRunAll, onRunFailed, onPick, onClose,
+  groups,
+  runs,
+  running,
+  left,
+  top,
+  picked,
+  onRunAll,
+  onRunFailed,
+  onPick,
+  onClose
 }: VisualPanelProps): ReactNode {
   const total = groups.reduce((sum, group) => sum + group.cases.length, 0);
-  const stale = groups.flatMap(group => group.cases)
+  const stale = groups
+    .flatMap(group => group.cases)
     .filter(item => {
       const status = statusOf(item, runs);
       if (status === 'idle') return false;
@@ -133,13 +152,13 @@ export function VisualPanel({
   const sections = useMemo(() => sectionsOf(groups, runs), [groups, runs]);
   const sectionKeys = useMemo(
     () => [...new Set(groups.flatMap(group => group.cases.map(item => item.group)))],
-    [groups],
+    [groups]
   );
   const casesById = useMemo(
     () => new Map(groups.flatMap(group => group.cases).map(item => [item.id, item])),
-    [groups],
+    [groups]
   );
-  const style = useMemo(() => ({ left, top }) as CSSProperties, [left, top]);
+  const style = useMemo(() => ({ left, top }), [left, top]);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
@@ -147,7 +166,7 @@ export function VisualPanel({
   }, [sectionKeys]);
 
   const toggle = (value: string): void => {
-    setOpen((current) => {
+    setOpen(current => {
       const next = new Set(current);
       if (next.has(value)) next.delete(value);
       else next.add(value);
@@ -156,11 +175,18 @@ export function VisualPanel({
   };
 
   return (
-    <section className="dockPanel labVisualPanel" style={style} role="dialog" aria-label="视觉测试台">
+    <section
+      className="dockPanel labVisualPanel"
+      style={style}
+      role="dialog"
+      aria-label="视觉测试台"
+    >
       <header className="dockPanelHead">
         <h2 className="dockPanelTitle">视觉测试台</h2>
         <span className="dockPanelSub">{running ? '正在执行' : `${total} 条用例`}</span>
-        <button type="button" className="dockPanelClose" onClick={onClose} aria-label="收起测试台">×</button>
+        <button type="button" className="dockPanelClose" onClick={onClose} aria-label="收起测试台">
+          ×
+        </button>
       </header>
       <div className="dockPanelBody">
         <BranchMenu
@@ -168,7 +194,7 @@ export function VisualPanel({
           active={picked ?? ''}
           open={open}
           onToggle={toggle}
-          onSelect={(value) => {
+          onSelect={value => {
             const item = casesById.get(value);
             if (item !== undefined) onPick(item);
           }}
@@ -176,7 +202,12 @@ export function VisualPanel({
       </div>
       <div className="labVisualFoot">
         <span className="labSpacer" />
-        <button type="button" className="dockGhost" disabled={running || stale === 0} onClick={onRunFailed}>
+        <button
+          type="button"
+          className="dockGhost"
+          disabled={running || stale === 0}
+          onClick={onRunFailed}
+        >
           {`只跑未通过${stale === 0 ? '' : `（${stale}）`}`}
         </button>
         <button type="button" className="dockPrimary" disabled={running} onClick={onRunAll}>

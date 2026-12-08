@@ -5,6 +5,7 @@
  * 边界：不接管换行与排版；减少动效时直接显示。
  */
 import { type CSSProperties, type ReactNode } from 'react';
+
 import './WordReveal.css';
 
 /** 逐词错峰间隔 */

@@ -5,7 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
-import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
+import { renderSitePage, RESULT_SPECS } from '@bgm/contract';
 
 export const collectionsApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -20,11 +20,31 @@ export const collectionsApi: ToolApiView = {
       query: ['subject_type', 'type', 'limit', 'offset'],
       body: [],
       params: [
-        { name: 'username', type: 'string', required: true, description: '公开用户名或数字 UID；匿名模式不支持 "-"' },
-        { name: 'subject_type', type: 'enum', required: false, description: '1 书籍 · 2 动画 · 3 音乐 · 4 游戏 · 6 三次元' },
-        { name: 'collection_type', type: 'enum', required: false, description: '1 想看 · 2 看过 · 3 在看 · 4 搁置 · 5 抛弃' },
+        {
+          name: 'username',
+          type: 'string',
+          required: true,
+          description: '公开用户名或数字 UID；匿名模式不支持 "-"'
+        },
+        {
+          name: 'subject_type',
+          type: 'enum',
+          required: false,
+          description: '1 书籍 · 2 动画 · 3 音乐 · 4 游戏 · 6 三次元'
+        },
+        {
+          name: 'collection_type',
+          type: 'enum',
+          required: false,
+          description: '1 想看 · 2 看过 · 3 在看 · 4 搁置 · 5 抛弃'
+        },
         { name: 'limit', type: 'integer', required: false, description: '每页条数 1–50，默认 20' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量 0–10000，默认 0' },
+        {
+          name: 'offset',
+          type: 'integer',
+          required: false,
+          description: '分页偏移量 0–10000，默认 0'
+        }
       ],
       requestExample: `GET /v0/users/sai/collections?subject_type=2&type=3&limit=20&offset=0`,
       responseExample: `{
@@ -64,7 +84,7 @@ export const collectionsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.user_collections.site, { username: 'sai' }),
-      pageNote: '用户收藏页；subject_type 与 type 大致对应页面上的类型与状态 tab',
-    },
-  ],
+      pageNote: '用户收藏页；subject_type 与 type 大致对应页面上的类型与状态 tab'
+    }
+  ]
 };

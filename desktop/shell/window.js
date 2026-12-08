@@ -26,8 +26,8 @@ const WINDOW_OPTIONS = {
     contextIsolation: true,
     nodeIntegration: false,
     sandbox: true,
-    spellcheck: false,
-  },
+    spellcheck: false
+  }
 };
 
 /**

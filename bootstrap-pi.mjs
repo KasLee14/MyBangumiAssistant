@@ -6,25 +6,37 @@
  * 边界：依赖安装与 electron 二进制下载都在这里，`dev.mjs` 只消费产物。
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 function run(command, args, cwd, env) {
-  const result = spawnSync(command, args, { cwd, windowsHide: true, shell: false,
-    stdio: 'inherit', ...(env ? { env: { ...process.env, ...env } } : {}) });
-  if (result.error || result.status !== 0) throw new Error(`构建步骤失败：${command} ${args[0] ?? ''}`);
+  const result = spawnSync(command, args, {
+    cwd,
+    windowsHide: true,
+    shell: false,
+    stdio: 'inherit',
+    ...(env ? { env: { ...process.env, ...env } } : {})
+  });
+  if (result.error || result.status !== 0)
+    throw new Error(`构建步骤失败：${command} ${args[0] ?? ''}`);
 }
 
 function findNpmCli() {
-  const candidates = [process.env.npm_execpath,
+  const candidates = [
+    process.env.npm_execpath,
     join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
     join(dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
-    ...(process.env.PATH ?? '').split(delimiter).map(path => join(path, 'node_modules', 'npm', 'bin', 'npm-cli.js')),
+    ...(process.env.PATH ?? '')
+      .split(delimiter)
+      .map(path => join(path, 'node_modules', 'npm', 'bin', 'npm-cli.js'))
   ];
   const found = candidates.find(path => path && path.endsWith('npm-cli.js') && existsSync(path));
-  if (!found) throw new Error('无法定位 npm-cli.js；请在已安装 Node/npm 的终端运行，或通过 npm exec 启动本脚本。');
+  if (!found)
+    throw new Error(
+      '无法定位 npm-cli.js；请在已安装 Node/npm 的终端运行，或通过 npm exec 启动本脚本。'
+    );
   return found;
 }
 
@@ -38,7 +50,8 @@ function readNodeRange(rootDir) {
   const text = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8')).engines?.node;
   const min = />=(\d+)\.(\d+)\.(\d+)/.exec(text ?? '');
   const max = /<(\d+)/.exec(text ?? '');
-  if (min === null || max === null) throw new Error('根 package.json 的 engines.node 应为 ">=x.y.z <N" 形式。');
+  if (min === null || max === null)
+    throw new Error('根 package.json 的 engines.node 应为 ">=x.y.z <N" 形式。');
   return { text, min: min.slice(1).map(Number), maxMajor: Number(max[1]) };
 }
 
@@ -59,7 +72,14 @@ export function bootstrap(argv = process.argv.slice(2)) {
       const raw = argv[++index];
       if (!raw) throw new Error('--proxy 需要 HTTP/HTTPS 地址。');
       const parsed = new URL(raw);
-      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+      if (
+        !['http:', 'https:'].includes(parsed.protocol) ||
+        parsed.username ||
+        parsed.password ||
+        parsed.pathname !== '/' ||
+        parsed.search ||
+        parsed.hash
+      ) {
         throw new Error('--proxy 仅接受不含凭据的 HTTP/HTTPS 地址。');
       }
       proxy = parsed.href;
@@ -71,10 +91,18 @@ export function bootstrap(argv = process.argv.slice(2)) {
   const { text: nodeRange, min, maxMajor } = readNodeRange(rootDir);
   if (!nodeAllowed(min, maxMajor)) throw new Error(`本工程需要 Node.js ${nodeRange}。`);
   if (!existsSync(join(rootDir, 'bangumi', 'package.json'))) {
-    throw new Error('仓库缺少 Bangumi 宿主（bangumi/package.json），请获取完整的 MyBangumiAssistant 仓库。');
+    throw new Error(
+      '仓库缺少 Bangumi 宿主（bangumi/package.json），请获取完整的 MyBangumiAssistant 仓库。'
+    );
   }
   const npmCli = findNpmCli();
-  const installArgs = ['ci', '--ignore-scripts', '--no-audit', '--no-fund', ...(proxy ? [`--proxy=${proxy}`] : [])];
+  const installArgs = [
+    'ci',
+    '--ignore-scripts',
+    '--no-audit',
+    '--no-fund',
+    ...(proxy ? [`--proxy=${proxy}`] : [])
+  ];
   // 三个 workspace 共用根 node_modules 与一份 lockfile：一次 ci 装齐宿主、前端与桌面壳的依赖。
   run(process.execPath, [npmCli, ...installArgs], rootDir);
   // 内容契约由前端组件 Props 生成；先跑生成，宿主的 typecheck/build 才有输入。
@@ -88,11 +116,26 @@ export function bootstrap(argv = process.argv.slice(2)) {
   // install.js 下载（@electron/get：代理与国内镜像分别读 ELECTRON_GET_USE_PROXY / ELECTRON_MIRROR）。
   const desktopRequire = createRequire(join(rootDir, 'desktop', 'package.json'));
   const electronInstall = desktopRequire.resolve('electron/install.js');
-  run(process.execPath, [electronInstall], dirname(electronInstall),
-    proxy ? { ELECTRON_GET_USE_PROXY: '1', GLOBAL_AGENT_HTTP_PROXY: proxy, GLOBAL_AGENT_HTTPS_PROXY: proxy } : undefined);
+  run(
+    process.execPath,
+    [electronInstall],
+    dirname(electronInstall),
+    proxy
+      ? {
+          ELECTRON_GET_USE_PROXY: '1',
+          GLOBAL_AGENT_HTTP_PROXY: proxy,
+          GLOBAL_AGENT_HTTPS_PROXY: proxy
+        }
+      : undefined
+  );
   console.log('Bangumi 应用、前端与桌面壳构建完成。');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try { bootstrap(); } catch (error) { console.error(error instanceof Error ? error.message : '初始化失败。'); process.exitCode = 1; }
+  try {
+    bootstrap();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : '初始化失败。');
+    process.exitCode = 1;
+  }
 }

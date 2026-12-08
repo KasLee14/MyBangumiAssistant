@@ -5,7 +5,9 @@
  * 边界：只放类型，不含实现与运行时依赖；工具族词汇归这里，不归某一侧。
  */
 import type * as z from 'zod';
+
 import type { ToolApiView, ToolFamily, ToolResultKind } from '@bgm/contract';
+
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
 import type { ContentKind } from '../generated/index.js';
 import type { PromptNoteRule, PromptSection, ToolContract } from './prompt.js';
@@ -50,7 +52,12 @@ export interface BangumiTool {
   readonly results?: readonly ToolResultKind[];
   /** 执行后跳过自动追随的模型请求（展示类工具用） */
   readonly terminate?: boolean;
-  execute(client: BangumiClient, args: unknown, signal?: AbortSignal, deps?: ToolDeps): Promise<JsonRecord>;
+  execute(
+    client: BangumiClient,
+    args: unknown,
+    signal?: AbortSignal,
+    deps?: ToolDeps
+  ): Promise<JsonRecord>;
 }
 
 /** 目录页里一个工具的注册事实。 */

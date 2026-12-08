@@ -5,9 +5,9 @@
  * 职责：从前端组件 Props 与 meta 生成实验室 JSON 与宿主契约。
  * 边界：只读源码、只写两份生成物；不执行业务逻辑。
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve, dirname } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = resolve(fileURLToPath(import.meta.url), '..');
@@ -22,8 +22,11 @@ const CONTRACT_OUT = join(ROOT, 'packages', 'contract', 'src', 'content', 'index
 const PROTOCOL_FILE = join(ROOT, 'packages', 'contract', 'src', 'protocol.ts');
 /** 用根 node_modules 里的 TypeScript：monorepo 只装一份，脚本不猜子包的安装位置。 */
 const TS_PATH = (() => {
-  try { return createRequire(import.meta.url).resolve('typescript'); }
-  catch { return fail('找不到 TypeScript，请先在仓库根执行 npm install'); }
+  try {
+    return createRequire(import.meta.url).resolve('typescript');
+  } catch {
+    return fail('找不到 TypeScript，请先在仓库根执行 npm install');
+  }
 })();
 
 const ts = (await import(pathToFileURL(TS_PATH).href)).default;
@@ -42,7 +45,8 @@ function fail(message) {
 /** 剥掉 `as const` / `satisfies` 外层。 */
 function unwrap(node) {
   let current = node;
-  while (ts.isSatisfiesExpression(current) || ts.isAsExpression(current)) current = current.expression;
+  while (ts.isSatisfiesExpression(current) || ts.isAsExpression(current))
+    current = current.expression;
   return current;
 }
 
@@ -63,22 +67,40 @@ function splitExample(text) {
 /** 读协议里的字符串字面量别名。 */
 function readAliases() {
   const aliases = new Map();
-  const source = ts.createSourceFile(PROTOCOL_FILE, readFileSync(PROTOCOL_FILE, 'utf8'), ts.ScriptTarget.ES2023, true);
+  const source = ts.createSourceFile(
+    PROTOCOL_FILE,
+    readFileSync(PROTOCOL_FILE, 'utf8'),
+    ts.ScriptTarget.ES2023,
+    true
+  );
   for (const statement of source.statements) {
     if (!ts.isTypeAliasDeclaration(statement) || !ts.isUnionTypeNode(statement.type)) continue;
     const members = statement.type.types;
-    if (!members.every(item => ts.isLiteralTypeNode(item) && ts.isStringLiteral(item.literal))) continue;
-    aliases.set(statement.name.text, members.map(item => item.literal.text));
+    if (!members.every(item => ts.isLiteralTypeNode(item) && ts.isStringLiteral(item.literal)))
+      continue;
+    aliases.set(
+      statement.name.text,
+      members.map(item => item.literal.text)
+    );
   }
   return aliases;
 }
 
 /** 读 `meta.ts` 的 `CONTENT_META` 键序：工具与实验室顺序的唯一来源。 */
 function readMetaOrder() {
-  const source = ts.createSourceFile(META_FILE, readFileSync(META_FILE, 'utf8'), ts.ScriptTarget.ES2023, true);
+  const source = ts.createSourceFile(
+    META_FILE,
+    readFileSync(META_FILE, 'utf8'),
+    ts.ScriptTarget.ES2023,
+    true
+  );
   const order = [];
   const visit = node => {
-    if (ts.isVariableDeclaration(node) && node.name.getText() === 'CONTENT_META' && node.initializer !== undefined) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.name.getText() === 'CONTENT_META' &&
+      node.initializer !== undefined
+    ) {
       const init = unwrap(node.initializer);
       if (ts.isObjectLiteralExpression(init)) {
         for (const property of init.properties) {
@@ -97,14 +119,19 @@ function readMetaOrder() {
 function readMeta(kind) {
   const file = join(IMPL_DIR, kind, `${kind}.meta.ts`);
   if (!existsSync(file)) fail(`缺少 ${kind}.meta.ts`);
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2023, true);
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.ES2023,
+    true
+  );
   let meta;
   const visit = node => {
     if (
-      ts.isVariableDeclaration(node)
-      && ts.isIdentifier(node.name)
-      && node.name.text.endsWith('Meta')
-      && node.initializer !== undefined
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text.endsWith('Meta') &&
+      node.initializer !== undefined
     ) {
       const init = unwrap(node.initializer);
       if (ts.isObjectLiteralExpression(init)) {
@@ -114,7 +141,8 @@ function readMeta(kind) {
           const name = property.name.getText();
           if (property.initializer.kind === ts.SyntaxKind.TrueKeyword) values[name] = true;
           else if (property.initializer.kind === ts.SyntaxKind.FalseKeyword) values[name] = false;
-          else if (ts.isStringLiteral(property.initializer)) values[name] = property.initializer.text;
+          else if (ts.isStringLiteral(property.initializer))
+            values[name] = property.initializer.text;
         }
         meta = values;
       }
@@ -173,15 +201,22 @@ function controlOf(typeNode, interfaces) {
   }
 
   switch (node.kind) {
-    case ts.SyntaxKind.StringKeyword: return { kind: 'text', value: '' };
-    case ts.SyntaxKind.NumberKeyword: return { kind: 'number', value: '0' };
-    case ts.SyntaxKind.BooleanKeyword: return { kind: 'select', options: ['true', 'false'], value: 'true' };
-    default: break;
+    case ts.SyntaxKind.StringKeyword:
+      return { kind: 'text', value: '' };
+    case ts.SyntaxKind.NumberKeyword:
+      return { kind: 'number', value: '0' };
+    case ts.SyntaxKind.BooleanKeyword:
+      return { kind: 'select', options: ['true', 'false'], value: 'true' };
+    default:
+      break;
   }
 
   if (ts.isUnionTypeNode(node)) {
     const members = node.types.filter(item => item.kind !== ts.SyntaxKind.UndefinedKeyword);
-    if (members.length > 0 && members.every(item => ts.isLiteralTypeNode(item) && ts.isStringLiteral(item.literal))) {
+    if (
+      members.length > 0 &&
+      members.every(item => ts.isLiteralTypeNode(item) && ts.isStringLiteral(item.literal))
+    ) {
       const options = members.map(item => item.literal.text);
       return { kind: 'select', options, value: options[0] };
     }
@@ -201,7 +236,7 @@ function fieldsOf(interfaceNode, interfaces) {
     const control = controlOf(typeNode, interfaces);
     if (control === null) fail(`${key} 的类型无法进表单：${typeNode.getText()}`);
     const { hint, example } = splitExample(docOf(member));
-    const value = example !== '' ? example : control.value ?? '';
+    const value = example !== '' ? example : (control.value ?? '');
     const entry = { key, kind: control.kind };
     if (control.options !== undefined) entry.options = control.options;
     if (control.itemFields !== undefined) entry.itemFields = control.itemFields;
@@ -231,7 +266,8 @@ function keyOf(name) {
 function membersZod(members, interfaces, constNames, kind) {
   const lines = [];
   for (const member of members) {
-    if (!ts.isPropertySignature(member) || member.name === undefined || member.type === undefined) continue;
+    if (!ts.isPropertySignature(member) || member.name === undefined || member.type === undefined)
+      continue;
     const key = member.name.getText();
     const { hint } = splitExample(docOf(member));
     let expr = zodOf(member.type, interfaces, constNames, kind);
@@ -258,12 +294,14 @@ function zodOf(typeNode, interfaces, constNames, kind) {
     if (alias !== undefined) return `z.enum(${JSON.stringify(alias)})`;
     if (name === 'Record') {
       const args = node.typeArguments;
-      if (args === undefined || args.length !== 2) fail(`${kind} 的 Record 需要两个类型参数：${node.getText()}`);
+      if (args === undefined || args.length !== 2)
+        fail(`${kind} 的 Record 需要两个类型参数：${node.getText()}`);
       return `z.record(${zodOf(args[0], interfaces, constNames, kind)}, ${zodOf(args[1], interfaces, constNames, kind)})`;
     }
     if (name === 'Array' || name === 'ReadonlyArray') {
       const args = node.typeArguments;
-      if (args === undefined || args.length !== 1) fail(`${kind} 的 ${name} 需要一个类型参数：${node.getText()}`);
+      if (args === undefined || args.length !== 1)
+        fail(`${kind} 的 ${name} 需要一个类型参数：${node.getText()}`);
       return `z.array(${zodOf(args[0], interfaces, constNames, kind)})`;
     }
     const constName = constNames.get(name);
@@ -286,10 +324,14 @@ function zodOf(typeNode, interfaces, constNames, kind) {
   }
 
   switch (node.kind) {
-    case ts.SyntaxKind.StringKeyword: return 'z.string()';
-    case ts.SyntaxKind.NumberKeyword: return 'z.number()';
-    case ts.SyntaxKind.BooleanKeyword: return 'z.boolean()';
-    default: break;
+    case ts.SyntaxKind.StringKeyword:
+      return 'z.string()';
+    case ts.SyntaxKind.NumberKeyword:
+      return 'z.number()';
+    case ts.SyntaxKind.BooleanKeyword:
+      return 'z.boolean()';
+    default:
+      break;
   }
 
   fail(`${kind} 不支持的类型：${node.getText()}`);
@@ -304,24 +346,35 @@ function renderSchemaBlock(card) {
   for (const statement of card.source.statements) {
     if (!ts.isInterfaceDeclaration(statement)) continue;
     const constName = constNames.get(statement.name.text);
-    if (constName === undefined) fail(`${card.kind} 的 interface ${statement.name.text} 没有常量名`);
+    if (constName === undefined)
+      fail(`${card.kind} 的 interface ${statement.name.text} 没有常量名`);
     const body = membersZod(statement.members, card.interfaces, constNames, card.kind);
     const doc = docOf(statement);
-    blocks.push(`/** ${doc === '' ? statement.name.text : doc.replace(/\*\//g, '* /')} */\nconst ${constName} = ${body};`);
+    blocks.push(
+      `/** ${doc === '' ? statement.name.text : doc.replace(/\*\//g, '* /')} */\nconst ${constName} = ${body};`
+    );
   }
 
   if (card.root === 'array') {
     const alias = card.source.statements.find(
-      statement => ts.isTypeAliasDeclaration(statement) && statement.name.text === `${card.kind}Props`,
+      statement =>
+        ts.isTypeAliasDeclaration(statement) && statement.name.text === `${card.kind}Props`
     );
-    if (alias === undefined || !ts.isTypeAliasDeclaration(alias) || !ts.isArrayTypeNode(alias.type)) {
+    if (
+      alias === undefined ||
+      !ts.isTypeAliasDeclaration(alias) ||
+      !ts.isArrayTypeNode(alias.type)
+    ) {
       fail(`${card.kind} 的根类型不是数组`);
     }
     const element = alias.type.elementType;
     if (!ts.isTypeReferenceNode(element)) fail(`${card.kind} 的数组元素不是具名类型`);
     const itemConst = constNames.get(element.typeName.getText());
-    if (itemConst === undefined) fail(`${card.kind} 的数组元素 ${element.typeName.getText()} 没有常量名`);
-    blocks.push(`/** ${card.meta.title} */\nconst ${constNameOf(card.kind)} = z.array(${itemConst});`);
+    if (itemConst === undefined)
+      fail(`${card.kind} 的数组元素 ${element.typeName.getText()} 没有常量名`);
+    blocks.push(
+      `/** ${card.meta.title} */\nconst ${constNameOf(card.kind)} = z.array(${itemConst});`
+    );
   }
 
   return blocks.join('\n\n');
@@ -330,7 +383,10 @@ function renderSchemaBlock(card) {
 /** 缩进 JSON 文本。 */
 function indentJson(value, spaces) {
   const text = JSON.stringify(value, null, 2);
-  return text.split('\n').map((line, index) => (index === 0 ? line : `${' '.repeat(spaces)}${line}`)).join('\n');
+  return text
+    .split('\n')
+    .map((line, index) => (index === 0 ? line : `${' '.repeat(spaces)}${line}`))
+    .join('\n');
 }
 
 /** 生成宿主契约源码；没有卡片时给最小模块。 */
@@ -338,20 +394,28 @@ function renderContract(cards) {
   if (cards.length === 0) return renderEmptyContract();
   const schemaBlocks = cards.map(card => renderSchemaBlock(card)).join('\n\n');
 
-  const specs = cards.map(card => [
-    `  ${card.kind}: {`,
-    `    kind: '${card.kind}',`,
-    `    toolName: '${card.meta.toolName}',`,
-    `    title: '${card.meta.title}',`,
-    `    usage: ${JSON.stringify(card.meta.usage)},`,
-    `    root: '${card.root}',`,
-    `    exposed: ${card.meta.exposed === true},`,
-    `    schema: ${constNameOf(card.kind)},`,
-    `    fields: ${indentJson(card.fields, 4)},`,
-    '  },',
-  ].join('\n')).join('\n');
+  const specs = cards
+    .map(card =>
+      [
+        `  ${card.kind}: {`,
+        `    kind: '${card.kind}',`,
+        `    toolName: '${card.meta.toolName}',`,
+        `    title: '${card.meta.title}',`,
+        `    usage: ${JSON.stringify(card.meta.usage)},`,
+        `    root: '${card.root}',`,
+        `    exposed: ${card.meta.exposed === true},`,
+        `    schema: ${constNameOf(card.kind)},`,
+        `    fields: ${indentJson(card.fields, 4)},`,
+        '  },'
+      ].join('\n')
+    )
+    .join('\n');
 
-  const union = cards.map(card => `  z.object({ kind: z.literal('${card.kind}'), props: ${constNameOf(card.kind)} }),`).join('\n');
+  const union = cards
+    .map(
+      card => `  z.object({ kind: z.literal('${card.kind}'), props: ${constNameOf(card.kind)} }),`
+    )
+    .join('\n');
 
   return `// 由 tools/gen-content.mjs 生成，勿手改。
 import * as z from 'zod';
@@ -411,7 +475,12 @@ export function contentGuidance(): string {
 function readCard(kind) {
   const file = join(IMPL_DIR, kind, 'index.tsx');
   if (!existsSync(file)) fail(`缺少 impl/${kind}/index.tsx`);
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2023, true);
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.ES2023,
+    true
+  );
 
   let propsInterface;
   let itemInterface;
@@ -429,14 +498,15 @@ function readCard(kind) {
   }
 
   const shape = root === 'array' ? itemInterface : propsInterface;
-  if (shape === undefined) fail(`${kind} 里找不到 ${root === 'array' ? `${kind}ItemProps` : `${kind}Props`} interface`);
+  if (shape === undefined)
+    fail(`${kind} 里找不到 ${root === 'array' ? `${kind}ItemProps` : `${kind}Props`} interface`);
   return {
     kind,
     root,
     fields: fieldsOf(shape, interfaces),
     componentFile: `impl/${kind}/index.tsx`,
     source,
-    interfaces,
+    interfaces
   };
 }
 
@@ -463,7 +533,7 @@ function renderLab(cards) {
     name: meta.title,
     componentFile,
     root,
-    fields,
+    fields
   }));
   return `${JSON.stringify({ version: 1, cards: items }, null, 2)}\n`;
 }
@@ -478,7 +548,9 @@ function main() {
 
   if (checking) {
     if (labNext !== null && labCurrent !== labNext) {
-      fail('content-cards.generated.json 与组件源码不一致；运行 node tools/gen-content.mjs 重新生成');
+      fail(
+        'content-cards.generated.json 与组件源码不一致；运行 node tools/gen-content.mjs 重新生成'
+      );
     }
     if (contractCurrent !== contractNext) {
       fail('宿主 content 契约与组件源码不一致；运行 node tools/gen-content.mjs 重新生成');
@@ -502,7 +574,9 @@ function main() {
   }
 
   for (const card of cards) {
-    console.log(`[${card.kind}] ${card.meta.title} · ${card.root} → ${card.fields.length} 个字段 · ${card.meta.toolName}`);
+    console.log(
+      `[${card.kind}] ${card.meta.title} · ${card.root} → ${card.fields.length} 个字段 · ${card.meta.toolName}`
+    );
   }
 }
 

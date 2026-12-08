@@ -4,8 +4,9 @@
  * 职责：一轮回答结束后用一次独立模型调用判断可继续追问的方向。
  * 边界：不进入主对话、不提供工具、失败静默；只产出字符串数组。
  */
-import type { Model } from '@earendil-works/pi-ai';
+import type { Api, Model } from '@earendil-works/pi-ai';
 import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
+
 import type { TurnItemView } from '@bgm/contract';
 
 /** 最多返回条数 */
@@ -35,7 +36,8 @@ const MIN_ANSWER_CHARS = 24;
 /** 做不到的第一层：写入动作与私有数据 */
 const WRITE_OR_PRIVATE = /我的收藏|我的评分|我的打分|打分|标记|想看|看过|登录|账号|密码|私密|私有/u;
 /** 做不到的第二层：站外能力（本服务只读 Bangumi 站内公开数据） */
-const OFF_SITE = /官网|官方网站|前导页|PV|预告|配信|播放|下载|种子|磁力|bilibili|B站|弹幕|销量|访谈|字幕组/iu;
+const OFF_SITE =
+  /官网|官方网站|前导页|PV|预告|配信|播放|下载|种子|磁力|bilibili|B站|弹幕|销量|访谈|字幕组/iu;
 
 /** 生成用的系统提示词 */
 const SUGGEST_SYSTEM = `### 任务
@@ -93,8 +95,8 @@ export interface SuggestRequest {
 /** 可注入的生成器；生产使用当前模型与原生传输 */
 export type SuggestGenerator = (
   request: SuggestRequest,
-  model: Model<any>,
-  runtime: ModelRuntime,
+  model: Model<Api>,
+  runtime: ModelRuntime
 ) => Promise<readonly string[]>;
 
 /** 截断到指定字符数 */
@@ -126,7 +128,11 @@ function parseJson(text: string): unknown {
   const candidates = [text, sliceBetween(text, '{', '}'), sliceBetween(text, '[', ']')];
   for (const candidate of candidates) {
     if (candidate === null) continue;
-    try { return JSON.parse(candidate); } catch { /* 换下一个候选 */ }
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      /* 换下一个候选 */
+    }
   }
   return null;
 }
@@ -136,7 +142,9 @@ export function parseSuggestions(text: string): readonly string[] {
   const parsed = parseJson(unwrapFence(text).trim());
   const list = Array.isArray(parsed)
     ? parsed
-    : isRecord(parsed) && Array.isArray(parsed['items']) ? parsed['items'] : [];
+    : isRecord(parsed) && Array.isArray(parsed.items)
+      ? parsed.items
+      : [];
   const seen = new Set<string>();
   const items: string[] = [];
   for (const value of list) {
@@ -163,10 +171,12 @@ export function shouldSuggest(input: {
   answerChars: number;
   modelUsable: boolean;
 }): boolean {
-  return input.enabled
-    && input.status === 'completed'
-    && input.answerChars >= MIN_ANSWER_CHARS
-    && input.modelUsable;
+  return (
+    input.enabled &&
+    input.status === 'completed' &&
+    input.answerChars >= MIN_ANSWER_CHARS &&
+    input.modelUsable
+  );
 }
 
 /** 调一次模型生成候选；任何失败都返回空 */
@@ -176,18 +186,24 @@ export const generateSuggestions: SuggestGenerator = async (request, model, runt
     recent: request.recent.slice(0, RECENT_LIMIT).map(text => clip(text, RECENT_CHARS)),
     question: clip(request.question, QUESTION_LIMIT),
     answer: clip(request.answer, ANSWER_LIMIT),
-    tools: request.tools.slice(0, TOOL_LIMIT).map(text => clip(text, TOOL_CHARS)),
+    tools: request.tools.slice(0, TOOL_LIMIT).map(text => clip(text, TOOL_CHARS))
   };
   const response = await runtime
-    .streamSimple(model, {
-      systemPrompt: SUGGEST_SYSTEM,
-      messages: [{ role: 'user' as const, content: JSON.stringify(payload), timestamp: Date.now() }],
-    }, {
-      signal: request.signal,
-      maxTokens: MAX_TOKENS,
-      maxRetries: 0,
-      transport: 'sse',
-    })
+    .streamSimple(
+      model,
+      {
+        systemPrompt: SUGGEST_SYSTEM,
+        messages: [
+          { role: 'user' as const, content: JSON.stringify(payload), timestamp: Date.now() }
+        ]
+      },
+      {
+        signal: request.signal,
+        maxTokens: MAX_TOKENS,
+        maxRetries: 0,
+        transport: 'sse'
+      }
+    )
     .result();
   if (response.stopReason !== 'stop') return [];
   const text = response.content

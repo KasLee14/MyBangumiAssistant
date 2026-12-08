@@ -68,10 +68,18 @@ export interface BranchMenuProps {
 }
 
 /** 分支菜单 */
-export function BranchMenu({ sections, active, open, onToggle, onSelect }: BranchMenuProps): ReactNode {
+export function BranchMenu({
+  sections,
+  active,
+  open,
+  onToggle,
+  onSelect
+}: BranchMenuProps): ReactNode {
   const heads = useRef(new Map<string, HTMLButtonElement>());
   const [markerTop, setMarkerTop] = useState(0);
-  const activeSection = sections.find((section) => section.children.some((leaf) => leaf.value === active));
+  const activeSection = sections.find(section =>
+    section.children.some(leaf => leaf.value === active)
+  );
   const markerOn = activeSection !== undefined && open.has(activeSection.value);
 
   useLayoutEffect(() => {
@@ -83,55 +91,90 @@ export function BranchMenu({ sections, active, open, onToggle, onSelect }: Branc
     <nav className="branched-menu">
       <span
         className="branched-menu__marker"
-        style={{ '--marker-top': `${markerTop}px`, '--marker-opacity': markerOn ? 1 : 0 } as CSSProperties}
+        style={
+          {
+            '--marker-top': `${markerTop}px`,
+            '--marker-opacity': markerOn ? 1 : 0
+          } as CSSProperties
+        }
       />
-      {sections.map((section) => {
+      {sections.map(section => {
         const isOpen = open.has(section.value);
         const height = PAD * 2 + section.children.length * ROW;
         return (
-          <div className="branched-menu__section" data-open={isOpen ? '1' : undefined} key={section.value}>
+          <div
+            className="branched-menu__section"
+            data-open={isOpen ? '1' : undefined}
+            key={section.value}
+          >
             <button
               type="button"
               className="branched-menu__head"
               aria-expanded={isOpen}
-              ref={(el) => {
+              ref={el => {
                 if (el === null) heads.current.delete(section.value);
                 else heads.current.set(section.value, el);
               }}
-              onClick={() => { onToggle(section.value); }}
+              onClick={() => {
+                onToggle(section.value);
+              }}
             >
               {section.label}
             </button>
             <div className="branched-menu__body">
               <div className="branched-menu__fold">
-                <div className="branched-menu__tree" style={{ '--tree-height': `${height}px` } as CSSProperties}>
-                  <svg className="branched-menu__lines" width={INDENT} height={height} aria-hidden="true">
-                    <path className="branched-menu__base" d={`M ${TRUNK} 0 V ${rowY(section.children.length - 1) - RADIUS}`} />
+                <div
+                  className="branched-menu__tree"
+                  style={{ '--tree-height': `${height}px` } as CSSProperties}
+                >
+                  <svg
+                    className="branched-menu__lines"
+                    width={INDENT}
+                    height={height}
+                    aria-hidden="true"
+                  >
+                    <path
+                      className="branched-menu__base"
+                      d={`M ${TRUNK} 0 V ${rowY(section.children.length - 1) - RADIUS}`}
+                    />
                     {section.children.map((leaf, index) => (
-                      <path key={`base-${leaf.value}`} className="branched-menu__base" d={branchPath(index)} />
+                      <path
+                        key={`base-${leaf.value}`}
+                        className="branched-menu__base"
+                        d={branchPath(index)}
+                      />
                     ))}
                     {section.children.map((leaf, index) => (
                       <path
                         key={`reach-${leaf.value}`}
                         className="branched-menu__reach"
                         d={reachPath(index)}
-                        style={{ '--dash': reachLength(index), '--offset': leaf.value === active ? 0 : reachLength(index) } as CSSProperties}
+                        style={
+                          {
+                            '--dash': reachLength(index),
+                            '--offset': leaf.value === active ? 0 : reachLength(index)
+                          } as CSSProperties
+                        }
                       />
                     ))}
                   </svg>
-                  {section.children.map((leaf) => (
+                  {section.children.map(leaf => (
                     <button
                       key={leaf.value}
                       type="button"
                       className="branched-menu__item"
                       data-active={leaf.value === active ? '1' : undefined}
                       tabIndex={isOpen ? 0 : -1}
-                      onClick={() => { onSelect(leaf.value); }}
+                      onClick={() => {
+                        onSelect(leaf.value);
+                      }}
                     >
                       <span>{leaf.label}</span>
-                      {leaf.trailing !== undefined
-                        ? <span className="branched-menu__trailing">{leaf.trailing}</span>
-                        : leaf.count === undefined ? null : <span className="branched-menu__count">{leaf.count}</span>}
+                      {leaf.trailing !== undefined ? (
+                        <span className="branched-menu__trailing">{leaf.trailing}</span>
+                      ) : leaf.count === undefined ? null : (
+                        <span className="branched-menu__count">{leaf.count}</span>
+                      )}
                     </button>
                   ))}
                 </div>

@@ -5,9 +5,28 @@
  * 边界：不持有会话；设置变更后的会话模型回退由 manager 负责。
  */
 import { join } from 'node:path';
-import type { AgentSession } from '@earendil-works/pi-coding-agent';
+
 import type { Api, Model } from '@earendil-works/pi-ai';
+import type { AgentSession } from '@earendil-works/pi-coding-agent';
+
+import type {
+  CatalogRefreshView,
+  CustomProviderView,
+  ModelOptionView,
+  ModelsView,
+  MyCollectionsView,
+  ProfileView,
+  ProviderDetailView,
+  ProviderOptionView,
+  ProvidersView,
+  SubscriptionItem,
+  SubscriptionPayload,
+  SubscriptionRefreshView,
+  SubscriptionsView
+} from '@bgm/contract';
+
 import { AppError, safeError } from '../error/index.js';
+import { readMyCollections } from './collections.js';
 import {
   customProviderIds,
   normalizeBaseUrl,
@@ -15,32 +34,25 @@ import {
   providerIdFrom,
   readModelsConfig,
   writeModelsConfig,
-  type CustomProviderDefinition,
+  type CustomProviderDefinition
 } from './custom-provider.js';
 import { normalizeUsername, readProfile, writeProfile } from './profile.js';
-import { readMyCollections } from './collections.js';
-import { addSubscription, readSubscriptions, refreshSubscriptions, removeSubscription, subscriptionsView } from './subscriptions.js';
-import type {
-  CatalogRefreshView,
-  CustomProviderView,
-  ModelsView,
-  ModelOptionView,
-  MyCollectionsView,
-  ProviderDetailView,
-  ProviderOptionView,
-  ProvidersView,
-  ProfileView,
-  SubscriptionItem,
-  SubscriptionPayload,
-  SubscriptionRefreshView,
-  SubscriptionsView,
-} from '@bgm/contract';
+import {
+  addSubscription,
+  readSubscriptions,
+  refreshSubscriptions,
+  removeSubscription,
+  subscriptionsView
+} from './subscriptions.js';
 
 /** Pi 的模型运行时；与 AgentSession 共享同一份。 */
 type ModelRuntime = AgentSession['modelRuntime'];
 
 /** 把 Pi 的凭据来源归一到协议里的四态；本机存储与 models.json 内联密钥都算 stored。 */
-function authSourceOf(status: { configured: boolean; source?: string }): ProviderOptionView['authSource'] {
+function authSourceOf(status: {
+  configured: boolean;
+  source?: string;
+}): ProviderOptionView['authSource'] {
   if (!status.configured) return 'none';
   if (status.source === 'runtime') return 'runtime';
   if (status.source === 'environment') return 'environment';
@@ -77,14 +89,12 @@ export class WebServices {
 
   /** 可用模型列表；`current` 由调用方按所在会话传入。 */
   modelsView(current: Model<Api> | undefined): ModelsView {
-    const models: ModelOptionView[] = this.modelRuntime
-      .getAvailableSnapshot()
-      .map((candidate) => ({
-        provider: candidate.provider,
-        model: candidate.id,
-        label: `${candidate.provider}/${candidate.id}`,
-        current: current !== undefined && current.provider === candidate.provider && current.id === candidate.id,
-      }));
+    const models: ModelOptionView[] = this.modelRuntime.getAvailableSnapshot().map(candidate => ({
+      provider: candidate.provider,
+      model: candidate.id,
+      label: `${candidate.provider}/${candidate.id}`,
+      current: current?.provider === candidate.provider && current.id === candidate.id
+    }));
     return { models };
   }
 
@@ -93,7 +103,7 @@ export class WebServices {
     const customIds = customProviderIds(join(this.agentDir, 'models.json'));
     const providers: ProviderOptionView[] = this.modelRuntime
       .getProviders()
-      .map((provider) => {
+      .map(provider => {
         const status = this.modelRuntime.getProviderAuthStatus(provider.id);
         return {
           id: provider.id,
@@ -101,7 +111,7 @@ export class WebServices {
           authSource: authSourceOf(status),
           modelCount: this.modelRuntime.getModels(provider.id).length,
           custom: customIds.has(provider.id),
-          current: current !== undefined && current.provider === provider.id,
+          current: current?.provider === provider.id
         };
       })
       .sort((left, right) => left.id.localeCompare(right.id));
@@ -166,7 +176,7 @@ export class WebServices {
   async refreshCatalog(): Promise<CatalogRefreshView> {
     const runtime = this.modelRuntime;
     const keys = (): Set<string> =>
-      new Set(runtime.getAvailableSnapshot().map((model) => `${model.provider}\u0000${model.id}`));
+      new Set(runtime.getAvailableSnapshot().map(model => `${model.provider}\u0000${model.id}`));
     const before = keys();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CATALOG_REFRESH_TIMEOUT_MS);
@@ -178,10 +188,10 @@ export class WebServices {
     }
     const after = keys();
     return {
-      added: [...after].filter((key) => !before.has(key)).length,
-      removed: [...before].filter((key) => !after.has(key)).length,
+      added: [...after].filter(key => !before.has(key)).length,
+      removed: [...before].filter(key => !after.has(key)).length,
       failed: [...result.errors.keys()],
-      timedOut: result.aborted,
+      timedOut: result.aborted
     };
   }
 
@@ -201,15 +211,19 @@ export class WebServices {
     const models = normalizeModels(payload.models);
     const path = join(this.agentDir, 'models.json');
     const config = readModelsConfig(path);
-    const id = payload.id
-      ?? providerIdFrom(baseUrl, new Set(this.modelRuntime.getProviders().map((provider) => provider.id)));
+    const id =
+      payload.id ??
+      providerIdFrom(
+        baseUrl,
+        new Set(this.modelRuntime.getProviders().map(provider => provider.id))
+      );
     if (payload.id !== undefined && !(id in config.providers)) {
       throw new AppError('PROVIDER_NOT_FOUND', '该提供方不是自定义提供方。');
     }
     const definition: CustomProviderDefinition = {
       baseUrl,
       api: 'openai-completions',
-      models: models.map((model) => ({ id: model })),
+      models: models.map(model => ({ id: model }))
     };
     config.providers[id] = definition;
     writeModelsConfig(path, config);
@@ -226,7 +240,7 @@ export class WebServices {
    */
   async providerDetail(provider: string): Promise<ProviderDetailView> {
     const runtime = this.modelRuntime;
-    const entry = (await runtime.listCredentials()).find((item) => item.providerId === provider);
+    const entry = (await runtime.listCredentials()).find(item => item.providerId === provider);
     let key = '';
     if (entry?.type === 'api_key') {
       key = (await runtime.getAuth(provider))?.auth.apiKey ?? '';
@@ -234,7 +248,7 @@ export class WebServices {
     return {
       key,
       baseUrl: runtime.getProvider(provider)?.baseUrl ?? '',
-      models: runtime.getModels(provider).map((model) => model.id),
+      models: runtime.getModels(provider).map(model => model.id)
     };
   }
 
@@ -261,19 +275,22 @@ export class WebServices {
    * `persist` 为 true 时走 Pi 的凭据登录流程写入本机 `auth.json`；为 false 时只注入
    * 本次运行的运行时凭据。两种方式都不进入会话条目与日志。
    */
-  async setCredential(provider: string, key: string, persist: boolean = false): Promise<void> {
+  async setCredential(provider: string, key: string, persist = false): Promise<void> {
     const modelRuntime = this.modelRuntime;
-    if (!modelRuntime.getProviders().some((candidate) => candidate.id === provider)) {
+    if (!modelRuntime.getProviders().some(candidate => candidate.id === provider)) {
       throw new AppError('PROVIDER_NOT_FOUND', '该提供方不在 Pi 的模型目录中。');
     }
     if (persist) {
       try {
-        await modelRuntime.login(provider, 'api_key', { prompt: async () => key, notify: () => {} });
+        await modelRuntime.login(provider, 'api_key', {
+          prompt: async () => key,
+          notify: () => undefined
+        });
       } catch (error) {
         // OAuth-only 提供方没有 api-key 登录方法，Pi 会直接拒绝保存。
         throw new AppError(
           'CREDENTIAL_PERSIST_FAILED',
-          `无法把密钥保存到本机：${safeError(error).message}；可以改用「仅本次运行」。`,
+          `无法把密钥保存到本机：${safeError(error).message}；可以改用「仅本次运行」。`
         );
       }
       // 落盘后撤掉本次运行的临时覆盖，否则凭据来源会一直显示成「本次运行已填入」。
@@ -291,7 +308,7 @@ export class WebServices {
    */
   async clearCredential(provider: string): Promise<void> {
     const modelRuntime = this.modelRuntime;
-    if (!modelRuntime.getProviders().some((candidate) => candidate.id === provider)) {
+    if (!modelRuntime.getProviders().some(candidate => candidate.id === provider)) {
       throw new AppError('PROVIDER_NOT_FOUND', '该提供方不在 Pi 的模型目录中。');
     }
     await modelRuntime.logout(provider);

@@ -4,13 +4,17 @@
  * 职责：按分类分组列出对话用例，点一条打开详情弹窗。
  * 边界：不执行、不展示结果；状态与指标都在弹窗里。
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { BranchMenu, type BranchSection } from '../../../../components/branchMenu';
+import {
+  evalCaseOpened,
+  selectEvalCaseId,
+  useAppDispatch,
+  useAppSelector
+} from '../../../../store';
 import type { EvalCaseView } from '../../../../types/protocol';
 import { fetchEvalCases } from '../../../../utils/api';
-import { useAppDispatch, useAppSelector } from '../../../../store';
-import { evalCaseOpened } from '../../../../store';
-import { selectEvalCaseId } from '../../../../store';
-import { BranchMenu, type BranchSection } from '../../../../components/branchMenu';
 
 /** 面板入参 */
 interface EvalPanelProps {
@@ -33,7 +37,10 @@ function sectionsOf(cases: readonly EvalCaseView[]): BranchSection[] {
   const buckets = new Map<string, { title: string; items: EvalCaseView[] }>();
   for (const item of cases) {
     const key = item.group ?? item.tool ?? 'other';
-    const bucket = buckets.get(key) ?? { title: item.group ?? item.toolTitle ?? item.tool ?? '其它', items: [] };
+    const bucket = buckets.get(key) ?? {
+      title: item.group ?? item.toolTitle ?? item.tool ?? '其它',
+      items: []
+    };
     bucket.items.push(item);
     buckets.set(key, bucket);
   }
@@ -43,8 +50,8 @@ function sectionsOf(cases: readonly EvalCaseView[]): BranchSection[] {
     children: bucket.items.map(item => ({
       value: item.id,
       label: item.title,
-      count: `${turnCountOf(item)} 轮`,
-    })),
+      count: `${turnCountOf(item)} 轮`
+    }))
   }));
 }
 
@@ -65,15 +72,19 @@ export function EvalPanel({ left, top, onClose }: EvalPanelProps): ReactNode {
         setCases(dialogue);
         setOpen(new Set(sectionsOf(dialogue).map(section => section.value)));
       })
-      .catch((error: unknown) => { if (alive) setProblem(error instanceof Error ? error.message : String(error)); });
-    return () => { alive = false; };
+      .catch((error: unknown) => {
+        if (alive) setProblem(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const sections = useMemo(() => (cases === null ? [] : sectionsOf(cases)), [cases]);
-  const style = useMemo(() => ({ left, top }) as CSSProperties, [left, top]);
+  const style = useMemo(() => ({ left, top }), [left, top]);
 
   const toggle = (value: string): void => {
-    setOpen((current) => {
+    setOpen(current => {
       const next = new Set(current);
       if (next.has(value)) next.delete(value);
       else next.add(value);
@@ -85,8 +96,12 @@ export function EvalPanel({ left, top, onClose }: EvalPanelProps): ReactNode {
     <section className="evalPanel dockPanel" style={style} role="dialog" aria-label="测试台">
       <header className="dockPanelHead">
         <h2 className="dockPanelTitle">测试台</h2>
-        <span className="dockPanelSub">{cases === null ? '正在读取用例' : `${cases.length} 条对话用例`}</span>
-        <button type="button" className="dockPanelClose" onClick={onClose} aria-label="收起测试台">×</button>
+        <span className="dockPanelSub">
+          {cases === null ? '正在读取用例' : `${cases.length} 条对话用例`}
+        </span>
+        <button type="button" className="dockPanelClose" onClick={onClose} aria-label="收起测试台">
+          ×
+        </button>
       </header>
       <div className="dockPanelBody">
         {problem === null ? null : <p className="evalProblem">{problem}</p>}
@@ -96,7 +111,9 @@ export function EvalPanel({ left, top, onClose }: EvalPanelProps): ReactNode {
             active={active}
             open={open}
             onToggle={toggle}
-            onSelect={(value) => { dispatch(evalCaseOpened(value)); }}
+            onSelect={value => {
+              dispatch(evalCaseOpened(value));
+            }}
           />
         )}
       </div>

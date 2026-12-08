@@ -1,6 +1,7 @@
 /** `--help` / `-h` 的全部文案；默认端口取自选项清单。 */
-import { VERSION } from "@earendil-works/pi-coding-agent";
-import { DEFAULT_WEB_PORT } from "./specs.js";
+import { VERSION } from '@earendil-works/pi-coding-agent';
+
+import { DEFAULT_WEB_PORT } from './specs.js';
 
 /** 入口帮助全文，由 --help / -h 打印 */
 export const help = `MyBangumiAssistant · Pi ${VERSION}

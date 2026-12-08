@@ -5,10 +5,12 @@
  * 边界：只校验图片地址与加载结果，不判断站点数据是否可访问。
  */
 import { useState, type ReactNode } from 'react';
+
 import { readImage, type Reading } from '../../content';
 
 /** 封面形状 */
-export type PosterShape = 'cover' | 'thumb' | 'rectSm' | 'rectMd' | 'charRect' | 'figure' | 'portrait' | 'frame';
+export type PosterShape =
+  'cover' | 'thumb' | 'rectSm' | 'rectMd' | 'charRect' | 'figure' | 'portrait' | 'frame';
 
 /** 封面入参 */
 export interface PosterProps {
@@ -33,7 +35,7 @@ const SHAPE_CLASS: Record<PosterShape, string> = {
   charRect: 'vCharRect',
   figure: 'vFigure',
   portrait: 'vPortrait',
-  frame: 'vFrame',
+  frame: 'vFrame'
 };
 
 /** 校验图片地址时不告警的上下文 */
@@ -43,7 +45,10 @@ const SILENT: Reading = { kind: 'Poster', miss: () => undefined };
 type LoadOutcome = { url: string; status: 'ready' | 'failed' } | null;
 
 /** 由地址与加载结果推出封面状态 */
-function posterState(url: string | null, outcome: LoadOutcome): 'empty' | 'loading' | 'ready' | 'failed' {
+function posterState(
+  url: string | null,
+  outcome: LoadOutcome
+): 'empty' | 'loading' | 'ready' | 'failed' {
   if (url === null) return 'empty';
   if (outcome !== null && outcome.url === url) return outcome.status;
   return 'loading';
@@ -61,17 +66,22 @@ export function Poster({ src, name, shape = 'cover', fit, align }: PosterProps):
   const url = posterSrc(src);
   const status = posterState(url, outcome);
   const figure = shape === 'figure';
-  const className = figure ? 'vFigure' : ['vPoster', SHAPE_CLASS[shape]].filter(item => item !== '').join(' ');
+  const className = figure
+    ? 'vFigure'
+    : ['vPoster', SHAPE_CLASS[shape]].filter(item => item !== '').join(' ');
   const note = status === 'empty' ? '无图片' : status === 'failed' ? '加载失败' : null;
-  const label = status === 'ready' ? undefined : `${name === '' ? '图片' : name}，${note ?? '加载中'}`;
+  const label =
+    status === 'ready' ? undefined : `${name === '' ? '图片' : name}，${note ?? '加载中'}`;
   const settle = (next: 'ready' | 'failed', at: string | null): void => {
     if (at === null) return;
-    setOutcome(current => (
-      current !== null && current.url === at && current.status === next ? current : { url: at, status: next }
-    ));
+    setOutcome(current =>
+      current !== null && current.url === at && current.status === next
+        ? current
+        : { url: at, status: next }
+    );
   };
   const checkComplete = (node: HTMLImageElement | null): void => {
-    if (node === null || !node.complete) return;
+    if (!node?.complete) return;
     settle(node.naturalWidth > 0 ? 'ready' : 'failed', url);
   };
   return (
@@ -86,7 +96,11 @@ export function Poster({ src, name, shape = 'cover', fit, align }: PosterProps):
       aria-busy={status === 'loading' ? true : undefined}
     >
       {status === 'loading' ? <span className="vPosterSpin" aria-hidden="true" /> : null}
-      {note === null ? null : <span className="vPosterNote" aria-hidden="true">{note}</span>}
+      {note === null ? null : (
+        <span className="vPosterNote" aria-hidden="true">
+          {note}
+        </span>
+      )}
       {url === null || status === 'failed' ? null : (
         <img
           ref={checkComplete}
@@ -94,8 +108,12 @@ export function Poster({ src, name, shape = 'cover', fit, align }: PosterProps):
           alt=""
           loading="lazy"
           decoding="async"
-          onLoad={() => { settle('ready', url); }}
-          onError={() => { settle('failed', url); }}
+          onLoad={() => {
+            settle('ready', url);
+          }}
+          onError={() => {
+            settle('failed', url);
+          }}
         />
       )}
     </span>

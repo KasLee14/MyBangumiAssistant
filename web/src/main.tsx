@@ -7,8 +7,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
+
 import { AppRouter } from './router';
 import { store } from './store';
+
 import './styles/base/color/bgm.css';
 import './styles/base/color/app.css';
 import './styles/base/typography/typography.css';
@@ -42,5 +44,5 @@ createRoot(container).render(
     <Provider store={store}>
       <AppRouter />
     </Provider>
-  </StrictMode>,
+  </StrictMode>
 );

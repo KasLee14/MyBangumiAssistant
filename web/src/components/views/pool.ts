@@ -14,7 +14,7 @@ import type {
   SubjectSummary,
   ToolResultKind,
   TranscriptItemView,
-  UserCollection,
+  UserCollection
 } from '@bgm/contract';
 import { RESULT_SPECS } from '@bgm/contract';
 
@@ -85,7 +85,7 @@ function emptyPool(): ViewPool {
     characterSubjects: new Map(),
     characterPersons: new Map(),
     episodeSubjects: new Map(),
-    calendar: null,
+    calendar: null
   };
 }
 
@@ -102,21 +102,28 @@ function mergeRecord<T extends object>(old: T | undefined, next: T): T {
 /** 写作品池 */
 function putSubject(pool: ViewPool, entry: unknown): void {
   const subject = entry as SubjectSummary;
-  if (typeof subject.id !== 'number' || typeof subject.name !== 'string' || subject.name === '') return;
+  if (typeof subject.id !== 'number' || typeof subject.name !== 'string' || subject.name === '')
+    return;
   pool.subjects.set(subject.id, mergeRecord(pool.subjects.get(subject.id), subject));
 }
 
 /** 写人物池 */
 function putPerson(pool: ViewPool, entry: unknown): void {
   const person = entry as PersonSummary;
-  if (typeof person.id !== 'number' || typeof person.name !== 'string' || person.name === '') return;
+  if (typeof person.id !== 'number' || typeof person.name !== 'string' || person.name === '')
+    return;
   pool.persons.set(person.id, mergeRecord(pool.persons.get(person.id), person));
 }
 
 /** 写角色池 */
 function putCharacter(pool: ViewPool, entry: unknown): void {
   const character = entry as CharacterSummary;
-  if (typeof character.id !== 'number' || typeof character.name !== 'string' || character.name === '') return;
+  if (
+    typeof character.id !== 'number' ||
+    typeof character.name !== 'string' ||
+    character.name === ''
+  )
+    return;
   pool.characters.set(character.id, mergeRecord(pool.characters.get(character.id), character));
 }
 
@@ -129,7 +136,8 @@ function writeSubjects(pool: ViewPool, data: Record<string, unknown>): void {
   for (const entry of asArray(data.data)) {
     if (!isRecord(entry)) continue;
     putSubject(pool, entry);
-    if (sourceQuery !== null && typeof entry.id === 'number') pool.subjectQueries.set(entry.id, sourceQuery);
+    if (sourceQuery !== null && typeof entry.id === 'number')
+      pool.subjectQueries.set(entry.id, sourceQuery);
   }
 }
 
@@ -172,7 +180,10 @@ function writeSubjectCharacters(pool: ViewPool, data: Record<string, unknown>): 
     const character = entry as SubjectCharacter;
     if (typeof character.id !== 'number') continue;
     putCharacter(pool, character);
-    pool.subjectCharacters.set(character.id, mergeRecord(pool.subjectCharacters.get(character.id), character));
+    pool.subjectCharacters.set(
+      character.id,
+      mergeRecord(pool.subjectCharacters.get(character.id), character)
+    );
     if (subjectId !== null) pool.characterSubjects.set(character.id, subjectId);
     for (const actor of asArray(character.actors)) putPerson(pool, actor);
   }
@@ -186,7 +197,10 @@ function writePersonCharacters(pool: ViewPool, data: Record<string, unknown>): v
     if (typeof row.character.id !== 'number') continue;
     putCharacter(pool, row.character);
     putSubject(pool, row.subject);
-    pool.personCharacters.set(row.character.id, mergeRecord(pool.personCharacters.get(row.character.id), row));
+    pool.personCharacters.set(
+      row.character.id,
+      mergeRecord(pool.personCharacters.get(row.character.id), row)
+    );
     if (personId !== null) pool.characterPersons.set(row.character.id, personId);
   }
 }
@@ -254,10 +268,12 @@ function writeCalendar(pool: ViewPool, data: Record<string, unknown>): void {
 }
 
 /** 不进池的结果种类 */
-function writeNothing(): void {}
+function writeNothing(): void {
+  return undefined;
+}
 
 /** 结果种类到写池函数：新增种类漏写时编译失败 */
-const WRITERS: { readonly [K in ToolResultKind]: Writer } = {
+const WRITERS: Readonly<Record<ToolResultKind, Writer>> = {
   subject_search: writeSubjects,
   person_search: writePersonSearch,
   character_search: writeCharacterSearch,
@@ -275,7 +291,7 @@ const WRITERS: { readonly [K in ToolResultKind]: Writer } = {
   person_characters: writePersonCharacters,
   subject_comments: writeComments,
   user_collections: writeCollections,
-  releases: writeNothing,
+  releases: writeNothing
 };
 
 /** 已告警过的断链引用 */
@@ -304,13 +320,16 @@ function auditPool(pool: ViewPool): void {
   }
   for (const row of pool.personCharacters.values()) {
     const subjectId = row.subject.id;
-    if (subjectId !== null && namedEntry(row.subject)) check(`subject:${subjectId}`, pool.subjects.has(subjectId));
+    if (subjectId !== null && namedEntry(row.subject))
+      check(`subject:${subjectId}`, pool.subjects.has(subjectId));
     const characterId = row.character.id;
-    if (characterId !== null && namedEntry(row.character)) check(`character:${characterId}`, pool.characters.has(characterId));
+    if (characterId !== null && namedEntry(row.character))
+      check(`character:${characterId}`, pool.characters.has(characterId));
   }
   for (const character of pool.subjectCharacters.values()) {
     for (const actor of character.actors) {
-      if (actor.id !== null && namedEntry(actor)) check(`person:${actor.id}`, pool.persons.has(actor.id));
+      if (actor.id !== null && namedEntry(actor))
+        check(`person:${actor.id}`, pool.persons.has(actor.id));
     }
   }
 }

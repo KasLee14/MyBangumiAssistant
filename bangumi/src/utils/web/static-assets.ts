@@ -2,14 +2,26 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { extname, normalize, resolve, sep } from 'node:path';
+
 import { SECURITY_HEADERS, sendText } from './http-response.js';
 
 /** 只列前端产物会用到的扩展名；未登记的类型一律当「没有这个文件」。 */
 const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.map': 'application/json; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8'
 };
 
 export interface StaticAssets {
@@ -45,30 +57,48 @@ export function createStaticAssets(assetsDir: string): StaticAssets {
     const type = MIME[extname(target).toLowerCase()];
     if (!type) return false;
     let info;
-    try { info = await stat(target); }
-    catch { return false; }
+    try {
+      info = await stat(target);
+    } catch {
+      return false;
+    }
     if (!info.isFile()) return false;
     const html = extname(target).toLowerCase() === '.html';
     res.writeHead(200, {
-      'content-type': type, 'content-length': info.size, ...SECURITY_HEADERS,
-      'cache-control': html ? 'no-store' : 'public, max-age=3600',
+      'content-type': type,
+      'content-length': info.size,
+      ...SECURITY_HEADERS,
+      'cache-control': html ? 'no-store' : 'public, max-age=3600'
     });
     await new Promise<void>((finish, fail) => {
       const stream = createReadStream(target);
       stream.on('error', fail);
       stream.on('close', () => finish());
       stream.pipe(res);
-    }).catch(() => { res.destroy(); });
+    }).catch(() => {
+      res.destroy();
+    });
     return true;
   };
 
-  const serve = async (res: ServerResponse, pathname: string, fallbackToIndex = false): Promise<boolean> => {
+  const serve = async (
+    res: ServerResponse,
+    pathname: string,
+    fallbackToIndex = false
+  ): Promise<boolean> => {
     let relative: string;
-    try { relative = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, ''); }
-    catch { sendText(res, 400, '请求路径无效。'); return true; }
+    try {
+      relative = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
+    } catch {
+      sendText(res, 400, '请求路径无效。');
+      return true;
+    }
     const target = resolve(assetsDir, normalize(relative));
     // `normalize` 已折叠 `..`，这里再挡一次前缀：解析结果必须仍落在静态目录内。
-    if (!target.startsWith(assetsDir + sep)) { sendText(res, 404, '未找到资源。'); return true; }
+    if (!target.startsWith(assetsDir + sep)) {
+      sendText(res, 404, '未找到资源。');
+      return true;
+    }
     if (await sendFile(res, target)) return true;
     if (fallbackToIndex && extname(relative) === '') {
       if (await sendFile(res, resolve(assetsDir, 'index.html'))) return true;

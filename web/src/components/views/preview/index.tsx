@@ -5,8 +5,10 @@
  * 边界：只做装配，不改写载荷字段；示例数据随本目录。
  */
 import type { ReactNode } from 'react';
+
 import { RESULT_SPECS } from '@bgm/contract';
 import type { QueryToolName, ToolFamily, ToolResultKind } from '@bgm/contract';
+
 import type { ToolItemView, ToolResultView as ToolResultData } from '../../../types/protocol';
 import { ToolResultView } from '../ToolResultView';
 import calendar from './samples/calendar.json';
@@ -55,7 +57,7 @@ const FAMILY: Readonly<Record<QueryToolName, ToolFamily>> = {
   get_details: 'detail',
   get_relations: 'list',
   get_subject_comments: 'tools',
-  get_user_collections: 'list',
+  get_user_collections: 'list'
 };
 
 /** 十八种结果：逐种给中文名、分组与示例；漏一种 tsc 就报 */
@@ -77,12 +79,13 @@ const SEEDS = {
   person_details: { name: '人物详情', unit: '详情', sample: personDetails },
   character_details: { name: '角色详情', unit: '详情', sample: characterDetails },
   subject_comments: { name: '作品评论', unit: '评论与收藏', sample: subjectComments },
-  user_collections: { name: '公开收藏', unit: '评论与收藏', sample: userCollections },
+  user_collections: { name: '公开收藏', unit: '评论与收藏', sample: userCollections }
 } satisfies Record<ToolResultKind, PreviewSeed>;
 
 /** 十八种可预览结果，按视图单元顺序 */
-export const PREVIEW_VIEWS: readonly PreviewView[] = (Object.keys(SEEDS) as ToolResultKind[])
-  .map(kind => ({ kind, ...SEEDS[kind] }));
+export const PREVIEW_VIEWS: readonly PreviewView[] = (Object.keys(SEEDS) as ToolResultKind[]).map(
+  kind => ({ kind, ...SEEDS[kind] })
+);
 
 /** 按种类取预览条目 */
 export function previewViewOf(kind: ToolResultKind): PreviewView | undefined {
@@ -114,11 +117,17 @@ function itemOf(view: PreviewView, payload: unknown): ToolItemView {
     startedAt: 0,
     endedAt: 0,
     durationMs: 0,
-    result,
+    result
   };
 }
 
 /** 预览区：渲染指定条目与载荷 */
-export function PreviewStage({ view, payload }: { view: PreviewView; payload?: unknown }): ReactNode {
+export function PreviewStage({
+  view,
+  payload
+}: {
+  view: PreviewView;
+  payload?: unknown;
+}): ReactNode {
   return <ToolResultView item={itemOf(view, payload ?? view.sample)} />;
 }

@@ -5,6 +5,7 @@
  * 边界：不提供外层容器与光标，由调用方给。
  */
 import { memo, type ReactNode } from 'react';
+
 import type { MessageBlock } from '../../types/protocol';
 import { BlockReveal } from '../motion/BlockReveal';
 import { ContentBlock } from './ContentBlock';
@@ -36,7 +37,9 @@ export interface MessageBlocksProps {
 
 /** 助手正文渲染入口 */
 export const MessageBlocks = memo(function MessageBlocks({
-  blocks, streaming = false, animate = true,
+  blocks,
+  streaming = false,
+  animate = true
 }: MessageBlocksProps): ReactNode {
   return (
     <>

@@ -5,6 +5,7 @@
  * 边界：只建立对应关系与渲染；文案在同目录，披露在 utils/agent/extension。
  */
 import * as z from 'zod';
+
 import type { PromptSection, ToolContract } from '../../utils/contract/prompt.js';
 import type { BangumiTool } from '../../utils/contract/tool.js';
 import { browseSubjectsContract } from './browse-subjects.js';
@@ -34,7 +35,7 @@ export const TOOL_CONTRACTS: Readonly<Record<string, ToolContract>> = {
   get_subject_comments: commentsContract,
   get_user_collections: collectionsContract,
   get_subscriptions: subscriptionsContract,
-  manage_subscription: manageContract,
+  manage_subscription: manageContract
 };
 
 /** 示例必须是该工具 schema 能解析的合法参数；写错就带病启动，宁可在入口停住。 */
@@ -46,13 +47,15 @@ function assertExample(tool: BangumiTool, contract: ToolContract): void {
 }
 
 /** 渲染工具契约：清单必须一一对应，结果种类取自工具声明，格式由渲染器保证。 */
-export function buildToolPrompts(tools: readonly BangumiTool[]): Readonly<Record<string, PromptSection>> {
-  const named = new Set(tools.map((tool) => tool.name));
-  const missing = [...named].filter((name) => TOOL_CONTRACTS[name] === undefined);
-  const extra = Object.keys(TOOL_CONTRACTS).filter((name) => !named.has(name));
+export function buildToolPrompts(
+  tools: readonly BangumiTool[]
+): Readonly<Record<string, PromptSection>> {
+  const named = new Set(tools.map(tool => tool.name));
+  const missing = [...named].filter(name => TOOL_CONTRACTS[name] === undefined);
+  const extra = Object.keys(TOOL_CONTRACTS).filter(name => !named.has(name));
   if (missing.length > 0 || extra.length > 0) {
     throw new Error(
-      `工具提示词与工具清单不一致：缺 ${missing.join('、') || '无'}；多 ${extra.join('、') || '无'}。`,
+      `工具提示词与工具清单不一致：缺 ${missing.join('、') || '无'}；多 ${extra.join('、') || '无'}。`
     );
   }
   const prompts: Record<string, PromptSection> = {};

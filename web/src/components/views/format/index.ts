@@ -9,7 +9,7 @@ import {
   COLLECTION_TYPE_LABELS,
   EPISODE_TYPE_LABELS,
   PERSON_TYPE_LABELS,
-  SUBJECT_TYPE_LABELS,
+  SUBJECT_TYPE_LABELS
 } from '@bgm/contract';
 
 /** 职业英文枚举的中文名 */
@@ -20,7 +20,7 @@ const CAREER_LABEL: Record<string, string> = {
   seiyu: '声优',
   writer: '作家',
   illustrator: '插画师',
-  actor: '演员',
+  actor: '演员'
 };
 
 /** 作品类型到动词的对照 */
@@ -37,7 +37,7 @@ const LANGUAGE_LABELS: readonly (readonly [RegExp, string])[] = [
   [/简繁|简中|繁中|CHS|CHT/i, '简繁'],
   [/简体/i, '简体'],
   [/繁体/i, '繁体'],
-  [/RAW/i, 'RAW'],
+  [/RAW/i, 'RAW']
 ];
 
 /** 画质档位：先匹配分辨率 */
@@ -94,7 +94,7 @@ export function genderText(value: string | null | undefined): string | null {
 /** 收藏状态：按媒体类型选「看/读/听/玩」 */
 export function statusShort(
   status: number | null | undefined,
-  type: number | null | undefined,
+  type: number | null | undefined
 ): string | null {
   if (typeof status !== 'number' || !Number.isFinite(status)) return null;
   const base = COLLECTION_TYPE_LABELS[status];

@@ -4,20 +4,26 @@
  * 职责：创建全局状态容器，并把置顶、归档与追问开关订阅落盘。
  * 边界：不含业务动作，动作在操作层。
  */
-import { createStore } from "redux";
-import { INITIAL_ROOT_STATE, rootReducer } from "./reducers";
-import { INITIAL_CATALOG_STATE } from "./reducers/catalog";
-import { INITIAL_ME_STATE } from "./reducers/me";
-import { INITIAL_UI_STATE } from "./reducers/ui";
-import { loadPinned, savePinned } from "../utils/pinnedStorage";
-import { loadArchived, saveArchived } from "../utils/archiveStorage";
-import { loadCachedSessions, saveCachedSessions, sessionsSignature } from "../utils/sessionCache";
-import { loadCachedCollections, loadCachedSubscriptions, saveCachedCollections, saveCachedSubscriptions } from "../utils/meCache";
-import { loadSuggestPref, saveSuggestPref } from "../utils/suggestPref";
+import { createStore } from 'redux';
+
+import { loadArchived, saveArchived } from '../utils/archiveStorage';
+import {
+  loadCachedCollections,
+  loadCachedSubscriptions,
+  saveCachedCollections,
+  saveCachedSubscriptions
+} from '../utils/meCache';
+import { loadPinned, savePinned } from '../utils/pinnedStorage';
+import { loadCachedSessions, saveCachedSessions, sessionsSignature } from '../utils/sessionCache';
+import { loadSuggestPref, saveSuggestPref } from '../utils/suggestPref';
+import { INITIAL_ROOT_STATE, rootReducer } from './reducers';
+import { INITIAL_CATALOG_STATE } from './reducers/catalog';
+import { INITIAL_ME_STATE } from './reducers/me';
+import { INITIAL_UI_STATE } from './reducers/ui';
 
 /** 首屏按窗口宽度定侧栏形态 */
 function initialCollapsed(): boolean {
-  return typeof window === "undefined" ? false : window.innerWidth <= 1024;
+  return typeof window === 'undefined' ? false : window.innerWidth <= 1024;
 }
 
 /** 全局状态容器 */
@@ -25,20 +31,20 @@ export const store = createStore(rootReducer, {
   ...INITIAL_ROOT_STATE,
   catalog: {
     ...INITIAL_CATALOG_STATE,
-    sessions: loadCachedSessions(), /* 先展示上次列表，请求回来再校验 */
+    sessions: loadCachedSessions() /* 先展示上次列表，请求回来再校验 */
   },
   ui: {
     ...INITIAL_UI_STATE,
     collapsed: initialCollapsed(),
     pinned: loadPinned(),
     archived: loadArchived(),
-    suggestEnabled: loadSuggestPref(),
+    suggestEnabled: loadSuggestPref()
   },
   me: {
     ...INITIAL_ME_STATE,
-    view: loadCachedCollections(), /* 先展示上次结果，进主页不再等请求 */
-    subscriptions: loadCachedSubscriptions(),
-  },
+    view: loadCachedCollections() /* 先展示上次结果，进主页不再等请求 */,
+    subscriptions: loadCachedSubscriptions()
+  }
 });
 
 /** 上次落盘的置顶列表 */
@@ -68,7 +74,10 @@ store.subscribe(() => {
     saveSuggestPref(suggestEnabled);
   }
   const sessions = store.getState().catalog.sessions;
-  if (sessions !== persistedSessions && sessionsSignature(sessions) !== sessionsSignature(persistedSessions)) {
+  if (
+    sessions !== persistedSessions &&
+    sessionsSignature(sessions) !== sessionsSignature(persistedSessions)
+  ) {
     persistedSessions = sessions;
     saveCachedSessions(sessions);
   }
@@ -88,6 +97,6 @@ export type AppStore = typeof store;
 /** dispatch 类型 */
 export type AppDispatch = typeof store.dispatch;
 
-export type { PendingEcho } from "./reducers/stream";
-export type { SettingsPane } from "./reducers/ui";
-export type { RootState } from "./reducers";
+export type { PendingEcho } from './reducers/stream';
+export type { SettingsPane } from './reducers/ui';
+export type { RootState } from './reducers';

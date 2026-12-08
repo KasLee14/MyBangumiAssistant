@@ -5,8 +5,9 @@
  * 边界：不维护级别清单，清单由宿主下发。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ThinkingLevelName } from '../../../../types/protocol';
+
 import { useActions, useAppSelector } from '../../../../store';
+import type { ThinkingLevelName } from '../../../../types/protocol';
 
 /** 思考强度入口 */
 export function ThinkingPicker(): ReactNode {
@@ -19,7 +20,8 @@ export function ThinkingPicker(): ReactNode {
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent): void => {
-      if (anchor.current && event.target instanceof Node && !anchor.current.contains(event.target)) setOpen(false);
+      if (anchor.current && event.target instanceof Node && !anchor.current.contains(event.target))
+        setOpen(false);
     };
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
@@ -34,8 +36,10 @@ export function ThinkingPicker(): ReactNode {
     };
   }, [open]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖即触发条件
-  useEffect(() => { setOpen(false); }, [thinking.current, thinking.supported]);
+  useEffect(() => {
+    setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖即触发条件
+  }, [thinking.current, thinking.supported]);
 
   const pick = async (level: ThinkingLevelName, label: string): Promise<void> => {
     setBusy(true);
@@ -49,7 +53,11 @@ export function ThinkingPicker(): ReactNode {
 
   const noModel = thinking.available.length === 0;
   const unsupported = !noModel && !thinking.supported;
-  const text = noModel ? '思考' : unsupported ? '思考 · 不支持' : `思考 · ${thinking.currentLabel || '未设置'}`;
+  const text = noModel
+    ? '思考'
+    : unsupported
+      ? '思考 · 不支持'
+      : `思考 · ${thinking.currentLabel || '未设置'}`;
   const title = noModel
     ? '尚未选择模型，无法设置思考强度'
     : unsupported

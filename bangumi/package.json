@@ -11,8 +11,12 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.json",
+    "lint": "eslint src",
     "eval": "node scripts/run-eval.mjs",
     "web": "node dist/src/main.js web"
+  },
+  "devDependencies": {
+    "@bgm/eslint-config": "*"
   },
   "dependencies": {
     "@bgm/contract": "*",

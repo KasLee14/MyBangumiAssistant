@@ -5,6 +5,7 @@
  * 边界：只写本机订阅文件；不写 Bangumi 账户。
  */
 import type * as z from 'zod';
+
 import type { JsonRecord } from '../../../../utils/bangumi/index.js';
 import type { ToolDeps } from '../../../../utils/contract/tool.js';
 import { addSubscription, removeSubscription } from '../../../../utils/web/subscriptions.js';
@@ -17,7 +18,7 @@ export async function execute(
   _client: unknown,
   args: Args,
   _signal?: AbortSignal,
-  deps?: ToolDeps,
+  deps?: ToolDeps
 ): Promise<JsonRecord> {
   if (deps === undefined) throw new Error('缺少本机数据目录，无法写入订阅。');
   if (args.action === 'add') {
@@ -25,7 +26,7 @@ export async function execute(
       bgmId: args.bgmId,
       ...(args.name === undefined ? {} : { name: args.name }),
       ...(args.nameCn === undefined ? {} : { nameCn: args.nameCn }),
-      ...(args.image === undefined ? {} : { image: args.image }),
+      ...(args.image === undefined ? {} : { image: args.image })
     });
     return { ok: true, action: 'add', item };
   }

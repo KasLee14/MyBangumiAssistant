@@ -1,4 +1,4 @@
-import type { MessageBlock } from "./protocol.js";
+import type { MessageBlock } from './protocol.js';
 
 /**
  * 消息内容块的投影：把上游下发的 `content` 快照映射成协议里的 `MessageBlock[]`。
@@ -20,7 +20,7 @@ import type { MessageBlock } from "./protocol.js";
 const warnedTypes = new Set<string>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -31,11 +31,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 function blockFrom(raw: unknown, previous: MessageBlock | undefined): MessageBlock | undefined {
   if (!isRecord(raw)) return undefined;
-  if (raw["type"] !== "text") return undefined;
-  const text = raw["text"];
-  if (typeof text !== "string") return undefined;
-  if (previous !== undefined && previous.text === text) return previous;
-  return { type: "text", text };
+  if (raw.type !== 'text') return undefined;
+  const text = raw.text;
+  if (typeof text !== 'string') return undefined;
+  if (previous?.text === text) return previous;
+  return { type: 'text', text };
 }
 
 /**
@@ -46,7 +46,7 @@ function blockFrom(raw: unknown, previous: MessageBlock | undefined): MessageBlo
  */
 export function blocksFromContent(
   content: unknown,
-  previous?: readonly MessageBlock[],
+  previous?: readonly MessageBlock[]
 ): MessageBlock[] {
   if (!Array.isArray(content)) return [];
   const blocks: MessageBlock[] = [];
@@ -64,7 +64,7 @@ export function blocksFromContent(
  */
 export function blocksFromMessage(message: unknown): MessageBlock[] {
   if (!isRecord(message)) return [];
-  return blocksFromContent(message["content"]);
+  return blocksFromContent(message.content);
 }
 
 /**
@@ -75,15 +75,15 @@ export function blocksFromMessage(message: unknown): MessageBlock[] {
  * 文本（加密载荷在 `thinkingSignature` 里），直接跳过，而不是显示一串密文。
  */
 export function reasoningTextFrom(content: unknown): string {
-  if (!Array.isArray(content)) return "";
+  if (!Array.isArray(content)) return '';
   const parts: string[] = [];
   for (const raw of content) {
-    if (!isRecord(raw) || raw["type"] !== "thinking") continue;
-    if (raw["redacted"] === true) continue;
-    const thinking = raw["thinking"];
-    if (typeof thinking === "string" && thinking.trim().length > 0) parts.push(thinking);
+    if (!isRecord(raw) || raw.type !== 'thinking') continue;
+    if (raw.redacted === true) continue;
+    const thinking = raw.thinking;
+    if (typeof thinking === 'string' && thinking.trim().length > 0) parts.push(thinking);
   }
-  return parts.join("\n\n");
+  return parts.join('\n\n');
 }
 
 /** 工具调用头：`{ type: 'toolCall', id, name, arguments }`。 */
@@ -104,12 +104,12 @@ export function toolCallsFrom(content: unknown): ToolCallHead[] {
   if (!Array.isArray(content)) return [];
   const calls: ToolCallHead[] = [];
   for (const raw of content) {
-    if (!isRecord(raw) || raw["type"] !== "toolCall") continue;
-    const callId = raw["id"];
-    const name = raw["name"];
-    if (typeof callId !== "string" || callId.length === 0) continue;
-    if (typeof name !== "string" || name.length === 0) continue;
-    calls.push({ callId, name, args: raw["arguments"] });
+    if (!isRecord(raw) || raw.type !== 'toolCall') continue;
+    const callId = raw.id;
+    const name = raw.name;
+    if (typeof callId !== 'string' || callId.length === 0) continue;
+    if (typeof name !== 'string' || name.length === 0) continue;
+    calls.push({ callId, name, args: raw.arguments });
   }
   return calls;
 }
@@ -120,7 +120,7 @@ export function toolCallsFrom(content: unknown): ToolCallHead[] {
  * 纯空白文本块不算（避免空气泡）。
  */
 export function hasRenderableBlock(blocks: readonly MessageBlock[]): boolean {
-  return blocks.some((block) => block.text.trim().length > 0);
+  return blocks.some(block => block.text.trim().length > 0);
 }
 
 /** 开发期告警：把一个未知块 type 报一次（供接收侧调用，宿主投影不报）。 */

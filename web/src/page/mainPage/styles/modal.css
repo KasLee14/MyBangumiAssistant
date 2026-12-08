@@ -28,8 +28,12 @@
 }
 
 @keyframes modalIn {
-  from { transform: scale(.98) translateY(4px); }
-  to   { transform: none; }
+  from {
+    transform: scale(0.98) translateY(4px);
+  }
+  to {
+    transform: none;
+  }
 }
 
 /* 弹出动画 */
@@ -39,7 +43,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   /* 减少动态效果时关掉动画 */
-  .modalSurface { animation: none; }
+  .modalSurface {
+    animation: none;
+  }
 }
 
 /* 弹窗内错误行 */
@@ -114,7 +120,9 @@
   border-radius: var(--app-radius-cell);
   background: transparent;
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), color var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 关闭按钮悬停 */
@@ -155,7 +163,9 @@
   border-radius: var(--app-radius-control);
   background: var(--bgm-surface);
   outline: none;
-  transition: border-color var(--app-dur-fast) var(--app-ease-out), box-shadow var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 占位文案 */
@@ -233,7 +243,9 @@ textarea.dlgInput {
   background: var(--bgm-surface);
   text-align: left;
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 行悬停 */
@@ -294,7 +306,9 @@ textarea.dlgInput {
   border-radius: var(--app-radius-control);
   background: var(--bgm-surface);
   cursor: pointer;
-  transition: border-color var(--app-dur-fast) var(--app-ease-out), box-shadow var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 触发器悬停 */
@@ -395,7 +409,9 @@ textarea.dlgInput {
   border-radius: var(--app-radius-control);
   cursor: pointer;
   text-decoration: none;
-  transition: border-color var(--app-dur-fast) var(--app-ease-out), background var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    background var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 按钮焦点环 */

@@ -139,13 +139,19 @@ export function installTitlebar(contents) {
   if (process.platform !== 'win32') return;
   if (!contents.getURL().startsWith('http://')) return;
   void contents.insertCSS(CHROME_CSS);
-  void contents.executeJavaScript(CHROME_SCRIPT).catch(() => { /* 页面卸载时忽略。 */ });
+  void contents.executeJavaScript(CHROME_SCRIPT).catch(() => {
+    /* 页面卸载时忽略。 */
+  });
 }
 
 /** 把最大化状态同步给页面，按钮图标据此在「最大化 / 还原」间切换。 */
 export function watchMaximized(window) {
-  window.on('maximize', () => { window.webContents.send('bgm:maximized-changed', true); });
-  window.on('unmaximize', () => { window.webContents.send('bgm:maximized-changed', false); });
+  window.on('maximize', () => {
+    window.webContents.send('bgm:maximized-changed', true);
+  });
+  window.on('unmaximize', () => {
+    window.webContents.send('bgm:maximized-changed', false);
+  });
 }
 
 /** 注册窗口控制：只接受渲染进程发来的三种动作与一次状态查询。 */

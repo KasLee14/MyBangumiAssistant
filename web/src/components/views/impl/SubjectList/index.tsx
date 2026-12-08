@@ -5,7 +5,9 @@
  * 边界：只消费条目摘要，不判空、不拼分页。
  */
 import type { ReactNode } from 'react';
+
 import type { SubjectSummary, ToolResultOf } from '@bgm/contract';
+
 import { scoreText } from '../../format';
 import { ScoreBar, ScoreChip } from '../../parts/Badges';
 import { Card, CardGrid } from '../../parts/Card';
@@ -75,7 +77,12 @@ function searchBody(items: readonly SubjectSummary[]): ReactNode {
         const cn = cnOf(item);
         return (
           <li className="vRowCard" key={`${item.id ?? 'x'}-${index}`}>
-            <a className="vRowCardLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
+            <a
+              className="vRowCardLink"
+              href={item.url ?? undefined}
+              target="_blank"
+              rel="noreferrer"
+            >
               <Poster src={item.image} name={item.name} shape="thumb" />
               <span className="vRowCardBody">
                 <span className="vRowCardName">{item.name}</span>

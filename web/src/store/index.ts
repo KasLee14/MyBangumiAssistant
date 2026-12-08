@@ -6,7 +6,13 @@
  */
 export { store } from './create';
 export type { AppDispatch, AppStore, PendingEcho, RootState, SettingsPane } from './create';
-export { useActions, useAppDispatch, useAppSelector, useCatalogSync, useResponsiveCollapse } from './hooks';
+export {
+  useActions,
+  useAppDispatch,
+  useAppSelector,
+  useCatalogSync,
+  useResponsiveCollapse
+} from './hooks';
 export * from './selectors';
 export * from './actions';
 export { usePacing } from './pacing';

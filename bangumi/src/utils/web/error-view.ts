@@ -1,4 +1,4 @@
-import { sanitizeErrorDiagnostic, safeError, type ErrorDiagnostic } from '../error/index.js';
+import { safeError, sanitizeErrorDiagnostic, type ErrorDiagnostic } from '../error/index.js';
 
 /**
  * 错误视图
@@ -8,5 +8,8 @@ import { sanitizeErrorDiagnostic, safeError, type ErrorDiagnostic } from '../err
  */
 export function exceptionErrorView(error: unknown): { text: string; diagnostic?: ErrorDiagnostic } {
   const safe = safeError(error);
-  return { text: `${safe.code}：${safe.message}`, ...(safe.diagnostic ? { diagnostic: sanitizeErrorDiagnostic(safe.diagnostic) } : {}) };
+  return {
+    text: `${safe.code}：${safe.message}`,
+    ...(safe.diagnostic ? { diagnostic: sanitizeErrorDiagnostic(safe.diagnostic) } : {})
+  };
 }

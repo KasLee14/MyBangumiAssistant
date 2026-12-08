@@ -5,6 +5,7 @@
  * 边界：只渲染宿主算好的行，不在前端聚合。
  */
 import type { ReactNode } from 'react';
+
 import type { EvalMetricRowView } from '../../../../types/protocol';
 
 /** 数值格式：毫秒按秒显示，计数原样，缺失给破折号 */
@@ -45,7 +46,9 @@ export function EvalMetricTable({ rows, pending }: EvalMetricTableProps): ReactN
             <td>{row.label}</td>
             <td>{showLimit(row.key, row.limit)}</td>
             <td className="evalMetricValue">{pending ? '—' : showValue(row.key, row.actual)}</td>
-            <td className="evalMetricMark">{pending || row.actual === null ? '—' : row.ok ? '✓' : '✗'}</td>
+            <td className="evalMetricMark">
+              {pending || row.actual === null ? '—' : row.ok ? '✓' : '✗'}
+            </td>
           </tr>
         ))}
       </tbody>

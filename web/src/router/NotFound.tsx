@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+
 import { PATH } from '../constants/paths';
 
 /** 未命中页 */
@@ -21,7 +22,9 @@ export function NotFoundPage(): ReactNode {
         <button
           type="button"
           className="button primary"
-          onClick={() => { void navigate(PATH.home); }}
+          onClick={() => {
+            void navigate(PATH.home);
+          }}
         >
           回到主界面
         </button>

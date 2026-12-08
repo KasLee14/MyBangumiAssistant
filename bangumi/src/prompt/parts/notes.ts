@@ -20,12 +20,12 @@ function searchPageNote(tool: string): PromptNoteRule {
     tool,
     condition: '结果里 page.hasMore = true，且 page.returnedCount 是数字',
     when: { field: 'page.hasMore', equals: true },
-    text: (result) => {
-      const page = record(result['page']);
-      const returned = page['returnedCount'];
+    text: result => {
+      const page = record(result.page);
+      const returned = page.returnedCount;
       if (typeof returned !== 'number' || !Number.isFinite(returned)) return '';
       return `本次只返回 ${returned} 条；其余条目未查看，不要推断其类型或内容。`;
-    },
+    }
   };
 }
 
@@ -33,5 +33,5 @@ function searchPageNote(tool: string): PromptNoteRule {
 export const PROMPT_NOTES: readonly PromptNoteRule[] = [
   searchPageNote('search_subjects'),
   searchPageNote('search_persons'),
-  searchPageNote('search_characters'),
+  searchPageNote('search_characters')
 ];

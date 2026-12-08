@@ -5,6 +5,7 @@
  * 边界：只取单个数值或枚举，缺失时返回 null，不写占位符。
  */
 import type { CSSProperties, ReactNode } from 'react';
+
 import { scoreText, subjectTypeText } from '../format';
 
 /** 类型标签入参 */
@@ -46,10 +47,15 @@ const STAR_GLYPHS = '★★★★★';
 
 /** 类型标签：完整文案，无类型时返回 null */
 export function TypeTag({ type, label }: TypeTagProps): ReactNode {
-  const text = label === null || label === undefined || label === '' ? subjectTypeText(type) : label;
+  const text =
+    label === null || label === undefined || label === '' ? subjectTypeText(type) : label;
   if (text === null || text === '') return null;
   const key = typeof type === 'number' && Number.isFinite(type) ? type : null;
-  return <span className="vTypeTag" data-type={key ?? undefined}>{text}</span>;
+  return (
+    <span className="vTypeTag" data-type={key ?? undefined}>
+      {text}
+    </span>
+  );
 }
 
 /** 排名标签：0 或负数为未上榜 */
@@ -67,7 +73,11 @@ export function RankTag({ value }: RankTagProps): ReactNode {
 export function ScoreChip({ value, strong }: ScoreChipProps): ReactNode {
   const shown = scoreText(value);
   if (shown === null) return null;
-  return <span className="vScore" data-strong={strong === true ? '1' : undefined}>{shown}</span>;
+  return (
+    <span className="vScore" data-strong={strong === true ? '1' : undefined}>
+      {shown}
+    </span>
+  );
 }
 
 /** 评分条：宽度按十分制折算 */
@@ -90,7 +100,9 @@ export function Stars({ value }: StarsProps): ReactNode {
   const label = `${shown} 分`;
   return (
     <span className="vStars" role="img" aria-label={label} title={label}>
-      <span className="vStarsRow" aria-hidden="true">{STAR_GLYPHS}</span>
+      <span className="vStarsRow" aria-hidden="true">
+        {STAR_GLYPHS}
+      </span>
       <span
         className="vStarsRow vStarsFill"
         aria-hidden="true"

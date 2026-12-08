@@ -5,10 +5,20 @@
  * 边界：不解析载荷字段；取数在 show/resolve，裁剪在 show/consume。
  */
 import type { ReactNode } from 'react';
+
 import type { MessageBlock, ToolItemView, ToolResultKind } from '@bgm/contract';
-import { BlockReveal } from '../motion/BlockReveal';
+
 import { Markdown } from '../content';
-import { entityNamesOf, isMissing, pruneRepeatedLines, resolveShow, splitShowLine, toolNameForKind, ToolResultView } from '../views';
+import { BlockReveal } from '../motion/BlockReveal';
+import {
+  entityNamesOf,
+  isMissing,
+  pruneRepeatedLines,
+  resolveShow,
+  splitShowLine,
+  toolNameForKind,
+  ToolResultView
+} from '../views';
 import type { ShowBlock, ShowData, ViewPool } from '../views';
 
 /** 只有标点与空白的碎片：标记被拆开后的残留，不再单独成段 */
@@ -21,8 +31,7 @@ function decorative(text: string): boolean {
 
 /** 一段正文：文本或展示 */
 type Segment =
-  | { kind: 'text'; text: string }
-  | { kind: 'show'; block: ShowBlock; duplicate: boolean };
+  { kind: 'text'; text: string } | { kind: 'show'; block: ShowBlock; duplicate: boolean };
 
 /** 拼接文本段并压掉首尾空行 */
 function flush(segments: Segment[], buffer: string[]): void {
@@ -54,7 +63,11 @@ function split(blocks: readonly MessageBlock[], seen: Set<string>): Segment[] {
               continue;
             }
             flush(segments, buffer);
-            segments.push({ kind: 'show', block: piece.block, duplicate: seen.has(piece.block.key) });
+            segments.push({
+              kind: 'show',
+              block: piece.block,
+              duplicate: seen.has(piece.block.key)
+            });
             seen.add(piece.block.key);
           }
           continue;
@@ -69,7 +82,11 @@ function split(blocks: readonly MessageBlock[], seen: Set<string>): Segment[] {
 }
 
 /** 合成一条只用于渲染的工具条目 */
-function showItem(kind: ToolResultKind, payload: Record<string, unknown>, key: string): ToolItemView {
+function showItem(
+  kind: ToolResultKind,
+  payload: Record<string, unknown>,
+  key: string
+): ToolItemView {
   return {
     kind: 'tool',
     id: 0,
@@ -86,7 +103,7 @@ function showItem(kind: ToolResultKind, payload: Record<string, unknown>, key: s
     startedAt: 0,
     endedAt: 0,
     durationMs: 0,
-    result: { blocks: [], isError: false, data: payload },
+    result: { blocks: [], isError: false, data: payload }
   };
 }
 
@@ -94,7 +111,11 @@ function showItem(kind: ToolResultKind, payload: Record<string, unknown>, key: s
 const warnedMissing = new Set<string>();
 
 /** 一条展示段 */
-function ShowSegmentNode({ block, data, duplicate }: {
+function ShowSegmentNode({
+  block,
+  data,
+  duplicate
+}: {
   block: ShowBlock;
   data: ShowData;
   duplicate: boolean;
@@ -104,20 +125,31 @@ function ShowSegmentNode({ block, data, duplicate }: {
       warnedMissing.add(block.raw);
       console.warn(`[show] 标记取不到数：${block.raw}`);
     }
-    return <p className="vSectionNote" title={block.raw}>{`这轮没有取到${data.missing}，暂时无法展开。`}</p>;
+    return (
+      <p
+        className="vSectionNote"
+        title={block.raw}
+      >{`这轮没有取到${data.missing}，暂时无法展开。`}</p>
+    );
   }
   if (duplicate) return <p className="vSectionNote">同上</p>;
   const dropped = data.dropped;
   return (
     <>
       <ToolResultView item={showItem(data.kind, data.payload, block.key)} />
-      {dropped === undefined ? null : <p className="vSectionNote">{`其中 ${dropped} 项没有取到。`}</p>}
+      {dropped === undefined ? null : (
+        <p className="vSectionNote">{`其中 ${dropped} 项没有取到。`}</p>
+      )}
     </>
   );
 }
 
 /** 助手正文：文本与展示交替 */
-export function AssistantBody({ blocks, pool, animate = false }: {
+export function AssistantBody({
+  blocks,
+  pool,
+  animate = false
+}: {
   blocks: readonly MessageBlock[];
   pool: ViewPool;
   /** 是否挂文本入场动画 */
@@ -149,9 +181,13 @@ export function AssistantBody({ blocks, pool, animate = false }: {
         }
         const pruned = pruneRepeatedLines(segment.text, entityNames);
         if (pruned.text.trim() === '') return null;
-        return animate
-          ? <BlockReveal key={`text-${index}`} container="#app-stage-scroll"><Markdown text={pruned.text} /></BlockReveal>
-          : <Markdown key={`text-${index}`} text={pruned.text} />;
+        return animate ? (
+          <BlockReveal key={`text-${index}`} container="#app-stage-scroll">
+            <Markdown text={pruned.text} />
+          </BlockReveal>
+        ) : (
+          <Markdown key={`text-${index}`} text={pruned.text} />
+        );
       })}
     </>
   );

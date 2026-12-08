@@ -6,6 +6,7 @@
  */
 import type { FetchFunction } from '@earendil-works/pi-ai';
 import { fetch } from 'undici';
+
 import type { AutoProxyManager } from '../../bangumi/proxy.js';
 
 /** 与数据域共用同一个自动代理实例，避免两套代理行为分裂。 */
@@ -17,10 +18,13 @@ export function createPiTransport(proxyManager: AutoProxyManager): {
   const proxyFetch: FetchFunction = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const { dispatcher } = await proxyManager.getDispatcher(url);
-    return (await fetch(input as unknown as Parameters<typeof fetch>[0], {
-      ...init,
-      ...(dispatcher === undefined ? {} : { dispatcher }),
-    } as Parameters<typeof fetch>[1])) as unknown as Response;
+    return (await fetch(
+      input as unknown as Parameters<typeof fetch>[0],
+      {
+        ...init,
+        ...(dispatcher === undefined ? {} : { dispatcher })
+      } as Parameters<typeof fetch>[1]
+    )) as unknown as Response;
   };
   return { fetch: proxyFetch, close: () => proxyManager.close() };
 }

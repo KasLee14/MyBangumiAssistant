@@ -5,13 +5,15 @@
  * 边界：不联网校验，不读收藏。
  */
 import { useEffect, useState, type ReactNode } from 'react';
+
 import { useActions } from '../../../../store';
 
 /** 取错误的文案 */
 const message = (error: unknown): string => (error instanceof Error ? error.message : '请求失败。');
 
 /** 组装用户主页地址 */
-const profileUrl = (username: string): string => `https://bgm.tv/user/${encodeURIComponent(username)}`;
+const profileUrl = (username: string): string =>
+  `https://bgm.tv/user/${encodeURIComponent(username)}`;
 
 /** 本人账号表单；保存或清除成功后调用 `onDone` */
 export function ProfileForm({ onDone }: { onDone(): void }): ReactNode {
@@ -23,14 +25,19 @@ export function ProfileForm({ onDone }: { onDone(): void }): ReactNode {
 
   useEffect(() => {
     let cancelled = false;
-    void actions.loadProfile()
+    void actions
+      .loadProfile()
       .then(view => {
         if (cancelled) return;
         setSaved(view.username);
         setUsername(view.username ?? '');
       })
-      .catch(() => { /* 回填失败仍可填写 */ });
-    return () => { cancelled = true; };
+      .catch(() => {
+        /* 回填失败仍可填写 */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [actions]);
 
   const trimmed = username.trim();
@@ -81,21 +88,47 @@ export function ProfileForm({ onDone }: { onDone(): void }): ReactNode {
             value={username}
             spellCheck={false}
             placeholder="例如：630841"
-            onChange={event => { setUsername(event.target.value); setError(null); }}
+            onChange={event => {
+              setUsername(event.target.value);
+              setError(null);
+            }}
           />
         </div>
       </div>
-      <p className="dlgHint">填主页地址最后一段（bgm.tv/user/ 后面那个）。只读，不会改动你的收藏。</p>
+      <p className="dlgHint">
+        填主页地址最后一段（bgm.tv/user/ 后面那个）。只读，不会改动你的收藏。
+      </p>
       {error === null ? null : <p className="modalError">{error}</p>}
       <div className="dlgActions">
         {homeUser === null ? null : (
-          <a className="dlgBtn dlgBtnGhost" href={profileUrl(homeUser)} target="_blank" rel="noreferrer">打开主页</a>
+          <a
+            className="dlgBtn dlgBtnGhost"
+            href={profileUrl(homeUser)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            打开主页
+          </a>
         )}
         <div className="dlgActions dlgActionsEnd">
           {canClear ? (
-            <button type="button" className="dlgBtn dlgBtnGhost" disabled={busy} onClick={() => void clear()}>清除</button>
+            <button
+              type="button"
+              className="dlgBtn dlgBtnGhost"
+              disabled={busy}
+              onClick={() => void clear()}
+            >
+              清除
+            </button>
           ) : null}
-          <button type="button" className="dlgBtn dlgBtnPrimary" disabled={!canSubmit} onClick={() => void apply()}>保存</button>
+          <button
+            type="button"
+            className="dlgBtn dlgBtnPrimary"
+            disabled={!canSubmit}
+            onClick={() => void apply()}
+          >
+            保存
+          </button>
         </div>
       </div>
     </>

@@ -12,7 +12,7 @@ const COMPONENT = {
   people: '组件·人物与角色',
   episodes: '组件·章节与日历',
   details: '组件·详情',
-  social: '组件·评论与收藏',
+  social: '组件·评论与收藏'
 } as const;
 
 /** 需求分类：按用户场景归并 */
@@ -21,7 +21,7 @@ const NEED = {
   series: '需求·补番与系列',
   people: '需求·考据与人物',
   rating: '需求·评分与口碑',
-  collections: '需求·收藏与同好',
+  collections: '需求·收藏与同好'
 } as const;
 
 /** 单轮预算：一次取数加一次回答 */
@@ -40,7 +40,7 @@ const NEED_NOTE = '提示词来自用户需求调研；只断言工具调用，�
 function checksOf(tools: readonly string[], budget: typeof SINGLE): EvalCheckDef[] {
   return [
     ...tools.map((tool): EvalCheckDef => ({ type: 'tool-used', value: tool })),
-    { type: 'tool-count', max: budget.toolCalls },
+    { type: 'tool-count', max: budget.toolCalls }
   ];
 }
 
@@ -55,7 +55,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['帮我找找《轻音少女》，把搜到的作品摆出来。'],
     budgets: SINGLE,
     checks: checksOf(['search'], SINGLE),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.subject-browse',
@@ -66,7 +66,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['2024 年评分最高的 TV 动画前十有哪些？按评分排给我。'],
     budgets: SINGLE,
     checks: checksOf(['browse'], SINGLE),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.person-search',
@@ -77,7 +77,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['帮我搜一下声优花泽香菜，把匹配的人物列出来。'],
     budgets: SINGLE,
     checks: checksOf(['search'], SINGLE),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.subject-persons',
@@ -88,7 +88,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['《星际牛仔》的导演、编剧和音乐分别是谁？把制作人员名单摆出来。'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.character-search',
@@ -99,7 +99,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['找一下角色凉宫春日，把匹配的角色列出来。'],
     budgets: SINGLE,
     checks: checksOf(['search'], SINGLE),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.subject-characters',
@@ -110,7 +110,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['《轻音少女》的主要角色分别是谁配的音？把角色和声优摆出来。'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.person-characters',
@@ -121,7 +121,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['花泽香菜配过哪些角色？把角色和对应作品一起列出来。'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.calendar',
@@ -132,7 +132,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['今天有哪些动画在播？只要今天的。'],
     budgets: SINGLE,
     checks: checksOf(['browse'], SINGLE),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.episodes',
@@ -143,7 +143,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['《轻音少女》第一季一共多少话？把章节列表摆出来。'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.episode-details',
@@ -154,7 +154,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['《轻音少女》第一季第 1 集讲了什么？把这一集的详情摆出来。'],
     budgets: MULTI,
     checks: checksOf(['get_details'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.subject-details',
@@ -165,7 +165,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['把《星际牛仔》的完整档案摆出来，我想看简介、标签和评分分布。'],
     budgets: MULTI,
     checks: checksOf(['get_details'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.person-details',
@@ -176,7 +176,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['看看花泽香菜这位声优的详细资料，生日、血型和所属都想看。'],
     budgets: MULTI,
     checks: checksOf(['get_details'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.character-details',
@@ -187,7 +187,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['凉宫春日这个角色的完整档案是什么？把资料和简介都摆出来。'],
     budgets: MULTI,
     checks: checksOf(['get_details'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.subject-comments',
@@ -198,7 +198,7 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['《轻音少女》的口碑怎么样？挑三条有代表性的短评给我看看。'],
     budgets: MULTI,
     checks: checksOf(['get_subject_comments'], MULTI),
-    note: COMPONENT_NOTE,
+    note: COMPONENT_NOTE
   },
   {
     id: 'prompt.component.user-collections',
@@ -209,8 +209,8 @@ export const COMPONENT_CASES: readonly EvalCaseDef[] = [
     turns: ['看看 sai 的公开动画收藏，把个人评分、状态和短评列出来。'],
     budgets: SINGLE,
     checks: checksOf(['get_user_collections'], SINGLE),
-    note: COMPONENT_NOTE,
-  },
+    note: COMPONENT_NOTE
+  }
 ];
 
 /** 二十条用户需求提示词 */
@@ -224,7 +224,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['这季新番里有哪些适合下饭的搞笑动画？按评分帮我挑几部。'],
     budgets: SINGLE,
     checks: checksOf(['browse'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.airing.2',
@@ -235,7 +235,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['这周三晚上更新的动画有哪些？'],
     budgets: SINGLE,
     checks: checksOf(['browse'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.airing.3',
@@ -246,7 +246,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['2024 年 4 月新番里评分最高的五部是什么？'],
     budgets: SINGLE,
     checks: checksOf(['browse'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.airing.4',
@@ -257,7 +257,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《孤独摇滚》第 1 集讲了什么？'],
     budgets: MULTI,
     checks: checksOf(['get_details'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.series.1',
@@ -268,7 +268,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《物语》系列应该按什么顺序看？《化物语》的前作和续作分别是哪些？'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.series.2',
@@ -279,7 +279,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《星际牛仔》和《混沌武士》哪部评分更高、评分人数更多？'],
     budgets: MULTI,
     checks: checksOf(['search'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.series.3',
@@ -290,7 +290,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《孤独摇滚》的原作漫画和剧场版分别是哪部？'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.series.4',
@@ -301,7 +301,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《Fate/stay night》有哪些关联动画？'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.people.1',
@@ -312,7 +312,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['京都动画做过哪些评分 8 分以上的动画？'],
     budgets: MULTI,
     checks: checksOf(['search', 'get_relations'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.people.2',
@@ -323,7 +323,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['花泽香菜配过哪些主角？把角色和作品列出来。'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.people.3',
@@ -334,7 +334,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《轻音少女》里平泽唯的声优还配过哪些角色？'],
     budgets: MULTI,
     checks: checksOf(['get_relations'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.people.4',
@@ -345,7 +345,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['花泽香菜这位声优的生日、血型和所属事务所是什么？'],
     budgets: MULTI,
     checks: checksOf(['get_details'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.rating.1',
@@ -356,7 +356,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《孤独摇滚》的评分分布是怎样的？打 10 分和打 1 分的各有多少人？'],
     budgets: MULTI,
     checks: checksOf(['get_details'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.rating.2',
@@ -367,7 +367,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['《孤独摇滚》大家主要夸它什么、骂它什么？'],
     budgets: MULTI,
     checks: checksOf(['get_subject_comments'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.rating.3',
@@ -378,7 +378,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['2023 年评分 8 分以上、评分人数不到 5000 的动画有哪些？'],
     budgets: SINGLE,
     checks: checksOf(['search'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.rating.4',
@@ -389,7 +389,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['2024 年评分最高的游戏是哪部？评分人数有多少？'],
     budgets: SINGLE,
     checks: checksOf(['browse'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.collections.1',
@@ -400,7 +400,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['sai 的公开收藏里，他给满分的动画有哪些？'],
     budgets: SINGLE,
     checks: checksOf(['get_user_collections'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.collections.2',
@@ -411,7 +411,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['sai 现在在看哪些动画？看到第几集了？'],
     budgets: SINGLE,
     checks: checksOf(['get_user_collections'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.collections.3',
@@ -422,7 +422,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['sai 抛弃了哪些动画？都打了几分？'],
     budgets: SINGLE,
     checks: checksOf(['get_user_collections'], SINGLE),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.collections.4',
@@ -433,7 +433,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['sai 的动画收藏里，出现最多的标签是什么？'],
     budgets: MULTI,
     checks: checksOf(['get_user_collections'], MULTI),
-    note: NEED_NOTE,
+    note: NEED_NOTE
   },
   {
     id: 'prompt.need.collections.5',
@@ -444,7 +444,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['锐评一下我的收藏品味。'],
     budgets: MULTI,
     checks: checksOf(['get_user_collections'], MULTI),
-    note: '人工复核：写了标记就必须是 collections 带 ids；正文最多点名两部；不要出现「近几年没碰」这类无据断言。',
+    note: '人工复核：写了标记就必须是 collections 带 ids；正文最多点名两部；不要出现「近几年没碰」这类无据断言。'
   },
   {
     id: 'prompt.need.collections.6',
@@ -455,7 +455,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['看看我的全部动画收藏。'],
     budgets: MULTI,
     checks: checksOf(['get_user_collections'], MULTI),
-    note: '人工复核：若写标记，确认是否带 ids 控制体量；不带 ids 时观察卡片行数。',
+    note: '人工复核：若写标记，确认是否带 ids 控制体量；不带 ids 时观察卡片行数。'
   },
   {
     id: 'prompt.need.series.5',
@@ -466,7 +466,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['帮我搜一下《轻音少女》，把搜到的作品摆出来。'],
     budgets: SINGLE,
     checks: [...checksOf(['search_subjects'], SINGLE), { type: 'show-intent', value: 'entities' }],
-    note: '人工复核：卡片底部「在 Bangumi 打开」应回搜索页，不是首条作品页。',
+    note: '人工复核：卡片底部「在 Bangumi 打开」应回搜索页，不是首条作品页。'
   },
   {
     id: 'prompt.need.series.6',
@@ -477,7 +477,7 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['把《轻音少女》的详情摆出来。'],
     budgets: SINGLE,
     checks: [...checksOf(['get_details'], SINGLE), { type: 'show-intent', value: 'archive' }],
-    note: '人工复核：简介由卡片承载，正文不整段复述。',
+    note: '人工复核：简介由卡片承载，正文不整段复述。'
   },
   {
     id: 'prompt.need.rating.5',
@@ -487,8 +487,11 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     tool: 'get_subject_comments',
     turns: ['把《轻音少女》的前 5 条短评摆出来。'],
     budgets: MULTI,
-    checks: [...checksOf(['get_subject_comments'], MULTI), { type: 'show-intent', value: 'comments' }],
-    note: '人工复核：最多 3 条，超出时给「其中 N 项没有取到」；正文不整段复述评论。',
+    checks: [
+      ...checksOf(['get_subject_comments'], MULTI),
+      { type: 'show-intent', value: 'comments' }
+    ],
+    note: '人工复核：最多 3 条，超出时给「其中 N 项没有取到」；正文不整段复述评论。'
   },
   {
     id: 'prompt.need.airing.5',
@@ -499,8 +502,8 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
     turns: ['帮我找《葬送的芙莉莲》的种子。'],
     budgets: MULTI,
     checks: checksOf(['search_releases'], MULTI),
-    note: '人工复核：releases 没有对应卡片，回答不应出现 [[show:...]] 标记。',
-  },
+    note: '人工复核：releases 没有对应卡片，回答不应出现 [[show:...]] 标记。'
+  }
 ];
 
 /** 41 条提示词用例：先组件，后需求 */

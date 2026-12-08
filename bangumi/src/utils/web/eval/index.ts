@@ -10,7 +10,12 @@ export type { EvalCaseDef, EvalCheckDef } from './defs.js';
 export { runChecks, pick, type CheckContext } from './checks.js';
 export { budgetRows, METRIC_LABELS } from './budgets.js';
 export {
-  runToolCase, runTurnCase, EVAL_TIMEOUT_MS, EVAL_TURN_TIMEOUT_MS,
-  type EvalRunOptions, type TurnRunner, type TurnOutcome,
+  runToolCase,
+  runTurnCase,
+  EVAL_TIMEOUT_MS,
+  EVAL_TURN_TIMEOUT_MS,
+  type EvalRunOptions,
+  type TurnRunner,
+  type TurnOutcome
 } from './run.js';
 export { FIXTURES, type FixtureRoute } from './fixtures.js';

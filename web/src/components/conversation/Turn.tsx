@@ -5,10 +5,11 @@
  * 边界：不做分组，分组在 turns 工具。
  */
 import { memo, useEffect, type ReactNode } from 'react';
+
 import type { MessageBlock, ToolItemView, TranscriptItemView } from '../../types/protocol';
 import type { ProcessItem, TurnGroup } from '../../types/turns';
-import type { ViewPool } from '../views';
 import { turnProcessKey } from '../../utils/process';
+import type { ViewPool } from '../views';
 import { AssistantBody } from './AssistantBody';
 import { LiveBody } from './LiveBody';
 import { ErrorRow, NoticeRow, SessionBanner, UserBubble } from './MessageParts';
@@ -22,7 +23,14 @@ const warnedKinds = new Set<string>();
 
 /** 基础条目类型 */
 const BASE_KINDS: ReadonlySet<string> = new Set([
-  'header', 'user', 'assistant', 'notice', 'error', 'reasoning', 'tool', 'turn',
+  'header',
+  'user',
+  'assistant',
+  'notice',
+  'error',
+  'reasoning',
+  'tool',
+  'turn'
 ]);
 
 /** 判断是否为基础条目 */
@@ -45,7 +53,11 @@ export interface LiveTurn {
 }
 
 /** 按条目类型渲染正文行 */
-function BodyItem({ item, pool, animate }: {
+function BodyItem({
+  item,
+  pool,
+  animate
+}: {
   item: TranscriptItemView;
   /** 会话数据池：正文里的视图标记从这里取数 */
   pool: ViewPool;
@@ -61,9 +73,24 @@ function BodyItem({ item, pool, animate }: {
       </div>
     );
   }
-  if (item.kind === 'notice') return <div className="appRow"><NoticeRow text={item.text} /></div>;
-  if (item.kind === 'error') return <div className="appRow"><ErrorRow text={item.text} /></div>;
-  if (item.kind === 'header') return <div className="appRow"><SessionBanner text={item.text} /></div>;
+  if (item.kind === 'notice')
+    return (
+      <div className="appRow">
+        <NoticeRow text={item.text} />
+      </div>
+    );
+  if (item.kind === 'error')
+    return (
+      <div className="appRow">
+        <ErrorRow text={item.text} />
+      </div>
+    );
+  if (item.kind === 'header')
+    return (
+      <div className="appRow">
+        <SessionBanner text={item.text} />
+      </div>
+    );
   if (!isBaseKind(item.kind) && !warnedKinds.has(item.kind)) {
     warnedKinds.add(item.kind);
     console.warn(`[content] 未登记的条目 kind「${item.kind}」，该条目已丢弃。`);
@@ -82,16 +109,15 @@ function withoutLastAssistant(items: TranscriptItemView[]): TranscriptItemView[]
 
 /** 轮次的渲染序 */
 type TurnEntry =
-  | { kind: 'body'; item: TranscriptItemView }
-  | { kind: 'result'; item: ToolItemView };
+  { kind: 'body'; item: TranscriptItemView } | { kind: 'result'; item: ToolItemView };
 
 /** 把失败结果按步序号织进正文；成功结果由正文标记渲染 */
 function interleave(
   body: readonly TranscriptItemView[],
-  process: readonly ProcessItem[],
+  process: readonly ProcessItem[]
 ): TurnEntry[] {
   const results = process.filter(
-    (item): item is ToolItemView => item.kind === 'tool' && item.result?.isError === true,
+    (item): item is ToolItemView => item.kind === 'tool' && item.result?.isError === true
   );
   const entries: TurnEntry[] = [];
   let next = 0;
@@ -122,8 +148,17 @@ const warnedTurns = new Set<string>();
 
 /** 一个轮次 */
 export const Turn = memo(function Turn({
-  turn, running, pacedTail = false, live = null, animate = true,
-  sessionId, pool, openMap, onToggleProcess, onToggleRow, onSendSuggestion,
+  turn,
+  running,
+  pacedTail = false,
+  live = null,
+  animate = true,
+  sessionId,
+  pool,
+  openMap,
+  onToggleProcess,
+  onToggleRow,
+  onSendSuggestion
 }: {
   turn: TurnGroup;
   running: boolean;
@@ -152,7 +187,10 @@ export const Turn = memo(function Turn({
     if (warnedTurns.has(key)) return;
     if (!turn.process.some(item => item.kind === 'tool' && item.result?.data !== undefined)) return;
     const text = turn.body
-      .filter((item): item is Extract<TranscriptItemView, { kind: 'assistant' }> => item.kind === 'assistant')
+      .filter(
+        (item): item is Extract<TranscriptItemView, { kind: 'assistant' }> =>
+          item.kind === 'assistant'
+      )
       .flatMap(item => item.content)
       .filter((block): block is Extract<MessageBlock, { type: 'text' }> => block.type === 'text')
       .map(block => block.text)
@@ -166,13 +204,21 @@ export const Turn = memo(function Turn({
   const expandable = turn.process.length > 0 || (running && thinking !== '');
   const showHead = turn.meta !== null || running;
   const hasBody = body.length > 0 || (live !== null && live.content.length > 0);
-  const since = live !== null && live.startedAt > 0
-    ? live.startedAt
-    : turn.meta?.startedAt ?? Date.now();
+  const since =
+    live !== null && live.startedAt > 0 ? live.startedAt : (turn.meta?.startedAt ?? Date.now());
   return (
-    <section className="appTurn" id={`turn-${turn.id}`} data-turn={turn.turn} data-turn-index={turn.turn}>
+    <section
+      className="appTurn"
+      id={`turn-${turn.id}`}
+      data-turn={turn.turn}
+      data-turn-index={turn.turn}
+    >
       <div className="appTurnStack">
-        {turn.user ? <div className="appRow"><UserBubble text={turn.user.text} /></div> : null}
+        {turn.user ? (
+          <div className="appRow">
+            <UserBubble text={turn.user.text} />
+          </div>
+        ) : null}
         {showHead ? (
           <div className="appRow processRow">
             <TurnProcessBar
@@ -199,17 +245,21 @@ export const Turn = memo(function Turn({
             ) : null}
           </div>
         ) : null}
-        {interleave(body, turn.process).map(entry => (
-          entry.kind === 'result'
-            ? <ToolResultCard key={`result-${entry.item.callId}`} item={entry.item} />
-            : <BodyItem key={entry.item.id} item={entry.item} pool={pool} animate={animate} />
-        ))}
+        {interleave(body, turn.process).map(entry =>
+          entry.kind === 'result' ? (
+            <ToolResultCard key={`result-${entry.item.callId}`} item={entry.item} />
+          ) : (
+            <BodyItem key={entry.item.id} item={entry.item} pool={pool} animate={animate} />
+          )
+        )}
         {live !== null && live.content.length > 0 ? (
           <LiveBody blocks={live.content} pool={pool} cursor={running && !pacedTail} />
         ) : null}
-        {running
-          ? <RunStatus since={since} divided={hasBody || expandable} />
-          : <TurnActions turn={turn} onSendSuggestion={onSendSuggestion} />}
+        {running ? (
+          <RunStatus since={since} divided={hasBody || expandable} />
+        ) : (
+          <TurnActions turn={turn} onSendSuggestion={onSendSuggestion} />
+        )}
       </div>
     </section>
   );

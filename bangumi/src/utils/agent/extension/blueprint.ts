@@ -8,11 +8,8 @@ import type { AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { JsonValue } from '@earendil-works/pi-ai';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import * as z from 'zod';
-import {
-  BangumiError,
-  toErrorPayload,
-  type BangumiClient,
-} from '../../bangumi/index.js';
+
+import { BangumiError, toErrorPayload, type BangumiClient } from '../../bangumi/index.js';
 import type { BangumiTool, ToolDeps } from '../../contract/tool.js';
 
 /** 一个工具在模型侧的注册定义（不含执行）。 */
@@ -34,14 +31,22 @@ function sortedValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortedValue);
   if (value !== null && typeof value === 'object') {
     const record = value as Record<string, unknown>;
-    return Object.fromEntries(Object.keys(record).sort().map(key => [key, sortedValue(record[key])]));
+    return Object.fromEntries(
+      Object.keys(record)
+        .sort()
+        .map(key => [key, sortedValue(record[key])])
+    );
   }
   return value;
 }
 
 /** 只有查询工具参与轮内去重；写工具每次都要真的执行。 */
 function cacheableOf(tool: BangumiTool): boolean {
-  return tool.terminate !== true && tool.presentation.group !== 'display' && tool.presentation.effect !== 'write';
+  return (
+    tool.terminate !== true &&
+    tool.presentation.group !== 'display' &&
+    tool.presentation.effect !== 'write'
+  );
 }
 
 /**
@@ -49,17 +54,21 @@ function cacheableOf(tool: BangumiTool): boolean {
  * 默认值由 execute 内的 safeParse 补齐；output 语义会把它们算进 required。
  */
 function parametersFor(shape: z.ZodRawShape): ToolDefinition['parameters'] {
-  return z.toJSONSchema(z.object(shape), { io: 'input' }) as unknown as ToolDefinition['parameters'];
+  return z.toJSONSchema(z.object(shape), { io: 'input' });
 }
 
-function toolResult(payload: unknown, isError = false, terminate = false): AgentToolResult<unknown> {
+function toolResult(
+  payload: unknown,
+  isError = false,
+  terminate = false
+): AgentToolResult<unknown> {
   const text = JSON.stringify(payload);
   return {
     content: [{ type: 'text', text }],
     details: payload,
     structuredContent: payload as JsonValue,
     ...(isError ? { isError: true } : {}),
-    ...(terminate ? { terminate: true } : {}),
+    ...(terminate ? { terminate: true } : {})
   };
 }
 
@@ -69,7 +78,10 @@ function parseArgs(shape: z.ZodRawShape, raw: unknown): unknown {
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];
   const path = issue === undefined ? '' : issue.path.join('.');
-  throw new BangumiError('INVALID_INPUT', `参数${path ? ` ${path} ` : ''}无效：${issue?.message ?? '不符合契约'}。`);
+  throw new BangumiError(
+    'INVALID_INPUT',
+    `参数${path ? ` ${path} ` : ''}无效：${issue?.message ?? '不符合契约'}。`
+  );
 }
 
 /** 工具声明 → 模型可见定义；目录页与真实注册共用它。 */
@@ -82,7 +94,7 @@ export function toolBlueprint(tool: BangumiTool): ToolBlueprint {
     // 取消按需发现后 6 个工具必须全量对模型可见。
     exposure: 'direct',
     defaultActive: true,
-    executionMode: 'sequential',
+    executionMode: 'sequential'
   };
 }
 
@@ -92,7 +104,7 @@ export function toolDefinition(
   client: BangumiClient,
   cache?: ToolCache,
   shown?: ShownCards,
-  deps?: ToolDeps,
+  deps?: ToolDeps
 ): ToolDefinition {
   return {
     ...toolBlueprint(tool),
@@ -102,16 +114,19 @@ export function toolDefinition(
         if (isCard && shown?.has(tool.name) === true) {
           throw new BangumiError(
             'INVALID_INPUT',
-            `本轮已经展示过「${tool.presentation.title}」，不要重复调用；补充内容请写进正文或留给下一条消息。`,
+            `本轮已经展示过「${tool.presentation.title}」，不要重复调用；补充内容请写进正文或留给下一条消息。`
           );
         }
         const args = parseArgs(tool.input, rawArgs);
-        const key = cache !== undefined && cacheableOf(tool)
-          ? `${tool.name}\n${stableStringify(args)}`
-          : '';
+        const key =
+          cache !== undefined && cacheableOf(tool) ? `${tool.name}\n${stableStringify(args)}` : '';
         const cached = key === '' ? undefined : cache?.get(key);
         if (cached !== undefined) {
-          return toolResult({ value: JSON.parse(cached), cached: true }, false, tool.terminate === true);
+          return toolResult(
+            { value: JSON.parse(cached) as unknown, cached: true },
+            false,
+            tool.terminate === true
+          );
         }
         const value = await tool.execute(client, args, signal, deps);
         if (key !== '') cache?.set(key, JSON.stringify(value));
@@ -120,6 +135,6 @@ export function toolDefinition(
       } catch (error) {
         return toolResult(toErrorPayload(error), true);
       }
-    },
+    }
   };
 }

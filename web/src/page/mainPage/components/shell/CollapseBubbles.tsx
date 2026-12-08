@@ -5,6 +5,7 @@
  * 边界：不参与布局栅格，绝对定位在框架上。
  */
 import type { ReactNode } from 'react';
+
 import { useActions } from '../../../../store';
 import { EditIcon, PanelIcon } from './icons';
 
@@ -26,7 +27,11 @@ export function CollapseBubbles(): ReactNode {
         type="button"
         className="appCollapseBubble appCollapseBubbleAccent"
         title="新建会话"
-        onClick={() => { void actions.newSession().catch(() => { /* 失败已提示 */ }); }}
+        onClick={() => {
+          void actions.newSession().catch(() => {
+            /* 失败已提示 */
+          });
+        }}
       >
         <EditIcon />
         <span className="appCollapseText">新对话</span>

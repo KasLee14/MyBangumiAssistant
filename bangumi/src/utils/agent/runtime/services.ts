@@ -9,8 +9,9 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import {
   createAgentSessionServices,
   ModelRuntime,
-  SettingsManager,
+  SettingsManager
 } from '@earendil-works/pi-coding-agent';
+
 import type { BangumiRuntimeOptions, SessionServices } from './types.js';
 
 /** 一次会话装配的共享作用域：设置、扩展句柄与服务都从这里取。 */
@@ -26,25 +27,19 @@ export interface SessionScope {
 }
 
 /** 建 Pi 服务前已就位的依赖；services 与 extension 由 openServices 补上。 */
-export type SessionBase = Pick<
-  SessionScope,
-  'cwd' | 'agentDir' | 'modelRuntime' | 'settings'
->;
+export type SessionBase = Pick<SessionScope, 'cwd' | 'agentDir' | 'modelRuntime' | 'settings'>;
 
 /** 隔离目录里的设置；重试交给 Pi 会话层，Provider 层不再叠加。 */
-export function openSettings(
-  cwd: string,
-  agentDir: string,
-): SettingsManager {
+export function openSettings(cwd: string, agentDir: string): SettingsManager {
   // 项目配置不自动载入；用户模型/终端/压缩设置只使用隔离的 Pi 目录。
   const settings = SettingsManager.create(cwd, agentDir, {
-    projectTrusted: false,
+    projectTrusted: false
   });
   // 持久化开关，避免 Pi 保存模型/思考设置时重建有效配置而丢失临时 override。
   if (!settings.getRetryEnabled()) settings.setRetryEnabled(true);
   settings.applyOverrides({
     retry: { enabled: true, provider: { maxRetries: 0 } },
-    transport: "sse",
+    transport: 'sse'
   });
   return settings;
 }
@@ -52,7 +47,7 @@ export function openSettings(
 /** 建 Pi 服务并把扩展工厂接进去；扩展句柄在工厂被调用后才存在。 */
 export async function openServices(
   options: BangumiRuntimeOptions,
-  base: SessionBase,
+  base: SessionBase
 ): Promise<SessionScope> {
   let extension: ExtensionAPI | undefined;
   const services = await createAgentSessionServices({
@@ -70,13 +65,13 @@ export async function openServices(
       extensionFactories: [
         {
           /* 启动扩展列表与错误信息里显示的名字 */
-          name: "bangumi",
+          name: 'bangumi',
           /* 加载时收到的 ExtensionAPI 句柄：留作入口，再注册应用扩展 */
-          factory: (pi) => {
+          factory: pi => {
             extension = pi;
-            options.extension(pi);
-          },
-        },
+            void options.extension(pi);
+          }
+        }
       ],
       /* 不加载 Pi 目录与项目里的其它扩展文件，只保留上面的内联工厂 */
       noExtensions: true,
@@ -89,10 +84,10 @@ export async function openServices(
       /* 替换默认 skills 结果：本应用没有策略 skill，一律返回空列表 */
       skillsOverride: () => ({ skills: [], diagnostics: [] }),
       /* 整段替换 Pi 默认系统提示词：内容与拼装都在入口，这里只透传 */
-      systemPrompt: options.systemPrompt,
-    },
+      systemPrompt: options.systemPrompt
+    }
   });
   const errors = services.resourceLoader.getExtensions().errors;
-  if (errors.length) throw new Error("Bangumi 扩展载入失败。");
+  if (errors.length) throw new Error('Bangumi 扩展载入失败。');
   return { ...base, options, services, extension: () => extension };
 }

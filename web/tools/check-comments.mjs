@@ -4,9 +4,9 @@
  *
  * 规则见 web/AGENTS.md 的「注释风格」一节；用法：node tools/check-comments.mjs [子路径]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = resolve(fileURLToPath(import.meta.url), '..');
@@ -14,8 +14,12 @@ const ROOT = resolve(HERE, '..', '..');
 const SRC_DIR = join(ROOT, 'web', 'src');
 /** 用根 node_modules 里的 TypeScript：monorepo 只装一份，脚本不猜子包的安装位置。 */
 let TS_PATH;
-try { TS_PATH = createRequire(import.meta.url).resolve('typescript'); }
-catch { console.error('找不到 TypeScript，请先在仓库根执行 npm install。'); process.exit(1); }
+try {
+  TS_PATH = createRequire(import.meta.url).resolve('typescript');
+} catch {
+  console.error('找不到 TypeScript，请先在仓库根执行 npm install。');
+  process.exit(1);
+}
 
 /** 各类注释的字数上限（不含空白与注释符号）。 */
 const LIMIT = { headerTitle: 20, headerLine: 40, field: 20, fn: 30, constant: 30 };
@@ -102,7 +106,10 @@ function checkHeader(file, text, source) {
   let end = -1;
   for (let index = start + 1; index < lines.length; index += 1) {
     const line = lines[index].trim();
-    if (line === '*/') { end = index; break; }
+    if (line === '*/') {
+      end = index;
+      break;
+    }
     if (line.endsWith('*/')) break;
   }
   if (end < 0) {
@@ -112,21 +119,31 @@ function checkHeader(file, text, source) {
 
   const body = lines.slice(start + 1, end).map(line => line.replace(/^\s*\*\s?/, '').trim());
   if (body.length !== 4) {
-    problems.push(`${where}:${start + 1} 文件头必须是 4 行：标题 / 空行 / 职责 / 边界（当前 ${body.length} 行）`);
+    problems.push(
+      `${where}:${start + 1} 文件头必须是 4 行：标题 / 空行 / 职责 / 边界（当前 ${body.length} 行）`
+    );
   } else {
     const [title, blank, duty, boundary] = body;
     if (title === '') problems.push(`${where}:${start + 2} 文件头缺标题`);
     else if (charCount(title) > LIMIT.headerTitle) {
-      problems.push(`${where}:${start + 2} 文件头标题超过 ${LIMIT.headerTitle} 字（${charCount(title)} 字）：${title}`);
+      problems.push(
+        `${where}:${start + 2} 文件头标题超过 ${LIMIT.headerTitle} 字（${charCount(title)} 字）：${title}`
+      );
     }
     if (blank !== '') problems.push(`${where}:${start + 3} 标题与职责之间必须是空行（只写 *）`);
-    if (!duty.startsWith('职责：')) problems.push(`${where}:${start + 4} 文件头第三行必须以「职责：」开头`);
+    if (!duty.startsWith('职责：'))
+      problems.push(`${where}:${start + 4} 文件头第三行必须以「职责：」开头`);
     else if (charCount(duty.slice(3)) > LIMIT.headerLine) {
-      problems.push(`${where}:${start + 4} 职责行超过 ${LIMIT.headerLine} 字（${charCount(duty.slice(3))} 字）：${duty.slice(3)}`);
+      problems.push(
+        `${where}:${start + 4} 职责行超过 ${LIMIT.headerLine} 字（${charCount(duty.slice(3))} 字）：${duty.slice(3)}`
+      );
     }
-    if (!boundary.startsWith('边界：')) problems.push(`${where}:${start + 5} 文件头第四行必须以「边界：」开头`);
+    if (!boundary.startsWith('边界：'))
+      problems.push(`${where}:${start + 5} 文件头第四行必须以「边界：」开头`);
     else if (charCount(boundary.slice(3)) > LIMIT.headerLine) {
-      problems.push(`${where}:${start + 5} 边界行超过 ${LIMIT.headerLine} 字（${charCount(boundary.slice(3))} 字）：${boundary.slice(3)}`);
+      problems.push(
+        `${where}:${start + 5} 边界行超过 ${LIMIT.headerLine} 字（${charCount(boundary.slice(3))} 字）：${boundary.slice(3)}`
+      );
     }
   }
 
@@ -200,7 +217,9 @@ function checkCss(file, text) {
     const comment = above >= 0 ? lines[above].trim() : '';
     const isComment = comment.startsWith('/*') && comment.endsWith('*/') && comment.length > 4;
     if (!isComment) {
-      problems.push(`${where}:${rule.index + 1} CSS 规则缺少单行注释：${rule.selector.slice(0, 40)}`);
+      problems.push(
+        `${where}:${rule.index + 1} CSS 规则缺少单行注释：${rule.selector.slice(0, 40)}`
+      );
       continue;
     }
     if (comment.slice(2, -2).includes('*/')) {
@@ -215,7 +234,9 @@ function checkCss(file, text) {
     if (!raw.includes('/*') && !raw.includes('*/')) return;
     if (commentLines.has(index)) return;
     const line = raw.trim();
-    const beforeComment = line.slice(0, line.indexOf('/*') < 0 ? line.length : line.indexOf('/*')).trim();
+    const beforeComment = line
+      .slice(0, line.indexOf('/*') < 0 ? line.length : line.indexOf('/*'))
+      .trim();
     if (beforeComment !== '') {
       problems.push(`${where}:${index + 1} CSS 不允许行内注释`);
       return;
@@ -264,9 +285,19 @@ function checkFile(file) {
     for (const declaration of statement.declarationList.declarations) {
       const label = declaration.name.getText();
       const init = declaration.initializer;
-      const isFunction = init !== undefined
-        && (ts.isArrowFunction(init) || ts.isFunctionExpression(init) || (ts.isCallExpression(init) && /memo|forwardRef/.test(init.expression.getText())));
-      checkDoc(file, text, declaration, isFunction ? 'fn' : 'constant', isFunction ? `函数 ${label}` : `常量 ${label}`, statement);
+      const isFunction =
+        init !== undefined &&
+        (ts.isArrowFunction(init) ||
+          ts.isFunctionExpression(init) ||
+          (ts.isCallExpression(init) && /memo|forwardRef/.test(init.expression.getText())));
+      checkDoc(
+        file,
+        text,
+        declaration,
+        isFunction ? 'fn' : 'constant',
+        isFunction ? `函数 ${label}` : `常量 ${label}`,
+        statement
+      );
     }
   };
 

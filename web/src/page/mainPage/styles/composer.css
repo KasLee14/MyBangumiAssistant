@@ -159,7 +159,10 @@
   border-radius: var(--bgm-r-pill);
   background: none;
   color: var(--bgm-text-muted);
-  transition: border-color var(--app-dur-fast) var(--app-ease-out), background var(--app-dur-fast) var(--app-ease-out), color var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    background var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 胶囊图标 */
@@ -189,7 +192,7 @@
 /* 读数分隔点 */
 .statsSep {
   margin: 0 var(--app-space-6);
-  opacity: .55;
+  opacity: 0.55;
 }
 
 /* 上下文环锚点 */
@@ -509,7 +512,10 @@
   background: var(--bgm-primary-deep);
   color: var(--bgm-on-accent);
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), box-shadow var(--app-dur-fast) var(--app-ease-out), transform var(--app-dur-instant) var(--app-ease-out);
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out),
+    transform var(--app-dur-instant) var(--app-ease-out);
 }
 
 /* 发送按钮悬停 */
@@ -520,7 +526,7 @@
 
 /* 发送按钮按下 */
 .appSendButton:active:not(:disabled) {
-  transform: scale(.95);
+  transform: scale(0.95);
 }
 
 /* 发送按钮禁用 */
@@ -560,7 +566,7 @@
 @keyframes app-popup-in {
   from {
     opacity: 0;
-    transform: scale(.92) translateY(6px);
+    transform: scale(0.92) translateY(6px);
   }
   to {
     opacity: 1;
@@ -573,7 +579,7 @@
   padding: var(--app-space-6) 8px;
   color: var(--bgm-text-weak);
   font: var(--app-font-note);
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
 }
 
 /* 候选项 */

@@ -12,22 +12,23 @@ import type {
   PersonSummary,
   SubjectComment,
   SubjectDetails,
-  SubjectSummary,
+  SubjectSummary
 } from '@bgm/contract';
+
 import {
   asArray,
   asNumber,
   asRecord,
   asString,
-  cleanBbcode,
-  normalizeInfobox,
-  truncateText,
-  unixSecondsToIso,
   CHARACTER_TYPE_LABELS,
+  cleanBbcode,
   COLLECTION_TYPE_LABELS,
   EPISODE_TYPE_LABELS,
+  normalizeInfobox,
   PERSON_TYPE_LABELS,
   SUBJECT_TYPE_LABELS,
+  truncateText,
+  unixSecondsToIso
 } from './records.js';
 
 /** 图床缩放档：列表与详情统一取 400 宽 */
@@ -57,9 +58,10 @@ export function imageUrlOf(rawImages: unknown): string | null {
 export function userAvatarOf(rawAvatar: unknown): string | null {
   const direct = asString(rawAvatar);
   const avatar = asRecord(rawAvatar);
-  const candidate = direct ?? ['large', 'medium', 'small']
-    .map(key => asString(avatar[key]))
-    .find(value => value !== null) ?? null;
+  const candidate =
+    direct ??
+    ['large', 'medium', 'small'].map(key => asString(avatar[key])).find(value => value !== null) ??
+    null;
   if (candidate === null) return null;
   if (candidate.startsWith('//')) return `https:${candidate}`;
   return candidate.replace(/^http:\/\//i, 'https://');
@@ -79,13 +81,15 @@ export function formatSubjectSummary(rawInput: unknown): SubjectSummary {
   const rawTags = asArray(raw.tags);
   const tags = rawTags
     .slice(0, 12)
-    .map((item) => {
+    .map(item => {
       if (typeof item === 'string') return item;
       return asString(asRecord(item).name);
     })
     .filter((item): item is string => item !== null);
 
-  const metaTags = asArray(raw.meta_tags).filter((item): item is string => typeof item === 'string');
+  const metaTags = asArray(raw.meta_tags).filter(
+    (item): item is string => typeof item === 'string'
+  );
   const date = asString(raw.date) ?? asString(raw.air_date);
 
   const result: SubjectSummary = {
@@ -104,7 +108,7 @@ export function formatSubjectSummary(rawInput: unknown): SubjectSummary {
     ...(image !== null ? { image } : {}),
     ...(tags.length > 0 ? { tags } : {}),
     ...(metaTags.length > 0 ? { metaTags } : {}),
-    url: id !== null ? `https://bgm.tv/subject/${id}` : null,
+    url: id !== null ? `https://bgm.tv/subject/${id}` : null
   };
 
   if (typeof raw.relation === 'string' && raw.relation) {
@@ -125,7 +129,7 @@ export function formatSubjectDetails(
     includeTagStats: boolean;
     includeRatingDistribution: boolean;
     maxSummaryChars?: number;
-  },
+  }
 ): SubjectDetails {
   const raw = asRecord(rawInput);
   const base = formatSubjectSummary(raw);
@@ -143,9 +147,9 @@ export function formatSubjectDetails(
             collect: asNumber(collection.collect),
             doing: asNumber(collection.doing),
             onHold: asNumber(collection.on_hold),
-            dropped: asNumber(collection.dropped),
+            dropped: asNumber(collection.dropped)
           }
-        : null,
+        : null
   };
 
   if (options.includeSummary) {
@@ -166,14 +170,14 @@ export function formatSubjectDetails(
   if (options.includeTagStats) {
     result.tagStats = asArray(raw.tags)
       .slice(0, 30)
-      .map((item) => {
+      .map(item => {
         const t = asRecord(item);
         return {
           name: asString(t.name) ?? '',
-          count: asNumber(t.count),
+          count: asNumber(t.count)
         };
       })
-      .filter((t) => t.name.length > 0);
+      .filter(t => t.name.length > 0);
   }
 
   if (options.includeRatingDistribution) {
@@ -191,7 +195,7 @@ export function formatSubjectDetails(
 
 export function formatEpisode(
   rawInput: unknown,
-  options?: { includeDescription?: boolean; maxDescChars?: number },
+  options?: { includeDescription?: boolean; maxDescChars?: number }
 ): Episode {
   const raw = asRecord(rawInput);
   const id = asNumber(raw.id);
@@ -210,7 +214,7 @@ export function formatEpisode(
     durationSeconds: asNumber(raw.duration_seconds),
     disc: asNumber(raw.disc),
     commentCount: asNumber(raw.comment),
-    url: id !== null ? `https://bgm.tv/ep/${id}` : null,
+    url: id !== null ? `https://bgm.tv/ep/${id}` : null
   };
 
   if (options?.includeDescription) {
@@ -239,13 +243,13 @@ export function formatPersonSummary(rawInput: unknown): PersonSummary {
     ...(career.length > 0 ? { career } : {}),
     ...(typeof raw.relation === 'string' && raw.relation ? { relation: raw.relation } : {}),
     ...(image !== null ? { image } : {}),
-    url: id !== null ? `https://bgm.tv/person/${id}` : null,
+    url: id !== null ? `https://bgm.tv/person/${id}` : null
   };
 }
 
 export function formatPersonDetails(
   rawInput: unknown,
-  options: { includeSummary: boolean; includeInfobox: boolean; maxSummaryChars?: number },
+  options: { includeSummary: boolean; includeInfobox: boolean; maxSummaryChars?: number }
 ): PersonDetails {
   const raw = asRecord(rawInput);
   const stat = asRecord(raw.stat);
@@ -256,12 +260,12 @@ export function formatPersonDetails(
       bloodType: asNumber(raw.blood_type),
       birthYear: asNumber(raw.birth_year),
       birthMonth: asNumber(raw.birth_mon),
-      birthDay: asNumber(raw.birth_day),
+      birthDay: asNumber(raw.birth_day)
     },
     stats:
       Object.keys(stat).length > 0
         ? { comments: asNumber(stat.comments), collects: asNumber(stat.collects) }
-        : null,
+        : null
   };
 
   if (options.includeSummary) {
@@ -294,13 +298,13 @@ export function formatCharacterSummary(rawInput: unknown): CharacterSummary {
     typeLabel: type !== null ? (CHARACTER_TYPE_LABELS[type] ?? null) : null,
     ...(typeof raw.relation === 'string' && raw.relation ? { relation: raw.relation } : {}),
     ...(image !== null ? { image } : {}),
-    url: id !== null ? `https://bgm.tv/character/${id}` : null,
+    url: id !== null ? `https://bgm.tv/character/${id}` : null
   };
 }
 
 export function formatCharacterDetails(
   rawInput: unknown,
-  options: { includeSummary: boolean; includeInfobox: boolean; maxSummaryChars?: number },
+  options: { includeSummary: boolean; includeInfobox: boolean; maxSummaryChars?: number }
 ): CharacterDetails {
   const raw = asRecord(rawInput);
   const stat = asRecord(raw.stat);
@@ -311,12 +315,12 @@ export function formatCharacterDetails(
       bloodType: asNumber(raw.blood_type),
       birthYear: asNumber(raw.birth_year),
       birthMonth: asNumber(raw.birth_mon),
-      birthDay: asNumber(raw.birth_day),
+      birthDay: asNumber(raw.birth_day)
     },
     stats:
       Object.keys(stat).length > 0
         ? { comments: asNumber(stat.comments), collects: asNumber(stat.collects) }
-        : null,
+        : null
   };
 
   if (options.includeSummary) {
@@ -337,7 +341,11 @@ export function formatCharacterDetails(
   return result;
 }
 
-export function formatSubjectComment(rawInput: unknown, subjectId: number, maxCommentChars = 500): SubjectComment {
+export function formatSubjectComment(
+  rawInput: unknown,
+  subjectId: number,
+  maxCommentChars = 500
+): SubjectComment {
   const raw = asRecord(rawInput);
   const user = asRecord(raw.user);
   const collectionStatus = asNumber(raw.type);
@@ -354,7 +362,12 @@ export function formatSubjectComment(rawInput: unknown, subjectId: number, maxCo
       username,
       nickname: asString(user.nickname),
       avatar: userAvatarOf(user.avatar),
-      url: username !== null ? `https://bgm.tv/user/${username}` : userId !== null ? `https://bgm.tv/user/${userId}` : null,
+      url:
+        username !== null
+          ? `https://bgm.tv/user/${username}`
+          : userId !== null
+            ? `https://bgm.tv/user/${userId}`
+            : null
     },
     rating: asNumber(raw.rate),
     collectionStatus,
@@ -362,7 +375,7 @@ export function formatSubjectComment(rawInput: unknown, subjectId: number, maxCo
       collectionStatus !== null ? (COLLECTION_TYPE_LABELS[collectionStatus] ?? null) : null,
     updatedAt: unixSecondsToIso(raw.updatedAt),
     comment: cut.text,
-    url: `https://bgm.tv/subject/${subjectId}/comments`,
+    url: `https://bgm.tv/subject/${subjectId}/comments`
   };
 
   if (cut.truncated && cut.totalChars !== undefined) {

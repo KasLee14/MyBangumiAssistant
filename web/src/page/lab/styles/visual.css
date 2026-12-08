@@ -11,10 +11,14 @@
 }
 
 /* 有未通过项 */
-.labVisualDockDot[data-on='true'] { background: var(--bgm-danger); }
+.labVisualDockDot[data-on='true'] {
+  background: var(--bgm-danger);
+}
 
 /* 执行中 */
-.labVisualDockDot[data-running='true'] { background: var(--bgm-primary); }
+.labVisualDockDot[data-running='true'] {
+  background: var(--bgm-primary);
+}
 
 /* 面板底部动作行 */
 .labVisualFoot {
@@ -40,19 +44,33 @@
 }
 
 /* 通过 */
-.labVisualBadge[data-status='pass'] { background: color-mix(in srgb, var(--bgm-success) 14%, #fff); color: var(--bgm-success); }
+.labVisualBadge[data-status='pass'] {
+  background: color-mix(in srgb, var(--bgm-success) 14%, #fff);
+  color: var(--bgm-success);
+}
 
 /* 有变化 */
-.labVisualBadge[data-status='changed'] { background: color-mix(in srgb, var(--bgm-warn) 16%, #fff); color: var(--bgm-warn); }
+.labVisualBadge[data-status='changed'] {
+  background: color-mix(in srgb, var(--bgm-warn) 16%, #fff);
+  color: var(--bgm-warn);
+}
 
 /* 缺基线 */
-.labVisualBadge[data-status='missing'] { background: color-mix(in srgb, var(--bgm-primary) 12%, #fff); color: var(--bgm-primary); }
+.labVisualBadge[data-status='missing'] {
+  background: color-mix(in srgb, var(--bgm-primary) 12%, #fff);
+  color: var(--bgm-primary);
+}
 
 /* 执行失败 */
-.labVisualBadge[data-status='error'] { background: var(--bgm-danger-soft); color: var(--bgm-danger); }
+.labVisualBadge[data-status='error'] {
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+}
 
 /* 徽标记号 */
-.labVisualBadgeMark { font-weight: 700; }
+.labVisualBadgeMark {
+  font-weight: 700;
+}
 
 /* 详情遮罩：只接外部点击，不压暗页面 */
 .labVisualOverlay {
@@ -86,7 +104,13 @@
 }
 
 /* 详情标题 */
-.labVisualDialogTitle { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--bgm-text-strong); }
+.labVisualDialogTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--bgm-text-strong);
+}
 
 /* 右上关闭按钮 */
 .labVisualCloseTop {
@@ -108,7 +132,10 @@
 }
 
 /* 关闭按钮悬停 */
-.labVisualCloseTop:hover { background: var(--bgm-surface-alt); color: var(--bgm-text-strong); }
+.labVisualCloseTop:hover {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-strong);
+}
 
 /* 工作台：左列用例、中间大图、右侧判定 */
 .labVisualWorkbench {
@@ -130,7 +157,11 @@
 }
 
 /* 左列分组标题 */
-.labVisualCaseListTitle { margin: 0 0 6px; color: var(--bgm-text-weak); font: var(--app-font-tiny); }
+.labVisualCaseListTitle {
+  margin: 0 0 6px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
 
 /* 一条用例 */
 .labVisualCaseItem {
@@ -147,7 +178,10 @@
 }
 
 /* 当前用例 */
-.labVisualCaseItem[data-active='true'] { border-color: var(--bgm-border); background: var(--bgm-primary-soft); }
+.labVisualCaseItem[data-active='true'] {
+  border-color: var(--bgm-border);
+  background: var(--bgm-primary-soft);
+}
 
 /* 用例缩略图 */
 .labVisualCaseThumb {
@@ -162,13 +196,26 @@
 }
 
 /* 用例文字 */
-.labVisualCaseMeta { min-width: 0; }
+.labVisualCaseMeta {
+  min-width: 0;
+}
 
 /* 用例名 */
-.labVisualCaseName { display: block; overflow: hidden; color: var(--bgm-text-strong); font: var(--app-font-tiny); text-overflow: ellipsis; white-space: nowrap; }
+.labVisualCaseName {
+  display: block;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font: var(--app-font-tiny);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* 用例状态 */
-.labVisualCaseState { display: block; color: var(--bgm-text-weak); font: var(--app-font-tiny); }
+.labVisualCaseState {
+  display: block;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
 
 /* 中间舞台 */
 .labVisualStage {
@@ -181,7 +228,11 @@
 }
 
 /* 舞台工具条 */
-.labVisualStageBar { display: flex; align-items: center; gap: 8px; }
+.labVisualStageBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
 /* 视图切换分段 */
 .labVisualSeg {
@@ -204,19 +255,38 @@
 }
 
 /* 当前分段 */
-.labVisualSeg button[data-on='true'] { background: var(--bgm-primary-soft); color: var(--bgm-primary-text); font-weight: 500; }
+.labVisualSeg button[data-on='true'] {
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  font-weight: 500;
+}
 
 /* 无图分段 */
-.labVisualSeg button:disabled { opacity: .4; cursor: default; }
+.labVisualSeg button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 
 /* 舞台尺寸提示 */
-.labVisualStageHint { color: var(--bgm-text-weak); font: var(--app-font-tiny); font-variant-numeric: tabular-nums; }
+.labVisualStageHint {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  font-variant-numeric: tabular-nums;
+}
 
 /* 大图滚动区 */
-.labVisualCanvas { flex: 1; min-height: 0; overflow: auto; }
+.labVisualCanvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
 
 /* 一张大图 */
-.labVisualHero { position: relative; width: max-content; max-width: 100%; }
+.labVisualHero {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+}
 
 /* 大图本体：宽度按 CSS 尺寸写死，不二次缩放 */
 .labVisualHero img {
@@ -262,34 +332,71 @@
 }
 
 /* 判定小标题 */
-.labVisualSideTitle { margin: 0 0 7px; color: var(--bgm-text-weak); font: var(--app-font-tiny); letter-spacing: .14em; }
+.labVisualSideTitle {
+  margin: 0 0 7px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  letter-spacing: 0.14em;
+}
 
 /* 判定事实 */
-.labVisualFacts { margin: 0; padding: 0; list-style: none; color: var(--bgm-text); font: var(--app-font-tiny); line-height: 1.9; }
+.labVisualFacts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--bgm-text);
+  font: var(--app-font-tiny);
+  line-height: 1.9;
+}
 
 /* 失败说明 */
-.labVisualProblem { margin: var(--app-space-6) 0 0; font: var(--app-font-tiny); color: var(--bgm-danger); }
+.labVisualProblem {
+  margin: var(--app-space-6) 0 0;
+  font: var(--app-font-tiny);
+  color: var(--bgm-danger);
+}
 
 /* 步骤折叠 */
-.labVisualStepsFold { margin-top: var(--app-space-12); }
+.labVisualStepsFold {
+  margin-top: var(--app-space-12);
+}
 
 /* 折叠标题 */
-.labVisualStepsFold summary { cursor: pointer; color: var(--bgm-text-weak); font: var(--app-font-tiny); }
+.labVisualStepsFold summary {
+  cursor: pointer;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
 
 /* 步骤列表 */
-.labVisualSteps { margin: 6px 0 0; padding-left: 14px; font: var(--app-font-tiny); color: var(--bgm-text-muted); line-height: 1.8; }
+.labVisualSteps {
+  margin: 6px 0 0;
+  padding-left: 14px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-muted);
+  line-height: 1.8;
+}
 
 /* 一步 */
-.labVisualStep { margin-bottom: 4px; }
+.labVisualStep {
+  margin-bottom: 4px;
+}
 
 /* 步骤标题 */
-.labVisualStepTitle { display: block; color: var(--bgm-text-strong); }
+.labVisualStepTitle {
+  display: block;
+  color: var(--bgm-text-strong);
+}
 
 /* 步骤摘要 */
-.labVisualStepSummary { display: block; }
+.labVisualStepSummary {
+  display: block;
+}
 
 /* 出错步骤 */
-.labVisualStep[data-state='error'] .labVisualStepTitle { color: var(--bgm-danger); }
+.labVisualStep[data-state='error'] .labVisualStepTitle {
+  color: var(--bgm-danger);
+}
 
 /* 底部动作栏 */
 .labVisualDialogFoot {
@@ -302,7 +409,12 @@
 }
 
 /* 说明文字 */
-.labVisualHint { margin: 0; font: var(--app-font-tiny); color: var(--bgm-text-muted); line-height: 1.8; }
+.labVisualHint {
+  margin: 0;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-muted);
+  line-height: 1.8;
+}
 
 /* 顶部提示条 */
 .labVisualToast {

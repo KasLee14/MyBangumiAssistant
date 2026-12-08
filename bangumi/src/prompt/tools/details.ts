@@ -11,7 +11,7 @@ export const detailsContract: ToolContract = {
   tag: 'details_contract',
   readings: [
     '详情不含角色、Staff、评论、章节；需要这些时改用 get_relations 或 get_subject_comments。',
-    'totalEpisodes 等字段与搜索结果不一致时，只说明「两个口径不一致」，不要自行归因（如正片+番外）；需要确认时查章节列表。',
+    'totalEpisodes 等字段与搜索结果不一致时，只说明「两个口径不一致」，不要自行归因（如正片+番外）；需要确认时查章节列表。'
   ],
-  example: { entity: 'subject', id: 1424, include: ['summary', 'infobox'] },
+  example: { entity: 'subject', id: 1424, include: ['summary', 'infobox'] }
 };

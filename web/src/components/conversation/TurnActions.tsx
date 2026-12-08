@@ -5,6 +5,7 @@
  * 边界：不修改会话内容，只读条目。
  */
 import { memo, useCallback, useRef, useState, type ReactNode } from 'react';
+
 import type { TurnGroup } from '../../types/turns';
 import { formatClock } from '../../utils/clock';
 import { CheckIcon, CopyIcon } from './ActionIcons';
@@ -17,7 +18,7 @@ const COPIED_MS = 1000;
 function assistantPlainText(turn: TurnGroup): string {
   for (let index = turn.body.length - 1; index >= 0; index -= 1) {
     const item = turn.body[index];
-    if (item === undefined || item.kind !== 'assistant') continue;
+    if (item?.kind !== 'assistant') continue;
     const text = item.content
       .filter((block): block is Extract<typeof block, { type: 'text' }> => block.type === 'text')
       .map(block => block.text)
@@ -31,7 +32,7 @@ function assistantPlainText(turn: TurnGroup): string {
 /** 轮尾操作行 */
 export const TurnActions = memo(function TurnActions({
   turn,
-  onSendSuggestion,
+  onSendSuggestion
 }: {
   turn: TurnGroup;
   /** 点击追问胶囊时直接发送 */
@@ -47,11 +48,16 @@ export const TurnActions = memo(function TurnActions({
 
   const copy = useCallback((): void => {
     if (!text) return;
-    void navigator.clipboard?.writeText(text).then(() => {
-      setCopied(true);
-      if (timer.current) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => { setCopied(false); }, COPIED_MS);
-    }).catch(() => undefined);
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopied(true);
+        if (timer.current) window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => {
+          setCopied(false);
+        }, COPIED_MS);
+      })
+      .catch(() => undefined);
   }, [text]);
 
   if (!text && usage === undefined) return null;
@@ -81,7 +87,10 @@ export const TurnActions = memo(function TurnActions({
               type="button"
               className="appGlass turnSuggestItem"
               disabled={sending}
-              onClick={() => { setSending(true); onSendSuggestion?.(suggestion); }}
+              onClick={() => {
+                setSending(true);
+                onSendSuggestion?.(suggestion);
+              }}
             >
               {suggestion}
             </button>

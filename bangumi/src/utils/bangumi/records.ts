@@ -1,3 +1,5 @@
+import type { PageMeta } from '@bgm/contract';
+
 /**
  * 数据域原语：JSON 归一、截断、清洗、分页元信息与类型标签
  *
@@ -6,8 +8,6 @@
  */
 export type JsonRecord = Record<string, unknown>;
 
-import type { PageMeta } from '@bgm/contract';
-
 export type { PageMeta } from '@bgm/contract';
 
 export {
@@ -15,7 +15,7 @@ export {
   COLLECTION_TYPE_LABELS,
   EPISODE_TYPE_LABELS,
   PERSON_TYPE_LABELS,
-  SUBJECT_TYPE_LABELS,
+  SUBJECT_TYPE_LABELS
 } from '@bgm/contract';
 
 export function asRecord(value: unknown): JsonRecord {
@@ -36,7 +36,7 @@ export function asNumber(value: unknown): number | null {
 
 export function truncateText(
   value: unknown,
-  maxChars: number,
+  maxChars: number
 ): { text: string | null; truncated?: boolean; totalChars?: number } {
   if (typeof value !== 'string') return { text: null };
   const trimmed = value.replace(/\r\n?/g, '\n').trim();
@@ -48,7 +48,7 @@ export function truncateText(
   return {
     text: `${chars.slice(0, maxChars).join('')}…`,
     truncated: true,
-    totalChars: chars.length,
+    totalChars: chars.length
   };
 }
 
@@ -56,7 +56,7 @@ export function cleanBbcode(value: string): string {
   const normalized = value.replace(/\r\n?/g, '\n');
   return normalized
     .split(/(\[code(?:=[^\]]*)?\][\s\S]*?\[\/code\])/gi)
-    .map((part) => {
+    .map(part => {
       if (/^\[code(?:=[^\]]*)?\]/i.test(part)) {
         return part.replace(/^\[code(?:=[^\]]*)?\]/i, '代码：\n').replace(/\[\/code\]$/i, '\n');
       }
@@ -64,11 +64,17 @@ export function cleanBbcode(value: string): string {
         .replace(/\[url=([^\]\r\n]+)\]([\s\S]*?)\[\/url\]/gi, '$2 ($1)')
         .replace(/\[url\]([\s\S]*?)\[\/url\]/gi, '$1')
         .replace(/\[img(?:=[^\]]*)?\]([\s\S]*?)\[\/img\]/gi, '[图片: $1]')
-        .replace(/\[quote(?:=([^\]]*))?\]/gi, (_m, by: string | undefined) => `\n引用${by ? `(${by})` : ''}:\n`)
+        .replace(
+          /\[quote(?:=([^\]]*))?\]/gi,
+          (_m, by: string | undefined) => `\n引用${by ? `(${by})` : ''}:\n`
+        )
         .replace(/\[\/quote\]/gi, '\n')
         .replace(/\[\/?list(?:=[^\]]*)?\]/gi, '\n')
         .replace(/\[\*\]/g, '\n- ')
-        .replace(/\[\/?(?:b|i|u|s|size|color|font|align|center|left|right|mask|collapse)(?:=[^\]]*)?\]/gi, '');
+        .replace(
+          /\[\/?(?:b|i|u|s|size|color|font|align|center|left|right|mask|collapse)(?:=[^\]]*)?\]/gi,
+          ''
+        );
     })
     .join('')
     .trim();
@@ -85,10 +91,10 @@ export function unixSecondsToIso(value: unknown): string | null {
 export function normalizeInfobox(
   raw: unknown,
   maxItems = 40,
-  maxValueChars = 300,
-): { items: Array<{ key: string; value: string | Array<{ k?: string; v: string }> }>; truncated?: boolean } {
+  maxValueChars = 300
+): { items: { key: string; value: string | { k?: string; v: string }[] }[]; truncated?: boolean } {
   const list = asArray(raw);
-  const items: Array<{ key: string; value: string | Array<{ k?: string; v: string }> }> = [];
+  const items: { key: string; value: string | { k?: string; v: string }[] }[] = [];
 
   for (const entry of list.slice(0, maxItems)) {
     const row = asRecord(entry);
@@ -99,7 +105,7 @@ export function normalizeInfobox(
       const cut = truncateText(row.value, maxValueChars);
       if (cut.text !== null) items.push({ key, value: cut.text });
     } else if (Array.isArray(row.value)) {
-      const pairs: Array<{ k?: string; v: string }> = [];
+      const pairs: { k?: string; v: string }[] = [];
       for (const sub of row.value.slice(0, 30)) {
         const pair = asRecord(sub);
         const v = truncateText(pair.v, maxValueChars).text;
@@ -127,7 +133,8 @@ export function buildPageMeta(input: {
       ? offset + returnedCount < total && returnedCount > 0
       : returnedCount >= limit && returnedCount > 0;
   const nextOffset = hasMore ? offset + returnedCount : null;
-  const complete = total !== null ? offset === 0 && returnedCount >= total : !hasMore && offset === 0;
+  const complete =
+    total !== null ? offset === 0 && returnedCount >= total : !hasMore && offset === 0;
 
   return {
     total,
@@ -137,6 +144,6 @@ export function buildPageMeta(input: {
     nextOffset,
     hasMore,
     complete,
-    ...(totalKind ? { totalKind } : {}),
+    ...(totalKind ? { totalKind } : {})
   };
 }

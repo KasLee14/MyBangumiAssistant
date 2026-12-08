@@ -5,6 +5,7 @@
  * 边界：只改结果文本；文案在 src/prompt，注册在 factory。
  */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+
 import type { PromptNoteRule, PromptSection } from '../../contract/prompt.js';
 import { renderPromptSection } from '../../text/index.js';
 
@@ -28,32 +29,38 @@ function valueAt(source: Record<string, unknown>, path: string): unknown {
 }
 
 /** 命中工具与 when 条件的动态段；正文为空的不渲染 */
-function noteSections(notes: readonly PromptNoteRule[], toolName: string, payload: Record<string, unknown>): string[] {
+function noteSections(
+  notes: readonly PromptNoteRule[],
+  toolName: string,
+  payload: Record<string, unknown>
+): string[] {
   return notes
-    .filter((rule) => rule.tool === toolName && valueAt(payload, rule.when.field) === rule.when.equals)
-    .map((rule) => ({ tag: rule.tag, text: rule.text(payload) }))
-    .filter((section) => section.text !== '')
-    .map((section) => renderPromptSection(section));
+    .filter(
+      rule => rule.tool === toolName && valueAt(payload, rule.when.field) === rule.when.equals
+    )
+    .map(rule => ({ tag: rule.tag, text: rule.text(payload) }))
+    .filter(section => section.text !== '')
+    .map(section => renderPromptSection(section));
 }
 
 /** 安装披露钩子：成功结果附带契约与动态段，失败与未知工具保持原样。 */
 export function installToolPromptDisclosure(
   pi: ExtensionAPI,
   prompts: Readonly<Record<string, PromptSection>>,
-  notes: readonly PromptNoteRule[] = [],
+  notes: readonly PromptNoteRule[] = []
 ): void {
-  pi.on('tool_result', (event) => {
+  pi.on('tool_result', event => {
     if (event.isError) return;
     const section = prompts[event.toolName];
     const contract = section === undefined ? '' : renderPromptSection(section);
-    const payload = record(record(event.details)['value']);
+    const payload = record(record(event.details).value);
     const suffix = [contract, ...noteSections(notes, event.toolName, payload)]
-      .filter((part) => part !== '')
+      .filter(part => part !== '')
       .join('\n');
     if (suffix === '') return;
     const content = [...event.content];
     const last = content.at(-1);
-    if (last !== undefined && last.type === 'text') {
+    if (last?.type === 'text') {
       content[content.length - 1] = { type: 'text', text: `${last.text}\n\n${suffix}` };
     } else {
       content.push({ type: 'text', text: suffix });
@@ -62,7 +69,9 @@ export function installToolPromptDisclosure(
     return {
       content,
       details: event.details,
-      ...(event.structuredContent === undefined ? {} : { structuredContent: event.structuredContent }),
+      ...(event.structuredContent === undefined
+        ? {}
+        : { structuredContent: event.structuredContent })
     };
   });
 }

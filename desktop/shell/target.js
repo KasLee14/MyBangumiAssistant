@@ -11,8 +11,10 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 export function readTarget(argv, env) {
   const index = argv.indexOf('--url');
   const raw = index >= 0 ? argv[index + 1] : env.BGM_APP_URL;
-  if (raw === undefined || raw === '') throw new Error('缺少启动地址：用 --url <地址> 或环境变量 BGM_APP_URL 指定。');
+  if (raw === undefined || raw === '')
+    throw new Error('缺少启动地址：用 --url <地址> 或环境变量 BGM_APP_URL 指定。');
   const url = new URL(raw);
-  if (url.protocol !== 'http:' || !LOOPBACK_HOSTS.has(url.hostname)) throw new Error(`只接受本机回环地址，收到：${raw}`);
+  if (url.protocol !== 'http:' || !LOOPBACK_HOSTS.has(url.hostname))
+    throw new Error(`只接受本机回环地址，收到：${raw}`);
   return url.href;
 }

@@ -6,11 +6,12 @@
  */
 import { useEffect } from 'react';
 import { useStore } from 'react-redux';
+
 import type { MessageBlock } from '../types/protocol';
 import { pacedDone, pacedUpdated } from './actions';
 import type { AppAction } from './actions';
+import type { RootState } from './create';
 import { useAppDispatch } from './hooks';
-import type { AppStore, RootState } from './create';
 
 /** 每个字的显示间隔 */
 const MS_PER_CHAR = 1000 / 60;
@@ -31,16 +32,18 @@ function withText(blocks: MessageBlock[], text: string): MessageBlock[] {
 }
 
 /** 推进一帧显示；无进展返回 null */
-export function advanceFrame(target: MessageBlock[], displayed: MessageBlock[], budget: number): MessageBlock[] | null {
+export function advanceFrame(
+  target: MessageBlock[],
+  displayed: MessageBlock[],
+  budget: number
+): MessageBlock[] | null {
   if (target === displayed) return null;
   if (target.length === displayed.length + 1) {
     for (let cursor = 0; cursor < displayed.length; cursor += 1) {
       if (target[cursor] !== displayed[cursor]) return target;
     }
     const extra = target[target.length - 1];
-    return extra !== undefined && extra.type === 'text'
-      ? [...displayed, { type: 'text', text: '' }]
-      : target;
+    return extra?.type === 'text' ? [...displayed, { type: 'text', text: '' }] : target;
   }
   if (target.length !== displayed.length) return target;
   const index = target.length - 1;
@@ -54,9 +57,8 @@ export function advanceFrame(target: MessageBlock[], displayed: MessageBlock[], 
   const backlog = real.text.length - shown.text.length;
   if (backlog <= 0) return null;
   if (backlog > MAX_BACKLOG) return target;
-  const catchup = backlog > CATCHUP_THRESHOLD
-    ? Math.ceil((backlog - CATCHUP_THRESHOLD) / CATCHUP_FRAMES)
-    : 0;
+  const catchup =
+    backlog > CATCHUP_THRESHOLD ? Math.ceil((backlog - CATCHUP_THRESHOLD) / CATCHUP_FRAMES) : 0;
   const step = Math.min(MAX_CHARS_PER_FRAME, budget + catchup);
   if (step <= 0) return null;
   return withText(displayed, real.text.slice(0, shown.text.length + step));
@@ -79,7 +81,7 @@ export function hasCaughtUp(target: MessageBlock[], displayed: MessageBlock[]): 
 /** 挂载摊平推进器 */
 export function usePacing(): void {
   const dispatch = useAppDispatch();
-  const store = useStore<RootState, AppAction>() as AppStore;
+  const store = useStore<RootState, AppAction>();
   useEffect(() => {
     let handle = 0;
     let last = performance.now();
@@ -97,7 +99,8 @@ export function usePacing(): void {
         dispatch(pacedUpdated(next));
         return;
       }
-      if (liveContent.length === 0 && hasCaughtUp(pacedTarget, displayedContent)) dispatch(pacedDone());
+      if (liveContent.length === 0 && hasCaughtUp(pacedTarget, displayedContent))
+        dispatch(pacedDone());
     }
     handle = requestAnimationFrame(step);
     return () => cancelAnimationFrame(handle);

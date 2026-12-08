@@ -5,13 +5,19 @@
  * 边界：不判断命令能否执行，执行在操作层。
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useActions, useAppSelector, useAppDispatch } from '../../../../store';
-import { draftSet, draftRestored } from '../../../../store';
-import { selectHeroPhase } from '../../../../store';
+
+import {
+  draftRestored,
+  draftSet,
+  selectHeroPhase,
+  useActions,
+  useAppDispatch,
+  useAppSelector
+} from '../../../../store';
 import { matchCommands } from '../../../../utils/commands';
+import { PointerGlow } from './PointerGlow';
 import { StatsDock } from './StatsDock';
 import { ThinkingPicker } from './ThinkingPicker';
-import { PointerGlow } from './PointerGlow';
 
 /** 发送图标 */
 function SendIcon(): ReactNode {
@@ -37,7 +43,9 @@ export function Composer(): ReactNode {
   const dispatch = useAppDispatch();
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const switching = useAppSelector(state => state.ui.switching);
-  const unavailable = useAppSelector(state => state.ui.switching || !state.stream.ready || !state.stream.connected);
+  const unavailable = useAppSelector(
+    state => state.ui.switching || !state.stream.ready || !state.stream.connected
+  );
   const busy = useAppSelector(state => state.stream.busy);
   const cancelling = useAppSelector(state => state.stream.cancelling);
   const tokenUsage = useAppSelector(state => state.stream.tokenUsage);
@@ -47,14 +55,21 @@ export function Composer(): ReactNode {
   const hero = useAppSelector(selectHeroPhase);
 
   const draft = useAppSelector(state => state.ui.drafts[sessionId] ?? '');
-  const setDraft = (text: string): void => { dispatch(draftSet(sessionId, text)); };
+  const setDraft = (text: string): void => {
+    dispatch(draftSet(sessionId, text));
+  };
   const [index, setIndex] = useState(0);
   const [dismissed, setDismissed] = useState('');
   const [sending, setSending] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
-  const suggestions = useMemo(() => (draft === dismissed ? [] : matchCommands(draft, commands)), [draft, dismissed, commands]);
+  const suggestions = useMemo(
+    () => (draft === dismissed ? [] : matchCommands(draft, commands)),
+    [draft, dismissed, commands]
+  );
 
-  useEffect(() => { setIndex(0); }, [draft]);
+  useEffect(() => {
+    setIndex(0);
+  }, [draft]);
   useEffect(() => {
     const node = area.current;
     if (!node) return;
@@ -64,19 +79,26 @@ export function Composer(): ReactNode {
 
   useEffect(() => {
     if (problem === null) return;
-    const timer = setTimeout(() => { actions.dismissProblem(); }, 4000);
+    const timer = setTimeout(() => {
+      actions.dismissProblem();
+    }, 4000);
     return () => clearTimeout(timer);
   }, [problem, actions]);
 
   const submit = (raw: string): void => {
     const value = raw.trim();
     if (!value || sending || unavailable) return;
-    if (busy) { actions.notice('本轮尚未结束，草稿已保留；结束后再发送。'); return; }
+    if (busy) {
+      actions.notice('本轮尚未结束，草稿已保留；结束后再发送。');
+      return;
+    }
     setSending(true);
     setDraft('');
     setDismissed('');
     void Promise.resolve(actions.optimisticSend(value))
-      .catch(() => { dispatch(draftRestored(sessionId, value)); })
+      .catch(() => {
+        dispatch(draftRestored(sessionId, value));
+      })
       .finally(() => setSending(false));
   };
 
@@ -84,17 +106,29 @@ export function Composer(): ReactNode {
     const selected = suggestions[index];
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      if (selected) { submit(selected.value); return; }
+      if (selected) {
+        submit(selected.value);
+        return;
+      }
       submit(draft);
       return;
     }
     if (selected && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault();
-      setIndex(current => Math.max(0, Math.min(suggestions.length - 1, current + (event.key === 'ArrowUp' ? -1 : 1))));
+      setIndex(current =>
+        Math.max(0, Math.min(suggestions.length - 1, current + (event.key === 'ArrowUp' ? -1 : 1)))
+      );
       return;
     }
-    if (selected && event.key === 'Tab') { event.preventDefault(); setDraft(selected.value); return; }
-    if (event.key === 'Escape' && suggestions.length) { event.preventDefault(); setDismissed(draft); }
+    if (selected && event.key === 'Tab') {
+      event.preventDefault();
+      setDraft(selected.value);
+      return;
+    }
+    if (event.key === 'Escape' && suggestions.length) {
+      event.preventDefault();
+      setDismissed(draft);
+    }
   };
 
   return (
@@ -102,9 +136,9 @@ export function Composer(): ReactNode {
       <PointerGlow
         className="appGlow"
         glowRadius={26}
-        intensity={.7}
+        intensity={0.7}
         coneSpread={22}
-        fillOpacity={.35}
+        fillOpacity={0.35}
       >
         <div className={`appComposerCard${hero ? ' appComposerHero' : ''}`}>
           {suggestions.length ? (
@@ -137,29 +171,57 @@ export function Composer(): ReactNode {
               rows={1}
               spellCheck={false}
               disabled={unavailable}
-              placeholder={busy ? '本轮进行中；结束后可继续输入' : '输入作品名或问题，/ 查看命令，Shift+Enter 换行'}
+              placeholder={
+                busy
+                  ? '本轮进行中；结束后可继续输入'
+                  : '输入作品名或问题，/ 查看命令，Shift+Enter 换行'
+              }
               onChange={event => setDraft(event.target.value)}
               onKeyDown={onKeyDown}
             />
           </div>
           <div className="appComposerRow">
             <div className="appComposerTools">
-              {problem ? <span className="appComposerProblem" role="alert">{problem}</span> : null}
+              {problem ? (
+                <span className="appComposerProblem" role="alert">
+                  {problem}
+                </span>
+              ) : null}
               <span className="appComposerHint">
                 {busy
-                  ? (cancelling ? '正在停止…' : '正在生成回答…')
-                  : sending ? '正在提交…'
-                    : switching ? '正在打开会话…'
-                      : draft.startsWith('/') ? '↑↓ 选择 · Tab 补全 · Enter 执行' : 'Enter 发送 · Shift+Enter 换行'}
+                  ? cancelling
+                    ? '正在停止…'
+                    : '正在生成回答…'
+                  : sending
+                    ? '正在提交…'
+                    : switching
+                      ? '正在打开会话…'
+                      : draft.startsWith('/')
+                        ? '↑↓ 选择 · Tab 补全 · Enter 执行'
+                        : 'Enter 发送 · Shift+Enter 换行'}
               </span>
             </div>
             <div className="appComposerTrailing">
               {busy ? (
-                <button type="button" className="appSendButton" disabled={unavailable} onClick={actions.stopRound} aria-label="停止本轮" title="停止本轮">
+                <button
+                  type="button"
+                  className="appSendButton"
+                  disabled={unavailable}
+                  onClick={actions.stopRound}
+                  aria-label="停止本轮"
+                  title="停止本轮"
+                >
                   <StopIcon />
                 </button>
               ) : (
-                <button type="button" className="appSendButton" disabled={!draft.trim() || unavailable || sending} onClick={() => submit(draft)} aria-label="发送" title="发送">
+                <button
+                  type="button"
+                  className="appSendButton"
+                  disabled={!draft.trim() || unavailable || sending}
+                  onClick={() => submit(draft)}
+                  aria-label="发送"
+                  title="发送"
+                >
                   <SendIcon />
                 </button>
               )}

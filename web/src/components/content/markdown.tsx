@@ -7,7 +7,8 @@
 import { memo, type CSSProperties, type ReactNode } from 'react';
 
 /** 行内标记正则 */
-const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>()]+)/g;
+const INLINE =
+  /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>()]+)/g;
 
 /** 表格分隔行正则 */
 const DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -57,10 +58,21 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
     else if (token.startsWith('`')) nodes.push(<code key={key}>{token.slice(1, -1)}</code>);
     else if (token.startsWith('[')) {
       const parts = /^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(token);
-      nodes.push(parts
-        ? <a key={key} href={parts[2]} target="_blank" rel="noreferrer noopener">{parts[1]}</a>
-        : <span key={key}>{token}</span>);
-    } else nodes.push(<a key={key} href={token} target="_blank" rel="noreferrer noopener">{token}</a>);
+      nodes.push(
+        parts ? (
+          <a key={key} href={parts[2]} target="_blank" rel="noreferrer noopener">
+            {parts[1]}
+          </a>
+        ) : (
+          <span key={key}>{token}</span>
+        )
+      );
+    } else
+      nodes.push(
+        <a key={key} href={token} target="_blank" rel="noreferrer noopener">
+          {token}
+        </a>
+      );
     last = match.index + token.length;
     match = INLINE.exec(text);
   }
@@ -92,16 +104,30 @@ function parseBlocks(text: string): Block[] {
     const line = lines[index] ?? '';
     const fence = /^\s*```\s*([A-Za-z0-9+#._-]*)/.exec(line);
     if (fence !== null) {
-      if (openFence && current?.kind === 'code') { blocks.push(current); current = null; openFence = false; continue; }
-      if (current) { blocks.push(current); current = null; }
+      if (openFence && current?.kind === 'code') {
+        blocks.push(current);
+        current = null;
+        openFence = false;
+        continue;
+      }
+      if (current) {
+        blocks.push(current);
+        current = null;
+      }
       current = { kind: 'code', lines: [], lang: fence[1] ?? '' };
       openFence = true;
       continue;
     }
-    if (openFence) { current?.lines.push(line); continue; }
+    if (openFence) {
+      current?.lines.push(line);
+      continue;
+    }
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     if (heading) {
-      if (current) { blocks.push(current); current = null; }
+      if (current) {
+        blocks.push(current);
+        current = null;
+      }
       blocks.push({ kind: 'heading', level: heading[1]!.length, lines: [heading[2]!] });
       continue;
     }
@@ -110,7 +136,10 @@ function parseBlocks(text: string): Block[] {
       const head = splitCells(line);
       const delimiter = splitCells(next);
       if (head.length > 0 && head.length === delimiter.length) {
-        if (current) { blocks.push(current); current = null; }
+        if (current) {
+          blocks.push(current);
+          current = null;
+        }
         const table: Block = { kind: 'table', lines: [line, next] };
         let cursor = index + 2;
         while (cursor < lines.length) {
@@ -125,13 +154,16 @@ function parseBlocks(text: string): Block[] {
       }
     }
     if (THEMATIC_BREAK.test(line)) {
-      if (current) { blocks.push(current); current = null; }
+      if (current) {
+        blocks.push(current);
+        current = null;
+      }
       blocks.push({ kind: 'divider', lines: [] });
       continue;
     }
     const quote = /^\s*>\s?(.*)$/.exec(line);
     if (quote) {
-      if (!current || current.kind !== 'quote') {
+      if (current?.kind !== 'quote') {
         if (current) blocks.push(current);
         current = { kind: 'quote', lines: [] };
       }
@@ -141,7 +173,7 @@ function parseBlocks(text: string): Block[] {
     const bullet = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
     if (bullet) {
       const ordered = /^\s*\d+\./.test(line);
-      if (!current || current.kind !== 'list' || current.ordered !== ordered) {
+      if (current?.kind !== 'list' || current.ordered !== ordered) {
         if (current) blocks.push(current);
         current = { kind: 'list', ordered, lines: [] };
       }
@@ -149,10 +181,13 @@ function parseBlocks(text: string): Block[] {
       continue;
     }
     if (!line.trim()) {
-      if (current) { blocks.push(current); current = null; }
+      if (current) {
+        blocks.push(current);
+        current = null;
+      }
       continue;
     }
-    if (!current || current.kind !== 'paragraph') {
+    if (current?.kind !== 'paragraph') {
       if (current) blocks.push(current);
       current = { kind: 'paragraph', lines: [] };
     }
@@ -232,7 +267,9 @@ export const Markdown = memo(function Markdown({ text }: { text: string }): Reac
           return <blockquote key={key}>{inline(block.lines.join('\n'), key)}</blockquote>;
         }
         if (block.kind === 'list') {
-          const items = block.lines.map((line, position) => <li key={`${key}-${position}`}>{inline(line, `${key}-${position}`)}</li>);
+          const items = block.lines.map((line, position) => (
+            <li key={`${key}-${position}`}>{inline(line, `${key}-${position}`)}</li>
+          ));
           return block.ordered ? <ol key={key}>{items}</ol> : <ul key={key}>{items}</ul>;
         }
         return <p key={key}>{inline(block.lines.join('\n'), key)}</p>;

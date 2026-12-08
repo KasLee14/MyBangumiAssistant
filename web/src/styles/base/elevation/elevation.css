@@ -1,13 +1,25 @@
 /* 玻璃与阴影令牌 */
 :root {
-  --app-glass-fill: rgba(255, 255, 255, .74);   
-  --app-glass-stroke: rgba(255, 255, 255, .88);
+  --app-glass-fill: rgba(255, 255, 255, 0.74);
+  --app-glass-stroke: rgba(255, 255, 255, 0.88);
   --app-glass-blur: blur(20px) saturate(160%);
-  --app-shadow-card: 0 2px 4px color-mix(in srgb, var(--bgm-primary-text) 8%, transparent), 0 6px 14px color-mix(in srgb, var(--bgm-primary-text) 12%, transparent);
-  --app-shadow-raised: 0 1px 2px color-mix(in srgb, var(--bgm-primary-text) 8%, transparent), 0 3px 8px color-mix(in srgb, var(--bgm-primary-text) 10%, transparent);
-  --app-shadow-panel: 0 3px 10px color-mix(in srgb, var(--bgm-primary-text) 14%, transparent), 0 12px 28px color-mix(in srgb, var(--bgm-primary-text) 18%, transparent);
+  --app-shadow-card:
+    0 2px 4px color-mix(in srgb, var(--bgm-primary-text) 8%, transparent),
+    0 6px 14px color-mix(in srgb, var(--bgm-primary-text) 12%, transparent);
+  --app-shadow-raised:
+    0 1px 2px color-mix(in srgb, var(--bgm-primary-text) 8%, transparent),
+    0 3px 8px color-mix(in srgb, var(--bgm-primary-text) 10%, transparent);
+  --app-shadow-panel:
+    0 3px 10px color-mix(in srgb, var(--bgm-primary-text) 14%, transparent),
+    0 12px 28px color-mix(in srgb, var(--bgm-primary-text) 18%, transparent);
   --app-shadow-chip: 0 2px 6px color-mix(in srgb, var(--bgm-primary-text) 7%, transparent);
   --app-shadow-edge: 26px 0 60px -24px color-mix(in srgb, var(--bgm-primary-text) 36%, transparent);
-  --app-shadow-lift: 0 1px 2px color-mix(in srgb, var(--bgm-primary-text) 5%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--bgm-primary-text) 6%, transparent), 0 8px 18px -8px color-mix(in srgb, var(--bgm-primary-text) 10%, transparent);
-  --app-shadow-lift-hover: 0 1px 2px color-mix(in srgb, var(--bgm-primary-text) 6%, transparent), 0 4px 12px -2px color-mix(in srgb, var(--bgm-primary-text) 7%, transparent), 0 10px 24px -10px color-mix(in srgb, var(--bgm-primary-text) 12%, transparent);
+  --app-shadow-lift:
+    0 1px 2px color-mix(in srgb, var(--bgm-primary-text) 5%, transparent),
+    0 3px 10px -2px color-mix(in srgb, var(--bgm-primary-text) 6%, transparent),
+    0 8px 18px -8px color-mix(in srgb, var(--bgm-primary-text) 10%, transparent);
+  --app-shadow-lift-hover:
+    0 1px 2px color-mix(in srgb, var(--bgm-primary-text) 6%, transparent),
+    0 4px 12px -2px color-mix(in srgb, var(--bgm-primary-text) 7%, transparent),
+    0 10px 24px -10px color-mix(in srgb, var(--bgm-primary-text) 12%, transparent);
 }

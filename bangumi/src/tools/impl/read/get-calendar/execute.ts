@@ -5,7 +5,9 @@
  * 边界：参数已由 schema 解析；上游分派在 browse/execute。
  */
 import type * as z from 'zod';
+
 import type { ToolResultOf } from '@bgm/contract';
+
 import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { handleGetCalendar } from '../browse/execute.js';
 import { schema } from './schema.js';
@@ -16,7 +18,7 @@ type Args = z.infer<z.ZodObject<typeof schema>>;
 export async function execute(
   client: BangumiClient,
   args: Args,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'calendar'>> {
   return handleGetCalendar(client, { weekday: args.weekday, limit_per_day: args.limit }, signal);
 }

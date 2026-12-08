@@ -4,8 +4,8 @@
  * 职责：保存弹窗、草稿、侧栏、过程展开与提示。
  * 边界：不做持久化，落盘由 store 订阅负责。
  */
-import type { AppAction } from './index';
 import type { EvalRunView } from '../../types/protocol';
+import type { AppAction } from './index';
 
 /** 设置行的子弹窗 */
 export type SettingsPane = 'credential' | 'model' | 'custom' | 'profile';
@@ -63,7 +63,7 @@ export const INITIAL_UI_STATE: UiState = {
   suggestEnabled: true,
   notice: null,
   problem: null,
-  credentialProvider: null,
+  credentialProvider: null
 };
 
 /** 界面 action */
@@ -89,19 +89,28 @@ export type UiAction =
 /** 界面 reducer */
 export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction): UiState {
   switch (action.type) {
-    case 'ui/switching': return { ...state, switching: action.switching };
+    case 'ui/switching':
+      return { ...state, switching: action.switching };
     case 'ui/sessionPending':
-      return state.pendingSessionId === action.sessionId ? state : { ...state, pendingSessionId: action.sessionId };
+      return state.pendingSessionId === action.sessionId
+        ? state
+        : { ...state, pendingSessionId: action.sessionId };
     case 'ui/draftRestore':
       if (state.drafts[action.sessionId]) return state;
       return { ...state, drafts: { ...state.drafts, [action.sessionId]: action.text } };
-    case 'ui/draft': return { ...state, drafts: { ...state.drafts, [action.sessionId]: action.text } };
+    case 'ui/draft':
+      return { ...state, drafts: { ...state.drafts, [action.sessionId]: action.text } };
     case 'ui/notice':
       return { ...state, notice: action.message };
     case 'ui/problem':
       return { ...state, problem: action.message };
     case 'ui/settingsOpened':
-      return { ...state, settingsOpen: true, settingsPane: action.pane, lastSettingsPane: action.pane };
+      return {
+        ...state,
+        settingsOpen: true,
+        settingsPane: action.pane,
+        lastSettingsPane: action.pane
+      };
     case 'ui/settingsClosed':
       return { ...state, settingsOpen: false, settingsPane: null };
     case 'ui/evalCaseOpened':
@@ -111,7 +120,9 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
     case 'ui/evalRunRecorded':
       return { ...state, evalRuns: { ...state.evalRuns, [action.run.caseId]: action.run } };
     case 'ui/collapsedSet':
-      return state.collapsed === action.collapsed ? state : { ...state, collapsed: action.collapsed };
+      return state.collapsed === action.collapsed
+        ? state
+        : { ...state, collapsed: action.collapsed };
     case 'ui/collapsedToggled':
       return { ...state, collapsed: !state.collapsed };
     case 'ui/pinnedToggled': {
@@ -130,7 +141,7 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
       return {
         ...state,
         archived: [action.sessionId, ...state.archived],
-        pinned: state.pinned.filter(id => id !== action.sessionId),
+        pinned: state.pinned.filter(id => id !== action.sessionId)
       };
     }
     case 'ui/processToggled':
@@ -138,7 +149,9 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
         ? state
         : { ...state, processOpen: { ...state.processOpen, [action.key]: action.open } };
     case 'ui/suggestEnabledSet':
-      return state.suggestEnabled === action.enabled ? state : { ...state, suggestEnabled: action.enabled };
+      return state.suggestEnabled === action.enabled
+        ? state
+        : { ...state, suggestEnabled: action.enabled };
     case 'ui/credentialProviderSet':
       return { ...state, credentialProvider: action.provider };
     default:

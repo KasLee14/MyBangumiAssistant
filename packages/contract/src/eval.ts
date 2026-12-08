@@ -94,7 +94,8 @@ export interface EvalBudgets {
 }
 
 /** 验收表里的指标键 */
-export type EvalMetricKey = 'totalMs' | 'thinkingMs' | 'toolMs' | 'toolCalls' | 'steps' | 'firstTokenMs';
+export type EvalMetricKey =
+  'totalMs' | 'thinkingMs' | 'toolMs' | 'toolCalls' | 'steps' | 'firstTokenMs';
 
 /** 验收表的一行：标准与实测并列，浏览器只渲染 */
 export interface EvalMetricRowView {

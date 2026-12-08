@@ -4,7 +4,15 @@
  * 职责：按锚点定位并渲染玻璃浮窗，内容由调用方给。
  * 边界：不取数、不判内容，开合与载荷由 useHoverCard 给。
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode
+} from 'react';
 import { createPortal } from 'react-dom';
 
 /** 浮窗与锚点的间距 */
@@ -62,14 +70,18 @@ export function useHoverCard<T>(): HoverCardControl<T> {
   const [state, setState] = useState<{ value: T; anchor: HTMLElement } | null>(null);
   const timer = useRef(0);
 
-  const enter = useCallback((value: T) => (event: PointerEvent<HTMLElement>): void => {
-    if (event.pointerType === 'touch') return;
-    if (timer.current !== 0) {
-      clearTimeout(timer.current);
-      timer.current = 0;
-    }
-    setState({ value, anchor: event.currentTarget });
-  }, []);
+  const enter = useCallback(
+    (value: T) =>
+      (event: PointerEvent<HTMLElement>): void => {
+        if (event.pointerType === 'touch') return;
+        if (timer.current !== 0) {
+          clearTimeout(timer.current);
+          timer.current = 0;
+        }
+        setState({ value, anchor: event.currentTarget });
+      },
+    []
+  );
 
   const leave = useCallback((): void => {
     if (timer.current !== 0) return;
@@ -79,19 +91,25 @@ export function useHoverCard<T>(): HoverCardControl<T> {
     }, LEAVE_DELAY);
   }, []);
 
-  useEffect(() => () => {
-    if (timer.current !== 0) clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current !== 0) clearTimeout(timer.current);
+    },
+    []
+  );
 
-  const bind = useCallback((value: T): HoverCardEvents => ({
-    onPointerEnter: enter(value),
-    onPointerLeave: leave,
-  }), [enter, leave]);
+  const bind = useCallback(
+    (value: T): HoverCardEvents => ({
+      onPointerEnter: enter(value),
+      onPointerLeave: leave
+    }),
+    [enter, leave]
+  );
 
   return {
     payload: state === null ? null : state.value,
     anchor: state === null ? null : state.anchor,
-    bind,
+    bind
   };
 }
 
@@ -117,14 +135,23 @@ export function HoverCard({ anchor, open, placement, label, children }: HoverCar
     const height = node.offsetHeight;
     const viewportWidth = document.documentElement.clientWidth;
     const viewportHeight = document.documentElement.clientHeight;
-    if (rect.bottom < 0 || rect.top > viewportHeight || rect.right < 0 || rect.left > viewportWidth) {
+    if (
+      rect.bottom < 0 ||
+      rect.top > viewportHeight ||
+      rect.right < 0 ||
+      rect.left > viewportWidth
+    ) {
       setPoint(null);
       return;
     }
     const raw = placement === 'right' ? rect.right + CARD_GAP : rect.left - CARD_GAP - width;
     setPoint({
       left: clamp(raw, CARD_MARGIN, viewportWidth - width - CARD_MARGIN),
-      top: clamp(rect.top + (rect.height - height) / 2, CARD_MARGIN, viewportHeight - height - CARD_MARGIN),
+      top: clamp(
+        rect.top + (rect.height - height) / 2,
+        CARD_MARGIN,
+        viewportHeight - height - CARD_MARGIN
+      )
     });
   }, [anchor, placement]);
 
@@ -150,10 +177,10 @@ export function HoverCard({ anchor, open, placement, label, children }: HoverCar
       className="appHoverCard appGlass"
       role="tooltip"
       aria-label={label}
-      style={point === null ? { left: 0, top: 0, visibility: 'hidden' } : point}
+      style={point ?? { left: 0, top: 0, visibility: 'hidden' }}
     >
       {children}
     </div>,
-    document.body,
+    document.body
   );
 }

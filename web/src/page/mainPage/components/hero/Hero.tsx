@@ -4,17 +4,18 @@
  * 职责：渲染标题、能力说明、设置入口与示例。
  * 边界：不读 store，点击结果由调用方处理。
  */
-import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { WordReveal } from './WordReveal';
+import type { ReactNode } from 'react';
+
 import { DURATION, EASE_OUT, SHIFT } from '../../../../constants/motion';
 import { GearIcon } from '../shell/icons';
+import { WordReveal } from './WordReveal';
 
 /** 示例文案 */
 const SAMPLES: readonly string[] = [
   '找几部百合标签、评分 8 分以上的动画',
   '这季新番里有哪些值得追的动画',
-  '《葬送的芙莉莲》的关联作品和制作人员有哪些',
+  '《葬送的芙莉莲》的关联作品和制作人员有哪些'
 ];
 
 /** 入参 */
@@ -29,10 +30,7 @@ export interface HeroProps {
 export function Hero({ onPick, onOpenSettings }: HeroProps): ReactNode {
   return (
     <div className="appHero">
-      <WordReveal
-        text="Bangumi 助手"
-        className="appHeroHeadline"
-      />
+      <WordReveal text="Bangumi 助手" className="appHeroHeadline" />
       <motion.p
         className="appHeroHint"
         initial={{ opacity: 0, y: SHIFT.row }}
@@ -66,7 +64,9 @@ export function Hero({ onPick, onOpenSettings }: HeroProps): ReactNode {
               key={sample}
               type="button"
               className="appGlass appHeroSample"
-              onClick={() => { onPick(sample); }}
+              onClick={() => {
+                onPick(sample);
+              }}
             >
               {sample}
             </button>

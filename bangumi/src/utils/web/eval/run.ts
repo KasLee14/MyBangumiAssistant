@@ -4,18 +4,25 @@
  * 职责：直调工具或按脚本跑完多轮对话，收集轨迹与指标后逐条断言。
  * 边界：不读磁盘、不注册工具；工具、上游回放与会话都由调用方注入。
  */
-import * as z from 'zod';
 import type { Response as UndiciResponse } from 'undici';
+import * as z from 'zod';
+
 import type {
-  EvalCaseView, EvalMetricRowView, EvalRunView, EvalStepView, EvalTurnResultView, TurnMetricsView,
+  EvalCaseView,
+  EvalMetricRowView,
+  EvalRunView,
+  EvalStepView,
+  EvalTurnResultView,
+  TurnMetricsView
 } from '@bgm/contract';
+
+import type { BangumiClientOptions } from '../../bangumi/client.js';
 import { BangumiClient, BangumiError } from '../../bangumi/index.js';
 import { AutoProxyManager } from '../../bangumi/proxy.js';
-import type { BangumiClientOptions } from '../../bangumi/client.js';
 import type { BangumiTool } from '../../contract/tool.js';
-import { FIXTURES } from './fixtures.js';
-import { runChecks, type CheckContext } from './checks.js';
 import { budgetRows } from './budgets.js';
+import { runChecks, type CheckContext } from './checks.js';
+import { FIXTURES } from './fixtures.js';
 
 /** 执行选项：工具清单与是否允许打真实上游。 */
 export interface EvalRunOptions {
@@ -86,7 +93,7 @@ function fixtureFetch(name: string): NonNullable<BangumiClientOptions['fetchFn']
     }
     return new Response(JSON.stringify(route.body), {
       status: route.status,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' }
     }) as unknown as UndiciResponse;
   };
 }
@@ -96,7 +103,7 @@ function fixtureClient(name: string, timeoutMs: number): BangumiClient {
   return new BangumiClient({
     timeoutMs,
     fetchFn: fixtureFetch(name),
-    proxyManager: new AutoProxyManager({ readWinProxy: async () => null }),
+    proxyManager: new AutoProxyManager({ readWinProxy: async () => null })
   });
 }
 
@@ -109,8 +116,10 @@ function fixtureClient(name: string, timeoutMs: number): BangumiClient {
 function blockedClient(timeoutMs: number): BangumiClient {
   return new BangumiClient({
     timeoutMs,
-    fetchFn: async url => { throw new Error(`该用例不应访问上游：${url}`); },
-    proxyManager: new AutoProxyManager({ readWinProxy: async () => null }),
+    fetchFn: async url => {
+      throw new Error(`该用例不应访问上游：${url}`);
+    },
+    proxyManager: new AutoProxyManager({ readWinProxy: async () => null })
   });
 }
 
@@ -121,16 +130,28 @@ function codeOf(error: unknown): string {
 
 /** 把 zod 的校验问题压成一句可读文本。 */
 function issuesOf(error: z.ZodError): string {
-  return error.issues.map(issue => `${issue.path.join('.') || '(根)'}：${issue.message}`).join('；');
+  return error.issues
+    .map(issue => `${issue.path.join('.') || '(根)'}：${issue.message}`)
+    .join('；');
 }
 
 /** 直调一个工具的用例：参数校验、执行、断言。 */
-export async function runToolCase(def: EvalCaseView, options: EvalRunOptions): Promise<EvalRunView> {
+export async function runToolCase(
+  def: EvalCaseView,
+  options: EvalRunOptions
+): Promise<EvalRunView> {
   const tool = options.tools.find(candidate => candidate.name === def.tool);
   if (tool === undefined) {
     return {
-      caseId: def.id, title: def.title, mode: 'tool', status: 'error',
-      durationMs: 0, turns: [], rows: [], checks: [], message: `工具清单里没有 ${def.tool ?? '(未指定)'}。`,
+      caseId: def.id,
+      title: def.title,
+      mode: 'tool',
+      status: 'error',
+      durationMs: 0,
+      turns: [],
+      rows: [],
+      checks: [],
+      message: `工具清单里没有 ${def.tool ?? '(未指定)'}。`
     };
   }
 
@@ -144,11 +165,12 @@ export async function runToolCase(def: EvalCaseView, options: EvalRunOptions): P
   if (!parsed.success) {
     errorCode = 'INVALID_INPUT';
   } else {
-    const client = def.fixture !== undefined
-      ? fixtureClient(def.fixture, options.timeoutMs)
-      : options.allowLive
-        ? new BangumiClient({ timeoutMs: options.timeoutMs, proxyManager: liveProxyManager() })
-        : blockedClient(options.timeoutMs);
+    const client =
+      def.fixture !== undefined
+        ? fixtureClient(def.fixture, options.timeoutMs)
+        : options.allowLive
+          ? new BangumiClient({ timeoutMs: options.timeoutMs, proxyManager: liveProxyManager() })
+          : blockedClient(options.timeoutMs);
     calls.push(tool.name);
     try {
       const value = await tool.execute(client, parsed.data, AbortSignal.timeout(options.timeoutMs));
@@ -159,13 +181,21 @@ export async function runToolCase(def: EvalCaseView, options: EvalRunOptions): P
       errorCode = codeOf(error);
       if (errorCode === 'UNKNOWN') {
         return {
-          caseId: def.id, title: def.title, mode: 'tool', status: 'error',
-          durationMs: Date.now() - startedAt, tool: tool.name, errorCode,
-          turns: [], rows: [], checks: [], message: error instanceof Error ? error.message : String(error),
+          caseId: def.id,
+          title: def.title,
+          mode: 'tool',
+          status: 'error',
+          durationMs: Date.now() - startedAt,
+          tool: tool.name,
+          errorCode,
+          turns: [],
+          rows: [],
+          checks: [],
+          message: error instanceof Error ? error.message : String(error)
         };
       }
     } finally {
-      await client.close().catch(() => {});
+      await client.close().catch(() => undefined);
     }
   }
 
@@ -175,16 +205,24 @@ export async function runToolCase(def: EvalCaseView, options: EvalRunOptions): P
     durationMs,
     ...(resultKind === undefined ? {} : { resultKind }),
     ...(payload === undefined ? {} : { payload }),
-    ...(errorCode === undefined ? {} : { errorCode }),
+    ...(errorCode === undefined ? {} : { errorCode })
   };
   const checks = runChecks(def.checks, context);
   return {
-    caseId: def.id, title: def.title, mode: 'tool', status: checks.every(check => check.ok) ? 'pass' : 'fail',
-    durationMs, tool: tool.name, turns: [], rows: [],
+    caseId: def.id,
+    title: def.title,
+    mode: 'tool',
+    status: checks.every(check => check.ok) ? 'pass' : 'fail',
+    durationMs,
+    tool: tool.name,
+    turns: [],
+    rows: [],
     ...(resultKind === undefined ? {} : { resultKind }),
     ...(errorCode === undefined ? {} : { errorCode }),
-    ...(errorCode === 'INVALID_INPUT' && !parsed.success ? { message: issuesOf(parsed.error) } : {}),
-    checks,
+    ...(errorCode === 'INVALID_INPUT' && !parsed.success
+      ? { message: issuesOf(parsed.error) }
+      : {}),
+    checks
   };
 }
 
@@ -220,7 +258,7 @@ export async function runTurnCase(def: EvalCaseView, runner: TurnRunner): Promis
         input,
         status: outcome.status,
         metrics: outcome.metrics ?? null,
-        steps: outcome.steps,
+        steps: outcome.steps
       });
       if (outcome.status !== 'done') {
         interrupted = true;
@@ -230,9 +268,15 @@ export async function runTurnCase(def: EvalCaseView, runner: TurnRunner): Promis
   } catch (error) {
     const rows = budgetRows(def.budgets, metricsOf(turns));
     return {
-      caseId: def.id, title: def.title, mode: 'turn', status: 'error',
-      durationMs: Date.now() - startedAt, turns, rows, checks: [],
-      message: error instanceof Error ? error.message : String(error),
+      caseId: def.id,
+      title: def.title,
+      mode: 'turn',
+      status: 'error',
+      durationMs: Date.now() - startedAt,
+      turns,
+      rows,
+      checks: [],
+      message: error instanceof Error ? error.message : String(error)
     };
   }
 
@@ -243,11 +287,16 @@ export async function runTurnCase(def: EvalCaseView, runner: TurnRunner): Promis
   const passed = !interrupted && checks.every(check => check.ok) && rows.every(row => row.ok);
   const last = metrics.at(-1);
   return {
-    caseId: def.id, title: def.title, mode: 'turn',
+    caseId: def.id,
+    title: def.title,
+    mode: 'turn',
     status: interrupted ? 'error' : passed ? 'pass' : 'fail',
-    durationMs, turns, rows, checks,
+    durationMs,
+    turns,
+    rows,
+    checks,
     ...(interrupted ? { message: `第 ${turns.length} 轮未正常结束，后续轮次未执行。` } : {}),
-    ...(last === undefined ? {} : { metrics: last }),
+    ...(last === undefined ? {} : { metrics: last })
   };
 }
 

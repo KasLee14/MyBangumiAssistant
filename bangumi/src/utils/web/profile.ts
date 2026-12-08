@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { AppError } from '../error/index.js';
 
 /** 账号文件名，与 models.json 同目录 */
@@ -19,7 +20,10 @@ const USERNAME_PATTERN = new RegExp(`^[A-Za-z0-9_]{1,${MAX_USERNAME}}$`);
 export function normalizeUsername(value: string): string {
   const username = value.trim();
   if (!USERNAME_PATTERN.test(username)) {
-    throw new AppError('INVALID_USERNAME', 'Bangumi 用户名只能由字母、数字或下划线组成，例如 630841。');
+    throw new AppError(
+      'INVALID_USERNAME',
+      'Bangumi 用户名只能由字母、数字或下划线组成，例如 630841。'
+    );
   }
   return username;
 }
@@ -50,7 +54,7 @@ export function writeProfile(agentDir: string, username: string | null): void {
   } catch (error) {
     throw new AppError(
       'PROFILE_WRITE_FAILED',
-      `写入账号配置失败：${error instanceof Error ? error.message : String(error)}`,
+      `写入账号配置失败：${error instanceof Error ? error.message : String(error)}`
     );
   }
 }

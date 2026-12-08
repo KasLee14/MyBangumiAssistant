@@ -11,9 +11,13 @@ contextBridge.exposeInMainWorld('bgmDesktop', {
   toggleMaximize: () => ipcRenderer.send('bgm:window-control', 'toggle-maximize'),
   close: () => ipcRenderer.send('bgm:window-control', 'close'),
   isMaximized: () => ipcRenderer.invoke('bgm:is-maximized'),
-  onMaximizedChange: (listener) => {
-    const handler = (_event, maximized) => { listener(maximized); };
+  onMaximizedChange: listener => {
+    const handler = (_event, maximized) => {
+      listener(maximized);
+    };
     ipcRenderer.on('bgm:maximized-changed', handler);
-    return () => { ipcRenderer.removeListener('bgm:maximized-changed', handler); };
-  },
+    return () => {
+      ipcRenderer.removeListener('bgm:maximized-changed', handler);
+    };
+  }
 });

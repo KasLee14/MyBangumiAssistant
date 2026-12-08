@@ -5,22 +5,33 @@
  * 边界：参数已由 schema 解析；BBCode 清洗与字段投影在 utils/bangumi。
  */
 import type * as z from 'zod';
+
 import type { ToolResultOf } from '@bgm/contract';
+
 import type { BangumiClient } from '../../../../utils/bangumi/index.js';
-import { asArray, asRecord, buildPageMeta, formatSubjectComment } from '../../../../utils/bangumi/index.js';
+import {
+  asArray,
+  asRecord,
+  buildPageMeta,
+  formatSubjectComment
+} from '../../../../utils/bangumi/index.js';
 import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
 
-export async function execute(client: BangumiClient, args: Args, signal?: AbortSignal): Promise<ToolResultOf<'subject_comments'>> {
+export async function execute(
+  client: BangumiClient,
+  args: Args,
+  signal?: AbortSignal
+): Promise<ToolResultOf<'subject_comments'>> {
   const raw = asRecord(
     await client.p1(`/p1/subjects/${args.subject_id}/comments`, {
       query: { limit: args.limit, offset: args.offset },
-      signal,
-    }),
+      signal
+    })
   );
-  const data = asArray(raw.data).map((item) =>
-    formatSubjectComment(item, args.subject_id, args.max_comment_chars),
+  const data = asArray(raw.data).map(item =>
+    formatSubjectComment(item, args.subject_id, args.max_comment_chars)
   );
   const total = typeof raw.total === 'number' ? raw.total : null;
   return {
@@ -33,7 +44,7 @@ export async function execute(client: BangumiClient, args: Args, signal?: AbortS
       limit: args.limit,
       offset: args.offset,
       returnedCount: data.length,
-      totalKind: total !== null ? 'exact' : 'unknown',
-    }),
+      totalKind: total !== null ? 'exact' : 'unknown'
+    })
   };
 }

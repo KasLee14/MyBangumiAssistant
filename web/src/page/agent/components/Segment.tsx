@@ -32,7 +32,9 @@ export function Segment({ items, value, onChange }: SegmentProps): ReactNode {
   const place = (el: HTMLButtonElement | undefined, animate: boolean): void => {
     const target = thumb.current;
     if (target === null || el === undefined) return;
-    target.style.transition = animate ? 'left .3s cubic-bezier(.23,1,.32,1), width .3s cubic-bezier(.23,1,.32,1)' : 'none';
+    target.style.transition = animate
+      ? 'left .3s cubic-bezier(.23,1,.32,1), width .3s cubic-bezier(.23,1,.32,1)'
+      : 'none';
     target.style.left = `${el.offsetLeft}px`;
     target.style.width = `${el.offsetWidth}px`;
     if (!animate) {
@@ -57,7 +59,8 @@ export function Segment({ items, value, onChange }: SegmentProps): ReactNode {
       target.style.left = `${left}px`;
       target.style.width = `${right - left}px`;
       window.setTimeout(() => {
-        target.style.transition = 'left .3s cubic-bezier(.23,1,.32,1), width .3s cubic-bezier(.23,1,.32,1)';
+        target.style.transition =
+          'left .3s cubic-bezier(.23,1,.32,1), width .3s cubic-bezier(.23,1,.32,1)';
         target.style.left = `${to.offsetLeft}px`;
         target.style.width = `${to.offsetWidth}px`;
       }, 90);
@@ -67,7 +70,7 @@ export function Segment({ items, value, onChange }: SegmentProps): ReactNode {
 
   return (
     <div className="rs" role="radiogroup" aria-label="配置视图">
-      {items.map((item) => (
+      {items.map(item => (
         <button
           key={item.value}
           type="button"
@@ -75,11 +78,13 @@ export function Segment({ items, value, onChange }: SegmentProps): ReactNode {
           aria-checked={item.value === value}
           className="rs-item"
           data-on={item.value === value ? '1' : undefined}
-          ref={(el) => {
+          ref={el => {
             if (el === null) buttons.current.delete(item.value);
             else buttons.current.set(item.value, el);
           }}
-          onClick={() => { change(item.value); }}
+          onClick={() => {
+            change(item.value);
+          }}
         >
           {item.label}
         </button>

@@ -6,14 +6,16 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+
 import { RESULT_SPECS, type ToolResultKind } from '@bgm/contract';
+
 import { PATH } from '../../constants/paths';
-import { LAB_CASES, LAB_VIEWS } from './constants/views';
 import { LabKindList } from './components/LabKindList';
 import { LabPayloadForm } from './components/LabPayloadForm';
 import { LabPreview } from './components/LabPreview';
 import { LabRawPayload } from './components/LabRawPayload';
 import { VisualDock } from './components/visual/VisualDock';
+import { LAB_CASES, LAB_VIEWS } from './constants/views';
 import type { LabCase } from './types';
 import { cloneSample, isRecord } from './utils/payload';
 
@@ -87,7 +89,9 @@ export function LabPage(): ReactNode {
             className="labCaseSelect"
             aria-label="边界状态"
             value={state}
-            onChange={event => { setState(event.target.value as LabCase); }}
+            onChange={event => {
+              setState(event.target.value as LabCase);
+            }}
           >
             {LAB_CASES.map(option => (
               <option
@@ -99,8 +103,16 @@ export function LabPage(): ReactNode {
               </option>
             ))}
           </select>
-          <button type="button" className="labGhost" onClick={reset}>重置示例</button>
-          <button type="button" className="labGhost" onClick={() => { void navigate(PATH.home); }}>
+          <button type="button" className="labGhost" onClick={reset}>
+            重置示例
+          </button>
+          <button
+            type="button"
+            className="labGhost"
+            onClick={() => {
+              void navigate(PATH.home);
+            }}
+          >
             回主界面
           </button>
         </div>

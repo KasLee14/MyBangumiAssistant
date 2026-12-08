@@ -5,8 +5,17 @@
  * 边界：模式互斥已由各自的 schema 表达；HTTP 与字段投影在 utils/bangumi。
  */
 import type { ToolResultOf } from '@bgm/contract';
-import type { JsonRecord, BangumiClient } from '../../../../utils/bangumi/index.js';
-import { BangumiError, asArray, asRecord, buildPageMeta, formatSubjectSummary, formatPersonSummary, formatCharacterSummary } from '../../../../utils/bangumi/index.js';
+
+import type { BangumiClient, JsonRecord } from '../../../../utils/bangumi/index.js';
+import {
+  asArray,
+  asRecord,
+  BangumiError,
+  buildPageMeta,
+  formatCharacterSummary,
+  formatPersonSummary,
+  formatSubjectSummary
+} from '../../../../utils/bangumi/index.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,11 +49,15 @@ export async function handleSearchSubjects(
     limit: number;
     offset: number;
   },
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'subject_search'>> {
   if (args.air_date_min) assertValidDate(args.air_date_min, 'air_date_min');
   if (args.air_date_max) assertValidDate(args.air_date_max, 'air_date_max');
-  if (args.rating_min !== undefined && args.rating_max !== undefined && args.rating_min > args.rating_max) {
+  if (
+    args.rating_min !== undefined &&
+    args.rating_max !== undefined &&
+    args.rating_min > args.rating_max
+  ) {
     throw new BangumiError('INVALID_INPUT', 'rating_min 不能大于 rating_max。');
   }
   if (
@@ -88,11 +101,11 @@ export async function handleSearchSubjects(
       method: 'POST',
       query: { limit: args.limit, offset: args.offset },
       body: { keyword: args.keyword, sort: args.sort, filter },
-      signal,
-    }),
+      signal
+    })
   );
 
-  const data = asArray(raw.data).map((item) => formatSubjectSummary(item));
+  const data = asArray(raw.data).map(item => formatSubjectSummary(item));
   const total = typeof raw.total === 'number' ? raw.total : null;
   const typeCounts = data.reduce<Record<string, number>>((counts, item) => {
     const label = item.typeLabel ?? '其他';
@@ -111,8 +124,8 @@ export async function handleSearchSubjects(
       limit: args.limit,
       offset: args.offset,
       returnedCount: data.length,
-      totalKind: total !== null ? 'estimated' : 'unknown',
-    }),
+      totalKind: total !== null ? 'estimated' : 'unknown'
+    })
   };
 }
 
@@ -121,25 +134,27 @@ export async function handleSearchPersons(
   client: BangumiClient,
   args: {
     keyword: string;
-    career?: ('producer' | 'mangaka' | 'artist' | 'seiyu' | 'writer' | 'illustrator' | 'actor')[] | undefined;
+    career?:
+      | ('producer' | 'mangaka' | 'artist' | 'seiyu' | 'writer' | 'illustrator' | 'actor')[]
+      | undefined;
     limit: number;
     offset: number;
   },
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'person_search'>> {
   const body: JsonRecord = {
     keyword: args.keyword,
-    ...(args.career?.length ? { filter: { career: args.career } } : {}),
+    ...(args.career?.length ? { filter: { career: args.career } } : {})
   };
   const raw = asRecord(
     await client.v0('/v0/search/persons', {
       method: 'POST',
       query: { limit: args.limit, offset: args.offset },
       body,
-      signal,
-    }),
+      signal
+    })
   );
-  const data = asArray(raw.data).map((item) => formatPersonSummary(item));
+  const data = asArray(raw.data).map(item => formatPersonSummary(item));
   const total = typeof raw.total === 'number' ? raw.total : null;
   return {
     kind: 'person_search',
@@ -150,8 +165,8 @@ export async function handleSearchPersons(
       limit: args.limit,
       offset: args.offset,
       returnedCount: data.length,
-      totalKind: total !== null ? 'estimated' : 'unknown',
-    }),
+      totalKind: total !== null ? 'estimated' : 'unknown'
+    })
   };
 }
 
@@ -159,17 +174,17 @@ export async function handleSearchPersons(
 export async function handleSearchCharacters(
   client: BangumiClient,
   args: { keyword: string; limit: number; offset: number },
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'character_search'>> {
   const raw = asRecord(
     await client.v0('/v0/search/characters', {
       method: 'POST',
       query: { limit: args.limit, offset: args.offset },
       body: { keyword: args.keyword, filter: { nsfw: false } },
-      signal,
-    }),
+      signal
+    })
   );
-  const data = asArray(raw.data).map((item) => formatCharacterSummary(item));
+  const data = asArray(raw.data).map(item => formatCharacterSummary(item));
   const total = typeof raw.total === 'number' ? raw.total : null;
   return {
     kind: 'character_search',
@@ -181,7 +196,7 @@ export async function handleSearchCharacters(
       limit: args.limit,
       offset: args.offset,
       returnedCount: data.length,
-      totalKind: total !== null ? 'estimated' : 'unknown',
-    }),
+      totalKind: total !== null ? 'estimated' : 'unknown'
+    })
   };
 }

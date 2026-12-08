@@ -1,11 +1,6 @@
 {
   "kind": "subject_details",
-  "included": [
-    "summary",
-    "infobox",
-    "tagStats",
-    "ratingDistribution"
-  ],
+  "included": ["summary", "infobox", "tagStats", "ratingDistribution"],
   "data": {
     "id": 1424,
     "type": 2,
@@ -34,13 +29,7 @@
       "漫画改",
       "2009"
     ],
-    "metaTags": [
-      "校园",
-      "TV",
-      "日本",
-      "漫画改",
-      "日常"
-    ],
+    "metaTags": ["校园", "TV", "日本", "漫画改", "日常"],
     "url": "https://bgm.tv/subject/1424",
     "series": false,
     "nsfw": false,

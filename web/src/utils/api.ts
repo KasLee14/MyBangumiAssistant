@@ -5,17 +5,42 @@
  * 边界：不做授权判定，判定留在宿主。
  */
 import { API_PATHS } from '@bgm/contract';
+
+import type { StreamHandlers, VisualRunPayload } from '../types/api';
 import type {
-  ApiErrorView, CatalogRefreshView, ClearCredentialPayload, CommandsView, CredentialPayload,
+  ApiErrorView,
+  CatalogRefreshView,
+  ClearCredentialPayload,
+  CommandsView,
+  CredentialPayload,
   CredentialSaveView,
-  CustomProviderPayload, CustomProviderView,
-  EvalCatalogView, EvalProgressView, EvalRunView,
-  ModelPayload, ModelsView, MyCollectionsView, ProfilePayload, ProfileView, PromptCatalogView, ProviderDetailView, ProvidersView, ResumeSessionPayload,
-  ServerEvent, SessionsView, SubmitPayload, SubscriptionItem, SubscriptionPayload, SubscriptionRefreshView, SubscriptionsView,
-  ThinkingPayload, ToolCatalogView, VisualCatalogView, VisualProgressView, VisualRunView,
+  CustomProviderPayload,
+  CustomProviderView,
+  EvalCatalogView,
+  EvalProgressView,
+  EvalRunView,
+  ModelPayload,
+  ModelsView,
+  MyCollectionsView,
+  ProfilePayload,
+  ProfileView,
+  PromptCatalogView,
+  ProviderDetailView,
+  ProvidersView,
+  ResumeSessionPayload,
+  ServerEvent,
+  SessionsView,
+  SubmitPayload,
+  SubscriptionItem,
+  SubscriptionPayload,
+  SubscriptionRefreshView,
+  SubscriptionsView,
+  ThinkingPayload,
+  ToolCatalogView,
+  VisualCatalogView,
+  VisualProgressView,
+  VisualRunView
 } from '../types/protocol';
-import type { StreamHandlers } from '../types/api';
-import type { VisualRunPayload } from '../types/api';
 
 /** 会话状态帧 */
 type StateFrame = Extract<ServerEvent, { type: 'state' }>;
@@ -26,7 +51,9 @@ const clientId = crypto.randomUUID();
 let selectedSessionId = '';
 
 /** 记住当前会话 */
-export function rememberSession(id: string): void { selectedSessionId = id; }
+export function rememberSession(id: string): void {
+  selectedSessionId = id;
+}
 
 /** 请求头 */
 function headers(): Record<string, string> {
@@ -38,22 +65,24 @@ async function post<T, R = void>(path: string, body: T): Promise<R> {
   const response = await fetch(`.${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers() },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   });
-  if (response.ok) return await response.json() as R;
+  if (response.ok) return (await response.json()) as R;
   throw await failure(response);
 }
 
 /** 发 GET 请求，非 2xx 抛错 */
 async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`.${path}`, { headers: { accept: 'application/json', ...headers() } });
-  if (response.ok) return await response.json() as T;
+  const response = await fetch(`.${path}`, {
+    headers: { accept: 'application/json', ...headers() }
+  });
+  if (response.ok) return (await response.json()) as T;
   throw await failure(response);
 }
 
 /** 把错误响应翻成异常；宿主给的 message 优先 */
 async function failure(response: Response): Promise<Error> {
-  const info = await response.json().catch(() => null) as ApiErrorView | null;
+  const info = (await response.json().catch(() => null)) as ApiErrorView | null;
   return new Error(info?.message ?? `请求失败（HTTP ${response.status}）。`);
 }
 
@@ -89,13 +118,17 @@ export function createSession(): Promise<StateFrame> {
 export function resumeSession(session: { id: string; path: string }): Promise<StateFrame> {
   const payload: ResumeSessionPayload = {
     sessionId: session.id,
-    ...(session.path ? { path: session.path } : {}),
+    ...(session.path ? { path: session.path } : {})
   };
   return post<ResumeSessionPayload, StateFrame>(API_PATHS.sessionResume, payload);
 }
 
 /** 注入模型密钥 */
-export function submitCredential(provider: string, key: string, persist: boolean): Promise<CredentialSaveView> {
+export function submitCredential(
+  provider: string,
+  key: string,
+  persist: boolean
+): Promise<CredentialSaveView> {
   const payload: CredentialPayload = { provider, key, persist };
   return post<CredentialPayload, CredentialSaveView>(API_PATHS.credentials, payload);
 }
@@ -239,8 +272,14 @@ export function fetchVisualProgress(session = false): Promise<VisualProgressView
 }
 
 /** 把一次执行的截图批准为基线 */
-export function approveVisualBaseline(caseId: string, runId: string): Promise<{ ok: boolean; message?: string }> {
-  return post<{ caseId: string; runId: string }, { ok: boolean; message?: string }>(API_PATHS.visualApprove, { caseId, runId });
+export function approveVisualBaseline(
+  caseId: string,
+  runId: string
+): Promise<{ ok: boolean; message?: string }> {
+  return post<{ caseId: string; runId: string }, { ok: boolean; message?: string }>(
+    API_PATHS.visualApprove,
+    { caseId, runId }
+  );
 }
 
 /** 打开事件流，返回关闭函数 */
@@ -249,8 +288,11 @@ export function openStream(handlers: StreamHandlers): () => void {
   source.onopen = () => handlers.onStatus(true);
   source.onerror = () => handlers.onStatus(false);
   source.onmessage = event => {
-    try { handlers.onFrame(JSON.parse(event.data as string) as ServerEvent); }
-    catch { /* 忽略坏帧 */ }
+    try {
+      handlers.onFrame(JSON.parse(event.data as string) as ServerEvent);
+    } catch {
+      /* 忽略坏帧 */
+    }
   };
   return () => source.close();
 }

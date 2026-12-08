@@ -5,10 +5,11 @@
  * 边界：变体定义在 `browse/api.ts`，这里只取对应的一项。
  */
 import type { ToolApiView } from '@bgm/contract';
+
 import { browseApi } from '../browse/api.js';
 
 export const getCalendarApi: ToolApiView = {
   origin: browseApi.origin,
   auth: browseApi.auth,
-  variants: [browseApi.variants[0]!],
+  variants: [browseApi.variants[0]!]
 };

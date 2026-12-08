@@ -1,21 +1,19 @@
 /** Web 入口：多会话登记 + 回环 HTTP/SSE。 */
-import type {
-  AgentSessionRuntime,
-  SessionManager,
-} from "@earendil-works/pi-coding-agent";
-import { startWebTerminal } from "../../web/server.js";
-import { WebSessionManager } from "../../web/session-manager.js";
-import type { HostContext, LauncherHost } from "../host.js";
-import { promptCatalogView } from "../prompt-catalog.js";
-import { toolCatalogView } from "../tool-catalog.js";
-import type { WebOptions } from "../types.js";
-import { runtimeFor } from "./runtime.js";
+import type { AgentSessionRuntime, SessionManager } from '@earendil-works/pi-coding-agent';
+
+import { startWebTerminal } from '../../web/server.js';
+import { WebSessionManager } from '../../web/session-manager.js';
+import type { HostContext, LauncherHost } from '../host.js';
+import { promptCatalogView } from '../prompt-catalog.js';
+import { toolCatalogView } from '../tool-catalog.js';
+import type { WebOptions } from '../types.js';
+import { runtimeFor } from './runtime.js';
 
 /** web 子命令：多会话登记 + 回环 HTTP/SSE；会话由调用方统一释放。 */
 export async function startWeb(
   ctx: HostContext,
   runtime: AgentSessionRuntime,
-  web: WebOptions,
+  web: WebOptions
 ): Promise<{
   sessions: WebSessionManager;
   terminal: Awaited<ReturnType<typeof startWebTerminal>>;
@@ -28,7 +26,7 @@ export async function startWeb(
     evalTools: ctx.capability.tools,
     // 新会话复用首个运行时的 modelRuntime：模型清单与密钥不必重读。
     createRuntime: (manager: SessionManager) =>
-      runtimeFor(ctx, manager, runtime.services.modelRuntime),
+      runtimeFor(ctx, manager, runtime.services.modelRuntime)
   });
   await sessions.start();
   const terminal = await startWebTerminal({
@@ -36,7 +34,7 @@ export async function startWeb(
     tools: toolCatalogView(ctx.catalog, ctx.capability.systemPrompt),
     prompts: promptCatalogView(ctx.capability),
     port: web.port,
-    open: web.open,
+    open: web.open
   });
   return { sessions, terminal };
 }
@@ -45,7 +43,7 @@ export async function startWeb(
 export async function runWeb(
   host: LauncherHost,
   runtime: AgentSessionRuntime,
-  web: WebOptions,
+  web: WebOptions
 ): Promise<number> {
   const started = await startWeb(host, runtime, web);
   host.useWebSessions(started.sessions);

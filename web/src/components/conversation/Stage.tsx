@@ -4,12 +4,22 @@
  * 职责：负责滚动、贴底跟随、轮次高亮与导航。
  * 边界：不读 store，数据由 props 传入。
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type UIEvent
+} from 'react';
+
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
-import { buildPool } from '../views';
 import { HoverCard, useHoverCard } from '../hoverCard';
+import { buildPool } from '../views';
 import { Turn } from './Turn';
 
 /** 首屏渲染的轮次数 */
@@ -94,9 +104,23 @@ function scrollInstantly(node: HTMLElement, top: number): void {
 
 /** 会话容器 */
 export function Stage({
-  items, liveContent, liveThinking, busy, status, cancelling, startedAt,
-  sessionId, pacedTail, loading, openMap, onToggleProcess, onToggleRow,
-  composer, hero, pendingEcho, onSendSuggestion,
+  items,
+  liveContent,
+  liveThinking,
+  busy,
+  status,
+  cancelling,
+  startedAt,
+  sessionId,
+  pacedTail,
+  loading,
+  openMap,
+  onToggleProcess,
+  onToggleRow,
+  composer,
+  hero,
+  pendingEcho,
+  onSendSuggestion
 }: StageProps): ReactNode {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [windowSize, setWindowSize] = useState(FIRST_WINDOW);
@@ -112,7 +136,10 @@ export function Stage({
   /** 会话数据池：正文里的视图标记从这里取数，跨轮可用 */
   const pool = useMemo(() => buildPool(items), [items]);
   const hiddenTurns = Math.max(0, turns.length - windowSize);
-  const visibleTurns = useMemo(() => (hiddenTurns === 0 ? turns : turns.slice(hiddenTurns)), [turns, hiddenTurns]);
+  const visibleTurns = useMemo(
+    () => (hiddenTurns === 0 ? turns : turns.slice(hiddenTurns)),
+    [turns, hiddenTurns]
+  );
   const railTurns = useMemo(() => visibleTurns.filter(turn => turn.user !== null), [visibleTurns]);
   const heroPhase = hero !== undefined && hero !== null;
   const phase = heroPhase && !loading ? 'hero' : 'active';
@@ -139,7 +166,10 @@ export function Stage({
 
   const recomputeActiveTurn = useCallback((force = false): void => {
     if (pendingFrame.current && !force) return;
-    if (force && pendingFrame.current) { cancelAnimationFrame(pendingFrame.current); pendingFrame.current = 0; }
+    if (force && pendingFrame.current) {
+      cancelAnimationFrame(pendingFrame.current);
+      pendingFrame.current = 0;
+    }
     pendingFrame.current = requestAnimationFrame(() => {
       pendingFrame.current = 0;
       const node = scroller.current;
@@ -161,10 +191,13 @@ export function Stage({
     recomputeActiveTurn();
   }, [visibleTurns, heroPhase, recomputeActiveTurn]);
 
-  useEffect(() => () => {
-    if (pendingFrame.current) cancelAnimationFrame(pendingFrame.current);
-    if (scrollIdle.current) clearTimeout(scrollIdle.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (pendingFrame.current) cancelAnimationFrame(pendingFrame.current);
+      if (scrollIdle.current) clearTimeout(scrollIdle.current);
+    },
+    []
+  );
 
   const onScroll = (event: UIEvent<HTMLDivElement>): void => {
     const node = event.currentTarget;
@@ -174,7 +207,7 @@ export function Stage({
     if (scrollIdle.current) clearTimeout(scrollIdle.current);
     scrollIdle.current = window.setTimeout(() => {
       scrollIdle.current = 0;
-      if (scroller.current && scroller.current.scrollTop === last) recomputeActiveTurn(true);
+      if (scroller.current?.scrollTop === last) recomputeActiveTurn(true);
     }, 150);
   };
 
@@ -202,8 +235,18 @@ export function Stage({
   return (
     <div className="appStage" data-phase={phase} id="app-stage">
       <div className="appStageBody">
-        <div className="appStageScroll" id="app-stage-scroll" ref={scroller} onScroll={onScroll} data-phase={phase}>
-          {loading ? <StageLoading /> : heroPhase ? hero : (
+        <div
+          className="appStageScroll"
+          id="app-stage-scroll"
+          ref={scroller}
+          onScroll={onScroll}
+          data-phase={phase}
+        >
+          {loading ? (
+            <StageLoading />
+          ) : heroPhase ? (
+            hero
+          ) : (
             <div className="appStageFlow" ref={flow}>
               <div className="appStageColumn">
                 {hiddenTurns > 0 ? (
@@ -220,7 +263,17 @@ export function Stage({
                       turn={turn}
                       running={active}
                       pacedTail={current && pacedTail}
-                      live={active ? { content: liveContent, thinking: liveThinking, status, cancelling, startedAt } : null}
+                      live={
+                        active
+                          ? {
+                              content: liveContent,
+                              thinking: liveThinking,
+                              status,
+                              cancelling,
+                              startedAt
+                            }
+                          : null
+                      }
                       animate={busy && current}
                       sessionId={sessionId}
                       pool={pool}
@@ -237,7 +290,13 @@ export function Stage({
                     turn={EMPTY_TURN}
                     running
                     pacedTail={pacedTail}
-                    live={{ content: liveContent, thinking: liveThinking, status, cancelling, startedAt }}
+                    live={{
+                      content: liveContent,
+                      thinking: liveThinking,
+                      status,
+                      cancelling,
+                      startedAt
+                    }}
                     animate
                     sessionId={sessionId}
                     pool={pool}
@@ -269,12 +328,7 @@ export function Stage({
           </nav>
         ) : null}
         {hint.payload === null || hint.anchor === null ? null : (
-          <HoverCard
-            anchor={hint.anchor}
-            open
-            placement="left"
-            label="该轮用户消息"
-          >
+          <HoverCard anchor={hint.anchor} open placement="left" label="该轮用户消息">
             <div className="appHoverCardMeta">{`第 ${hint.payload.ordinal} 轮`}</div>
             <div className="appHoverCardText">{hint.payload.turn.user?.text ?? ''}</div>
           </HoverCard>

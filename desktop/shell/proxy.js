@@ -17,8 +17,11 @@ export function normalizeProxyUrl(raw) {
   const text = typeof raw === 'string' ? raw.trim() : '';
   if (text === '') return null;
   let url;
-  try { url = new URL(text.includes('://') ? text : `http://${text}`); }
-  catch { return null; }
+  try {
+    url = new URL(text.includes('://') ? text : `http://${text}`);
+  } catch {
+    return null;
+  }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
   if (url.hostname === '') return null;
   return `${url.protocol}//${url.host}`;
@@ -43,11 +46,17 @@ export function readEnvProxy(env) {
  */
 export function parseRegistryProxy(enable, server, override) {
   if (!/^(0x)?1$/i.test(String(enable).trim())) return null;
-  const entries = String(server).split(';').map(part => part.trim()).filter(part => part !== '');
+  const entries = String(server)
+    .split(';')
+    .map(part => part.trim())
+    .filter(part => part !== '');
   const byScheme = new Map();
   for (const entry of entries) {
     const at = entry.indexOf('=');
-    if (at < 0) { byScheme.set('*', entry); continue; }
+    if (at < 0) {
+      byScheme.set('*', entry);
+      continue;
+    }
     byScheme.set(entry.slice(0, at).trim().toLowerCase(), entry.slice(at + 1).trim());
   }
   const raw = byScheme.get('https') ?? byScheme.get('*') ?? byScheme.get('http');
@@ -62,9 +71,15 @@ export async function readWindowsProxy() {
   if (process.platform !== 'win32') return null;
   let stdout;
   try {
-    const result = await execFileAsync('reg.exe', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'], { windowsHide: true, timeout: 5000 });
+    const result = await execFileAsync(
+      'reg.exe',
+      ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'],
+      { windowsHide: true, timeout: 5000 }
+    );
     stdout = result.stdout;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
   const read = (name, type) => {
     const match = new RegExp(`^\\s*${name}\\s+${type}\\s+(.*)$`, 'm').exec(stdout);
     return match === null ? '' : match[1].trim();
@@ -72,7 +87,7 @@ export async function readWindowsProxy() {
   return {
     enable: read('ProxyEnable', 'REG_DWORD'),
     server: read('ProxyServer', 'REG_SZ'),
-    override: read('ProxyOverride', 'REG_SZ'),
+    override: read('ProxyOverride', 'REG_SZ')
   };
 }
 
@@ -89,6 +104,10 @@ export async function resolveProxy(env = process.env) {
 export async function applyProxy(session, env = process.env) {
   const policy = await resolveProxy(env);
   if (policy === null) return { applied: false, source: 'direct' };
-  await session.setProxy({ mode: 'fixed_servers', proxyRules: policy.proxyRules, proxyBypassRules: policy.proxyBypassRules });
+  await session.setProxy({
+    mode: 'fixed_servers',
+    proxyRules: policy.proxyRules,
+    proxyBypassRules: policy.proxyBypassRules
+  });
   return { applied: true, source: policy.source, proxyRules: policy.proxyRules };
 }

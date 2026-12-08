@@ -5,6 +5,7 @@
  * 边界：不读状态不跳转，动作由调用方传入。
  */
 import type { ReactNode } from 'react';
+
 import './SettingList.css';
 
 /** 设置卡片分组 */
@@ -28,10 +29,19 @@ export interface SettingRowProps {
 export function SettingRow({ icon, name, disabled = false, onSelect }: SettingRowProps): ReactNode {
   return (
     <button type="button" className="settingCard" onClick={onSelect} disabled={disabled}>
-      <span className="settingCardIcon" aria-hidden="true">{icon}</span>
+      <span className="settingCardIcon" aria-hidden="true">
+        {icon}
+      </span>
       <span className="settingCardName">{name}</span>
       <span className="settingCardChevron" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="m9 6 6 6-6 6" />
         </svg>
       </span>
@@ -52,7 +62,12 @@ export interface SettingToggleProps {
 }
 
 /** 单张开关设置卡 */
-export function SettingToggle({ name, description, checked, onToggle }: SettingToggleProps): ReactNode {
+export function SettingToggle({
+  name,
+  description,
+  checked,
+  onToggle
+}: SettingToggleProps): ReactNode {
   return (
     <div className="settingCard settingToggle">
       <span className="settingToggleText">

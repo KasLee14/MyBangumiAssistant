@@ -4,7 +4,7 @@
  * 职责：把正文一行拆成文本与展示块，并按契约校验意图与参数。
  * 边界：不取数、不渲染；取数与形态在 resolve，正文裁剪在 consume。
  */
-import { SHOW_SPECS, isShowIntent, type ShowIntent, type ShowParamSpec } from '@bgm/contract';
+import { isShowIntent, SHOW_SPECS, type ShowIntent, type ShowParamSpec } from '@bgm/contract';
 
 /** 一条解析后的展示标记 */
 export interface ShowBlock {
@@ -76,7 +76,10 @@ function parseToken(intent: string, body: string | undefined, raw: string): Show
     }
   }
   if (!shaped(intent, params)) return null;
-  const key = `${intent}|${Object.keys(params).sort().map(name => `${name}=${params[name]}`).join(',')}`;
+  const key = `${intent}|${Object.keys(params)
+    .sort()
+    .map(name => `${name}=${params[name]}`)
+    .join(',')}`;
   return { intent, params, raw, key };
 }
 

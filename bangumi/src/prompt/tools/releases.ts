@@ -13,7 +13,7 @@ export const releasesContract: ToolContract = {
     'releases 已按页面顺序截断到 limit 条，不是全站总量；要更多就调大 limit，或换更精确的关键词重搜。',
     'subgroup 是字幕组、size 是文件体积、pubDate 是发布时间；这些是标题与表格原文，不要改写，也不要推断分辨率以外的内容。',
     '只有 torrentUrl（.torrent 下载地址）和 episodeUrl（蜜柑详情页），没有磁力链接；要下载请让用户点结果里的链接。',
-    '0 条结果时换中文译名、日文原名或罗马音再试一次，不要用同一关键词连续重查。',
+    '0 条结果时换中文译名、日文原名或罗马音再试一次，不要用同一关键词连续重查。'
   ],
-  example: { query: '葬送的芙莉莲', limit: 20 },
+  example: { query: '葬送的芙莉莲', limit: 20 }
 };

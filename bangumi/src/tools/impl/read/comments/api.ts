@@ -5,7 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
-import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
+import { renderSitePage, RESULT_SPECS } from '@bgm/contract';
 
 export const commentsApi: ToolApiView = {
   origin: 'https://next.bgm.tv',
@@ -23,7 +23,12 @@ export const commentsApi: ToolApiView = {
         { name: 'subject_id', type: 'integer', required: true, description: 'Bangumi 作品 ID' },
         { name: 'limit', type: 'integer', required: false, description: '每页条数 1–20，默认 10' },
         { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' },
-        { name: 'max_comment_chars', type: 'integer', required: false, description: '单条评论最大字符数 50–2000，默认 400' },
+        {
+          name: 'max_comment_chars',
+          type: 'integer',
+          required: false,
+          description: '单条评论最大字符数 50–2000，默认 400'
+        }
       ],
       requestExample: `GET /p1/subjects/1424/comments?limit=10&offset=0`,
       responseExample: `{
@@ -61,7 +66,7 @@ export const commentsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.subject_comments.site, { subjectId: 1424 }),
-      pageNote: '一对一；数据源是 p1 社区接口，页面是旧站渲染',
-    },
-  ],
+      pageNote: '一对一；数据源是 p1 社区接口，页面是旧站渲染'
+    }
+  ]
 };

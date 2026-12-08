@@ -22,5 +22,7 @@ export function saveSuggestPref(enabled: boolean): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
-  } catch { /* 忽略写入失败 */ }
+  } catch {
+    /* 忽略写入失败 */
+  }
 }

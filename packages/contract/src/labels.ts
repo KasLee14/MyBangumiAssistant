@@ -10,7 +10,7 @@ export const SUBJECT_TYPE_LABELS: Record<number, string> = {
   2: '动画',
   3: '音乐',
   4: '游戏',
-  6: '三次元',
+  6: '三次元'
 };
 
 export const EPISODE_TYPE_LABELS: Record<number, string> = {
@@ -20,7 +20,7 @@ export const EPISODE_TYPE_LABELS: Record<number, string> = {
   3: 'ED',
   4: '预告/宣传/广告',
   5: 'MAD',
-  6: '其他',
+  6: '其他'
 };
 
 export const COLLECTION_TYPE_LABELS: Record<number, string> = {
@@ -28,18 +28,18 @@ export const COLLECTION_TYPE_LABELS: Record<number, string> = {
   2: '看过/读过/听过/玩过',
   3: '在看/在读/在听/在玩',
   4: '搁置',
-  5: '抛弃',
+  5: '抛弃'
 };
 
 export const PERSON_TYPE_LABELS: Record<number, string> = {
   1: '个人',
   2: '公司',
-  3: '组合',
+  3: '组合'
 };
 
 export const CHARACTER_TYPE_LABELS: Record<number, string> = {
   1: '角色',
   2: '机体',
   3: '舰船',
-  4: '组织',
+  4: '组织'
 };

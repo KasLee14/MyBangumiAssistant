@@ -5,7 +5,9 @@
  * 边界：不解释载荷字段，字段降级交给视图组件。
  */
 import type { ReactNode } from 'react';
+
 import type { ToolResultKind } from '@bgm/contract';
+
 import type { ToolItemView } from '../../types/protocol';
 import { ContentErrorBoundary } from '../content';
 import { Empty } from './parts/Meta';
@@ -22,7 +24,7 @@ const EMPTY_HINT: Readonly<Record<string, string>> = {
   get_relations: '这部作品还没有登记关联条目。',
   get_subject_comments: '这部作品还没有评论。',
   get_user_collections: '这个用户没有公开收藏。',
-  search_releases: '换个关键词，或者用中文译名、日文原名再试一次。',
+  search_releases: '换个关键词，或者用中文译名、日文原名再试一次。'
 };
 
 /** 已告警过的结果键 */
@@ -46,14 +48,15 @@ function isEmpty(data: Record<string, unknown>): boolean {
   if (Array.isArray(inner)) return inner.length === 0;
   const days = data.days;
   if (!Array.isArray(days)) return false;
-  return days.every(day => isRecord(day) && Array.isArray(day.subjects) && day.subjects.length === 0);
+  return days.every(
+    day => isRecord(day) && Array.isArray(day.subjects) && day.subjects.length === 0
+  );
 }
 
 /** 取视图组件，未登记返回 undefined */
 function viewOf(kind: string): ((props: { data: unknown }) => ReactNode) | undefined {
   return TOOL_VIEWS[kind as ToolResultKind] as unknown as
-    | ((props: { data: unknown }) => ReactNode)
-    | undefined;
+    ((props: { data: unknown }) => ReactNode) | undefined;
 }
 
 /** 判为未登记时的一次性告警 */
@@ -61,7 +64,9 @@ function warnUnknown(tool: string, kind: string | null): void {
   const key = `${tool}:${kind ?? '?'}`;
   if (warned.has(key)) return;
   warned.add(key);
-  console.warn(`[views] 工具「${tool}」的结果种类「${kind ?? '未知'}」没有登记视图，已回落为文本。`);
+  console.warn(
+    `[views] 工具「${tool}」的结果种类「${kind ?? '未知'}」没有登记视图，已回落为文本。`
+  );
 }
 
 /** 未登记时的原始文本 */

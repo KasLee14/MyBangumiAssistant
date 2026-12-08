@@ -1,6 +1,6 @@
 /** 代理自动发现与 fetch 传输：全进程共用一个 AutoProxyManager。 */
-import { createPiTransport } from "../../agent/index.js";
-import { AutoProxyManager } from "../../bangumi/proxy.js";
+import { createPiTransport } from '../../agent/index.js';
+import { AutoProxyManager } from '../../bangumi/proxy.js';
 
 /**
  * 唯一的自动代理实例。

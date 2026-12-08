@@ -66,7 +66,11 @@ export function MetaRow({ parts }: MetaRowProps): ReactNode {
     <span className="vMeta">
       {items.map((part, index) => (
         <Fragment key={index}>
-          {index === 0 ? null : <span className="vDot" aria-hidden="true">·</span>}
+          {index === 0 ? null : (
+            <span className="vDot" aria-hidden="true">
+              ·
+            </span>
+          )}
           <span>{part}</span>
         </Fragment>
       ))}
@@ -108,7 +112,10 @@ export function Bar({ ratio, label, value }: BarProps): ReactNode {
     <div className="vBarRow">
       <span className="vBarLabel">{label}</span>
       <span className="vBarTrack">
-        <span className="vBarFill" style={{ '--barW': `${(safe * 100).toFixed(1)}%` } as CSSProperties} />
+        <span
+          className="vBarFill"
+          style={{ '--barW': `${(safe * 100).toFixed(1)}%` } as CSSProperties}
+        />
       </span>
       <span className="vBarValue">{value}</span>
     </div>
@@ -121,9 +128,13 @@ export function Group({ title, count, note, children }: GroupProps): ReactNode {
     <section className="vGroup">
       <h5 className="vGroupTitle">
         {title}
-        {count === null || count === undefined ? null : <span className="vGroupCount">{count}</span>}
+        {count === null || count === undefined ? null : (
+          <span className="vGroupCount">{count}</span>
+        )}
       </h5>
-      {note === null || note === undefined || note === '' ? null : <p className="vGroupNote">{note}</p>}
+      {note === null || note === undefined || note === '' ? null : (
+        <p className="vGroupNote">{note}</p>
+      )}
       {children}
     </section>
   );

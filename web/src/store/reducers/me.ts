@@ -33,7 +33,7 @@ export const INITIAL_ME_STATE: MeState = {
   error: null,
   subscriptions: null,
   subscriptionsLoading: false,
-  subscriptionsError: null,
+  subscriptionsError: null
 };
 
 /** 我的 Bangumi action */
@@ -50,14 +50,28 @@ export type MeAction =
 /** 我的 Bangumi reducer */
 export function meReducer(state: MeState = INITIAL_ME_STATE, action: AppAction): MeState {
   switch (action.type) {
-    case 'me/opened': return state.open ? state : { ...state, open: true };
-    case 'me/closed': return state.open ? { ...state, open: false } : state;
-    case 'me/loading': return { ...state, loading: true, error: null };
-    case 'me/loaded': return { ...state, loading: false, view: action.view, error: null };
-    case 'me/failed': return { ...state, loading: false, error: action.message };
-    case 'me/subscriptionsLoading': return { ...state, subscriptionsLoading: true, subscriptionsError: null };
-    case 'me/subscriptionsLoaded': return { ...state, subscriptionsLoading: false, subscriptions: action.items, subscriptionsError: null };
-    case 'me/subscriptionsFailed': return { ...state, subscriptionsLoading: false, subscriptionsError: action.message };
-    default: return state;
+    case 'me/opened':
+      return state.open ? state : { ...state, open: true };
+    case 'me/closed':
+      return state.open ? { ...state, open: false } : state;
+    case 'me/loading':
+      return { ...state, loading: true, error: null };
+    case 'me/loaded':
+      return { ...state, loading: false, view: action.view, error: null };
+    case 'me/failed':
+      return { ...state, loading: false, error: action.message };
+    case 'me/subscriptionsLoading':
+      return { ...state, subscriptionsLoading: true, subscriptionsError: null };
+    case 'me/subscriptionsLoaded':
+      return {
+        ...state,
+        subscriptionsLoading: false,
+        subscriptions: action.items,
+        subscriptionsError: null
+      };
+    case 'me/subscriptionsFailed':
+      return { ...state, subscriptionsLoading: false, subscriptionsError: action.message };
+    default:
+      return state;
   }
 }

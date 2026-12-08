@@ -24,7 +24,10 @@ export function redact(text: string, secrets: readonly string[] = []): string {
   return result
     .replace(/\bBearer\s+[^\s"']+/gi, 'Bearer [REDACTED]')
     .replace(/\b(sk-[a-zA-Z0-9_-]{8,})\b/g, '[REDACTED]')
-    .replace(/((?:chiiNextSessionID|chii_auth|chii_sid|chii_sec_id|cf_clearance)=)[^\s;"']+/gi, '$1[REDACTED]')
+    .replace(
+      /((?:chiiNextSessionID|chii_auth|chii_sid|chii_sec_id|cf_clearance)=)[^\s;"']+/gi,
+      '$1[REDACTED]'
+    )
     .replace(/([?&]gh=)[^\s&"']+/gi, '$1[REDACTED]');
 }
 
@@ -32,7 +35,9 @@ export function credentialValues(env: NodeJS.ProcessEnv = process.env): string[]
   return [
     ...localSecrets,
     ...Object.entries(env)
-      .filter(([name, value]) => value && /(TOKEN|API_KEY|PASSWORD|SECRET|COOKIE|SESSION_ID)/i.test(name))
-      .map(([, value]) => value!),
+      .filter(
+        ([name, value]) => value && /(TOKEN|API_KEY|PASSWORD|SECRET|COOKIE|SESSION_ID)/i.test(name)
+      )
+      .map(([, value]) => value!)
   ];
 }

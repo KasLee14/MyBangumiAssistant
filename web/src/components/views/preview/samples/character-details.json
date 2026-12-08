@@ -1,9 +1,6 @@
 {
   "kind": "character_details",
-  "included": [
-    "summary",
-    "infobox"
-  ],
+  "included": ["summary", "infobox"],
   "data": {
     "id": 12345,
     "name": "沖田総司",

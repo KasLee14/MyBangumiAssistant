@@ -5,6 +5,7 @@
  * 边界：不处理小数与千分位；减少动效时直接显示。
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+
 import './StatNumber.css';
 
 /** 列的竖排数字 */
@@ -29,7 +30,11 @@ export function StatNumber({ value }: { value: number }): ReactNode {
       <span className="statNumberRoll" aria-hidden="true">
         {chars.map((char, index) => {
           if (char < '0' || char > '9') {
-            return <span key={`${char}-${index}`} className="statNumberSep">{char}</span>;
+            return (
+              <span key={`${char}-${index}`} className="statNumberSep">
+                {char}
+              </span>
+            );
           }
 
           const order = digitCount - 1 - seen;
@@ -37,13 +42,17 @@ export function StatNumber({ value }: { value: number }): ReactNode {
           const shift = rolled ? -Number(char) : 0;
           const style = {
             '--statNumber-shift': `${shift}em`,
-            '--statNumber-delay': `${order * 0.06}s`,
+            '--statNumber-delay': `${order * 0.06}s`
           } as CSSProperties;
 
           return (
             <span key={`${char}-${index}`} className="statNumberCol">
               <span className="statNumberTrack" style={style}>
-                {DIGITS.map(digit => <span key={digit} className="statNumberDigit">{digit}</span>)}
+                {DIGITS.map(digit => (
+                  <span key={digit} className="statNumberDigit">
+                    {digit}
+                  </span>
+                ))}
               </span>
             </span>
           );

@@ -42,7 +42,7 @@ const RUNNING: Readonly<Record<ProcessKind, string>> = {
   write: '正在修改收藏',
   batch: '正在执行修改计划',
   tools: '正在调用工具',
-  reasoning: '正在思考',
+  reasoning: '正在思考'
 };
 
 /** 结束后的活动词 */
@@ -57,7 +57,7 @@ const DONE: Readonly<Record<ProcessKind, string>> = {
   write: '修改收藏',
   batch: '执行修改计划',
   tools: '调用工具',
-  reasoning: '思考',
+  reasoning: '思考'
 };
 
 /** 取首行并截断 */
@@ -94,7 +94,9 @@ export function liveHeadTitle(summary: ProcessSummary, thinking: string, fallbac
 /** 结束态标题，最多两族 */
 export function settledProcessTitle(summary: ProcessSummary): string {
   if (summary.counts.length === 0) return '处理过程';
-  const parts = summary.counts.slice(0, 2).map(([kind, count]) => count > 1 ? `${DONE[kind]} ${count} 项` : DONE[kind]);
+  const parts = summary.counts
+    .slice(0, 2)
+    .map(([kind, count]) => (count > 1 ? `${DONE[kind]} ${count} 项` : DONE[kind]));
   const rest = summary.counts.length - parts.length;
   return rest > 0 ? `${parts.join('、')} 等` : parts.join('、');
 }

@@ -17,5 +17,5 @@ export const TOOL_SCENARIOS: Readonly<Record<QueryToolName, string>> = {
   get_details: '已知 ID，看单个作品、人物、角色或章节的详情',
   get_relations: '已知 ID，看关联作品、角色、制作人员或章节列表',
   get_subject_comments: '已知作品 ID，看公开吐槽',
-  get_user_collections: '已知用户名，看公开收藏',
+  get_user_collections: '已知用户名，看公开收藏'
 };

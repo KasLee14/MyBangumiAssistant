@@ -35,7 +35,7 @@ export type SubjectType = 1 | 2 | 3 | 4 | 6;
 /** 条目摘要：`formatSubjectSummary` 的产物，五个列表场景共用 */
 export interface SubjectSummary {
   id: number | null;
-  type: SubjectType | number | null;
+  type: number | null;
   typeLabel: string | null;
   name: string;
   nameCn: string | null;
@@ -273,7 +273,7 @@ export interface CharacterDetails extends CharacterSummary {
 }
 
 /** 一个角色的声优 */
-export interface CharacterActor extends PersonSummary {}
+export type CharacterActor = PersonSummary;
 
 /** 作品关联角色：一个角色可对应多个声优 */
 export interface SubjectCharacter {
@@ -308,9 +308,20 @@ export interface PersonCharacter {
 
 /** 工具结果的完整映射：宿主 execute 的返回类型与前端视图的入参都从这里取 */
 export interface ToolResultMap {
-  subject_search: { visibility: string; data: SubjectSummary[]; typeCounts?: Record<string, number>; sourceQuery?: string; page: PageMeta };
+  subject_search: {
+    visibility: string;
+    data: SubjectSummary[];
+    typeCounts?: Record<string, number>;
+    sourceQuery?: string;
+    page: PageMeta;
+  };
   person_search: { data: PersonSummary[]; sourceQuery?: string; page: PageMeta };
-  character_search: { visibility: string; data: CharacterSummary[]; sourceQuery?: string; page: PageMeta };
+  character_search: {
+    visibility: string;
+    data: CharacterSummary[];
+    sourceQuery?: string;
+    page: PageMeta;
+  };
   calendar: {
     asOf: string;
     season: string;
@@ -327,13 +338,27 @@ export interface ToolResultMap {
   episode_details: { data: Episode };
   subject_relations: { subjectId: number; data: SubjectSummary[]; page: PageMeta };
   subject_characters: { subjectId: number; data: SubjectCharacter[]; page: PageMeta };
-  subject_persons: { subjectId: number; data: (PersonSummary & { eps?: string })[]; page: PageMeta };
+  subject_persons: {
+    subjectId: number;
+    data: (PersonSummary & { eps?: string })[];
+    page: PageMeta;
+  };
   episodes: { subjectId: number; data: Episode[]; page: PageMeta };
   person_subjects: { personId: number; data: SubjectSummary[]; page: PageMeta };
   person_characters: { personId: number; data: PersonCharacter[]; page: PageMeta };
   subject_comments: { source: string; subjectId: number; data: SubjectComment[]; page: PageMeta };
-  user_collections: { visibility: string; username: string; data: UserCollection[]; page: PageMeta };
-  releases: { query: string; bangumis: MikanBangumiItem[]; releases: MikanReleaseItem[]; page: PageMeta };
+  user_collections: {
+    visibility: string;
+    username: string;
+    data: UserCollection[];
+    page: PageMeta;
+  };
+  releases: {
+    query: string;
+    bangumis: MikanBangumiItem[];
+    releases: MikanReleaseItem[];
+    page: PageMeta;
+  };
 }
 
 /** 判别键 */

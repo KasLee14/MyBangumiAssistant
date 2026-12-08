@@ -5,6 +5,7 @@
  * 边界：只判定；不执行工具、不采集轨迹、不生成用例。
  */
 import type { EvalCheckResultView, EvalCheckView } from '@bgm/contract';
+
 import { CHECK_LABELS } from './cases.js';
 
 /** 一次执行的判定输入：轨迹、结果与耗时。 */
@@ -49,7 +50,7 @@ function show(value: unknown): string {
   try {
     return JSON.stringify(value);
   } catch {
-    return String(value);
+    return '无法序列化';
   }
 }
 
@@ -71,37 +72,72 @@ function hasAdjacentRepeat(calls: readonly string[]): boolean {
 }
 
 /** 判定一条断言。 */
-function judge(check: EvalCheckView, context: CheckContext): { ok: boolean; expected: string; actual: string } {
+function judge(
+  check: EvalCheckView,
+  context: CheckContext
+): { ok: boolean; expected: string; actual: string } {
   const wanted = check.value ?? '';
   switch (check.type) {
     case 'tool-used':
-      return { ok: context.calls.includes(wanted), expected: `调用 ${wanted}`, actual: context.calls.length > 0 ? context.calls.join(' → ') : '没有工具调用' };
+      return {
+        ok: context.calls.includes(wanted),
+        expected: `调用 ${wanted}`,
+        actual: context.calls.length > 0 ? context.calls.join(' → ') : '没有工具调用'
+      };
     case 'tool-not-used':
-      return { ok: !context.calls.includes(wanted), expected: `不调用 ${wanted}`, actual: context.calls.length > 0 ? context.calls.join(' → ') : '没有工具调用' };
+      return {
+        ok: !context.calls.includes(wanted),
+        expected: `不调用 ${wanted}`,
+        actual: context.calls.length > 0 ? context.calls.join(' → ') : '没有工具调用'
+      };
     case 'tool-count': {
       const max = check.max ?? 0;
-      return { ok: context.calls.length <= max, expected: `不超过 ${max} 次`, actual: `${context.calls.length} 次` };
+      return {
+        ok: context.calls.length <= max,
+        expected: `不超过 ${max} 次`,
+        actual: `${context.calls.length} 次`
+      };
     }
     case 'result-kind':
-      return { ok: context.resultKind === wanted, expected: wanted, actual: context.resultKind ?? '没有返回结果' };
+      return {
+        ok: context.resultKind === wanted,
+        expected: wanted,
+        actual: context.resultKind ?? '没有返回结果'
+      };
     case 'result-contains': {
       const actual = pick(context.payload, check.path ?? '');
-      return { ok: show(actual) === wanted, expected: `${check.path ?? ''} = ${wanted}`, actual: check.path === undefined ? '断言缺少路径' : show(actual) };
+      return {
+        ok: show(actual) === wanted,
+        expected: `${check.path ?? ''} = ${wanted}`,
+        actual: check.path === undefined ? '断言缺少路径' : show(actual)
+      };
     }
     case 'error-code':
-      return { ok: context.errorCode === wanted, expected: wanted, actual: context.errorCode ?? '没有报错' };
+      return {
+        ok: context.errorCode === wanted,
+        expected: wanted,
+        actual: context.errorCode ?? '没有报错'
+      };
     case 'duration-ms': {
       const max = check.max ?? 0;
-      return { ok: context.durationMs <= max, expected: `不超过 ${max}ms`, actual: `${Math.round(context.durationMs)}ms` };
+      return {
+        ok: context.durationMs <= max,
+        expected: `不超过 ${max}ms`,
+        actual: `${Math.round(context.durationMs)}ms`
+      };
     }
     case 'no-duplicate':
-      return { ok: !hasAdjacentRepeat(context.calls), expected: '没有相邻重复调用', actual: hasAdjacentRepeat(context.calls) ? context.calls.join(' → ') : '没有重复' };
+      return {
+        ok: !hasAdjacentRepeat(context.calls),
+        expected: '没有相邻重复调用',
+        actual: hasAdjacentRepeat(context.calls) ? context.calls.join(' → ') : '没有重复'
+      };
     case 'show-intent': {
       const found = intentsOf(context.text);
       return {
         ok: found.includes(wanted),
         expected: `出现展示意图 ${wanted}`,
-        actual: found.length > 0 ? found.join('、') : '没有展示标记',
+        actual: found.length > 0 ? found.join('、') : '没有展示标记'
       };
     }
     default:
@@ -110,7 +146,10 @@ function judge(check: EvalCheckView, context: CheckContext): { ok: boolean; expe
 }
 
 /** 逐条判定；结果顺序与用例里写的顺序一致。 */
-export function runChecks(checks: readonly EvalCheckView[], context: CheckContext): EvalCheckResultView[] {
+export function runChecks(
+  checks: readonly EvalCheckView[],
+  context: CheckContext
+): EvalCheckResultView[] {
   return checks.map(check => {
     const outcome = judge(check, context);
     return {
@@ -118,7 +157,7 @@ export function runChecks(checks: readonly EvalCheckView[], context: CheckContex
       label: CHECK_LABELS[check.type],
       ok: outcome.ok,
       expected: outcome.expected,
-      actual: outcome.actual,
+      actual: outcome.actual
     };
   });
 }

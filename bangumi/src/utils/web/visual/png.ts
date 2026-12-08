@@ -28,13 +28,18 @@ function channelsOf(colorType: number): number {
 
 /** 反滤镜：把一行原始字节还原成像素字节。 */
 function unfilter(
-  type: number, line: Uint8Array, previous: Uint8Array, bpp: number, out: Uint8Array, offset: number,
+  type: number,
+  line: Uint8Array,
+  previous: Uint8Array,
+  bpp: number,
+  out: Uint8Array,
+  offset: number
 ): void {
   for (let index = 0; index < line.length; index += 1) {
     const raw = line[index] ?? 0;
-    const left = index >= bpp ? out[offset + index - bpp] ?? 0 : 0;
+    const left = index >= bpp ? (out[offset + index - bpp] ?? 0) : 0;
     const up = previous[index] ?? 0;
-    const upLeft = index >= bpp ? previous[index - bpp] ?? 0 : 0;
+    const upLeft = index >= bpp ? (previous[index - bpp] ?? 0) : 0;
     let value = raw;
     if (type === 1) value = (raw + left) & 0xff;
     else if (type === 2) value = (raw + up) & 0xff;
@@ -91,7 +96,8 @@ export function decodePng(buffer: Buffer): Bitmap {
     const at = row * (stride + 1);
     const type = raw[at] ?? 0;
     const line = raw.subarray(at + 1, at + 1 + stride);
-    const previous = row === 0 ? new Uint8Array(stride) : pixels.subarray((row - 1) * stride, row * stride);
+    const previous =
+      row === 0 ? new Uint8Array(stride) : pixels.subarray((row - 1) * stride, row * stride);
     unfilter(type, line, previous, channels, pixels, row * stride);
   }
   if (channels === 4) return { width, height, data: pixels };
@@ -110,7 +116,8 @@ const CRC_TABLE = ((): Uint32Array => {
   const table = new Uint32Array(256);
   for (let index = 0; index < 256; index += 1) {
     let value = index;
-    for (let bit = 0; bit < 8; bit += 1) value = (value & 1) !== 0 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    for (let bit = 0; bit < 8; bit += 1)
+      value = (value & 1) !== 0 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
     table[index] = value >>> 0;
   }
   return table;
@@ -139,7 +146,10 @@ export function encodePng(bitmap: Bitmap): Buffer {
   const raw = Buffer.alloc((stride + 1) * bitmap.height);
   for (let row = 0; row < bitmap.height; row += 1) {
     raw[row * (stride + 1)] = 0;
-    Buffer.from(bitmap.data.buffer, bitmap.data.byteOffset + row * stride, stride).copy(raw, row * (stride + 1) + 1);
+    Buffer.from(bitmap.data.buffer, bitmap.data.byteOffset + row * stride, stride).copy(
+      raw,
+      row * (stride + 1) + 1
+    );
   }
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(bitmap.width, 0);
@@ -150,7 +160,6 @@ export function encodePng(bitmap: Bitmap): Buffer {
     SIGNATURE,
     chunk('IHDR', ihdr),
     chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
+    chunk('IEND', Buffer.alloc(0))
   ]);
 }
-

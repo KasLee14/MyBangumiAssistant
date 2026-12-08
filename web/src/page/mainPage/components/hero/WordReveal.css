@@ -10,7 +10,7 @@
   display: inline-block;
   opacity: 0;
   transform: translateY(-50px);
-  animation: wordRevealIn .7s cubic-bezier(.33, 1, .68, 1)
+  animation: wordRevealIn 0.7s cubic-bezier(0.33, 1, 0.68, 1)
     calc(var(--i, 0) * var(--wordReveal-step, 40ms)) both;
 }
 

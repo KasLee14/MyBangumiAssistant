@@ -12,180 +12,184 @@ import type {
   MyCollectionsView,
   ProviderOptionView,
   SessionOptionView,
-  SubscriptionItem,
-} from "../types/protocol";
-import type { CatalogAction } from "./reducers/catalog";
-import type { MeAction } from "./reducers/me";
-import type {
-  PendingEcho,
-  StreamAction,
-  StreamDeltaFrame,
-  StreamFrame,
-} from "./reducers/stream";
-import type { SettingsPane, UiAction } from "./reducers/ui";
+  SubscriptionItem
+} from '../types/protocol';
+import type { CatalogAction } from './reducers/catalog';
+import type { MeAction } from './reducers/me';
+import type { PendingEcho, StreamAction, StreamDeltaFrame, StreamFrame } from './reducers/stream';
+import type { SettingsPane, UiAction } from './reducers/ui';
 
 /** 根 action 联合 */
-export type { AppAction } from "./reducers";
+export type { AppAction } from './reducers';
 
 /** 收到全量状态帧 */
 export const frameReceived = (frame: StreamFrame): StreamAction => ({
-  type: "stream/frame",
-  frame,
+  type: 'stream/frame',
+  frame
 });
 /** 收到流式增量帧 */
 export const deltaReceived = (frame: StreamDeltaFrame): StreamAction => ({
-  type: "stream/delta",
-  frame,
+  type: 'stream/delta',
+  frame
 });
 /** 推进一格摊平显示 */
 export const pacedUpdated = (content: MessageBlock[]): StreamAction => ({
-  type: "stream/paced",
-  content,
+  type: 'stream/paced',
+  content
 });
 /** 摊平播完 */
-export const pacedDone = (): StreamAction => ({ type: "stream/pacedDone" });
+export const pacedDone = (): StreamAction => ({ type: 'stream/pacedDone' });
 /** 流式致命错误 */
 export const streamFatal = (message: string): StreamAction => ({
-  type: "stream/fatal",
-  message,
+  type: 'stream/fatal',
+  message
 });
 /** 连接状态变化 */
 export const connectionChanged = (connected: boolean): StreamAction => ({
-  type: "stream/connected",
-  connected,
+  type: 'stream/connected',
+  connected
 });
 /** 设置乐观回显 */
 export const pendingEchoSet = (echo: PendingEcho): StreamAction => ({
-  type: "stream/pendingEchoSet",
-  echo,
+  type: 'stream/pendingEchoSet',
+  echo
 });
 /** 可用模型已加载 */
 export const modelsLoaded = (models: ModelOptionView[]): CatalogAction => ({
-  type: "catalog/models",
-  models,
+  type: 'catalog/models',
+  models
 });
 /** 提供方已加载 */
 export const providersLoaded = (
   providers: ProviderOptionView[],
-  canPersistCredentials: boolean,
+  canPersistCredentials: boolean
 ): CatalogAction => ({
-  type: "catalog/providers",
+  type: 'catalog/providers',
   providers,
-  canPersistCredentials,
+  canPersistCredentials
 });
 /** 历史会话列表整体替换 */
-export const sessionsLoaded = (
-  sessions: SessionOptionView[],
-): CatalogAction => ({ type: "catalog/sessionsLoaded", sessions });
+export const sessionsLoaded = (sessions: SessionOptionView[]): CatalogAction => ({
+  type: 'catalog/sessionsLoaded',
+  sessions
+});
 /** 命令候选已加载 */
-export const commandsLoaded = (
-  commands: CommandOptionView[],
-): CatalogAction => ({ type: "catalog/commands", commands });
+export const commandsLoaded = (commands: CommandOptionView[]): CatalogAction => ({
+  type: 'catalog/commands',
+  commands
+});
 /** 历史会话列表更新 */
-export const sessionsUpdated = (
-  sessions: SessionOptionView[],
-): CatalogAction => ({ type: "catalog/sessions", sessions });
+export const sessionsUpdated = (sessions: SessionOptionView[]): CatalogAction => ({
+  type: 'catalog/sessions',
+  sessions
+});
 /** 切换会话进行中 */
 export const switchingSet = (switching: boolean): UiAction => ({
-  type: "ui/switching",
-  switching,
+  type: 'ui/switching',
+  switching
 });
 /** 记下正在打开的会话 */
 export const sessionPending = (sessionId: string | null): UiAction => ({
-  type: "ui/sessionPending",
-  sessionId,
+  type: 'ui/sessionPending',
+  sessionId
 });
 /** 写会话草稿 */
 export const draftSet = (sessionId: string, text: string): UiAction => ({
-  type: "ui/draft",
+  type: 'ui/draft',
   sessionId,
-  text,
+  text
 });
 /** 空草稿时写回原文 */
 export const draftRestored = (sessionId: string, text: string): UiAction => ({
-  type: "ui/draftRestore",
+  type: 'ui/draftRestore',
   sessionId,
-  text,
+  text
 });
 
 /** 设置提示文案 */
 export const noticeSet = (message: string | null): UiAction => ({
-  type: "ui/notice",
-  message,
+  type: 'ui/notice',
+  message
 });
 /** 设置错误文案 */
 export const problemSet = (message: string | null): UiAction => ({
-  type: "ui/problem",
-  message,
+  type: 'ui/problem',
+  message
 });
 /** 打开设置弹窗 */
 export const settingsOpened = (pane: SettingsPane | null): UiAction => ({
-  type: "ui/settingsOpened",
-  pane,
+  type: 'ui/settingsOpened',
+  pane
 });
 /** 关闭设置弹窗 */
-export const settingsClosed = (): UiAction => ({ type: "ui/settingsClosed" });
+export const settingsClosed = (): UiAction => ({ type: 'ui/settingsClosed' });
 /** 打开一条评估用例的详情弹窗 */
 export const evalCaseOpened = (caseId: string): UiAction => ({
-  type: "ui/evalCaseOpened",
-  caseId,
+  type: 'ui/evalCaseOpened',
+  caseId
 });
 /** 关闭评估用例弹窗；执行中的对话不受影响 */
-export const evalCaseClosed = (): UiAction => ({ type: "ui/evalCaseClosed" });
+export const evalCaseClosed = (): UiAction => ({ type: 'ui/evalCaseClosed' });
 /** 记下一条用例最近一次的执行结果 */
 export const evalRunRecorded = (run: EvalRunView): UiAction => ({
-  type: "ui/evalRunRecorded",
-  run,
+  type: 'ui/evalRunRecorded',
+  run
 });
 /** 设置侧栏收起 */
 export const collapsedSet = (collapsed: boolean): UiAction => ({
-  type: "ui/collapsedSet",
-  collapsed,
+  type: 'ui/collapsedSet',
+  collapsed
 });
 /** 切换侧栏收起 */
 export const collapsedToggled = (): UiAction => ({
-  type: "ui/collapsedToggled",
+  type: 'ui/collapsedToggled'
 });
 /** 置顶或取消置顶 */
 export const pinnedToggled = (sessionId: string): UiAction => ({
-  type: "ui/pinnedToggled",
-  sessionId,
+  type: 'ui/pinnedToggled',
+  sessionId
 });
 /** 归档或取消归档 */
 export const archivedToggled = (sessionId: string): UiAction => ({
-  type: "ui/archivedToggled",
-  sessionId,
+  type: 'ui/archivedToggled',
+  sessionId
 });
 /** 展开或折叠进程区一条 */
 export const processToggled = (key: string, open: boolean): UiAction => ({
-  type: "ui/processToggled",
+  type: 'ui/processToggled',
   key,
-  open,
+  open
 });
 /** 设置回答后是否推荐追问 */
 export const suggestEnabledSet = (enabled: boolean): UiAction => ({
-  type: "ui/suggestEnabledSet",
-  enabled,
+  type: 'ui/suggestEnabledSet',
+  enabled
 });
 /** 切换密钥所属提供方 */
 export const credentialProviderSet = (provider: string): UiAction => ({
-  type: "ui/credentialProviderSet",
-  provider,
+  type: 'ui/credentialProviderSet',
+  provider
 });
 
 /** 打开我的 Bangumi 主页 */
-export const meOpened = (): MeAction => ({ type: "me/opened" });
+export const meOpened = (): MeAction => ({ type: 'me/opened' });
 /** 关闭我的 Bangumi 主页 */
-export const meClosed = (): MeAction => ({ type: "me/closed" });
+export const meClosed = (): MeAction => ({ type: 'me/closed' });
 /** 开始拉取在看与想看 */
-export const meLoading = (): MeAction => ({ type: "me/loading" });
+export const meLoading = (): MeAction => ({ type: 'me/loading' });
 /** 拉取完成 */
-export const meLoaded = (view: MyCollectionsView): MeAction => ({ type: "me/loaded", view });
+export const meLoaded = (view: MyCollectionsView): MeAction => ({ type: 'me/loaded', view });
 /** 拉取失败 */
-export const meFailed = (message: string): MeAction => ({ type: "me/failed", message });
+export const meFailed = (message: string): MeAction => ({ type: 'me/failed', message });
 /** 开始读写订阅 */
-export const meSubscriptionsLoading = (): MeAction => ({ type: "me/subscriptionsLoading" });
+export const meSubscriptionsLoading = (): MeAction => ({ type: 'me/subscriptionsLoading' });
 /** 订阅读写完成 */
-export const meSubscriptionsLoaded = (items: SubscriptionItem[]): MeAction => ({ type: "me/subscriptionsLoaded", items });
+export const meSubscriptionsLoaded = (items: SubscriptionItem[]): MeAction => ({
+  type: 'me/subscriptionsLoaded',
+  items
+});
 /** 订阅读写失败 */
-export const meSubscriptionsFailed = (message: string): MeAction => ({ type: "me/subscriptionsFailed", message });
+export const meSubscriptionsFailed = (message: string): MeAction => ({
+  type: 'me/subscriptionsFailed',
+  message
+});

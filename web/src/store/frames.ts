@@ -4,9 +4,15 @@
  * 职责：把一帧宿主事件翻译成要派发的动作列表。
  * 边界：不做状态变更，变更由 reducer 负责。
  */
-import { deltaReceived, frameReceived, meSubscriptionsLoaded, sessionsUpdated, streamFatal } from './actions';
-import type { AppAction } from './actions';
 import type { ServerEvent } from '../types/protocol';
+import {
+  deltaReceived,
+  frameReceived,
+  meSubscriptionsLoaded,
+  sessionsUpdated,
+  streamFatal
+} from './actions';
+import type { AppAction } from './actions';
 
 /** 分派一帧事件 */
 export function frameActions(frame: ServerEvent): AppAction[] {

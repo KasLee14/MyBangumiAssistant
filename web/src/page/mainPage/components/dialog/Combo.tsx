@@ -41,7 +41,9 @@ export function Combo({ options, value, labelId, onChange }: ComboProps): ReactN
   const selectedIndex = options.findIndex(option => option.value === value);
   const current = options[selectedIndex];
 
-  useEffect(() => { openRef.current = open; }, [open]);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -57,7 +59,8 @@ export function Combo({ options, value, labelId, onChange }: ComboProps): ReactN
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent): void => {
-      if (root.current && event.target instanceof Node && !root.current.contains(event.target)) setOpen(false);
+      if (root.current && event.target instanceof Node && !root.current.contains(event.target))
+        setOpen(false);
     };
     window.addEventListener('mousedown', onPointerDown);
     return () => window.removeEventListener('mousedown', onPointerDown);
@@ -103,7 +106,9 @@ export function Combo({ options, value, labelId, onChange }: ComboProps): ReactN
         }}
       >
         {current ? current.label : value}
-        <span className="dlgCaret" aria-hidden="true">▾</span>
+        <span className="dlgCaret" aria-hidden="true">
+          ▾
+        </span>
       </button>
       <div className="dlgMenu" id={menuId} role="listbox" aria-labelledby={labelId}>
         {options.map((option, index) => (
@@ -113,7 +118,9 @@ export function Combo({ options, value, labelId, onChange }: ComboProps): ReactN
             role="option"
             className="dlgOption"
             aria-selected={option.value === value}
-            ref={element => { items.current[index] = element; }}
+            ref={element => {
+              items.current[index] = element;
+            }}
             onClick={() => pick(option.value)}
             onKeyDown={event => {
               if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -123,7 +130,9 @@ export function Combo({ options, value, labelId, onChange }: ComboProps): ReactN
             }}
           >
             <span className="dlgOptionLabel">{option.label}</span>
-            {option.meta === undefined ? null : <span className="dlgOptionMeta">{option.meta}</span>}
+            {option.meta === undefined ? null : (
+              <span className="dlgOptionMeta">{option.meta}</span>
+            )}
             {option.value === value ? <span aria-hidden="true">✓</span> : null}
           </button>
         ))}

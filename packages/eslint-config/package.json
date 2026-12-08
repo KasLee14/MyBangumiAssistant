@@ -1,0 +1,26 @@
+{
+  "name": "@bgm/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "四包共用的 ESLint flat config：基础、TS 类型感知、Web、Node、Electron 五个入口。",
+  "exports": {
+    "./base": "./base.mjs",
+    "./ts": "./ts.mjs",
+    "./web": "./web.mjs",
+    "./node": "./node.mjs",
+    "./electron": "./electron.mjs"
+  },
+  "dependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "globals": "17.15.0",
+    "typescript-eslint": "8.75.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0",
+    "typescript": "^5.9.0"
+  }
+}

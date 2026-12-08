@@ -5,6 +5,7 @@
  * 边界：只写 CSS 变量；圆角与底色由消费方决定。
  */
 import { useCallback, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+
 import './PointerGlow.css';
 
 /** 外发光起始的边缘距离 */
@@ -36,7 +37,7 @@ export function PointerGlow({
   glowRadius = 40,
   intensity = 1,
   coneSpread = 25,
-  fillOpacity = .5,
+  fillOpacity = 0.5
 }: PointerGlowProps): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -53,7 +54,10 @@ export function PointerGlow({
     const rawAngle = dx === 0 && dy === 0 ? 0 : (Math.atan2(dy, dx) * 180) / Math.PI + 90;
 
     card.style.setProperty('--edge-proximity', `${(edge * 100).toFixed(3)}`);
-    card.style.setProperty('--cursor-angle', `${(rawAngle < 0 ? rawAngle + 360 : rawAngle).toFixed(3)}deg`);
+    card.style.setProperty(
+      '--cursor-angle',
+      `${(rawAngle < 0 ? rawAngle + 360 : rawAngle).toFixed(3)}deg`
+    );
   }, []);
 
   const style = {
@@ -62,7 +66,7 @@ export function PointerGlow({
     '--fill-opacity': fillOpacity,
     '--glow-intensity': intensity,
     '--edge-sensitivity': EDGE_SENSITIVITY,
-    '--color-sensitivity': COLOR_SENSITIVITY,
+    '--color-sensitivity': COLOR_SENSITIVITY
   } as CSSProperties;
 
   const rootClass = className === undefined ? 'pointerGlow' : `pointerGlow ${className}`;

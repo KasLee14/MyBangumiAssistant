@@ -5,13 +5,14 @@
  * 边界：不放工具参数与数据口径；单个工具的口径在 ../tools/。
  */
 import { SHOW_INTENTS, SHOW_SPECS } from '@bgm/contract';
+
 import type { PromptSection } from '../../utils/contract/prompt.js';
 
 const SHOW_HEAD = `正文里可以写展示标记，独占一行或写在一句话末尾都可以，只有写了才会展示。
 语法：[[show:意图|参数]]，参数写成 key=value，多个用 & 连接；值只能取数据里出现过的 id、用户名或枚举。`;
 
 /** 意图清单：名字与一句能力都来自跨端契约，顺序即提示词顺序 */
-const SHOW_LIST = SHOW_INTENTS.map((intent) => {
+const SHOW_LIST = SHOW_INTENTS.map(intent => {
   const spec = SHOW_SPECS[intent];
   return `- ${intent}（${spec.label}）：${spec.summary}；例如 ${spec.example}`;
 });

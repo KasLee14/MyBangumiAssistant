@@ -5,6 +5,7 @@
  * 边界：只放 zod 契约与字段说明，不含执行逻辑。
  */
 import * as z from 'zod';
+
 import { SUBJECT_TYPE } from '../../../lib/contract.js';
 
 export const schema = {
@@ -18,5 +19,5 @@ export const schema = {
     .optional()
     .describe('收藏状态：1=想看/读/听/玩, 2=看过/读/听/玩, 3=在看/读/听/玩, 4=搁置, 5=抛弃'),
   limit: z.number().int().min(1).max(50).default(20).describe('每页条数（1-50，默认 20）'),
-  offset: z.number().int().min(0).max(10000).default(0).describe('分页偏移量，默认 0'),
+  offset: z.number().int().min(0).max(10000).default(0).describe('分页偏移量，默认 0')
 } as const;

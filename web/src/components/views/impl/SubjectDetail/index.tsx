@@ -5,7 +5,9 @@
  * 边界：只读详情载荷，缺字段整行省略。
  */
 import type { CSSProperties, ReactNode } from 'react';
+
 import type { InfoboxItem, SubjectDetails, ToolResultOf } from '@bgm/contract';
+
 import { countText, dateText, scoreText } from '../../format';
 import { RankTag, Stars, TypeTag } from '../../parts/Badges';
 import { Bar, Kv, MetaRow, Section } from '../../parts/Meta';
@@ -25,7 +27,7 @@ const COLLECT_KEYS = [
   ['collect', '看过'],
   ['doing', '在看'],
   ['onHold', '搁置'],
-  ['dropped', '抛弃'],
+  ['dropped', '抛弃']
 ] as const;
 
 /** 资料值转成节点 */
@@ -49,9 +51,10 @@ function infoboxOf(items: readonly InfoboxItem[], key: string): ReactNode {
 /** 侧栏固定资料行，按 SPEC_KEYS 顺序给值 */
 function specRows(item: SubjectDetails): (readonly [string, ReactNode])[] {
   const infobox = item.infobox ?? [];
-  const episodes = item.totalEpisodes !== null && item.totalEpisodes > 0
-    ? `${item.totalEpisodes} 话`
-    : infoboxOf(infobox, '话数');
+  const episodes =
+    item.totalEpisodes !== null && item.totalEpisodes > 0
+      ? `${item.totalEpisodes} 话`
+      : infoboxOf(infobox, '话数');
   const values: Record<(typeof SPEC_KEYS)[number], ReactNode> = {
     中文名: item.nameCn === null || item.nameCn === '' ? null : item.nameCn,
     话数: episodes,
@@ -59,7 +62,7 @@ function specRows(item: SubjectDetails): (readonly [string, ReactNode])[] {
     原作: infoboxOf(infobox, '原作'),
     导演: infoboxOf(infobox, '导演'),
     动画制作: infoboxOf(infobox, '动画制作'),
-    官方网站: infoboxOf(infobox, '官方网站'),
+    官方网站: infoboxOf(infobox, '官方网站')
   };
   return SPEC_KEYS.map(key => [key, values[key]] as const);
 }
@@ -88,7 +91,11 @@ function scoreTail(item: SubjectDetails): ReactNode {
   return (
     <span className="vDetailScoreTail">
       {count === null ? null : <span>{`${count} 人评分`}</span>}
-      {count === null || !ranked ? null : <span className="vDot" aria-hidden="true">·</span>}
+      {count === null || !ranked ? null : (
+        <span className="vDot" aria-hidden="true">
+          ·
+        </span>
+      )}
       {ranked ? <RankTag value={item.rank} /> : null}
     </span>
   );
@@ -112,7 +119,9 @@ function collectionStats(stats: SubjectDetails['collectionStats']): ReactNode {
             <span>{label}</span>
             <b className="vCollectValue">{countText(stats[key]) ?? '0'}</b>
             {total === 0 ? null : (
-              <small className="vCollectPct">{Math.round(((stats[key] ?? 0) / total) * 100)}%</small>
+              <small className="vCollectPct">
+                {Math.round(((stats[key] ?? 0) / total) * 100)}%
+              </small>
             )}
           </span>
         ))}
@@ -128,7 +137,8 @@ export function SubjectDetail({ data }: { data: ToolResultOf<'subject_details'> 
   const bars = ratingBars(item.ratingDistribution);
   const stats = collectionStats(item.collectionStats);
   const score = scoreText(item.score);
-  const episodes = item.totalEpisodes !== null && item.totalEpisodes > 0 ? `${item.totalEpisodes} 话` : null;
+  const episodes =
+    item.totalEpisodes !== null && item.totalEpisodes > 0 ? `${item.totalEpisodes} 话` : null;
   const link = item.url ?? undefined;
   return (
     <>
@@ -142,7 +152,9 @@ export function SubjectDetail({ data }: { data: ToolResultOf<'subject_details'> 
             </span>
             <div className="vDetailHeadBody">
               <h3 className="vDetailName">
-                <a className="vDetailNameLink" href={link} target="_blank" rel="noreferrer">{item.name}</a>
+                <a className="vDetailNameLink" href={link} target="_blank" rel="noreferrer">
+                  {item.name}
+                </a>
               </h3>
               <div className="vDetailFacts">
                 <TypeTag type={item.type} label={item.typeLabel} />
@@ -160,14 +172,28 @@ export function SubjectDetail({ data }: { data: ToolResultOf<'subject_details'> 
           </div>
           <Section
             title="简介"
-            note={item.summaryTruncated === true ? `已截断（原文 ${countText(item.summaryTotalChars) ?? '未知'} 字）` : null}
+            note={
+              item.summaryTruncated === true
+                ? `已截断（原文 ${countText(item.summaryTotalChars) ?? '未知'} 字）`
+                : null
+            }
           >
-            {summary === '' ? <p className="vProse">暂无简介</p> : <p className="vDetailSummary">{summary}</p>}
+            {summary === '' ? (
+              <p className="vProse">暂无简介</p>
+            ) : (
+              <p className="vDetailSummary">{summary}</p>
+            )}
           </Section>
-          {bars === null ? null : <Section title="评分分布"><div className="vBars">{bars}</div></Section>}
+          {bars === null ? null : (
+            <Section title="评分分布">
+              <div className="vBars">{bars}</div>
+            </Section>
+          )}
         </div>
         <aside className="vDetailColSide">
-          <Section title="资料"><Kv rows={specRows(item)} /></Section>
+          <Section title="资料">
+            <Kv rows={specRows(item)} />
+          </Section>
           {stats === null ? null : <Section title="收藏">{stats}</Section>}
         </aside>
       </div>

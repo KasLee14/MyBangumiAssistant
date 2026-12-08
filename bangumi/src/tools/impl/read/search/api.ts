@@ -5,7 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
-import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
+import { renderSitePage, RESULT_SPECS } from '@bgm/contract';
 
 export const searchApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -20,21 +20,61 @@ export const searchApi: ToolApiView = {
       query: ['limit', 'offset'],
       body: ['keyword', 'sort', 'filter'],
       params: [
-        { name: 'keyword', type: 'string', required: true, description: '关键词；可为空，做纯条件筛选' },
-        { name: 'subject_type', type: 'enum', required: false, description: '1 书籍 · 2 动画 · 3 音乐 · 4 游戏 · 6 三次元' },
-        { name: 'sort', type: 'enum', required: false, description: 'match 相关度（默认）· heat 热度 · rank 排名 · score 评分' },
-        { name: 'tags', type: 'string[]', required: false, description: '用户标签，最多 10 个，同时满足' },
-        { name: 'meta_tags', type: 'string[]', required: false, description: '公共元标签，支持 -标签 排除' },
+        {
+          name: 'keyword',
+          type: 'string',
+          required: true,
+          description: '关键词；可为空，做纯条件筛选'
+        },
+        {
+          name: 'subject_type',
+          type: 'enum',
+          required: false,
+          description: '1 书籍 · 2 动画 · 3 音乐 · 4 游戏 · 6 三次元'
+        },
+        {
+          name: 'sort',
+          type: 'enum',
+          required: false,
+          description: 'match 相关度（默认）· heat 热度 · rank 排名 · score 评分'
+        },
+        {
+          name: 'tags',
+          type: 'string[]',
+          required: false,
+          description: '用户标签，最多 10 个，同时满足'
+        },
+        {
+          name: 'meta_tags',
+          type: 'string[]',
+          required: false,
+          description: '公共元标签，支持 -标签 排除'
+        },
         { name: 'rating_min', type: 'number', required: false, description: '评分下限 0–10' },
         { name: 'rating_max', type: 'number', required: false, description: '评分上限 0–10' },
         { name: 'rating_count_min', type: 'integer', required: false, description: '评分人数下限' },
         { name: 'rating_count_max', type: 'integer', required: false, description: '评分人数上限' },
         { name: 'rank_min', type: 'integer', required: false, description: '站内排名下限，≥1' },
         { name: 'rank_max', type: 'integer', required: false, description: '站内排名上限' },
-        { name: 'air_date_min', type: 'string', required: false, description: '放送/发售起始日期 YYYY-MM-DD' },
-        { name: 'air_date_max', type: 'string', required: false, description: '放送/发售截止日期 YYYY-MM-DD' },
+        {
+          name: 'air_date_min',
+          type: 'string',
+          required: false,
+          description: '放送/发售起始日期 YYYY-MM-DD'
+        },
+        {
+          name: 'air_date_max',
+          type: 'string',
+          required: false,
+          description: '放送/发售截止日期 YYYY-MM-DD'
+        },
         { name: 'limit', type: 'integer', required: false, description: '每页条数 1–50，默认 20' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量 0–10000，默认 0' },
+        {
+          name: 'offset',
+          type: 'integer',
+          required: false,
+          description: '分页偏移量 0–10000，默认 0'
+        }
       ],
       requestExample: `POST /v0/search/subjects?limit=20&offset=0
 
@@ -83,7 +123,7 @@ export const searchApi: ToolApiView = {
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.subject_search.site, { sourceQuery: '轻音', cat: '2' }),
       pageNote: '搜索结果页；cat 1/2/3/4/6 对应书籍/动画/音乐/游戏/三次元',
-      note: '带 tags、rating、rank、air_date 或换排序时，站内没有准确对应页——只能给丢了条件的近似搜索页。',
+      note: '带 tags、rating、rank、air_date 或换排序时，站内没有准确对应页——只能给丢了条件的近似搜索页。'
     },
     {
       key: 'target=person',
@@ -95,9 +135,19 @@ export const searchApi: ToolApiView = {
       body: ['keyword', 'filter.career'],
       params: [
         { name: 'keyword', type: 'string', required: true, description: '非空关键词' },
-        { name: 'career', type: 'enum[]', required: false, description: 'producer · mangaka · artist · seiyu · writer · illustrator · actor' },
+        {
+          name: 'career',
+          type: 'enum[]',
+          required: false,
+          description: 'producer · mangaka · artist · seiyu · writer · illustrator · actor'
+        },
         { name: 'limit', type: 'integer', required: false, description: '每页条数 1–50，默认 20' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量 0–10000，默认 0' },
+        {
+          name: 'offset',
+          type: 'integer',
+          required: false,
+          description: '分页偏移量 0–10000，默认 0'
+        }
       ],
       requestExample: `POST /v0/search/persons?limit=20&offset=0
 
@@ -130,7 +180,7 @@ export const searchApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.person_search.site, { sourceQuery: '花泽香菜' }),
-      pageNote: 'cat=prsn；翻页用 page=N；career 在页面上没有对应参数',
+      pageNote: 'cat=prsn；翻页用 page=N；career 在页面上没有对应参数'
     },
     {
       key: 'target=character',
@@ -143,7 +193,12 @@ export const searchApi: ToolApiView = {
       params: [
         { name: 'keyword', type: 'string', required: true, description: '非空关键词' },
         { name: 'limit', type: 'integer', required: false, description: '每页条数 1–50，默认 20' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量 0–10000，默认 0' },
+        {
+          name: 'offset',
+          type: 'integer',
+          required: false,
+          description: '分页偏移量 0–10000，默认 0'
+        }
       ],
       requestExample: `POST /v0/search/characters?limit=20&offset=0
 
@@ -176,7 +231,7 @@ export const searchApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.character_search.site, { sourceQuery: '凉宫春日' }),
-      pageNote: 'cat=crt；翻页用 page=N',
-    },
-  ],
+      pageNote: 'cat=crt；翻页用 page=N'
+    }
+  ]
 };

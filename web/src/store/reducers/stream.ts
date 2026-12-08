@@ -4,7 +4,12 @@
  * 职责：处理状态帧与增量帧，维护条目与摊平显示。
  * 边界：不生成帧，帧由宿主下发。
  */
-import type { ChatScalarsView, MessageBlock, ServerEvent, TranscriptItemView } from '../../types/protocol';
+import type {
+  ChatScalarsView,
+  MessageBlock,
+  ServerEvent,
+  TranscriptItemView
+} from '../../types/protocol';
 import type { AppAction } from './index';
 
 /** 首帧到达前的占位状态 */
@@ -21,7 +26,7 @@ export const INITIAL_SCALARS: ChatScalarsView = {
   tokenUsage: null,
   contextUsage: null,
   liveContent: [],
-  liveThinking: '',
+  liveThinking: ''
 };
 
 /** 乐观回显的本地条目 */
@@ -59,17 +64,22 @@ export const INITIAL_STREAM_STATE: StreamState = {
   connected: false,
   pendingEcho: null,
   displayedContent: [],
-  pacedTarget: [],
+  pacedTarget: []
 };
 
 /** 按 id 合并增量帧条目 */
-export function mergeItems(previous: TranscriptItemView[], incoming: TranscriptItemView[]): TranscriptItemView[] {
+export function mergeItems(
+  previous: TranscriptItemView[],
+  incoming: TranscriptItemView[]
+): TranscriptItemView[] {
   const merged = [...previous];
   const positions = new Map(merged.map((item, index) => [item.id, index] as const));
   for (const item of incoming) {
     const at = positions.get(item.id);
-    if (at === undefined) { positions.set(item.id, merged.length); merged.push(item); }
-    else merged[at] = item;
+    if (at === undefined) {
+      positions.set(item.id, merged.length);
+      merged.push(item);
+    } else merged[at] = item;
   }
   return merged;
 }
@@ -78,7 +88,10 @@ export function mergeItems(previous: TranscriptItemView[], incoming: TranscriptI
 export type StreamFrame = Extract<ServerEvent, { type: 'state' }>;
 
 /** 判断全量帧条目与当前一致 */
-function sameItems(previous: readonly TranscriptItemView[], incoming: readonly TranscriptItemView[]): boolean {
+function sameItems(
+  previous: readonly TranscriptItemView[],
+  incoming: readonly TranscriptItemView[]
+): boolean {
   if (previous.length !== incoming.length) return false;
   for (let index = 0; index < previous.length; index += 1) {
     const before = previous[index];
@@ -103,30 +116,45 @@ export type StreamAction =
   | { type: 'stream/pendingEchoSet'; echo: PendingEcho };
 
 /** 会话流 reducer */
-export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action: AppAction): StreamState {
+export function streamReducer(
+  state: StreamState = INITIAL_STREAM_STATE,
+  action: AppAction
+): StreamState {
   switch (action.type) {
     case 'stream/frame': {
       const { frame } = action;
       if (frame.instanceId === state.instanceId && frame.revision < state.revision) return state;
-      const switched = frame.instanceId !== state.instanceId || frame.state.sessionId !== state.sessionId;
+      const switched =
+        frame.instanceId !== state.instanceId || frame.state.sessionId !== state.sessionId;
       const replaced = switched || frame.full;
-      const items = !replaced ? mergeItems(state.items, frame.items)
-        : !switched && sameItems(state.items, frame.items) ? state.items
+      const items = !replaced
+        ? mergeItems(state.items, frame.items)
+        : !switched && sameItems(state.items, frame.items)
+          ? state.items
           : frame.items;
       const echo = state.pendingEcho;
-      const settledByHost = echo !== null
-        && items.some(item => item.kind === 'user' && item.text === echo.text);
+      const settledByHost =
+        echo !== null && items.some(item => item.kind === 'user' && item.text === echo.text);
       const otherSession = echo !== null && frame.state.sessionId !== echo.sessionId;
       const pendingEcho = echo === null || settledByHost || otherSession ? null : echo;
       const live = frame.state.liveContent;
       const nextRound = frame.items.some(item => item.kind === 'user');
-      const tail = !switched && !nextRound
-        && live.length === 0 && state.pacedTarget.length > 0 && state.displayedContent.length > 0;
+      const tail =
+        !switched &&
+        !nextRound &&
+        live.length === 0 &&
+        state.pacedTarget.length > 0 &&
+        state.displayedContent.length > 0;
       return {
-        ...state, ...frame.state,
-        instanceId: frame.instanceId, revision: frame.revision, items, connected: true, pendingEcho,
+        ...state,
+        ...frame.state,
+        instanceId: frame.instanceId,
+        revision: frame.revision,
+        items,
+        connected: true,
+        pendingEcho,
         pacedTarget: tail ? state.pacedTarget : live,
-        displayedContent: tail ? state.displayedContent : live,
+        displayedContent: tail ? state.displayedContent : live
       };
     }
     case 'stream/delta': {
@@ -137,7 +165,7 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
       const append = frame.delta.text;
       if (append !== null) {
         const previous = state.liveContent[append.index];
-        if (previous !== undefined && previous.type === 'text') {
+        if (previous?.type === 'text') {
           const next = [...state.liveContent];
           next[append.index] = { type: 'text', text: previous.text + append.delta };
           liveContent = next;
@@ -150,11 +178,13 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
         pacedTarget: liveContent,
         liveThinking: state.liveThinking + frame.delta.thinking,
         revision: frame.revision,
-        connected: true,
+        connected: true
       };
     }
     case 'stream/paced':
-      return state.displayedContent === action.content ? state : { ...state, displayedContent: action.content };
+      return state.displayedContent === action.content
+        ? state
+        : { ...state, displayedContent: action.content };
     case 'stream/pacedDone':
       return state.displayedContent.length === 0 && state.pacedTarget.length === 0
         ? state
@@ -164,7 +194,8 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
         if (item.kind === 'tool' && (item.state === 'running' || item.state === 'waiting')) {
           return { ...item, state: 'unknown' as const };
         }
-        if (item.kind === 'reasoning' && item.state === 'running') return { ...item, state: 'done' as const };
+        if (item.kind === 'reasoning' && item.state === 'running')
+          return { ...item, state: 'done' as const };
         return item;
       });
       return {
@@ -173,11 +204,13 @@ export function streamReducer(state: StreamState = INITIAL_STREAM_STATE, action:
         status: action.message,
         connected: false,
         busy: false,
-        cancelling: false,
+        cancelling: false
       };
     }
     case 'stream/connected':
-      return state.connected === action.connected ? state : { ...state, connected: action.connected };
+      return state.connected === action.connected
+        ? state
+        : { ...state, connected: action.connected };
     case 'stream/pendingEchoSet':
       return { ...state, pendingEcho: action.echo };
     default:

@@ -6,10 +6,11 @@
  */
 import { lazy, Suspense, type ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
+
+import { PATH } from '../constants/paths';
 import { MainPage } from '../page/mainPage';
 import { ToolsPage } from '../page/tools';
 import { NotFoundPage } from './NotFound';
-import { PATH } from '../constants/paths';
 
 /** 实验室按需加载：示例载荷不进主包 */
 const LabPage = lazy(async () => {
@@ -31,8 +32,22 @@ function LazyPage({ children }: { children: ReactNode }): ReactNode {
 /** 全部页面分支 */
 export const routes: RouteObject[] = [
   { path: PATH.home, element: <MainPage /> },
-  { path: PATH.lab, element: <LazyPage><LabPage /></LazyPage> },
+  {
+    path: PATH.lab,
+    element: (
+      <LazyPage>
+        <LabPage />
+      </LazyPage>
+    )
+  },
   { path: PATH.tools, element: <ToolsPage /> },
-  { path: PATH.agent, element: <LazyPage><AgentPage /></LazyPage> },
-  { path: '*', element: <NotFoundPage /> },
+  {
+    path: PATH.agent,
+    element: (
+      <LazyPage>
+        <AgentPage />
+      </LazyPage>
+    )
+  },
+  { path: '*', element: <NotFoundPage /> }
 ];

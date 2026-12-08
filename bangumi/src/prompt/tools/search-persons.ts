@@ -13,7 +13,7 @@ export const searchPersonsContract: ToolContract = {
     'page.total 只是估计值（totalKind=estimated），只表示还有未取回的条目；不要据此推断剩余条目。',
     '需要更多时沿 page.nextOffset 续读；未续读就写「其余未查看」。',
     'career 是职业筛选，命中的条目可能同时有多个职业；不要据此断言某人只做这一行。',
-    '只有 0 结果或用户明确要更多时才换关键词重搜。',
+    '只有 0 结果或用户明确要更多时才换关键词重搜。'
   ],
-  example: { keyword: '花泽香菜', career: ['seiyu'], limit: 20 },
+  example: { keyword: '花泽香菜', career: ['seiyu'], limit: 20 }
 };

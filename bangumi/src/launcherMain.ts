@@ -9,7 +9,7 @@ import {
   BANGUMI_PROMPT_SECTIONS,
   BANGUMI_SYSTEM_PROMPT,
   BANGUMI_TOOL_CONTRACTS,
-  buildToolPrompts,
+  buildToolPrompts
 } from './prompt/index.js';
 import { assertToolResultCoverage, BANGUMI_TOOLS } from './tools/index.js';
 import { runHost } from './utils/launcher/index.js';
@@ -17,7 +17,7 @@ import { runHost } from './utils/launcher/index.js';
 /** 唯一入口：注入工具清单、系统提示词与工具契约，交给宿主编排 */
 export function launcherMain(
   argv = process.argv.slice(2),
-  systemPrompt = BANGUMI_SYSTEM_PROMPT,
+  systemPrompt = BANGUMI_SYSTEM_PROMPT
 ): Promise<number> {
   // 结果对账：声明的结果种类必须都有展示规格，否则渲染契约时取不到视图名。
   assertToolResultCoverage(BANGUMI_TOOLS);
@@ -29,6 +29,6 @@ export function launcherMain(
     promptSections: BANGUMI_PROMPT_SECTIONS,
     toolPrompts,
     toolContracts: BANGUMI_TOOL_CONTRACTS,
-    promptNotes: BANGUMI_PROMPT_NOTES,
+    promptNotes: BANGUMI_PROMPT_NOTES
   });
 }

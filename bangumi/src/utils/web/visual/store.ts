@@ -4,9 +4,10 @@
  * 职责：定位基线目录与运行产物目录，持有最近一次执行的进度快照。
  * 边界：不执行、不比对；图片字节由调用方传入。
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import type { VisualProgressView, VisualRunView } from '@bgm/contract';
 
 /** 仓库根：编译后本文件在 `bangumi/dist/src/utils/web/visual/`，上六级回到根。 */
@@ -88,7 +89,11 @@ export function writeRunMeta(runId: string, meta: RunMeta): void {
 export function readRunMeta(runId: string): RunMeta | undefined {
   const path = join(runRoot(), runId, 'meta.json');
   if (!existsSync(path)) return undefined;
-  try { return JSON.parse(readFileSync(path, 'utf8')) as RunMeta; } catch { return undefined; }
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as RunMeta;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 找某条用例最近一次执行；目录名以时间戳开头，字典序即时间序。 */
@@ -97,7 +102,7 @@ export function latestRunOf(caseId: string): { runId: string; meta: RunMeta } | 
   let best: { runId: string; meta: RunMeta } | undefined;
   for (const runId of readdirSync(runRoot())) {
     const meta = readRunMeta(runId);
-    if (meta === undefined || meta.caseId !== caseId) continue;
+    if (meta?.caseId !== caseId) continue;
     if (best === undefined || runId > best.runId) best = { runId, meta };
   }
   return best;
@@ -105,7 +110,9 @@ export function latestRunOf(caseId: string): { runId: string; meta: RunMeta } | 
 
 /** 当前进度：正在跑的用例与已完成结果。 */
 let current: { caseId: string | null; running: boolean; runs: VisualRunView[] } = {
-  caseId: null, running: false, runs: [],
+  caseId: null,
+  running: false,
+  runs: []
 };
 
 /** 读进度快照。 */

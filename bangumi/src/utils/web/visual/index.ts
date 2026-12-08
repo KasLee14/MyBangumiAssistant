@@ -5,11 +5,31 @@
  * 边界：不持有 HTTP；页面地址与上限都由调用方给。
  */
 import type { Browser } from 'playwright-core';
-import type { VisualCaseView, VisualCatalogView, VisualProgressView, VisualRunView } from '@bgm/contract';
-import { VISUAL_CASES, caseOf, type VisualCaseDef } from './cases.js';
-import { createBrowser, runVisualCase, isLoopbackOrigin, VISUAL_TIMEOUT_MS, type VisualRunOptions } from './run.js';
+
+import type {
+  VisualCaseView,
+  VisualCatalogView,
+  VisualProgressView,
+  VisualRunView
+} from '@bgm/contract';
+
+import { caseOf, VISUAL_CASES, type VisualCaseDef } from './cases.js';
 import {
-  begin, hasBaseline, latestRunOf, progress, record, readRunFile, readRunMeta, settle, writeBaseline,
+  createBrowser,
+  isLoopbackOrigin,
+  runVisualCase,
+  VISUAL_TIMEOUT_MS,
+  type VisualRunOptions
+} from './run.js';
+import {
+  begin,
+  hasBaseline,
+  latestRunOf,
+  progress,
+  readRunFile,
+  record,
+  settle,
+  writeBaseline
 } from './store.js';
 
 /** 用例清单：按组件分组，并标出基线有没有建过。 */
@@ -28,7 +48,7 @@ export function visualCatalog(): VisualCatalogView {
       threshold: def.threshold,
       hasBaseline: hasBaseline(def.component, def.id),
       expect: def.expect ?? 'match',
-      note: def.note,
+      note: def.note
     };
     const list = groups.get(def.component);
     if (list === undefined) groups.set(def.component, [view]);
@@ -62,10 +82,12 @@ export function pickCases(only: readonly string[] | undefined): readonly VisualC
  * 整批只启动一个浏览器，每条新建 context；每条跑完就写一次进度，浏览器那边轮询就能逐条看到结果。
  */
 export async function runVisualCases(
-  defs: readonly VisualCaseDef[], options: VisualBatchOptions,
+  defs: readonly VisualCaseDef[],
+  options: VisualBatchOptions
 ): Promise<VisualRunView[]> {
   if (defs.length === 0) return [];
-  if (!begin(defs[0]?.id ?? '', options.reset)) throw new Error('已有视觉回归正在执行，等它结束再试。');
+  if (!begin(defs[0]?.id ?? '', options.reset))
+    throw new Error('已有视觉回归正在执行，等它结束再试。');
   const runs: VisualRunView[] = [];
   let browser: Browser | undefined;
   try {
@@ -76,7 +98,9 @@ export async function runVisualCases(
       runs.push(run);
     }
   } finally {
-    await browser?.close().catch(() => { /* 已断开。 */ });
+    await browser?.close().catch(() => {
+      /* 已断开。 */
+    });
     settle();
   }
   return runs;
@@ -105,7 +129,7 @@ export function visualProgress(options: { sessionOnly?: boolean } = {}): VisualP
 export function approveVisual(
   caseId: string,
   runId: string,
-  options: { allowMismatch?: boolean } = {},
+  options: { allowMismatch?: boolean } = {}
 ): { ok: boolean; message?: string } {
   const def = caseOf(caseId);
   if (def === undefined) return { ok: false, message: `没有这条视觉用例：${caseId}。` };
@@ -113,7 +137,8 @@ export function approveVisual(
     return { ok: false, message: '自检用例的基线不允许在浮窗里批准。' };
   }
   const bytes = readRunFile(runId, 'actual.png');
-  if (bytes === undefined) return { ok: false, message: `找不到这次执行的截图：${runId}/actual.png。` };
+  if (bytes === undefined)
+    return { ok: false, message: `找不到这次执行的截图：${runId}/actual.png。` };
   writeBaseline(def.component, def.id, bytes);
   return { ok: true };
 }
@@ -121,7 +146,7 @@ export function approveVisual(
 /** 用某条用例最近一次执行的结果重建基线；CLI 的 approve 走它。 */
 export function approveLatest(
   caseId: string,
-  options: { allowMismatch?: boolean } = {},
+  options: { allowMismatch?: boolean } = {}
 ): { ok: boolean; message?: string } {
   const found = latestRunOf(caseId);
   if (found === undefined) return { ok: false, message: `还没有这条用例的执行记录：${caseId}。` };

@@ -22,7 +22,7 @@ export {
   COLLECTION_TYPE_LABELS,
   EPISODE_TYPE_LABELS,
   PERSON_TYPE_LABELS,
-  SUBJECT_TYPE_LABELS,
+  SUBJECT_TYPE_LABELS
 } from './records.js';
 export {
   formatCharacterDetails,
@@ -33,5 +33,5 @@ export {
   formatSubjectComment,
   formatSubjectDetails,
   formatSubjectSummary,
-  imageUrlOf,
+  imageUrlOf
 } from './entities.js';

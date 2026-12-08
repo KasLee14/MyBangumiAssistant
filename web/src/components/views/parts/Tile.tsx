@@ -5,6 +5,7 @@
  * 边界：只排版封面与两行文本，不判断字段缺失。
  */
 import type { ReactNode } from 'react';
+
 import { Poster } from './Poster';
 
 /** 砖块入参 */

@@ -5,6 +5,7 @@
  * 边界：只放 zod 契约与字段说明，不含执行逻辑。
  */
 import * as z from 'zod';
+
 import { SUBJECT_TYPE } from '../../../lib/contract.js';
 
 export const schema = {
@@ -15,7 +16,11 @@ export const schema = {
     .optional()
     .describe('排序，默认 match：match(相关度)/heat(热度)/rank(排名)/score(评分)'),
   tags: z.array(z.string().min(1).max(100)).max(10).optional().describe('用户标签（同时满足）'),
-  meta_tags: z.array(z.string().min(1).max(100)).max(10).optional().describe('公共元标签（支持 -标签 排除）'),
+  meta_tags: z
+    .array(z.string().min(1).max(100))
+    .max(10)
+    .optional()
+    .describe('公共元标签（支持 -标签 排除）'),
   rating_min: z.number().min(0).max(10).optional().describe('最低评分'),
   rating_max: z.number().min(0).max(10).optional().describe('最高评分'),
   rating_count_min: z.number().int().min(0).optional().describe('最少评分人数'),
@@ -25,5 +30,5 @@ export const schema = {
   air_date_min: z.string().optional().describe('放送/发售起始日期（YYYY-MM-DD）'),
   air_date_max: z.string().optional().describe('放送/发售截止日期（YYYY-MM-DD）'),
   limit: z.number().int().min(1).max(50).default(20).describe('每页条数（1-50，默认 20）'),
-  offset: z.number().int().min(0).max(10000).default(0).describe('分页偏移量，默认 0'),
+  offset: z.number().int().min(0).max(10000).default(0).describe('分页偏移量，默认 0')
 } as const;

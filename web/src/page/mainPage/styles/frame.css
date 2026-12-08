@@ -66,8 +66,12 @@ body {
 }
 
 @keyframes shimmerSweep {
-  from { background-position: 100% 50%; }
-  to { background-position: 0% 50%; }
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0% 50%;
+  }
 }
 
 /* 提示与错误行 */
@@ -152,7 +156,12 @@ body {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
-  background-image: linear-gradient(90deg, var(--shimmer-lo) 0% 38%, var(--shimmer-hi) 50%, var(--shimmer-lo) 62% 100%);
+  background-image: linear-gradient(
+    90deg,
+    var(--shimmer-lo) 0% 38%,
+    var(--shimmer-hi) 50%,
+    var(--shimmer-lo) 62% 100%
+  );
   background-size: 200% 100%;
   background-repeat: no-repeat;
   background-position: 100% 50%;
@@ -163,8 +172,13 @@ body {
 }
 
 @keyframes runBreathe {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .45; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 
 /* 轮首头行 */
@@ -288,7 +302,12 @@ body {
 .procHead[data-live] .procHeadText {
   --shimmer-lo: var(--bgm-text-muted);
   --shimmer-hi: color-mix(in srgb, var(--bgm-text-muted) 28%, #fff);
-  background-image: linear-gradient(90deg, var(--shimmer-lo) 0% 38%, var(--shimmer-hi) 50%, var(--shimmer-lo) 62% 100%);
+  background-image: linear-gradient(
+    90deg,
+    var(--shimmer-lo) 0% 38%,
+    var(--shimmer-hi) 50%,
+    var(--shimmer-lo) 62% 100%
+  );
   background-size: 200% 100%;
   background-repeat: no-repeat;
   background-position: 100% 50%;
@@ -512,7 +531,9 @@ body {
   background: none;
   color: inherit;
   cursor: pointer;
-  transition: background var(--app-dur-instant) var(--app-ease-out), color var(--app-dur-instant) var(--app-ease-out);
+  transition:
+    background var(--app-dur-instant) var(--app-ease-out),
+    color var(--app-dur-instant) var(--app-ease-out);
 }
 
 /* 轮尾图标按钮悬停 */
@@ -603,7 +624,9 @@ body {
   font: var(--app-font-note);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--app-dur-instant) var(--app-ease-out), color var(--app-dur-instant) var(--app-ease-out);
+  transition:
+    background var(--app-dur-instant) var(--app-ease-out),
+    color var(--app-dur-instant) var(--app-ease-out);
 }
 
 /* 用量胶囊悬停 */
@@ -912,7 +935,7 @@ body {
 @media (max-width: 1024px) {
   /* 窄屏：侧栏收窄 */
   .appFrame {
-      --app-sidebar-width: 0px;
+    --app-sidebar-width: 0px;
   }
 }
 
@@ -937,13 +960,21 @@ body {
 }
 
 /* 侧栏占栅格 side 区 */
-.appFrame > .appSidebar { grid-area: side; }
+.appFrame > .appSidebar {
+  grid-area: side;
+}
 /* 对话区占栅格 main 区 */
-.appFrame > .appConversation { grid-area: main; }
+.appFrame > .appConversation {
+  grid-area: main;
+}
 
 @keyframes app-frame-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* 侧栏 */
@@ -1003,7 +1034,9 @@ body {
   height: 8px;
   border-radius: var(--bgm-r-pill);
   corner-shape: round;
-  transition: background var(--app-dur-base) var(--app-ease-out), box-shadow var(--app-dur-base) var(--app-ease-out);
+  transition:
+    background var(--app-dur-base) var(--app-ease-out),
+    box-shadow var(--app-dur-base) var(--app-ease-out);
 }
 
 /* 已连接 */
@@ -1032,7 +1065,9 @@ body {
   color: var(--bgm-on-accent);
   font: var(--app-font-sub);
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 主按钮悬停 */
@@ -1253,8 +1288,14 @@ body {
 }
 
 @keyframes appSessionMenuIn {
-  from { opacity: 0; transform: translateY(-4px) scale(.98); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* 菜单项图标 */
@@ -1375,7 +1416,11 @@ body {
   background: transparent;
   color: var(--bgm-text-muted);
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out), color var(--app-dur-fast) var(--app-ease-out), transform var(--app-dur-instant) var(--app-ease-out);
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out),
+    transform var(--app-dur-instant) var(--app-ease-out);
 }
 
 /* 图标按钮悬停 */
@@ -1387,7 +1432,7 @@ body {
 
 /* 图标按钮按下 */
 .appIconButton:active {
-  transform: scale(.94);
+  transform: scale(0.94);
 }
 
 /* 图标按钮焦点环 */
@@ -1401,7 +1446,8 @@ body {
   background: var(--bgm-primary-deep);
   border-color: var(--bgm-primary-deep);
   color: var(--bgm-on-accent);
-  box-shadow: 0 var(--app-space-4) var(--app-space-16) color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  box-shadow: 0 var(--app-space-4) var(--app-space-16)
+    color-mix(in srgb, var(--bgm-primary) 30%, transparent);
   transition:
     background var(--app-dur-fast) var(--app-ease-out),
     box-shadow var(--app-dur-fast) var(--app-ease-out),
@@ -1418,7 +1464,7 @@ body {
 
 /* 主色图标按钮禁用态 */
 .appIconButtonAccent:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -1451,7 +1497,9 @@ body {
   flex: none;
   border-radius: 50%;
   background: color-mix(in srgb, var(--bgm-primary) 55%, var(--bgm-surface));
-  transition: background var(--app-dur-base) var(--app-ease-out), box-shadow var(--app-dur-base) var(--app-ease-out);
+  transition:
+    background var(--app-dur-base) var(--app-ease-out),
+    box-shadow var(--app-dur-base) var(--app-ease-out);
 }
 
 /* 胶囊已连接 */
@@ -1571,7 +1619,12 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bgm-surface) 72%, transparent), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--bgm-surface) 72%, transparent),
+    transparent
+  );
   transform: translateX(-100%);
   animation: appSkeletonShimmer 1.4s linear infinite;
 }
@@ -1588,20 +1641,30 @@ body {
 }
 
 @keyframes appSkeletonIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes appSkeletonShimmer {
-  to { transform: translateX(100%); }
+  to {
+    transform: translateX(100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   /* 减少动态效果时关掉骨架入场 */
-  .appStageSkeleton { animation: none; }
+  .appStageSkeleton {
+    animation: none;
+  }
 
   /* 减少动态效果时关掉扫光 */
-  .appStageSkeletonBar::after { animation: none; }
+  .appStageSkeletonBar::after {
+    animation: none;
+  }
 }
 
 /* 加载更早的对话 */
@@ -1614,7 +1677,9 @@ body {
   color: var(--bgm-text-muted);
   font: var(--app-font-note);
   cursor: pointer;
-  transition: color var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    color var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 加载更早：悬停 */
@@ -1670,8 +1735,13 @@ body {
 }
 
 @keyframes app-cursor-breathe {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .25; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
 }
 
 /* 首屏 */
@@ -1693,7 +1763,7 @@ body {
   margin: 0;
   font-size: 32px;
   font-weight: 700;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   color: var(--bgm-text-strong);
 }
 
@@ -1791,7 +1861,9 @@ body {
   border-radius: 50%;
   background: var(--app-hairline-strong);
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), transform var(--app-dur-base) var(--app-ease-out);
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    transform var(--app-dur-base) var(--app-ease-out);
 }
 
 /* 导航点悬停 */
@@ -1815,21 +1887,21 @@ body {
 @media (max-width: 720px) {
   /* 窄屏：内容流内距 */
   .appStageFlow {
-      padding: 16px 14px var(--app-space-6);
+    padding: 16px 14px var(--app-space-6);
   }
 }
 
 @media (max-width: 720px) {
   /* 窄屏：内容列内距 */
   .appStageColumn {
-      max-width: 100%;
+    max-width: 100%;
   }
 }
 
 @media (max-width: 720px) {
   /* 窄屏：导轨贴边 */
   .appRail {
-      display: none;
+    display: none;
   }
 }
 

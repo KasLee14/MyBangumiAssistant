@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
+
 import { ProxyAgent } from 'undici';
 
 export type ProxySource = 'env' | 'windows' | 'direct';
@@ -36,7 +37,7 @@ function splitBypass(raw: string): string[] {
   return raw
     .toLowerCase()
     .split(/[,;\s]+/)
-    .map((item) => item.trim())
+    .map(item => item.trim())
     .filter(Boolean);
 }
 
@@ -51,7 +52,7 @@ export function parseEnvProxy(env: NodeJS.ProcessEnv = process.env): ProxyPolicy
     source: 'env',
     http,
     https,
-    bypass: splitBypass(env.NO_PROXY ?? env.no_proxy ?? ''),
+    bypass: splitBypass(env.NO_PROXY ?? env.no_proxy ?? '')
   };
 }
 
@@ -82,7 +83,7 @@ export function parseWindowsProxy(reg: WindowsRegistryProxy): ProxyPolicy | null
     source: 'windows',
     http,
     https,
-    bypass: splitBypass(reg.override),
+    bypass: splitBypass(reg.override)
   };
 }
 
@@ -116,7 +117,7 @@ export async function readWindowsSystemProxy(): Promise<WindowsRegistryProxy | n
   if (process.platform !== 'win32') return null;
   const regExe = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe');
   const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     execFile(
       regExe,
       ['query', key],
@@ -127,13 +128,16 @@ export async function readWindowsSystemProxy(): Promise<WindowsRegistryProxy | n
           return;
         }
         resolve(parseRegQueryOutput(stdout));
-      },
+      }
     );
   });
 }
 
 function isBypassed(policy: ProxyPolicy, targetUrl: URL): boolean {
-  const host = targetUrl.hostname.toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '');
+  const host = targetUrl.hostname
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/^\[|\]$/g, '');
   const port = Number(targetUrl.port || (targetUrl.protocol === 'https:' ? 443 : 80));
 
   for (const entry of policy.bypass) {
@@ -147,7 +151,7 @@ function isBypassed(policy: ProxyPolicy, targetUrl: URL): boolean {
     if (policy.source === 'windows' || hostPattern.includes('*')) {
       const regex = new RegExp(
         `^${hostPattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`,
-        'i',
+        'i'
       );
       if (regex.test(host)) return true;
     } else {
@@ -199,7 +203,12 @@ export class AutoProxyManager {
 
     const reg = await this.readWinProxy();
     const winPolicy = reg ? parseWindowsProxy(reg) : null;
-    const policy: ProxyPolicy = winPolicy ?? { source: 'direct', http: null, https: null, bypass: [] };
+    const policy: ProxyPolicy = winPolicy ?? {
+      source: 'direct',
+      http: null,
+      https: null,
+      bypass: []
+    };
     this.cachedWinPolicy = { policy, expiresAt: current + WINDOWS_PROXY_TTL_MS };
     return policy;
   }
@@ -219,7 +228,7 @@ export class AutoProxyManager {
   }
 
   async close(): Promise<void> {
-    const closers = [...this.agents.values()].map((agent) => agent.close().catch(() => {}));
+    const closers = [...this.agents.values()].map(agent => agent.close().catch(() => undefined));
     this.agents.clear();
     await Promise.all(closers);
   }

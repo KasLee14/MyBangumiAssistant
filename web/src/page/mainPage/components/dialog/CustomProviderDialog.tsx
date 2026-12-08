@@ -5,8 +5,13 @@
  * 边界：不切换模型，也不管理内置提供方。
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { useActions, useAppSelector } from '../../../../store';
-import { selectCredentialProvider, selectProviders } from '../../../../store';
+
+import {
+  selectCredentialProvider,
+  selectProviders,
+  useActions,
+  useAppSelector
+} from '../../../../store';
 import { Modal } from './Modal';
 import { SecretInput } from './SecretInput';
 
@@ -18,7 +23,8 @@ export function CustomProviderDialog(): ReactNode {
   const actions = useActions();
   const providers = useAppSelector(selectProviders);
   const credentialProvider = useAppSelector(selectCredentialProvider);
-  const isCustom = providers.find(candidate => candidate.id === credentialProvider)?.custom === true;
+  const isCustom =
+    providers.find(candidate => candidate.id === credentialProvider)?.custom === true;
 
   const [baseUrl, setBaseUrl] = useState('');
   const [key, setKey] = useState('');
@@ -29,21 +35,23 @@ export function CustomProviderDialog(): ReactNode {
   useEffect(() => {
     if (!isCustom) return;
     let cancelled = false;
-    void actions.providerDetail(credentialProvider)
+    void actions
+      .providerDetail(credentialProvider)
       .then(detail => {
         if (cancelled) return;
         setBaseUrl(detail.baseUrl);
         setKey(detail.key);
         setModel(detail.models[0] ?? '');
       })
-      .catch(() => { /* 回填失败就按新增填写 */ });
-    return () => { cancelled = true; };
+      .catch(() => {
+        /* 回填失败就按新增填写 */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [actions, credentialProvider, isCustom]);
 
-  const canSubmit = !busy
-    && baseUrl.trim() !== ''
-    && key.trim() !== ''
-    && model.trim() !== '';
+  const canSubmit = !busy && baseUrl.trim() !== '' && key.trim() !== '' && model.trim() !== '';
 
   const apply = async (): Promise<void> => {
     if (!canSubmit) return;
@@ -55,7 +63,7 @@ export function CustomProviderDialog(): ReactNode {
         baseUrl: baseUrl.trim(),
         models: [model.trim()],
         key: key.trim(),
-        persist: true,
+        persist: true
       });
       actions.closePane();
     } catch (failure) {
@@ -83,18 +91,28 @@ export function CustomProviderDialog(): ReactNode {
     <Modal
       title="自定义提供方"
       onClose={actions.closePane}
-      footer={(
+      footer={
         <div className="dlgActions dlgActionsEnd">
           {isCustom ? (
-            <button type="button" className="dlgBtn dlgBtnGhost" disabled={busy} onClick={() => void clear()}>
+            <button
+              type="button"
+              className="dlgBtn dlgBtnGhost"
+              disabled={busy}
+              onClick={() => void clear()}
+            >
               清除
             </button>
           ) : null}
-          <button type="button" className="dlgBtn dlgBtnPrimary" disabled={!canSubmit} onClick={() => void apply()}>
+          <button
+            type="button"
+            className="dlgBtn dlgBtnPrimary"
+            disabled={!canSubmit}
+            onClick={() => void apply()}
+          >
             应用
           </button>
         </div>
-      )}
+      }
     >
       <div className="dlgFields">
         <div className="dlgField">
@@ -106,7 +124,10 @@ export function CustomProviderDialog(): ReactNode {
             value={baseUrl}
             spellCheck={false}
             placeholder="https://relay.example.com/v1"
-            onChange={event => { setBaseUrl(event.target.value); setError(null); }}
+            onChange={event => {
+              setBaseUrl(event.target.value);
+              setError(null);
+            }}
           />
         </div>
         <div className="dlgField">
@@ -115,7 +136,10 @@ export function CustomProviderDialog(): ReactNode {
             id="custom-key"
             value={key}
             placeholder="填写中转站的 API Key"
-            onChange={next => { setKey(next); setError(null); }}
+            onChange={next => {
+              setKey(next);
+              setError(null);
+            }}
           />
         </div>
         <div className="dlgField">
@@ -126,7 +150,10 @@ export function CustomProviderDialog(): ReactNode {
             value={model}
             spellCheck={false}
             placeholder="例如：deepseek-v4-pro"
-            onChange={event => { setModel(event.target.value); setError(null); }}
+            onChange={event => {
+              setModel(event.target.value);
+              setError(null);
+            }}
           />
         </div>
       </div>

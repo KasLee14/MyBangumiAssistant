@@ -5,9 +5,9 @@
  * 边界：不写入密钥，密钥在模型配置弹窗。
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
+
+import { selectModels, useActions, useAppSelector } from '../../../../store';
 import type { ModelOptionView } from '../../../../types/protocol';
-import { useActions, useAppSelector } from '../../../../store';
-import { selectModels } from '../../../../store';
 import { Combo, type ComboOption } from './Combo';
 import { Modal } from './Modal';
 
@@ -32,7 +32,9 @@ export function ModelPickerDialog(): ReactNode {
   const hasModels = models.length > 0;
   useEffect(() => {
     if (!hasModels) return;
-    void actions.refreshCatalog().catch(() => { /* 自动检查失败不打断选择 */ });
+    void actions.refreshCatalog().catch(() => {
+      /* 自动检查失败不打断选择 */
+    });
   }, [actions, hasModels]);
 
   const [provider = '', model = ''] = selected.split('\u0000');
@@ -40,7 +42,7 @@ export function ModelPickerDialog(): ReactNode {
   const options: ComboOption[] = models.map(candidate => ({
     value: keyOf(candidate),
     label: candidate.model,
-    meta: candidate.provider,
+    meta: candidate.provider
   }));
 
   const apply = async (): Promise<void> => {
@@ -61,13 +63,18 @@ export function ModelPickerDialog(): ReactNode {
     <Modal
       title="模型选择"
       onClose={actions.closePane}
-      footer={(
+      footer={
         <div className="dlgActions dlgActionsEnd">
-          <button type="button" className="dlgBtn dlgBtnPrimary" disabled={!canSubmit} onClick={() => void apply()}>
+          <button
+            type="button"
+            className="dlgBtn dlgBtnPrimary"
+            disabled={!canSubmit}
+            onClick={() => void apply()}
+          >
             应用
           </button>
         </div>
-      )}
+      }
     >
       {models.length === 0 ? (
         <p className="dlgHint">宿主没有报告可用模型，请先在「模型配置」里填入提供方密钥。</p>
@@ -80,7 +87,10 @@ export function ModelPickerDialog(): ReactNode {
               options={options}
               value={selected}
               labelId={labelId}
-              onChange={next => { setSelected(next); setError(null); }}
+              onChange={next => {
+                setSelected(next);
+                setError(null);
+              }}
             />
           </div>
         </div>

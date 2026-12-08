@@ -5,11 +5,13 @@
  * 边界：不碰 Pi 的工具定义，也不发 HTTP；投影与注册在 utils/agent/extension。
  */
 import * as z from 'zod';
+
 import type { ToolApiView, ToolResultKind } from '@bgm/contract';
-import type { JsonRecord } from '../../utils/bangumi/index.js';
-import type { BangumiTool, ToolPresentation } from '../../utils/contract/tool.js';
+
 import type { BangumiClient } from '../../utils/bangumi/client.js';
 import { BangumiError } from '../../utils/bangumi/errors.js';
+import type { JsonRecord } from '../../utils/bangumi/index.js';
+import type { BangumiTool, ToolPresentation } from '../../utils/contract/tool.js';
 
 /** 作品类型：跨工具共用的输入原语。 */
 export const SUBJECT_TYPE = z
@@ -28,17 +30,27 @@ export function defineTool<S extends z.ZodRawShape>(spec: {
   results: readonly ToolResultKind[];
   /** 执行后跳过自动追随的模型请求 */
   terminate?: boolean;
-  execute: (client: BangumiClient, args: z.infer<z.ZodObject<S>>, signal?: AbortSignal) => Promise<JsonRecord>;
+  execute: (
+    client: BangumiClient,
+    args: z.infer<z.ZodObject<S>>,
+    signal?: AbortSignal
+  ) => Promise<JsonRecord>;
 }): BangumiTool {
-  return spec as unknown as BangumiTool;
+  return spec;
 }
 
 /** 模式互斥：给某个模式不支持的字段时必须显式报错，而不是静默忽略。 */
-export function rejectUnexpectedFields(contextLabel: string, fields: Record<string, unknown>, hint: string): void {
+export function rejectUnexpectedFields(
+  contextLabel: string,
+  fields: Record<string, unknown>,
+  hint: string
+): void {
   const invalid = Object.entries(fields)
     .filter(([, value]) => value !== undefined)
     .map(([key]) => key);
   if (invalid.length > 0) {
-    throw new BangumiError('INVALID_INPUT', `${contextLabel} 不支持参数：${invalid.join(', ')}。`, { hint });
+    throw new BangumiError('INVALID_INPUT', `${contextLabel} 不支持参数：${invalid.join(', ')}。`, {
+      hint
+    });
   }
 }

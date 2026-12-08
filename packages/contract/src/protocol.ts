@@ -22,7 +22,10 @@ export type { ToolFamily };
  * 进行中变为完成、确认卡从待确认变为已确认）。宿主按这两个字段决定增量帧
  * 里要重发哪些条目，浏览器按 `id` 替换而不是重复追加。
  */
-export interface TranscriptItemBase { id: number; version: number }
+export interface TranscriptItemBase {
+  id: number;
+  version: number;
+}
 
 /**
  * 工具结果：结构化结果复用消息内容块。
@@ -335,7 +338,9 @@ export interface ChatScalarsView {
   liveThinking: string;
 }
 
-export interface ChatStateView extends ChatScalarsView { items: TranscriptItemView[] }
+export interface ChatStateView extends ChatScalarsView {
+  items: TranscriptItemView[];
+}
 
 /** 可切换的模型；`current` 标记当前生效项。 */
 export interface ModelOptionView {
@@ -735,7 +740,11 @@ export interface PromptCatalogView {
   notes: PromptNoteView[];
 }
 
-export interface ApiErrorView { code: string; message: string; diagnostic?: ErrorDiagnostic }
+export interface ApiErrorView {
+  code: string;
+  message: string;
+  diagnostic?: ErrorDiagnostic;
+}
 
 /**
  * 流式增量：正文与思考只带**追加**部分，其余标量仍全量下发。
@@ -761,7 +770,14 @@ export interface StreamDeltaView {
  * 流式正文与思考的追加部分（见 `StreamDeltaView`），不携带条目。
  */
 export type ServerEvent =
-  | { type: 'state'; instanceId: string; revision: number; full: boolean; items: TranscriptItemView[]; state: ChatScalarsView }
+  | {
+      type: 'state';
+      instanceId: string;
+      revision: number;
+      full: boolean;
+      items: TranscriptItemView[];
+      state: ChatScalarsView;
+    }
   | { type: 'stream'; instanceId: string; revision: number; delta: StreamDeltaView }
   | { type: 'sessions'; sessions: SessionOptionView[] }
   | { type: 'subscriptions'; items: SubscriptionItem[] }
@@ -774,18 +790,31 @@ export interface SubmitPayload {
   suggest?: boolean;
 }
 /** 模型切换：提供方与模型 ID 都必须来自模型列表。 */
-export interface ModelPayload { provider: string; model: string }
+export interface ModelPayload {
+  provider: string;
+  model: string;
+}
 /** 思考强度切换；级别必须来自宿主下发的可用列表。 */
-export interface ThinkingPayload { level: ThinkingLevelName }
+export interface ThinkingPayload {
+  level: ThinkingLevelName;
+}
 /**
  * 模型密钥：`persist` 为 true 时写入本机 Pi 凭据存储（`auth.json`），重启后仍然生效；
  * 缺省或 false 时只注入本次运行的运行时凭据。两种方式都不进入会话条目与日志。
  */
-export interface CredentialPayload { provider: string; key: string; persist?: boolean }
+export interface CredentialPayload {
+  provider: string;
+  key: string;
+  persist?: boolean;
+}
 /** 保存模型密钥的结果；`switched` 非空表示宿主顺带切换了当前模型。 */
-export interface CredentialSaveView { switched: string }
+export interface CredentialSaveView {
+  switched: string;
+}
 /** 清除某个提供方保存在本机的密钥；环境变量与 `models.json` 内联密钥不受影响。 */
-export interface ClearCredentialPayload { provider: string }
+export interface ClearCredentialPayload {
+  provider: string;
+}
 /** 提供方详情；`key` 为空串表示本机没有可回填的 `api_key`。 */
 export interface ProviderDetailView {
   key: string;
@@ -793,4 +822,7 @@ export interface ProviderDetailView {
   models: string[];
 }
 /** 恢复指定会话；新建会话不需要请求体。 */
-export interface ResumeSessionPayload { sessionId: string; path?: string }
+export interface ResumeSessionPayload {
+  sessionId: string;
+  path?: string;
+}

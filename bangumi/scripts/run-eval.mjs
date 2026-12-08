@@ -15,10 +15,14 @@ const TIMEOUT_MS = 15_000;
 const only = process.argv.slice(2);
 
 const options = { tools: BANGUMI_TOOLS, timeoutMs: TIMEOUT_MS, allowLive: false };
-const cases = evalCatalog().cases.filter(item => item.mode === 'tool' && (only.length === 0 || only.includes(item.id)));
+const cases = evalCatalog().cases.filter(
+  item => item.mode === 'tool' && (only.length === 0 || only.includes(item.id))
+);
 
 if (cases.length === 0) {
-  console.error(only.length === 0 ? '没有可执行的 tool 用例。' : `没有匹配的用例：${only.join('、')}。`);
+  console.error(
+    only.length === 0 ? '没有可执行的 tool 用例。' : `没有匹配的用例：${only.join('、')}。`
+  );
   process.exit(1);
 }
 
@@ -34,7 +38,9 @@ for (const item of cases) {
   }
   const mark = result.status === 'pass' ? 'PASS' : 'FAIL';
   if (result.status !== 'pass') failed += 1;
-  console.log(`${mark} ${result.caseId}  ${result.durationMs}ms${result.errorCode ? `  ${result.errorCode}` : ''}`);
+  console.log(
+    `${mark} ${result.caseId}  ${result.durationMs}ms${result.errorCode ? `  ${result.errorCode}` : ''}`
+  );
   for (const check of result.checks) {
     if (check.ok) continue;
     console.log(`     ✗ ${check.label}：期望 ${check.expected}，实际 ${check.actual}`);
@@ -43,5 +49,7 @@ for (const item of cases) {
 }
 
 const total = cases.length - skipped;
-console.log(`\n${total - failed}/${total} 通过${skipped > 0 ? `，${skipped} 条没有回放数据` : ''}。`);
+console.log(
+  `\n${total - failed}/${total} 通过${skipped > 0 ? `，${skipped} 条没有回放数据` : ''}。`
+);
 if (failed > 0) process.exitCode = 1;

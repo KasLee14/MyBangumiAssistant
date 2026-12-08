@@ -5,6 +5,7 @@
  * 边界：不接管文本内容；减少动效时保持常亮。
  */
 import { type ReactNode } from 'react';
+
 import './StreamingCursor.css';
 
 /** 闪烁的方块光标 */

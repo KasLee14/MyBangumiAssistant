@@ -4,11 +4,11 @@
  * 职责：显示一次性提示并在数秒后自动清除。
  * 边界：不产生提示，提示来自 store。
  */
-import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useActions, useAppSelector } from '../../../../store';
-import { selectNotice } from '../../../../store';
+import { useEffect, type ReactNode } from 'react';
+
 import { DURATION, EASE_OUT, SHIFT } from '../../../../constants/motion';
+import { selectNotice, useActions, useAppSelector } from '../../../../store';
 
 /** 提示停留时长 */
 const NOTICE_MS = 4000;
@@ -20,7 +20,9 @@ export function Toast(): ReactNode {
 
   useEffect(() => {
     if (notice === null) return;
-    const timer = setTimeout(() => { actions.dismissNotice(); }, NOTICE_MS);
+    const timer = setTimeout(() => {
+      actions.dismissNotice();
+    }, NOTICE_MS);
     return () => clearTimeout(timer);
   }, [notice, actions]);
 

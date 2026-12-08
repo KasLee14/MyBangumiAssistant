@@ -17,12 +17,24 @@
 }
 
 /* 左列标题 */
-.labSideTitle { padding: 0 10px var(--app-space-8); font: var(--app-font-note); color: var(--bgm-text-muted); }
+.labSideTitle {
+  padding: 0 10px var(--app-space-8);
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
 /* 卡片数量 */
-.labSideCount { float: right; color: var(--bgm-text-weak); }
+.labSideCount {
+  float: right;
+  color: var(--bgm-text-weak);
+}
 
 /* 卡片导航列表 */
-.labList { display: grid; gap: 2px; min-height: 0; overflow-y: auto; }
+.labList {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 /* 卡片行 */
 .labCardRow {
@@ -39,7 +51,9 @@
 }
 
 /* 卡片行悬停 */
-.labCardRow:hover { background: var(--bgm-surface-alt); }
+.labCardRow:hover {
+  background: var(--bgm-surface-alt);
+}
 
 /* 当前卡片 */
 .labCardRow[data-current='true'] {
@@ -48,12 +62,26 @@
 }
 
 /* 卡片名 */
-.labCardName { display: block; font: var(--app-font-body); font-weight: 600; color: var(--bgm-text-strong); }
+.labCardName {
+  display: block;
+  font: var(--app-font-body);
+  font-weight: 600;
+  color: var(--bgm-text-strong);
+}
 /* 卡片 kind */
-.labCardKind { display: block; font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+.labCardKind {
+  display: block;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
 
 /* 中列预览区 */
-.labStage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.labStage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
 
 /* 预览区顶栏 */
 .labTop {
@@ -69,9 +97,16 @@
 }
 
 /* 顶栏面包屑 */
-.labTopCrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.labTopCrumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* 顶栏弹性占位 */
-.labSpacer { flex: 1; }
+.labSpacer {
+  flex: 1;
+}
 
 /* 顶栏次要按钮 */
 .labGhost {
@@ -86,7 +121,9 @@
 }
 
 /* 次要按钮悬停 */
-.labGhost:hover { border-color: var(--bgm-border); }
+.labGhost:hover {
+  border-color: var(--bgm-border);
+}
 
 /* 次要按钮开启态 */
 .labGhost[data-on='true'] {
@@ -96,10 +133,20 @@
 }
 
 /* 预览聊天区 */
-.labChat { flex: 1; min-height: 0; overflow: auto; padding: var(--app-space-24); background: var(--bgm-bg); }
+.labChat {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--app-space-24);
+  background: var(--bgm-bg);
+}
 
 /* 预览内容列 */
-.labColumn { width: 100%; max-width: 900px; margin: 0 auto; }
+.labColumn {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
 
 /* 预览正文容器 */
 .labAssistant {
@@ -140,7 +187,12 @@
 }
 
 /* 配置区滚动体 */
-.labConfigBody { flex: 1; min-height: 0; overflow-y: auto; padding: var(--app-space-12) var(--app-space-16); }
+.labConfigBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--app-space-12) var(--app-space-16);
+}
 
 /* 边界状态下拉 */
 .labCaseSelect {
@@ -168,12 +220,20 @@
 }
 
 /* 状态按钮悬停 */
-.labIconButton:hover:not(:disabled) { border-color: var(--bgm-border); color: var(--bgm-text-strong); }
+.labIconButton:hover:not(:disabled) {
+  border-color: var(--bgm-border);
+  color: var(--bgm-text-strong);
+}
 /* 状态按钮禁用 */
-.labIconButton:disabled { color: var(--bgm-text-disabled); cursor: default; }
+.labIconButton:disabled {
+  color: var(--bgm-text-disabled);
+  cursor: default;
+}
 
 /* 一个字段 */
-.labField { margin-bottom: var(--app-space-16); }
+.labField {
+  margin-bottom: var(--app-space-16);
+}
 
 /* 字段标题行 */
 .labFieldHead {
@@ -243,12 +303,24 @@
 
 .labFieldInput[data-invalid='true'],
 /* 语法错误态 */
-.labFieldArea[data-invalid='true'] { border-color: var(--bgm-danger-border); }
+.labFieldArea[data-invalid='true'] {
+  border-color: var(--bgm-danger-border);
+}
 
 /* 字段说明 */
-.labFieldHint { display: block; margin-top: 4px; font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+.labFieldHint {
+  display: block;
+  margin-top: 4px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
 /* 字段错误 */
-.labFieldError { display: block; margin-top: 4px; font: var(--app-font-tiny); color: var(--bgm-danger); }
+.labFieldError {
+  display: block;
+  margin-top: 4px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-danger);
+}
 
 /* 列表字段子卡组 */
 .labGroup {
@@ -278,9 +350,16 @@
 }
 
 /* 子字段栅格 */
-.labItemGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--app-space-8); }
+.labItemGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--app-space-8);
+}
 /* 子字段格 */
-.labItemCell { display: block; min-width: 0; }
+.labItemCell {
+  display: block;
+  min-width: 0;
+}
 
 /* 子字段名 */
 .labItemLabel {
@@ -309,7 +388,10 @@
 }
 
 /* 删除按钮悬停 */
-.labDelete:hover { border-color: var(--bgm-danger-border); color: var(--bgm-danger); }
+.labDelete:hover {
+  border-color: var(--bgm-danger-border);
+  color: var(--bgm-danger);
+}
 
 /* 添加一项 */
 .labAdd {
@@ -324,13 +406,22 @@
 }
 
 /* 添加按钮悬停 */
-.labAdd:hover { border-color: var(--bgm-primary); }
+.labAdd:hover {
+  border-color: var(--bgm-primary);
+}
 
 /* 数组为空提示 */
-.labGroupEmpty { margin: 0 0 var(--app-space-8); font: var(--app-font-tiny); color: var(--bgm-text-weak); }
+.labGroupEmpty {
+  margin: 0 0 var(--app-space-8);
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
 
 /* 底部按钮区 */
-.labFooter { padding: var(--app-space-12) var(--app-space-16); border-top: 1px solid var(--bgm-border-soft); }
+.labFooter {
+  padding: var(--app-space-12) var(--app-space-16);
+  border-top: 1px solid var(--bgm-border-soft);
+}
 
 /* 底部主按钮 */
 .labPrimary {
@@ -345,9 +436,14 @@
 }
 
 /* 主按钮悬停 */
-.labPrimary:hover:not(:disabled) { filter: brightness(1.05); }
+.labPrimary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
 /* 主按钮禁用 */
-.labPrimary:disabled { opacity: 0.5; cursor: default; }
+.labPrimary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 /* 左列分组标题 */
 .labUnit {

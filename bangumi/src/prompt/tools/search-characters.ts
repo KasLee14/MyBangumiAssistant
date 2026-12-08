@@ -13,7 +13,7 @@ export const searchCharactersContract: ToolContract = {
     'page.total 只是估计值（totalKind=estimated），只表示还有未取回的条目；不要据此推断剩余条目。',
     '需要更多时沿 page.nextOffset 续读；未续读就写「其余未查看」。',
     '角色重名很常见：同名条目要按所属作品判断，结果里没有作品时说明「未取到所属作品」。',
-    '只有 0 结果或用户明确要更多时才换关键词重搜。',
+    '只有 0 结果或用户明确要更多时才换关键词重搜。'
   ],
-  example: { keyword: '凉宫春日', limit: 20 },
+  example: { keyword: '凉宫春日', limit: 20 }
 };

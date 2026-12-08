@@ -115,7 +115,7 @@
 
 /* 次要按钮禁用 */
 .dockGhost:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -133,11 +133,11 @@
 
 /* 主按钮悬停 */
 .dockPrimary:hover:not(:disabled) {
-  filter: brightness(.98);
+  filter: brightness(0.98);
 }
 
 /* 主按钮禁用 */
 .dockPrimary:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: default;
 }

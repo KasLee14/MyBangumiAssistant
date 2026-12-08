@@ -5,15 +5,15 @@
  * 边界：只读人物摘要，不判空、不做分页。
  */
 import { Fragment, type ReactNode } from 'react';
+
 import type { PersonSummary, ToolResultOf } from '@bgm/contract';
+
 import { careerText, personTypeText } from '../../format';
-import { Tile, TileGrid } from '../../parts/Tile';
 import { SiteLink } from '../../parts/SiteLink';
+import { Tile, TileGrid } from '../../parts/Tile';
 
 /** 人物列表入参 */
-export type PersonListData =
-  | ToolResultOf<'person_search'>
-  | ToolResultOf<'subject_persons'>;
+export type PersonListData = ToolResultOf<'person_search'> | ToolResultOf<'subject_persons'>;
 
 /** 制作者条目 */
 type StaffPerson = PersonSummary & { eps?: string };
@@ -60,13 +60,25 @@ function staffLines(items: readonly StaffPerson[]): ReactNode {
     <ul className="vStaffLines">
       {ordered.map(([key, list]) => (
         <li className="vStaffLine" key={key}>
-          <span className="vStaffLineKey">{key}<span className="vGroupCount">{list.length}</span></span>
+          <span className="vStaffLineKey">
+            {key}
+            <span className="vGroupCount">{list.length}</span>
+          </span>
           <span className="vStaffLineBody">
             {list.map((item, index) => (
               <Fragment key={`${item.id ?? 'x'}-${index}`}>
                 {index === 0 ? null : <span className="vStaffSep">、</span>}
-                <a className="vStaffName" href={item.url ?? undefined} target="_blank" rel="noreferrer">{item.name}</a>
-                {epsText(item.eps) === null ? null : <span className="vMuted">{`（${epsText(item.eps)}）`}</span>}
+                <a
+                  className="vStaffName"
+                  href={item.url ?? undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {item.name}
+                </a>
+                {epsText(item.eps) === null ? null : (
+                  <span className="vMuted">{`（${epsText(item.eps)}）`}</span>
+                )}
               </Fragment>
             ))}
           </span>

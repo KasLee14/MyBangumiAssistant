@@ -5,8 +5,13 @@
  * 边界：不切换模型，切换在模型选择弹窗。
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { useActions, useAppSelector } from '../../../../store';
-import { selectCredentialProvider, selectProviders } from '../../../../store';
+
+import {
+  selectCredentialProvider,
+  selectProviders,
+  useActions,
+  useAppSelector
+} from '../../../../store';
 import { Combo, type ComboOption } from './Combo';
 import { Modal } from './Modal';
 import { SecretInput } from './SecretInput';
@@ -20,7 +25,9 @@ export function ModelDialog(): ReactNode {
   const providers = useAppSelector(selectProviders);
   const initialProvider = useAppSelector(selectCredentialProvider);
 
-  const [provider, setProvider] = useState(() => initialProvider || providers[0]?.id || '');
+  const [provider, setProvider] = useState(() =>
+    initialProvider === '' ? (providers[0]?.id ?? '') : initialProvider
+  );
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,10 +44,17 @@ export function ModelDialog(): ReactNode {
     let cancelled = false;
     setKey('');
     if (authSource !== 'stored') return;
-    void actions.providerDetail(provider)
-      .then(detail => { if (!cancelled) setKey(detail.key); })
-      .catch(() => { /* 回填失败不阻塞填写 */ });
-    return () => { cancelled = true; };
+    void actions
+      .providerDetail(provider)
+      .then(detail => {
+        if (!cancelled) setKey(detail.key);
+      })
+      .catch(() => {
+        /* 回填失败不阻塞填写 */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [actions, provider, authSource]);
 
   useEffect(() => {
@@ -58,7 +72,9 @@ export function ModelDialog(): ReactNode {
     try {
       await actions.applyCredential(provider, trimmedKey, true);
       setKey('');
-      await Promise.all([actions.loadModels(), actions.loadProviders()]).catch(() => { /* 行内值可能略旧 */ });
+      await Promise.all([actions.loadModels(), actions.loadProviders()]).catch(() => {
+        /* 行内值可能略旧 */
+      });
       actions.closePane();
     } catch (failure) {
       setError(message(failure));
@@ -74,7 +90,9 @@ export function ModelDialog(): ReactNode {
     try {
       await actions.clearCredential(provider);
       setKey('');
-      await Promise.all([actions.loadModels(), actions.loadProviders()]).catch(() => { /* 同上 */ });
+      await Promise.all([actions.loadModels(), actions.loadProviders()]).catch(() => {
+        /* 同上 */
+      });
     } catch (failure) {
       setError(message(failure));
     } finally {
@@ -98,28 +116,48 @@ export function ModelDialog(): ReactNode {
     <Modal
       title="模型配置"
       onClose={actions.closePane}
-      footer={(
+      footer={
         <>
-          <button type="button" className="dlgBtn dlgBtnGhost" disabled={busy} onClick={() => actions.switchPane('custom')}>
+          <button
+            type="button"
+            className="dlgBtn dlgBtnGhost"
+            disabled={busy}
+            onClick={() => actions.switchPane('custom')}
+          >
             自定义
           </button>
           <div className="dlgActions dlgActionsEnd">
             {canClear ? (
-              <button type="button" className="dlgBtn dlgBtnGhost" disabled={busy} onClick={() => void clear()}>
+              <button
+                type="button"
+                className="dlgBtn dlgBtnGhost"
+                disabled={busy}
+                onClick={() => void clear()}
+              >
                 清除
               </button>
             ) : null}
-            <button type="button" className="dlgBtn dlgBtnPrimary" disabled={!canSubmit} onClick={() => void apply()}>
+            <button
+              type="button"
+              className="dlgBtn dlgBtnPrimary"
+              disabled={!canSubmit}
+              onClick={() => void apply()}
+            >
               应用
             </button>
           </div>
         </>
-      )}
+      }
     >
       {providers.length === 0 ? (
         <div className="dlgEmpty">
           <p className="dlgHint">没有读到任何提供方，可能是宿主未连接或模型目录加载失败。</p>
-          <button type="button" className="dlgBtn dlgBtnGhost" disabled={busy} onClick={() => void retry()}>
+          <button
+            type="button"
+            className="dlgBtn dlgBtnGhost"
+            disabled={busy}
+            onClick={() => void retry()}
+          >
             {busy ? '读取中…' : '重新读取'}
           </button>
         </div>
@@ -132,7 +170,11 @@ export function ModelDialog(): ReactNode {
               options={options}
               value={provider}
               labelId={providerLabelId}
-              onChange={id => { setProvider(id); actions.selectCredentialProvider(id); setError(null); }}
+              onChange={id => {
+                setProvider(id);
+                actions.selectCredentialProvider(id);
+                setError(null);
+              }}
             />
           </div>
           <div className="dlgField">
@@ -141,7 +183,10 @@ export function ModelDialog(): ReactNode {
               id="model-key"
               value={key}
               placeholder="填写该提供方的 API Key"
-              onChange={next => { setKey(next); setError(null); }}
+              onChange={next => {
+                setKey(next);
+                setError(null);
+              }}
             />
           </div>
         </div>

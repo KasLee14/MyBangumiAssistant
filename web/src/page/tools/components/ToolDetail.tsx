@@ -5,6 +5,7 @@
  * 边界：不判断工具能力，字段全部来自宿主目录。
  */
 import type { ReactNode } from 'react';
+
 import type { ToolCatalogEntryView } from '../../../types/protocol';
 import { schemaParams } from '../utils/schemaParams';
 import { ToolApiDetail } from './ToolApiDetail';
@@ -70,9 +71,13 @@ export function ToolDetail({ tool }: ToolDetailProps): ReactNode {
                       <code className="toolsParamName">{row.name}</code>
                       <span className="toolsParamType">{row.type}</span>
                       {row.required ? <span className="toolsParamRequired">必填</span> : null}
-                      {row.defaultValue === undefined ? null : <span className="toolsParamDefault">默认 {row.defaultValue}</span>}
+                      {row.defaultValue === undefined ? null : (
+                        <span className="toolsParamDefault">默认 {row.defaultValue}</span>
+                      )}
                     </div>
-                    {row.description === '' ? null : <p className="toolsParamDesc">{row.description}</p>}
+                    {row.description === '' ? null : (
+                      <p className="toolsParamDesc">{row.description}</p>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -16,7 +16,7 @@ export const SHOW_INTENTS = [
   'archive',
   'comments',
   'collections',
-  'entities',
+  'entities'
 ] as const;
 
 /** 意图名类型：前端形态表与提示词清单都由它对齐 */
@@ -67,7 +67,7 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
     label: '放送表',
     summary: '某天或整周在播的作品，含封面、评分与当日条目',
     params: [WEEKDAY],
-    example: '[[show:airing|weekday=4]]',
+    example: '[[show:airing|weekday=4]]'
   },
   ranked: {
     intent: 'ranked',
@@ -75,37 +75,37 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
     summary: '一组作品并排看评分、排名、日期与人数',
     params: [
       { key: 'subjects', form: 'ids', required: true },
-      { key: 'basis', form: 'enum', values: ['score', 'rank', 'date', 'count'], required: false },
+      { key: 'basis', form: 'enum', values: ['score', 'rank', 'date', 'count'], required: false }
     ],
-    example: '[[show:ranked|subjects=1424,3774,12426]]',
+    example: '[[show:ranked|subjects=1424,3774,12426]]'
   },
   cast: {
     intent: 'cast',
     label: '角色与声优',
     summary: '一部作品的主要角色、定位与配音',
     params: [{ key: 'subject', form: 'id', required: true }],
-    example: '[[show:cast|subject=1424]]',
+    example: '[[show:cast|subject=1424]]'
   },
   staff: {
     intent: 'staff',
     label: '制作人员',
     summary: '一部作品的 Staff 名单，按职位分组',
     params: [{ key: 'subject', form: 'id', required: true }],
-    example: '[[show:staff|subject=1424]]',
+    example: '[[show:staff|subject=1424]]'
   },
   works: {
     intent: 'works',
     label: '配音角色',
     summary: '一位声优配过的角色与所属作品',
     params: [{ key: 'person', form: 'id', required: true }],
-    example: '[[show:works|person=13565]]',
+    example: '[[show:works|person=13565]]'
   },
   episodes: {
     intent: 'episodes',
     label: '章节列表',
     summary: '一部作品的章节，按类型分组',
     params: [{ key: 'subject', form: 'id', required: true }],
-    example: '[[show:episodes|subject=1424]]',
+    example: '[[show:episodes|subject=1424]]'
   },
   archive: {
     intent: 'archive',
@@ -115,10 +115,10 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
       { key: 'subject', form: 'id', required: false },
       { key: 'person', form: 'id', required: false },
       { key: 'character', form: 'id', required: false },
-      { key: 'episode', form: 'id', required: false },
+      { key: 'episode', form: 'id', required: false }
     ],
     exactlyOne: ['subject', 'person', 'character', 'episode'],
-    example: '[[show:archive|subject=1424]]',
+    example: '[[show:archive|subject=1424]]'
   },
   comments: {
     intent: 'comments',
@@ -126,9 +126,9 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
     summary: '一部作品最多 3 条公开评论，含作者、评分与时间',
     params: [
       { key: 'subject', form: 'id', required: true },
-      { key: 'ids', form: 'ids', required: false },
+      { key: 'ids', form: 'ids', required: false }
     ],
-    example: '[[show:comments|subject=1424&ids=1001,1002,1003]]',
+    example: '[[show:comments|subject=1424&ids=1001,1002,1003]]'
   },
   collections: {
     intent: 'collections',
@@ -136,9 +136,9 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
     summary: '一个公开用户收藏的作品，含个人评分与进度；可只挑指定的几部',
     params: [
       { key: 'user', form: 'name', required: true },
-      { key: 'ids', form: 'ids', required: false },
+      { key: 'ids', form: 'ids', required: false }
     ],
-    example: '[[show:collections|user=sai&ids=1424,3774]]',
+    example: '[[show:collections|user=sai&ids=1424,3774]]'
   },
   entities: {
     intent: 'entities',
@@ -147,11 +147,11 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
     params: [
       { key: 'subjects', form: 'ids', required: false },
       { key: 'persons', form: 'ids', required: false },
-      { key: 'characters', form: 'ids', required: false },
+      { key: 'characters', form: 'ids', required: false }
     ],
     atLeastOne: ['subjects', 'persons', 'characters'],
-    example: '[[show:entities|subjects=1424,3774]]',
-  },
+    example: '[[show:entities|subjects=1424,3774]]'
+  }
 };
 
 /** 判断字符串是不是意图名 */

@@ -27,7 +27,11 @@ export function TextLink({ text }: { text: string }): ReactNode {
         return (
           <Fragment key={index}>
             {part}
-            {url === '' ? null : <a className="vSpecLink" href={url} target="_blank" rel="noreferrer">{url}</a>}
+            {url === '' ? null : (
+              <a className="vSpecLink" href={url} target="_blank" rel="noreferrer">
+                {url}
+              </a>
+            )}
             {tail}
           </Fragment>
         );

@@ -5,7 +5,9 @@
  * 边界：参数已由 schema 解析；上游分派在 browse/execute。
  */
 import type * as z from 'zod';
+
 import type { ToolResultOf } from '@bgm/contract';
+
 import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { handleBrowseSubjects } from '../browse/execute.js';
 import { schema } from './schema.js';
@@ -16,7 +18,7 @@ type Args = z.infer<z.ZodObject<typeof schema>>;
 export async function execute(
   client: BangumiClient,
   args: Args,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'subject_browse'>> {
   return handleBrowseSubjects(
     client,
@@ -29,8 +31,8 @@ export async function execute(
       year: args.year,
       month: args.month,
       limit: args.limit,
-      offset: args.offset ?? 0,
+      offset: args.offset ?? 0
     },
-    signal,
+    signal
   );
 }

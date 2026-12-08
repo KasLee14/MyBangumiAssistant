@@ -10,7 +10,15 @@ import { useEffect, useRef, type ReactNode } from 'react';
 const GROUP_SEPARATOR = ',';
 
 /** 从 0 递增到目标值 */
-export function NumberTween({ to, duration = .5, separator = '' }: { to: number; duration?: number; separator?: string }): ReactNode {
+export function NumberTween({
+  to,
+  duration = 0.5,
+  separator = ''
+}: {
+  to: number;
+  duration?: number;
+  separator?: string;
+}): ReactNode {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -18,7 +26,9 @@ export function NumberTween({ to, duration = .5, separator = '' }: { to: number;
     if (el === null) return;
 
     const format = (value: number): string => {
-      const text = Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(value));
+      const text = Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(
+        Math.round(value)
+      );
       return text.replaceAll(GROUP_SEPARATOR, separator);
     };
 

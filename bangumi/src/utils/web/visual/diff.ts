@@ -18,12 +18,21 @@ function deltaOf(left: Bitmap, right: Bitmap, leftAt: number, rightAt: number): 
   const g2 = right.data[rightAt + 1] ?? 0;
   const b2 = right.data[rightAt + 2] ?? 0;
   if (r1 === r2 && g1 === g2 && b1 === b2) return 0;
-  const y = (r1 * 0.29889531 + g1 * 0.58662247 + b1 * 0.11448223)
-    - (r2 * 0.29889531 + g2 * 0.58662247 + b2 * 0.11448223);
-  const i = (r1 * 0.59597799 - g1 * 0.2741761 - b1 * 0.32180189)
-    - (r2 * 0.59597799 - g2 * 0.2741761 - b2 * 0.32180189);
-  const q = (r1 * 0.21147017 - g1 * 0.52261711 + b1 * 0.31114694)
-    - (r2 * 0.21147017 - g2 * 0.52261711 + b2 * 0.31114694);
+  const y =
+    r1 * 0.29889531 +
+    g1 * 0.58662247 +
+    b1 * 0.11448223 -
+    (r2 * 0.29889531 + g2 * 0.58662247 + b2 * 0.11448223);
+  const i =
+    r1 * 0.59597799 -
+    g1 * 0.2741761 -
+    b1 * 0.32180189 -
+    (r2 * 0.59597799 - g2 * 0.2741761 - b2 * 0.32180189);
+  const q =
+    r1 * 0.21147017 -
+    g1 * 0.52261711 +
+    b1 * 0.31114694 -
+    (r2 * 0.21147017 - g2 * 0.52261711 + b2 * 0.31114694);
   return 0.5053 * y * y + 0.299 * i * i + 0.1957 * q * q;
 }
 
@@ -62,8 +71,11 @@ export function diffBitmaps(baseline: Bitmap, actual: Bitmap, pixel: number): Di
         data[out + 3] = 0xff;
         continue;
       }
-      const gray = ((baseline.data[leftAt] ?? 0) * 0.299 + (baseline.data[leftAt + 1] ?? 0) * 0.587
-        + (baseline.data[leftAt + 2] ?? 0) * 0.114) * 0.45;
+      const gray =
+        ((baseline.data[leftAt] ?? 0) * 0.299 +
+          (baseline.data[leftAt + 1] ?? 0) * 0.587 +
+          (baseline.data[leftAt + 2] ?? 0) * 0.114) *
+        0.45;
       data[out] = gray;
       data[out + 1] = gray;
       data[out + 2] = gray;
@@ -76,6 +88,6 @@ export function diffBitmaps(baseline: Bitmap, actual: Bitmap, pixel: number): Di
     diffRatio: total === 0 ? 0 : diffPixels / total,
     width,
     height,
-    image: { width, height, data },
+    image: { width, height, data }
   };
 }

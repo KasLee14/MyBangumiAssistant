@@ -7,15 +7,17 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+
 import { AutoProxyManager } from '../../bangumi/proxy.js';
 
 /** 各平台 Playwright 缓存里 Chromium 的相对路径。 */
 function binaryIn(dir: string): string | undefined {
-  const candidates = process.platform === 'win32'
-    ? [join(dir, 'chrome-win64', 'chrome.exe'), join(dir, 'chrome-win32', 'chrome.exe')]
-    : process.platform === 'darwin'
-      ? [join(dir, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium')]
-      : [join(dir, 'chrome-linux', 'chrome')];
+  const candidates =
+    process.platform === 'win32'
+      ? [join(dir, 'chrome-win64', 'chrome.exe'), join(dir, 'chrome-win32', 'chrome.exe')]
+      : process.platform === 'darwin'
+        ? [join(dir, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium')]
+        : [join(dir, 'chrome-linux', 'chrome')];
   return candidates.find(candidate => existsSync(candidate));
 }
 

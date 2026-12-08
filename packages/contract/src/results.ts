@@ -4,8 +4,8 @@
  * 职责：每种工具结果默认对应哪个展示意图、怎么回链到 bgm.tv 的唯一来源。
  * 边界：只描述结果；请求、执行与组件实现不在这里。
  */
-import type { QueryToolName, ToolResultKind } from './tool-results.js';
 import type { ShowIntent } from './show.js';
+import type { QueryToolName, ToolResultKind } from './tool-results.js';
 
 /** 站点回链规则 */
 export interface SiteSpec {
@@ -37,8 +37,8 @@ export const RESULT_SPECS = {
     intent: 'entities',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}'],
-      page: 'https://bgm.tv/subject_search/{sourceQuery}?cat={cat}',
-    },
+      page: 'https://bgm.tv/subject_search/{sourceQuery}?cat={cat}'
+    }
   },
   person_search: {
     tool: 'search_persons',
@@ -46,8 +46,8 @@ export const RESULT_SPECS = {
     intent: 'entities',
     site: {
       templates: ['https://bgm.tv/mono_search/{sourceQuery}?cat=prsn'],
-      page: 'https://bgm.tv/mono_search/{sourceQuery}?cat=prsn',
-    },
+      page: 'https://bgm.tv/mono_search/{sourceQuery}?cat=prsn'
+    }
   },
   character_search: {
     tool: 'search_characters',
@@ -55,8 +55,8 @@ export const RESULT_SPECS = {
     intent: 'entities',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}?cat=crt'],
-      page: 'https://bgm.tv/mono_search/{sourceQuery}?cat=crt',
-    },
+      page: 'https://bgm.tv/mono_search/{sourceQuery}?cat=crt'
+    }
   },
   calendar: {
     tool: 'get_calendar',
@@ -65,8 +65,8 @@ export const RESULT_SPECS = {
     site: {
       templates: [],
       page: 'https://bgm.tv/calendar',
-      fallback: 'https://bgm.tv/calendar',
-    },
+      fallback: 'https://bgm.tv/calendar'
+    }
   },
   subject_browse: {
     tool: 'browse_subjects',
@@ -74,8 +74,8 @@ export const RESULT_SPECS = {
     intent: 'ranked',
     site: {
       templates: ['https://bgm.tv/subject_search/{sourceQuery}', 'https://bgm.tv/anime/browser'],
-      page: 'https://bgm.tv/{typePath}/browser?sort=rank&year={year}',
-    },
+      page: 'https://bgm.tv/{typePath}/browser?sort=rank&year={year}'
+    }
   },
   subject_details: {
     tool: 'get_details',
@@ -83,8 +83,8 @@ export const RESULT_SPECS = {
     intent: 'archive',
     site: {
       templates: ['https://bgm.tv/subject/{data.id}'],
-      page: 'https://bgm.tv/subject/{data.id}',
-    },
+      page: 'https://bgm.tv/subject/{data.id}'
+    }
   },
   person_details: {
     tool: 'get_details',
@@ -92,8 +92,8 @@ export const RESULT_SPECS = {
     intent: 'archive',
     site: {
       templates: ['https://bgm.tv/person/{data.id}'],
-      page: 'https://bgm.tv/person/{data.id}',
-    },
+      page: 'https://bgm.tv/person/{data.id}'
+    }
   },
   character_details: {
     tool: 'get_details',
@@ -101,8 +101,8 @@ export const RESULT_SPECS = {
     intent: 'archive',
     site: {
       templates: ['https://bgm.tv/character/{data.id}'],
-      page: 'https://bgm.tv/character/{data.id}',
-    },
+      page: 'https://bgm.tv/character/{data.id}'
+    }
   },
   episode_details: {
     tool: 'get_details',
@@ -110,8 +110,8 @@ export const RESULT_SPECS = {
     intent: 'archive',
     site: {
       templates: ['https://bgm.tv/ep/{data.id}'],
-      page: 'https://bgm.tv/ep/{data.id}',
-    },
+      page: 'https://bgm.tv/ep/{data.id}'
+    }
   },
   subject_relations: {
     tool: 'get_relations',
@@ -119,8 +119,8 @@ export const RESULT_SPECS = {
     intent: 'entities',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/relations'],
-      page: 'https://bgm.tv/subject/{subjectId}/relations',
-    },
+      page: 'https://bgm.tv/subject/{subjectId}/relations'
+    }
   },
   subject_characters: {
     tool: 'get_relations',
@@ -128,8 +128,8 @@ export const RESULT_SPECS = {
     intent: 'cast',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/characters'],
-      page: 'https://bgm.tv/subject/{subjectId}/characters',
-    },
+      page: 'https://bgm.tv/subject/{subjectId}/characters'
+    }
   },
   subject_persons: {
     tool: 'get_relations',
@@ -137,8 +137,8 @@ export const RESULT_SPECS = {
     intent: 'staff',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/persons'],
-      page: 'https://bgm.tv/subject/{subjectId}/persons',
-    },
+      page: 'https://bgm.tv/subject/{subjectId}/persons'
+    }
   },
   episodes: {
     tool: 'get_relations',
@@ -146,8 +146,8 @@ export const RESULT_SPECS = {
     intent: 'episodes',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/ep'],
-      page: 'https://bgm.tv/subject/{subjectId}/episodes',
-    },
+      page: 'https://bgm.tv/subject/{subjectId}/episodes'
+    }
   },
   person_subjects: {
     tool: 'get_relations',
@@ -155,8 +155,8 @@ export const RESULT_SPECS = {
     intent: 'entities',
     site: {
       templates: ['https://bgm.tv/person/{personId}/works'],
-      page: 'https://bgm.tv/person/{personId}/works',
-    },
+      page: 'https://bgm.tv/person/{personId}/works'
+    }
   },
   person_characters: {
     tool: 'get_relations',
@@ -164,8 +164,8 @@ export const RESULT_SPECS = {
     intent: 'works',
     site: {
       templates: ['https://bgm.tv/person/{personId}/works/voice'],
-      page: 'https://bgm.tv/person/{personId}/works/voice',
-    },
+      page: 'https://bgm.tv/person/{personId}/works/voice'
+    }
   },
   subject_comments: {
     tool: 'get_subject_comments',
@@ -173,8 +173,8 @@ export const RESULT_SPECS = {
     intent: 'comments',
     site: {
       templates: ['https://bgm.tv/subject/{subjectId}/comments'],
-      page: 'https://bgm.tv/subject/{subjectId}/comments',
-    },
+      page: 'https://bgm.tv/subject/{subjectId}/comments'
+    }
   },
   user_collections: {
     tool: 'get_user_collections',
@@ -182,8 +182,8 @@ export const RESULT_SPECS = {
     intent: 'collections',
     site: {
       templates: ['https://bgm.tv/user/{username}/collections'],
-      page: 'https://bgm.tv/user/{username}/collections',
-    },
+      page: 'https://bgm.tv/user/{username}/collections'
+    }
   },
   releases: {
     tool: 'search_releases',
@@ -191,9 +191,9 @@ export const RESULT_SPECS = {
     intent: null,
     site: {
       templates: ['https://mikanani.me/Home/Search?searchstr={query}'],
-      page: 'https://mikanani.me/Home/Search?searchstr={sourceQuery}',
-    },
-  },
+      page: 'https://mikanani.me/Home/Search?searchstr={sourceQuery}'
+    }
+  }
 } as const satisfies Record<ToolResultKind, ResultSpec>;
 
 /** 模板占位符：`{a.b}` 从载荷取嵌套字段 */
@@ -212,7 +212,11 @@ function valueAt(source: Record<string, unknown>, path: string): unknown {
 }
 
 /** 填模板；任一占位符取不到就返回 null。运行态编码，文档态保留原文。 */
-function fillTemplate(template: string, data: Record<string, unknown>, encode: boolean): string | null {
+function fillTemplate(
+  template: string,
+  data: Record<string, unknown>,
+  encode: boolean
+): string | null {
   let missing = false;
   const filled = template.replace(PLACEHOLDER, (_match, path: string) => {
     const value = valueAt(data, path);
@@ -220,7 +224,8 @@ function fillTemplate(template: string, data: Record<string, unknown>, encode: b
       missing = true;
       return '';
     }
-    return encode ? encodeURIComponent(String(value)) : String(value);
+    const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
+    return encode ? encodeURIComponent(text) : text;
   });
   return missing ? null : filled;
 }

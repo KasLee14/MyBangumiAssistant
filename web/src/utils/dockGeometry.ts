@@ -36,7 +36,7 @@ export function clampDock(point: DockPoint, view: ViewSize): DockPoint {
   const maxY = Math.max(DOCK_MARGIN, view.height - DOCK_SIZE - DOCK_MARGIN);
   return {
     x: Math.min(Math.max(DOCK_MARGIN, point.x), maxX),
-    y: Math.min(Math.max(DOCK_MARGIN, point.y), maxY),
+    y: Math.min(Math.max(DOCK_MARGIN, point.y), maxY)
   };
 }
 
@@ -60,6 +60,6 @@ export function panelPoint(point: DockPoint, view: ViewSize, panelHeight: number
   const maxTop = Math.max(DOCK_MARGIN, view.height - panelHeight - DOCK_MARGIN);
   return {
     x: Math.max(DOCK_MARGIN, Math.min(x, view.width - PANEL_WIDTH - DOCK_MARGIN)),
-    y: Math.min(Math.max(DOCK_MARGIN, top), maxTop),
+    y: Math.min(Math.max(DOCK_MARGIN, top), maxTop)
   };
 }

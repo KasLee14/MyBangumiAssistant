@@ -3,27 +3,27 @@ export const DEFAULT_WEB_PORT = 8787;
 
 /** 透传给 Pi 的选项；不在本表里的 `-` 开头参数视为未支持。 */
 export const PI_PASSTHROUGH_FLAGS = new Set([
-  "--help",
-  "-h",
-  "--version",
-  "-v",
-  "--print",
-  "-p",
-  "--mode",
-  "--continue",
-  "-c",
-  "--session",
-  "--no-session",
-  "--session-dir",
-  "--name",
-  "-n",
-  "--provider",
-  "--model",
-  "--thinking",
-  "--list-models",
-  "--use-theme",
-  "--verbose",
+  '--help',
+  '-h',
+  '--version',
+  '-v',
+  '--print',
+  '-p',
+  '--mode',
+  '--continue',
+  '-c',
+  '--session',
+  '--no-session',
+  '--session-dir',
+  '--name',
+  '-n',
+  '--provider',
+  '--model',
+  '--thinking',
+  '--list-models',
+  '--use-theme',
+  '--verbose'
 ]);
 
 /** 由本应用消费、必须带值的选项。 */
-export const APP_VALUE_FLAGS = ["--data-dir", "--timeout"];
+export const APP_VALUE_FLAGS = ['--data-dir', '--timeout'];

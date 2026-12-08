@@ -5,9 +5,10 @@
  * 边界：只读 store，拉取与开弹窗走操作层。
  */
 import { useState, type ReactNode } from 'react';
-import type { MyCollectionItem, SubscriptionItem } from '../../../../types/protocol';
-import { useActions, useAppSelector } from '../../../../store';
+
 import { Poster } from '../../../../components/views/parts/Poster';
+import { useActions, useAppSelector } from '../../../../store';
+import type { MyCollectionItem, SubscriptionItem } from '../../../../types/protocol';
 import { relativeTimeLabel } from '../../utils/relativeTime';
 import { Modal } from '../dialog/Modal';
 import { ProfileForm } from '../dialog/ProfileForm';
@@ -18,7 +19,14 @@ type MeTab = 'doing' | 'wish' | 'subs';
 /** 账号人形图标 */
 function UserIcon(): ReactNode {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="8" r="3.6" />
       <path d="M5.5 20c.7-3.4 3.4-5.2 6.5-5.2s5.8 1.8 6.5 5.2" />
     </svg>
@@ -28,7 +36,14 @@ function UserIcon(): ReactNode {
 /** 刷新图标 */
 function RefreshIcon(): ReactNode {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M20 11a8 8 0 1 0-2.3 5.7" />
       <path d="M20 4v6h-6" />
     </svg>
@@ -38,14 +53,26 @@ function RefreshIcon(): ReactNode {
 /** 订阅图标 */
 function PlusIcon(): ReactNode {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+    >
       <path d="M12 5v14M5 12h14" />
     </svg>
   );
 }
 
 /** 收藏行 */
-function MeRow({ item, tab, subscribed, busy, onSubscribe }: {
+function MeRow({
+  item,
+  tab,
+  subscribed,
+  busy,
+  onSubscribe
+}: {
   item: MyCollectionItem;
   tab: 'doing' | 'wish';
   subscribed: boolean;
@@ -67,7 +94,9 @@ function MeRow({ item, tab, subscribed, busy, onSubscribe }: {
           {secondary === '' ? null : <span className="meRowCn">{secondary}</span>}
         </a>
         <div className="meRowMeta">
-          <span className="meChip" data-kind={tab}>{tab === 'doing' ? '在看' : '想看'}</span>
+          <span className="meChip" data-kind={tab}>
+            {tab === 'doing' ? '在看' : '想看'}
+          </span>
           {day === '' ? null : <span>{day}</span>}
         </div>
       </div>
@@ -85,7 +114,12 @@ function MeRow({ item, tab, subscribed, busy, onSubscribe }: {
 }
 
 /** 订阅卡片 */
-function SubscriptionCard({ item, busy, onRemove, onCopy }: {
+function SubscriptionCard({
+  item,
+  busy,
+  onRemove,
+  onCopy
+}: {
   item: SubscriptionItem;
   busy: boolean;
   onRemove(): void;
@@ -93,16 +127,28 @@ function SubscriptionCard({ item, busy, onRemove, onCopy }: {
 }): ReactNode {
   const title = item.nameCn !== '' ? item.nameCn : item.name !== '' ? item.name : `#${item.bgmId}`;
   const latest = item.releases[0] ?? null;
-  const state = item.state === 'not_found' ? 'AniBT 未收录'
-    : item.state === 'no_resources' ? '已收录，暂无发布'
-      : item.state === 'failed' ? '上次刷新失败' : null;
+  const state =
+    item.state === 'not_found'
+      ? 'AniBT 未收录'
+      : item.state === 'no_resources'
+        ? '已收录，暂无发布'
+        : item.state === 'failed'
+          ? '上次刷新失败'
+          : null;
   return (
     <li className="meSubCard">
       <div className="meSubHead">
-        <a className="meSubTitle" href={`https://bgm.tv/subject/${item.bgmId}`} target="_blank" rel="noreferrer">
+        <a
+          className="meSubTitle"
+          href={`https://bgm.tv/subject/${item.bgmId}`}
+          target="_blank"
+          rel="noreferrer"
+        >
           {title}
         </a>
-        <button type="button" className="meSubRemove" disabled={busy} onClick={onRemove}>取消</button>
+        <button type="button" className="meSubRemove" disabled={busy} onClick={onRemove}>
+          取消
+        </button>
       </div>
       {state === null ? null : <div className="meSubState">{state}</div>}
       {latest === null ? null : (
@@ -119,11 +165,22 @@ function SubscriptionCard({ item, busy, onRemove, onCopy }: {
         <div className="meSubLinks">
           {item.releases.map(release => (
             <span className="meSubLink" key={release.releaseId}>
-              <a href={`https://anibt.net/api/torrent/${release.releaseId}.torrent`} target="_blank" rel="noreferrer">
+              <a
+                href={`https://anibt.net/api/torrent/${release.releaseId}.torrent`}
+                target="_blank"
+                rel="noreferrer"
+              >
                 下载 {release.episode ?? ''}
               </a>
               {release.magnet === null ? null : (
-                <button type="button" onClick={() => { onCopy(release.magnet ?? ''); }}>磁力</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCopy(release.magnet ?? '');
+                  }}
+                >
+                  磁力
+                </button>
               )}
             </span>
           ))}
@@ -134,7 +191,14 @@ function SubscriptionCard({ item, busy, onRemove, onCopy }: {
 }
 
 /** 已连接账号卡 */
-function MeAccount({ username, nickname, avatar, doing, wish, synced }: {
+function MeAccount({
+  username,
+  nickname,
+  avatar,
+  doing,
+  wish,
+  synced
+}: {
   username: string;
   nickname: string | null;
   avatar: string | null;
@@ -147,15 +211,34 @@ function MeAccount({ username, nickname, avatar, doing, wish, synced }: {
   return (
     <div className="meAccount">
       <span className="meAvatar">
-        {broken ? <UserIcon /> : <img src={avatar} alt="" loading="lazy" onError={() => { setFailed(true); }} />}
+        {broken ? (
+          <UserIcon />
+        ) : (
+          <img
+            src={avatar}
+            alt=""
+            loading="lazy"
+            onError={() => {
+              setFailed(true);
+            }}
+          />
+        )}
       </span>
       <div className="meIdentity">
         <div className="meName">{nickname ?? username}</div>
-        <div className="meMeta">{username} · 上次同步 {synced} · 来自公开动画收藏</div>
+        <div className="meMeta">
+          {username} · 上次同步 {synced} · 来自公开动画收藏
+        </div>
       </div>
       <div className="meStats">
-        <div className="meStat"><b>{doing === null ? '—' : doing}</b><span>在看</span></div>
-        <div className="meStat"><b>{wish === null ? '—' : wish}</b><span>想看</span></div>
+        <div className="meStat">
+          <b>{doing ?? '—'}</b>
+          <span>在看</span>
+        </div>
+        <div className="meStat">
+          <b>{wish ?? '—'}</b>
+          <span>想看</span>
+        </div>
       </div>
     </div>
   );
@@ -189,10 +272,16 @@ function MeSkeleton(): ReactNode {
 function MeEmpty({ onSetup }: { onSetup(): void }): ReactNode {
   return (
     <div className="meEmptyCard">
-      <span className="meEmptyIcon"><UserIcon /></span>
+      <span className="meEmptyIcon">
+        <UserIcon />
+      </span>
       <div className="meEmptyTitle">还没有账号信息</div>
-      <p className="meEmptyDesc">填主页地址最后一段（bgm.tv/user/ 后面那个）。只读，不会改动你的收藏。</p>
-      <button type="button" className="meEmptyBtn" onClick={onSetup}>账号设置</button>
+      <p className="meEmptyDesc">
+        填主页地址最后一段（bgm.tv/user/ 后面那个）。只读，不会改动你的收藏。
+      </p>
+      <button type="button" className="meEmptyBtn" onClick={onSetup}>
+        账号设置
+      </button>
     </div>
   );
 }
@@ -209,9 +298,10 @@ export function MeView(): ReactNode {
   const [tab, setTab] = useState<MeTab>('doing');
   const [accountOpen, setAccountOpen] = useState(false);
   const username = view === null ? null : view.username;
-  const lane = view === null || tab === 'subs' ? null : (tab === 'doing' ? view.doing : view.wish);
-  const synced = view === null ? '' : relativeTimeLabel(new Date(view.fetchedAt).toISOString(), Date.now());
-  const total = lane === null ? null : lane.total ?? lane.items.length;
+  const lane = view === null || tab === 'subs' ? null : tab === 'doing' ? view.doing : view.wish;
+  const synced =
+    view === null ? '' : relativeTimeLabel(new Date(view.fetchedAt).toISOString(), Date.now());
+  const total = lane === null ? null : (lane.total ?? lane.items.length);
   const subscribed = new Set((subscriptions ?? []).map(item => item.bgmId));
   const subCount = subscriptions === null ? 0 : subscriptions.length;
   const sync = (): void => {
@@ -226,17 +316,25 @@ export function MeView(): ReactNode {
       bgmId: item.subjectId,
       name: item.name,
       nameCn: item.nameCn,
-      image: item.image,
+      image: item.image
     });
   };
   const copyMagnet = (text: string): void => {
     void navigator.clipboard.writeText(text).then(
-      () => { actions.notice('磁力链接已复制。'); },
-      () => { actions.notice('复制失败，请手动选择链接。'); },
+      () => {
+        actions.notice('磁力链接已复制。');
+      },
+      () => {
+        actions.notice('复制失败，请手动选择链接。');
+      }
     );
   };
-  const openAccount = (): void => { setAccountOpen(true); };
-  const closeAccount = (): void => { setAccountOpen(false); };
+  const openAccount = (): void => {
+    setAccountOpen(true);
+  };
+  const closeAccount = (): void => {
+    setAccountOpen(false);
+  };
   const busy = loading || subsLoading;
   return (
     <section className="meView">
@@ -244,7 +342,9 @@ export function MeView(): ReactNode {
         <header className="meHead">
           <div className="meHeadText">
             <h1 className="meTitle">我的 Bangumi</h1>
-            <p className="meSub">动画收藏 · 本地订阅{username === null ? '' : ` · 账号 ${username}`}</p>
+            <p className="meSub">
+              动画收藏 · 本地订阅{username === null ? '' : ` · 账号 ${username}`}
+            </p>
           </div>
           <div className="meActions">
             {username === null ? null : (
@@ -253,9 +353,21 @@ export function MeView(): ReactNode {
                 账号设置
               </button>
             )}
-            <button type="button" className="meSync" disabled={busy || (tab !== 'subs' && username === null)} aria-busy={busy} onClick={sync}>
+            <button
+              type="button"
+              className="meSync"
+              disabled={busy || (tab !== 'subs' && username === null)}
+              aria-busy={busy}
+              onClick={sync}
+            >
               <RefreshIcon />
-              {tab === 'subs' ? (subsLoading ? '刷新中…' : '刷新订阅') : (loading && view !== null ? '同步中…' : '同步最新数据')}
+              {tab === 'subs'
+                ? subsLoading
+                  ? '刷新中…'
+                  : '刷新订阅'
+                : loading && view !== null
+                  ? '同步中…'
+                  : '同步最新数据'}
             </button>
           </div>
         </header>
@@ -274,13 +386,37 @@ export function MeView(): ReactNode {
               synced={synced}
             />
             <div className="meTabs" role="tablist">
-              <button type="button" role="tab" className="meTab" data-active={tab === 'doing'} onClick={() => { setTab('doing'); }}>
+              <button
+                type="button"
+                role="tab"
+                className="meTab"
+                data-active={tab === 'doing'}
+                onClick={() => {
+                  setTab('doing');
+                }}
+              >
                 在看<em>{view.doing.total ?? view.doing.items.length}</em>
               </button>
-              <button type="button" role="tab" className="meTab" data-active={tab === 'wish'} onClick={() => { setTab('wish'); }}>
+              <button
+                type="button"
+                role="tab"
+                className="meTab"
+                data-active={tab === 'wish'}
+                onClick={() => {
+                  setTab('wish');
+                }}
+              >
                 想看<em>{view.wish.total ?? view.wish.items.length}</em>
               </button>
-              <button type="button" role="tab" className="meTab" data-active={tab === 'subs'} onClick={() => { setTab('subs'); }}>
+              <button
+                type="button"
+                role="tab"
+                className="meTab"
+                data-active={tab === 'subs'}
+                onClick={() => {
+                  setTab('subs');
+                }}
+              >
                 订阅<em>{subCount}</em>
               </button>
             </div>
@@ -296,7 +432,9 @@ export function MeView(): ReactNode {
                       key={item.bgmId}
                       item={item}
                       busy={subsLoading}
-                      onRemove={() => { void actions.removeSubscription(item.bgmId); }}
+                      onRemove={() => {
+                        void actions.removeSubscription(item.bgmId);
+                      }}
                       onCopy={copyMagnet}
                     />
                   ))}
@@ -314,7 +452,9 @@ export function MeView(): ReactNode {
                       tab={tab}
                       subscribed={subscribed.has(item.subjectId)}
                       busy={subsLoading}
-                      onSubscribe={() => { subscribe(item); }}
+                      onSubscribe={() => {
+                        subscribe(item);
+                      }}
                     />
                   ))}
                 </ul>

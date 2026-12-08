@@ -5,10 +5,12 @@
  * 边界：只做状态装配，不改写载荷字段。
  */
 import type { ReactNode } from 'react';
+
 import { RESULT_SPECS } from '@bgm/contract';
+
+import { toolFamilyOf, ToolResultView } from '../../../components/views';
 import type { ToolItemView, ToolResultView as ToolResultData } from '../../../types/protocol';
 import type { LabCase, LabView } from '../types';
-import { ToolResultView, toolFamilyOf } from '../../../components/views';
 import { isRecord } from '../utils/payload';
 
 /** 空结果：列表清空、日历每天清空 */
@@ -16,7 +18,9 @@ function emptyOf(payload: unknown): unknown {
   if (!isRecord(payload)) return payload;
   if (Array.isArray(payload.data)) return { ...payload, data: [] };
   if (Array.isArray(payload.days)) {
-    const days = payload.days.map(day => (isRecord(day) ? { ...day, subjects: [] } : day));
+    const days = (payload.days as unknown[]).map(day =>
+      isRecord(day) ? { ...day, subjects: [] } : day
+    );
     return { ...payload, days };
   }
   return payload;
@@ -25,15 +29,17 @@ function emptyOf(payload: unknown): unknown {
 /** 把边界状态套到载荷上 */
 function dataOf(payload: unknown, state: LabCase): unknown {
   if (state === 'empty') return emptyOf(payload);
-  if (state === 'unknownKind') return isRecord(payload) ? { ...payload, kind: 'mystery_result' } : payload;
+  if (state === 'unknownKind')
+    return isRecord(payload) ? { ...payload, kind: 'mystery_result' } : payload;
   return payload;
 }
 
 /** 组装一条工具行 */
 function itemOf(view: LabView, payload: unknown, state: LabCase): ToolItemView {
-  const result: ToolResultData = state === 'error'
-    ? { blocks: [], isError: true, errorText: 'BGM_UPSTREAM：上游接口返回 502，请稍后重试。' }
-    : { blocks: [], isError: false, data: dataOf(payload, state) };
+  const result: ToolResultData =
+    state === 'error'
+      ? { blocks: [], isError: true, errorText: 'BGM_UPSTREAM：上游接口返回 502，请稍后重试。' }
+      : { blocks: [], isError: false, data: dataOf(payload, state) };
   return {
     id: 1,
     version: 1,
@@ -50,7 +56,7 @@ function itemOf(view: LabView, payload: unknown, state: LabCase): ToolItemView {
     startedAt: 0,
     endedAt: 0,
     durationMs: 0,
-    result,
+    result
   };
 }
 

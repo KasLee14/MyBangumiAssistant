@@ -29,7 +29,7 @@ const BUCKETS: readonly TimeBucket[] = [
   { limit: DAY, unit: HOUR, word: '小时' },
   { limit: 30 * DAY, unit: DAY, word: '天' },
   { limit: 365 * DAY, unit: 30 * DAY, word: '个月' },
-  { limit: Infinity, unit: 365 * DAY, word: '年' },
+  { limit: Infinity, unit: 365 * DAY, word: '年' }
 ];
 
 /** 相对时间文案 */

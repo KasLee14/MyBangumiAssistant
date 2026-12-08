@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -27,21 +28,21 @@ export default defineConfig({
     strictPort: false,
     watch: {
       // 原子写会建隐藏的 .*.tmpdir 临时目录；chokidar 监听它们会 EBUSY 并让 dev server 退出。
-      ignored: ['**/.*.tmpdir', '**/.*.tmpdir/**', '**/*.tmp'],
+      ignored: ['**/.*.tmpdir', '**/.*.tmpdir/**', '**/*.tmp']
     },
     proxy: {
       '/api': {
         target: hostOrigin,
         changeOrigin: true,
-        ...(hostToken ? { headers: { 'x-bgm-token': hostToken } } : {}),
-      },
-    },
+        ...(hostToken ? { headers: { 'x-bgm-token': hostToken } } : {})
+      }
+    }
   },
   build: {
     outDir: resolve(here, 'dist'),
     emptyOutDir: true,
     target: 'es2022',
     sourcemap: false,
-    chunkSizeWarningLimit: 1200,
-  },
+    chunkSizeWarningLimit: 1200
+  }
 });

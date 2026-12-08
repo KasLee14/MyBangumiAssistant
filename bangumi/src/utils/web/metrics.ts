@@ -4,7 +4,12 @@
  * 职责：把一轮的思考与工具条目合并成互斥区间，给出分段耗时。
  * 边界：只读条目；不采集事件、不写会话、不生成文案。
  */
-import type { ToolMetricView, TranscriptItemView, TurnItemView, TurnMetricsView } from '@bgm/contract';
+import type {
+  ToolMetricView,
+  TranscriptItemView,
+  TurnItemView,
+  TurnMetricsView
+} from '@bgm/contract';
 
 /** 一段墙钟区间：毫秒时间戳，结束不早于开始。 */
 interface Span {
@@ -39,7 +44,7 @@ function spansOf(
   items: readonly TranscriptItemView[],
   turn: number,
   kind: 'reasoning' | 'tool',
-  end: number,
+  end: number
 ): Span[] {
   const spans: Span[] = [];
   for (const item of items) {
@@ -56,7 +61,8 @@ function toolMetricsOf(items: readonly TranscriptItemView[], turn: number): Tool
   for (const item of items) {
     if (item.kind !== 'tool' || item.turn !== turn) continue;
     const current = byName.get(item.name);
-    if (current === undefined) byName.set(item.name, { name: item.name, count: 1, ms: item.durationMs });
+    if (current === undefined)
+      byName.set(item.name, { name: item.name, count: 1, ms: item.durationMs });
     else {
       current.count += 1;
       current.ms += item.durationMs;
@@ -83,7 +89,10 @@ function firstTokenMsOf(items: readonly TranscriptItemView[], turn: number): num
  * 时间戳不全（总时长为 0，或思考与工具之和超出总时长）时 `known` 为 false：宁可让
  * 浏览器显示「—」，也不要把 0 当成「很快」。
  */
-export function turnMetrics(items: readonly TranscriptItemView[], turn: TurnItemView): TurnMetricsView {
+export function turnMetrics(
+  items: readonly TranscriptItemView[],
+  turn: TurnItemView
+): TurnMetricsView {
   const end = turn.endedAt > 0 ? turn.endedAt : Date.now();
   const totalMs = turn.startedAt > 0 ? Math.max(0, end - turn.startedAt) : 0;
   const thinkingMs = unionMs(spansOf(items, turn.turn, 'reasoning', end));
@@ -99,6 +108,6 @@ export function turnMetrics(items: readonly TranscriptItemView[], turn: TurnItem
     firstTokenMs: firstTokenMsOf(items, turn.turn),
     slowestTool: tools[0] ?? null,
     tools,
-    known: totalMs > 0 && thinkingMs + toolMs <= totalMs + 100,
+    known: totalMs > 0 && thinkingMs + toolMs <= totalMs + 100
   };
 }

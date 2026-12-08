@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http';
+
 import { AppError } from '../error/index.js';
 
 /** 请求体上限；超限直接断开连接，不为超大请求分配内存。 */
@@ -19,20 +20,27 @@ export async function readJsonBody(req: IncomingMessage): Promise<unknown> {
     chunks.push(buffer);
   }
   if (!chunks.length) return {};
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-  catch { throw new AppError('INVALID_INPUT', '请求体必须是 JSON。'); }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new AppError('INVALID_INPUT', '请求体必须是 JSON。');
+  }
 }
 
 /** 取一个 JSON 对象；数组与标量都拒绝。 */
 export function objectValue(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new AppError('INVALID_INPUT', `${label}必须是 JSON 对象。`);
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new AppError('INVALID_INPUT', `${label}必须是 JSON 对象。`);
   return value as Record<string, unknown>;
 }
 
 /** 取一段有长度上限的文本；`allowEmpty` 只放开空白串，长度上限始终生效。 */
 export function textValue(value: unknown, label: string, max: number, allowEmpty = false): string {
   if (typeof value !== 'string' || value.length > max || (!allowEmpty && !value.trim())) {
-    throw new AppError('INVALID_INPUT', `${label}必须是${allowEmpty ? '' : '非空且'}不超过 ${max} 字的文本。`);
+    throw new AppError(
+      'INVALID_INPUT',
+      `${label}必须是${allowEmpty ? '' : '非空且'}不超过 ${max} 字的文本。`
+    );
   }
   return value;
 }

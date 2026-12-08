@@ -6,13 +6,14 @@
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { SessionOptionView } from '../../../../types/protocol';
+
+import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
 import { PATH } from '../../../../constants/paths';
 import { useActions, useAppSelector } from '../../../../store';
-import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
+import type { SessionOptionView } from '../../../../types/protocol';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
-import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { orderSessions } from '../../utils/orderSessions';
+import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { ArchiveIcon, EditIcon, GearIcon, MeIcon, PanelIcon, WrenchIcon } from './icons';
 import { SessionMenu } from './SessionMenu';
 import { SessionRow } from './SessionRow';
@@ -45,7 +46,11 @@ export function Sidebar(): ReactNode {
     if (open === null) return;
     const onPointerDown = (event: PointerEvent): void => {
       const target = event.target;
-      if (target instanceof Element && target.closest('[data-menu-surface], [data-menu-trigger]') !== null) return;
+      if (
+        target instanceof Element &&
+        target.closest('[data-menu-surface], [data-menu-trigger]') !== null
+      )
+        return;
       setOpen(null);
     };
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -69,29 +74,34 @@ export function Sidebar(): ReactNode {
   const ordered = useMemo(() => orderSessions(sessions), [sessions]);
 
   const draft = useMemo(
-    () => (currentId === null
-      ? undefined
-      : ordered.find(session => session.id === currentId && session.blank === true)),
-    [ordered, currentId],
+    () =>
+      currentId === null
+        ? undefined
+        : ordered.find(session => session.id === currentId && session.blank === true),
+    [ordered, currentId]
   );
 
   const groups = useMemo(() => {
-    const buckets = new Map<string, SessionOptionView[]>(SESSION_GROUP_ORDER.map(label => [label, []]));
+    const buckets = new Map<string, SessionOptionView[]>(
+      SESSION_GROUP_ORDER.map(label => [label, []])
+    );
     const pinnedSet = new Set(pinned);
     const archivedSet = new Set(archived);
     const pinnedRows: SessionOptionView[] = [];
     for (const id of pinned) {
       const session = ordered.find(candidate => candidate.id === id);
-      if (session !== undefined && session.blank !== true && !archivedSet.has(session.id)) pinnedRows.push(session);
+      if (session !== undefined && session.blank !== true && !archivedSet.has(session.id))
+        pinnedRows.push(session);
     }
     if (pinnedRows.length > 0) buckets.set('置顶', pinnedRows);
     for (const session of ordered) {
-      if (session.blank === true || pinnedSet.has(session.id) || archivedSet.has(session.id)) continue;
+      if (session.blank === true || pinnedSet.has(session.id) || archivedSet.has(session.id))
+        continue;
       buckets.get(sessionDayGroup(session.modified, now))?.push(session);
     }
-    return SESSION_GROUP_ORDER
-      .map(label => ({ label, items: buckets.get(label) ?? [] }))
-      .filter(group => group.items.length > 0);
+    return SESSION_GROUP_ORDER.map(label => ({ label, items: buckets.get(label) ?? [] })).filter(
+      group => group.items.length > 0
+    );
   }, [ordered, pinned, archived, now]);
 
   const archivedRows = useMemo(() => {
@@ -111,7 +121,9 @@ export function Sidebar(): ReactNode {
 
   const resume = (session: SessionOptionView): void => {
     actions.closeMe();
-    void actions.resumeSession(session).catch(() => { /* 失败已提示 */ });
+    void actions.resumeSession(session).catch(() => {
+      /* 失败已提示 */
+    });
   };
 
   const hintTime = hint.payload === null ? '' : relativeTimeLabel(hint.payload.modified, now);
@@ -124,7 +136,9 @@ export function Sidebar(): ReactNode {
           role="button"
           tabIndex={0}
           title="双击进入卡片实验室"
-          onDoubleClick={() => { void navigate(PATH.lab); }}
+          onDoubleClick={() => {
+            void navigate(PATH.lab);
+          }}
           onKeyDown={event => {
             if (event.key === 'Enter' || event.key === ' ') void navigate(PATH.lab);
           }}
@@ -154,7 +168,9 @@ export function Sidebar(): ReactNode {
         className="appSidebarNew"
         onClick={() => {
           actions.closeMe();
-          void actions.newSession().catch(() => { /* 失败已提示 */ });
+          void actions.newSession().catch(() => {
+            /* 失败已提示 */
+          });
         }}
       >
         <EditIcon />
@@ -169,7 +185,9 @@ export function Sidebar(): ReactNode {
           aria-current={meOpen ? 'page' : undefined}
           onClick={actions.openMe}
         >
-          <span className="appSidebarMeIcon"><MeIcon /></span>
+          <span className="appSidebarMeIcon">
+            <MeIcon />
+          </span>
           <span className="appSidebarMeLabel">我的 Bangumi</span>
         </button>
       </nav>
@@ -181,7 +199,9 @@ export function Sidebar(): ReactNode {
             className="appNavRow"
             data-current="true"
             title="当前新对话：发送第一条消息后才会进入历史"
-            onClick={() => { resume(draft); }}
+            onClick={() => {
+              resume(draft);
+            }}
           >
             <span className="appNavTitle">新对话</span>
           </button>
@@ -193,50 +213,66 @@ export function Sidebar(): ReactNode {
               <div className="appEmptyHint">点上面的「开启新对话」，或者直接在输入框里提问。</div>
             </div>
           ) : null
-        ) : groups.map(group => (
-          <Fragment key={group.label}>
-            <div className="appSidebarGroup">{group.label}</div>
-            {group.items.map((session, position) => (
-              <SessionRow
-                key={session.id}
-                session={session}
-                current={session.id === currentId}
-                meta={group.label === '置顶' ? null : metaOf(session)}
-                menuOpen={open?.session.id === session.id}
-                hint={hint.bind(session)}
-                order={position}
-                onResume={() => { resume(session); }}
-                onMenuOpen={anchor => { setOpen({ session, anchor }); }}
-              />
-            ))}
-          </Fragment>
-        ))}
+        ) : (
+          groups.map(group => (
+            <Fragment key={group.label}>
+              <div className="appSidebarGroup">{group.label}</div>
+              {group.items.map((session, position) => (
+                <SessionRow
+                  key={session.id}
+                  session={session}
+                  current={session.id === currentId}
+                  meta={group.label === '置顶' ? null : metaOf(session)}
+                  menuOpen={open?.session.id === session.id}
+                  hint={hint.bind(session)}
+                  order={position}
+                  onResume={() => {
+                    resume(session);
+                  }}
+                  onMenuOpen={anchor => {
+                    setOpen({ session, anchor });
+                  }}
+                />
+              ))}
+            </Fragment>
+          ))
+        )}
         {archivedRows.length === 0 ? null : (
           <div className="appSidebarArchived" data-open={archivedOpen}>
             <button
               type="button"
               className="appSidebarArchivedToggle"
               aria-expanded={archivedOpen}
-              onClick={() => { setArchivedOpen(value => !value); }}
+              onClick={() => {
+                setArchivedOpen(value => !value);
+              }}
             >
-              <span className="appSidebarArchivedIcon"><ArchiveIcon /></span>
+              <span className="appSidebarArchivedIcon">
+                <ArchiveIcon />
+              </span>
               <span className="appSidebarArchivedLabel">已归档</span>
               <span className="appSidebarArchivedCount">{archivedRows.length}</span>
               <span className="appSidebarArchivedArrow" aria-hidden="true" />
             </button>
-            {archivedOpen ? archivedRows.map(session => (
-              <SessionRow
-                key={session.id}
-                session={session}
-                current={session.id === currentId}
-                meta={relativeTimeLabel(session.modified, now)}
-                menuOpen={open?.session.id === session.id}
-                hint={hint.bind(session)}
-                order={null}
-                onResume={() => { resume(session); }}
-                onMenuOpen={anchor => { setOpen({ session, anchor }); }}
-              />
-            )) : null}
+            {archivedOpen
+              ? archivedRows.map(session => (
+                  <SessionRow
+                    key={session.id}
+                    session={session}
+                    current={session.id === currentId}
+                    meta={relativeTimeLabel(session.modified, now)}
+                    menuOpen={open?.session.id === session.id}
+                    hint={hint.bind(session)}
+                    order={null}
+                    onResume={() => {
+                      resume(session);
+                    }}
+                    onMenuOpen={anchor => {
+                      setOpen({ session, anchor });
+                    }}
+                  />
+                ))
+              : null}
           </div>
         )}
       </div>
@@ -247,7 +283,9 @@ export function Sidebar(): ReactNode {
           className="appIconButton"
           title="Agent 配置"
           aria-label="Agent 配置"
-          onClick={() => { void navigate(PATH.agent); }}
+          onClick={() => {
+            void navigate(PATH.agent);
+          }}
         >
           <WrenchIcon />
         </button>
@@ -256,7 +294,11 @@ export function Sidebar(): ReactNode {
           className="appIconButton"
           title="设置"
           aria-label="设置"
-          onClick={() => { void actions.openSettings(null).catch(() => { /* 失败已提示 */ }); }}
+          onClick={() => {
+            void actions.openSettings(null).catch(() => {
+              /* 失败已提示 */
+            });
+          }}
         >
           <GearIcon />
         </button>

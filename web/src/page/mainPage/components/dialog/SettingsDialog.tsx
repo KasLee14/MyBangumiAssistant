@@ -5,41 +5,70 @@
  * 边界：不含子屏内容，子屏各自成弹窗。
  */
 import type { ReactNode } from 'react';
-import { useActions, useAppSelector } from '../../../../store';
+
 import {
   selectCredentialProvider,
   selectLastSettingsPane,
   selectModels,
   selectSettingsPane,
   selectSuggestEnabled,
+  useActions,
+  useAppSelector
 } from '../../../../store';
-import { SettingList, SettingRow, SettingToggle } from './SettingList';
+import { CustomProviderDialog } from './CustomProviderDialog';
 import { Modal } from './Modal';
 import { ModelDialog } from './ModelDialog';
 import { ModelPickerDialog } from './ModelPickerDialog';
-import { CustomProviderDialog } from './CustomProviderDialog';
 import { ProfileDialog } from './ProfileDialog';
+import { SettingList, SettingRow, SettingToggle } from './SettingList';
 
 /** 图标公共属性 */
-const ICON = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, 'aria-hidden': true } as const;
+const ICON = {
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.5,
+  'aria-hidden': true
+} as const;
 
 /** 模型配置图标 */
 function ConfigIcon(): ReactNode {
-  return <svg {...ICON}><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M7 9h10M7 13h6" /></svg>;
+  return (
+    <svg {...ICON}>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M7 9h10M7 13h6" />
+    </svg>
+  );
 }
 
 /** 模型选择图标：两层堆叠 */
 function LayersIcon(): ReactNode {
-  return <svg {...ICON}><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /></svg>;
+  return (
+    <svg {...ICON}>
+      <path d="M12 3 3 8l9 5 9-5-9-5Z" />
+      <path d="m3 13 9 5 9-5" />
+    </svg>
+  );
 }
 
 /** 账号图标：人像轮廓 */
 function UserIcon(): ReactNode {
-  return <svg {...ICON}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>;
+  return (
+    <svg {...ICON}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+    </svg>
+  );
 }
 
 /** 设置弹窗 */
-export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExited(): void }): ReactNode {
+export function SettingsDialog({
+  leaving,
+  onExited
+}: {
+  leaving: boolean;
+  onExited(): void;
+}): ReactNode {
   const actions = useActions();
   const pane = useAppSelector(leaving ? selectLastSettingsPane : selectSettingsPane);
   const models = useAppSelector(selectModels);
@@ -55,18 +84,14 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
   if (activePane === 'profile') return <ProfileDialog />;
 
   return (
-    <Modal
-      title="设置"
-      wide
-      onClose={actions.closeSettings}
-      leaving={leaving}
-      onExited={onExited}
-    >
+    <Modal title="设置" wide onClose={actions.closeSettings} leaving={leaving} onExited={onExited}>
       <SettingList>
         <SettingRow
           icon={<ConfigIcon />}
           name="模型配置"
-          onSelect={() => { actions.openCredentialPane(credentialProvider); }}
+          onSelect={() => {
+            actions.openCredentialPane(credentialProvider);
+          }}
         />
         <SettingRow
           icon={<LayersIcon />}
@@ -82,12 +107,18 @@ export function SettingsDialog({ leaving, onExited }: { leaving: boolean; onExit
         <SettingRow
           icon={<UserIcon />}
           name="我的 Bangumi 账号"
-          onSelect={() => { actions.switchPane('profile'); }}
+          onSelect={() => {
+            actions.switchPane('profile');
+          }}
         />
       </SettingList>
       <SettingToggle
         name="回答后推荐追问"
-        description={suggestEnabled ? '每轮回答结束推荐 0–3 个可继续追问的方向' : '已关闭；不会为推荐消耗模型额度'}
+        description={
+          suggestEnabled
+            ? '每轮回答结束推荐 0–3 个可继续追问的方向'
+            : '已关闭；不会为推荐消耗模型额度'
+        }
         checked={suggestEnabled}
         onToggle={actions.toggleSuggest}
       />

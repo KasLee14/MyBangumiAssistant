@@ -11,5 +11,5 @@ export const schema = {
   bgmId: z.number().int().min(1).max(10_000_000).describe('Bangumi 条目 ID'),
   name: z.string().max(200).optional().describe('原名；缺省时留空'),
   nameCn: z.string().max(200).optional().describe('中文名；缺省时留空'),
-  image: z.string().max(2048).optional().describe('封面地址；缺省时留空'),
+  image: z.string().max(2048).optional().describe('封面地址；缺省时留空')
 } as const;

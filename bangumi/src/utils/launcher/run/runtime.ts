@@ -2,15 +2,13 @@
 import type {
   AgentSessionRuntime,
   ModelRuntime,
-  SessionManager,
-} from "@earendil-works/pi-coding-agent";
-import {
-  createBangumiExtension,
-  createBangumiRuntime,
-} from "../../agent/index.js";
-import { readProfile } from "../../web/profile.js";
-import type { HostContext, LauncherHost } from "../host.js";
-import { proxyManager } from "../setup/index.js";
+  SessionManager
+} from '@earendil-works/pi-coding-agent';
+
+import { createBangumiExtension, createBangumiRuntime } from '../../agent/index.js';
+import { readProfile } from '../../web/profile.js';
+import type { HostContext, LauncherHost } from '../host.js';
+import { proxyManager } from '../setup/index.js';
 
 /**
  * 一套「会话 → 运行时」装配。
@@ -21,7 +19,7 @@ import { proxyManager } from "../setup/index.js";
 export function runtimeFor(
   ctx: HostContext,
   sessionManager: SessionManager,
-  modelRuntime?: ModelRuntime,
+  modelRuntime?: ModelRuntime
 ): Promise<AgentSessionRuntime> {
   return createBangumiRuntime({
     cwd: ctx.cwd,
@@ -37,36 +35,27 @@ export function runtimeFor(
       tools: ctx.capability.tools,
       toolPrompts: ctx.capability.toolPrompts,
       promptNotes: ctx.capability.promptNotes,
-      profile: () => readProfile(ctx.agentDir),
+      profile: () => readProfile(ctx.agentDir)
     }),
     ...(ctx.args.provider === undefined ? {} : { provider: ctx.args.provider }),
     ...(ctx.args.model === undefined ? {} : { model: ctx.args.model }),
-    ...(ctx.args.thinking === undefined
-      ? {}
-      : { thinkingLevel: ctx.args.thinking }),
+    ...(ctx.args.thinking === undefined ? {} : { thinkingLevel: ctx.args.thinking })
   });
 }
 
 /** 建运行时并登记所有权；--name 写进会话头部。 */
-export async function startRuntime(
-  host: LauncherHost,
-): Promise<AgentSessionRuntime> {
+export async function startRuntime(host: LauncherHost): Promise<AgentSessionRuntime> {
   const runtime = await runtimeFor(host, host.sessionManager);
   host.useRuntime(runtime);
-  if (host.args.name)
-    runtime.session.sessionManager.appendSessionInfo(host.args.name);
+  if (host.args.name) runtime.session.sessionManager.appendSessionInfo(host.args.name);
   return runtime;
 }
 
 /** `--list-models` 打完清单就结束，不进入任何入口。 */
-export function printModels(
-  runtime: AgentSessionRuntime,
-  pattern: string | true,
-): void {
-  const filter = typeof pattern === "string" ? pattern.toLowerCase() : "";
+export function printModels(runtime: AgentSessionRuntime, pattern: string | true): void {
+  const filter = typeof pattern === 'string' ? pattern.toLowerCase() : '';
   for (const model of runtime.services.modelRuntime.getModels()) {
     const name = `${model.provider}/${model.id}`;
-    if (!filter || name.toLowerCase().includes(filter))
-      process.stdout.write(`${name}\n`);
+    if (!filter || name.toLowerCase().includes(filter)) process.stdout.write(`${name}\n`);
   }
 }

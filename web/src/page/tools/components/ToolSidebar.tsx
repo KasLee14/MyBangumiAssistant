@@ -5,6 +5,7 @@
  * 边界：不读取目录，数据与选择都由页面传入。
  */
 import type { ReactNode } from 'react';
+
 import type { ToolCatalogGroupView } from '../../../types/protocol';
 
 /** 侧栏入参 */
@@ -39,7 +40,9 @@ export function ToolSidebar({ groups, selected, onSelect }: ToolSidebarProps): R
                   className="toolsNavItem"
                   data-current={tool.name === selected}
                   title={tool.description}
-                  onClick={() => { onSelect(tool.name); }}
+                  onClick={() => {
+                    onSelect(tool.name);
+                  }}
                 >
                   <span className="toolsNavName">{tool.title}</span>
                   <code className="toolsNavCode">{tool.name}</code>

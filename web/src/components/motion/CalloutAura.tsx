@@ -5,6 +5,7 @@
  * 边界：纯装饰不接收子内容；减少动效时静止。
  */
 import { type ReactNode } from 'react';
+
 import './CalloutAura.css';
 
 /** 装饰用的流光层 */

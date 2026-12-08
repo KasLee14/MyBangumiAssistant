@@ -5,7 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
-import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
+import { renderSitePage, RESULT_SPECS } from '@bgm/contract';
 
 export const releasesApi: ToolApiView = {
   origin: 'https://mikanani.me',
@@ -21,7 +21,12 @@ export const releasesApi: ToolApiView = {
       body: [],
       params: [
         { name: 'query', type: 'string', required: true, description: '搜索关键词' },
-        { name: 'limit', type: 'integer', required: false, description: '返回资源条数 1–50，默认 20' },
+        {
+          name: 'limit',
+          type: 'integer',
+          required: false,
+          description: '返回资源条数 1–50，默认 20'
+        }
       ],
       requestExample: `GET /Home/Search?searchstr=%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%8E%B2`,
       responseExample: `{
@@ -45,7 +50,7 @@ export const releasesApi: ToolApiView = {
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.releases.site, { sourceQuery: '葬送的芙莉莲' }),
       pageNote: '蜜柑搜索页没有分页参数，一次返回全部匹配资源；工具侧只取前 limit 条',
-      note: '搜索按资源标题匹配；用 Bangumi 的 name_cn 搜不到时再试 name 或罗马音。',
-    },
-  ],
+      note: '搜索按资源标题匹配；用 Bangumi 的 name_cn 搜不到时再试 name 或罗马音。'
+    }
+  ]
 };

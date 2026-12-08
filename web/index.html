@@ -8,10 +8,15 @@
     <title>Bangumi 助手 Web 终端</title>
     <style>
       /* 浅色是唯一外观：固定 color-scheme，并在样式表加载前预涂底色，避免首帧白闪。 */
-      :root { color-scheme: light; }
+      :root {
+        color-scheme: light;
+      }
       /* 预涂值必须是 --bgm-bg 的实色抄本（#fdf1f2 = 主色 #ec6570 9% + 白）：
          color-mix() 要等变量就位，而这行得赶在样式表之前生效。改主色或比例时按同一公式重算。 */
-      body { margin: 0; background: #fdf1f2; }
+      body {
+        margin: 0;
+        background: #fdf1f2;
+      }
     </style>
   </head>
   <body>

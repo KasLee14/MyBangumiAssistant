@@ -31,14 +31,14 @@ export const selectSuggestEnabled = (state: RootState) => state.ui.suggestEnable
 export const selectNotice = (state: RootState) => state.ui.notice;
 /** 是否显示首屏引导 */
 export const selectHeroPhase = (state: RootState): boolean =>
-  state.stream.items.length === 0
-  && !state.stream.busy
-  && state.stream.liveContent.length === 0
-  && !state.stream.liveThinking
-  && state.stream.pendingEcho === null;
+  state.stream.items.length === 0 &&
+  !state.stream.busy &&
+  state.stream.liveContent.length === 0 &&
+  !state.stream.liveThinking &&
+  state.stream.pendingEcho === null;
 /** 设置行显示的提供方 */
 export const selectCredentialProvider = (state: RootState): string =>
-  state.ui.credentialProvider
-  ?? state.catalog.providers.find(provider => provider.current)?.id
-  ?? state.catalog.providers[0]?.id
-  ?? '';
+  state.ui.credentialProvider ??
+  state.catalog.providers.find(provider => provider.current)?.id ??
+  state.catalog.providers[0]?.id ??
+  '';

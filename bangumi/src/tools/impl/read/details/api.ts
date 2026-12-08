@@ -5,7 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
-import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
+import { renderSitePage, RESULT_SPECS } from '@bgm/contract';
 
 export const detailsApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -21,8 +21,18 @@ export const detailsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'id', type: 'integer', required: true, description: 'Bangumi 作品 ID' },
-        { name: 'include', type: 'enum[]', required: false, description: 'summary · infobox · tagStats · ratingDistribution；默认 summary' },
-        { name: 'max_text_chars', type: 'integer', required: false, description: '简介最大字符数 100–10000，默认 1500' },
+        {
+          name: 'include',
+          type: 'enum[]',
+          required: false,
+          description: 'summary · infobox · tagStats · ratingDistribution；默认 summary'
+        },
+        {
+          name: 'max_text_chars',
+          type: 'integer',
+          required: false,
+          description: '简介最大字符数 100–10000，默认 1500'
+        }
       ],
       requestExample: `GET /v0/subjects/1424`,
       responseExample: `{
@@ -58,7 +68,7 @@ export const detailsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.subject_details.site, { data: { id: 1424 } }),
-      pageNote: '详情页，一对一；URL 由宿主按 ID 生成',
+      pageNote: '详情页，一对一；URL 由宿主按 ID 生成'
     },
     {
       key: 'entity=person',
@@ -70,8 +80,18 @@ export const detailsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'id', type: 'integer', required: true, description: 'Bangumi 人物 ID' },
-        { name: 'include', type: 'enum[]', required: false, description: 'summary · infobox；默认 summary' },
-        { name: 'max_text_chars', type: 'integer', required: false, description: '简介最大字符数，默认 1500' },
+        {
+          name: 'include',
+          type: 'enum[]',
+          required: false,
+          description: 'summary · infobox；默认 summary'
+        },
+        {
+          name: 'max_text_chars',
+          type: 'integer',
+          required: false,
+          description: '简介最大字符数，默认 1500'
+        }
       ],
       requestExample: `GET /v0/persons/13565`,
       responseExample: `{
@@ -100,7 +120,7 @@ export const detailsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.person_details.site, { data: { id: 13565 } }),
-      pageNote: '详情页，一对一',
+      pageNote: '详情页，一对一'
     },
     {
       key: 'entity=character',
@@ -112,8 +132,18 @@ export const detailsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'id', type: 'integer', required: true, description: 'Bangumi 角色 ID' },
-        { name: 'include', type: 'enum[]', required: false, description: 'summary · infobox；默认 summary' },
-        { name: 'max_text_chars', type: 'integer', required: false, description: '简介最大字符数，默认 1500' },
+        {
+          name: 'include',
+          type: 'enum[]',
+          required: false,
+          description: 'summary · infobox；默认 summary'
+        },
+        {
+          name: 'max_text_chars',
+          type: 'integer',
+          required: false,
+          description: '简介最大字符数，默认 1500'
+        }
       ],
       requestExample: `GET /v0/characters/12345`,
       responseExample: `{
@@ -138,7 +168,7 @@ export const detailsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.character_details.site, { data: { id: 12345 } }),
-      pageNote: '详情页，一对一',
+      pageNote: '详情页，一对一'
     },
     {
       key: 'entity=episode',
@@ -150,8 +180,18 @@ export const detailsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'id', type: 'integer', required: true, description: 'Bangumi 章节 ID' },
-        { name: 'include', type: 'enum[]', required: false, description: '只支持 summary（单集简介）或空数组' },
-        { name: 'max_text_chars', type: 'integer', required: false, description: '简介最大字符数，默认 1500' },
+        {
+          name: 'include',
+          type: 'enum[]',
+          required: false,
+          description: '只支持 summary（单集简介）或空数组'
+        },
+        {
+          name: 'max_text_chars',
+          type: 'integer',
+          required: false,
+          description: '简介最大字符数，默认 1500'
+        }
       ],
       requestExample: `GET /v0/episodes/1024`,
       responseExample: `{
@@ -175,7 +215,7 @@ export const detailsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.episode_details.site, { data: { id: 1024 } }),
-      pageNote: '单集页，一对一',
-    },
-  ],
+      pageNote: '单集页，一对一'
+    }
+  ]
 };

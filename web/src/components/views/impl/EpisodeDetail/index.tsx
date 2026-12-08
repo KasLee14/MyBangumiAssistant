@@ -5,7 +5,9 @@
  * 边界：只读单集载荷，缺字段整项省略。
  */
 import type { ReactNode } from 'react';
+
 import type { Episode, ToolResultOf } from '@bgm/contract';
+
 import { countText, dateText } from '../../format';
 import { MetaRow, Section } from '../../parts/Meta';
 import { SiteLink } from '../../parts/SiteLink';
@@ -30,31 +32,41 @@ export function EpisodeDetail({ data }: { data: ToolResultOf<'episode_details'> 
   const item = data.data;
   const no = episodeNo(item);
   const description = item.description ?? '';
-  const comments = item.commentCount === null ? null : `${countText(item.commentCount) ?? '0'} 条评论`;
+  const comments =
+    item.commentCount === null ? null : `${countText(item.commentCount) ?? '0'} 条评论`;
   return (
     <>
       <div className="vEpLine">
         {no === null ? null : <span className="vEpNo">{no}</span>}
         <span className="vEpBody">
           <span className="vEpName">
-            <a className="vEpNameLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
+            <a
+              className="vEpNameLink"
+              href={item.url ?? undefined}
+              target="_blank"
+              rel="noreferrer"
+            >
               {item.name}
             </a>
-            {item.nameCn === null || item.nameCn === '' || item.nameCn === item.name
-              ? null
-              : <span className="vEpCn">{item.nameCn}</span>}
+            {item.nameCn === null || item.nameCn === '' || item.nameCn === item.name ? null : (
+              <span className="vEpCn">{item.nameCn}</span>
+            )}
           </span>
           <span className="vLineMeta">
-            <MetaRow parts={[item.episodeTypeLabel, dateText(item.airDate), durationText(item), comments]} />
+            <MetaRow
+              parts={[item.episodeTypeLabel, dateText(item.airDate), durationText(item), comments]}
+            />
           </span>
         </span>
       </div>
       {description === '' ? null : (
         <Section
           title="简介"
-          note={item.descriptionTruncated === true
-            ? `已截断（原文 ${countText(item.descriptionTotalChars) ?? '未知'} 字）`
-            : null}
+          note={
+            item.descriptionTruncated === true
+              ? `已截断（原文 ${countText(item.descriptionTotalChars) ?? '未知'} 字）`
+              : null
+          }
         >
           <p className="vProse">{description}</p>
         </Section>

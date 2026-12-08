@@ -26,17 +26,24 @@
     "build": "npm run build:contract && npm run build --workspace bangumi && npm run build --workspace web",
     "build:host": "npm run build:contract && npm run build --workspace bangumi",
     "build:web": "npm run build:contract && npm run build --workspace web",
-    "lint": "npm run lint --workspace web",
+    "lint": "npm run lint --workspaces --if-present",
+    "lint:extra": "npm run lint --workspace bangumi && npm run lint --workspace @bgm/contract && npm run lint --workspace desktop",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "check:host": "npm run build:contract && npm run typecheck --workspace bangumi",
     "check:eval": "npm run build:host && node bangumi/scripts/run-eval.mjs",
     "check:visual": "npm run build:host && node bangumi/scripts/run-visual.mjs test",
     "visual:approve": "npm run build:host && node bangumi/scripts/run-visual.mjs reference",
     "check:web": "npm run build:contract && npm run check --workspace web",
-    "check": "npm run check:host && npm run check:web",
+    "check": "npm run check:host && npm run check:web && npm run lint:extra && npm run format:check",
     "web": "npm run web --workspace bangumi"
   },
   "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "4.7.1",
     "@types/node": "24.19.0",
+    "eslint": "9.39.5",
+    "lefthook": "2.3.2",
+    "prettier": "3.10.2",
     "typescript": "5.9.3"
   },
   "overrides": {

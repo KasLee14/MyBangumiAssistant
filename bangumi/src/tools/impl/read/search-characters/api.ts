@@ -5,10 +5,11 @@
  * 边界：变体定义在 `search/api.ts`，这里只取对应的一项。
  */
 import type { ToolApiView } from '@bgm/contract';
+
 import { searchApi } from '../search/api.js';
 
 export const searchCharactersApi: ToolApiView = {
   origin: searchApi.origin,
   auth: searchApi.auth,
-  variants: [searchApi.variants[2]!],
+  variants: [searchApi.variants[2]!]
 };

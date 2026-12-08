@@ -57,86 +57,169 @@ export interface VisualCaseDef {
 export const DEFAULT_THRESHOLD: VisualThresholdView = { pixel: 0.2, ratio: 0.001, sameSize: true };
 
 /** 分页对象；视图不读，但保持载荷形状完整 */
-const PAGE = { total: 3, limit: 8, offset: 0, returnedCount: 3, nextOffset: null, hasMore: false, complete: true };
+const PAGE = {
+  total: 3,
+  limit: 8,
+  offset: 0,
+  returnedCount: 3,
+  nextOffset: null,
+  hasMore: false,
+  complete: true
+};
 
 /** 三条作品摘要，带真实封面地址 */
 const SEARCH_DATA = [
   {
-    id: 1424, type: 2, typeLabel: '动画', name: 'けいおん！', nameCn: '轻音少女',
-    date: '2009-04-02', platform: 'TV', score: 8.3, rank: 101, ratingCount: 31570,
-    totalEpisodes: 14, totalVolumes: 0,
+    id: 1424,
+    type: 2,
+    typeLabel: '动画',
+    name: 'けいおん！',
+    nameCn: '轻音少女',
+    date: '2009-04-02',
+    platform: 'TV',
+    score: 8.3,
+    rank: 101,
+    ratingCount: 31570,
+    totalEpisodes: 14,
+    totalVolumes: 0,
     image: 'https://lain.bgm.tv/pic/cover/l/48/9d/1424_q8FMQ.jpg',
-    url: 'https://bgm.tv/subject/1424',
+    url: 'https://bgm.tv/subject/1424'
   },
   {
-    id: 1472, type: 1, typeLabel: '书籍', name: 'けいおん! (1)', nameCn: '轻音 1',
-    date: '2008-04-26', platform: '漫画', score: 7.8, rank: 1442, ratingCount: 86,
-    totalEpisodes: 13, totalVolumes: 0,
+    id: 1472,
+    type: 1,
+    typeLabel: '书籍',
+    name: 'けいおん! (1)',
+    nameCn: '轻音 1',
+    date: '2008-04-26',
+    platform: '漫画',
+    score: 7.8,
+    rank: 1442,
+    ratingCount: 86,
+    totalEpisodes: 13,
+    totalVolumes: 0,
     image: 'https://lain.bgm.tv/pic/cover/l/da/a9/1472_l8Btm.jpg',
-    url: 'https://bgm.tv/subject/1472',
+    url: 'https://bgm.tv/subject/1472'
   },
   {
-    id: 1473, type: 1, typeLabel: '书籍', name: 'けいおん! (2)', nameCn: '轻音 2',
-    date: '2009-02-26', platform: '漫画', score: 8.1, rank: 865, ratingCount: 75,
-    totalEpisodes: 13, totalVolumes: 0,
+    id: 1473,
+    type: 1,
+    typeLabel: '书籍',
+    name: 'けいおん! (2)',
+    nameCn: '轻音 2',
+    date: '2009-02-26',
+    platform: '漫画',
+    score: 8.1,
+    rank: 865,
+    ratingCount: 75,
+    totalEpisodes: 13,
+    totalVolumes: 0,
     image: 'https://lain.bgm.tv/pic/cover/l/ac/79/1473_yPAHP.jpg',
-    url: 'https://bgm.tv/subject/1473',
-  },
+    url: 'https://bgm.tv/subject/1473'
+  }
 ];
 
 /** 拼一份 subject_search 载荷 */
 function searchPayload(data: unknown): string {
-  return JSON.stringify({ kind: 'subject_search', visibility: 'public_sfw', data, page: PAGE }, null, 2);
+  return JSON.stringify(
+    { kind: 'subject_search', visibility: 'public_sfw', data, page: PAGE },
+    null,
+    2
+  );
 }
 
 /** 可选字段全置 null */
-const NULL_FIELDS = searchPayload(SEARCH_DATA.map(item => ({
-  ...item, typeLabel: null, nameCn: null, date: null, platform: null,
-  score: null, rank: null, ratingCount: null, totalEpisodes: null, totalVolumes: null,
-  image: null, url: null,
-})));
+const NULL_FIELDS = searchPayload(
+  SEARCH_DATA.map(item => ({
+    ...item,
+    typeLabel: null,
+    nameCn: null,
+    date: null,
+    platform: null,
+    score: null,
+    rank: null,
+    ratingCount: null,
+    totalEpisodes: null,
+    totalVolumes: null,
+    image: null,
+    url: null
+  }))
+);
 
 /** 字符串字段置空串，数值字段保留 */
-const EMPTY_STRINGS = searchPayload(SEARCH_DATA.map(item => ({
-  ...item, typeLabel: '', nameCn: '', date: '', platform: '', image: '', url: '',
-})));
+const EMPTY_STRINGS = searchPayload(
+  SEARCH_DATA.map(item => ({
+    ...item,
+    typeLabel: '',
+    nameCn: '',
+    date: '',
+    platform: '',
+    image: '',
+    url: ''
+  }))
+);
 
 /** 数值与日期边界 */
-const EXTREME_NUMBERS = searchPayload(SEARCH_DATA.map(item => ({
-  ...item, score: 0, rank: 0, ratingCount: 0, date: '2024-13-45',
-})));
+const EXTREME_NUMBERS = searchPayload(
+  SEARCH_DATA.map(item => ({
+    ...item,
+    score: 0,
+    rank: 0,
+    ratingCount: 0,
+    date: '2024-13-45'
+  }))
+);
 
 /** 未知枚举 */
-const UNKNOWN_ENUM = searchPayload(SEARCH_DATA.map(item => ({ ...item, type: 99, typeLabel: null })));
+const UNKNOWN_ENUM = searchPayload(
+  SEARCH_DATA.map(item => ({ ...item, type: 99, typeLabel: null }))
+);
 
 /** 数据不是数组：视图渲染抛错，走 ContentRaw */
-const WRONG_TYPE = JSON.stringify({
-  kind: 'subject_search', visibility: 'public_sfw', data: 'oops', page: PAGE,
-}, null, 2);
+const WRONG_TYPE = JSON.stringify(
+  {
+    kind: 'subject_search',
+    visibility: 'public_sfw',
+    data: 'oops',
+    page: PAGE
+  },
+  null,
+  2
+);
 
 /** 长标题与长中文名 */
-const LONG_TEXT = searchPayload(SEARCH_DATA.map((item, index) => (index === 0
-  ? {
-    ...item,
-    name: '这是一个非常长的作品标题用来验证标题区的省略与换行是否正常不应该撑破表格列宽'.repeat(2),
-    nameCn: '这是一个非常长的中文标题用来验证标题区的省略与换行是否正常'.repeat(2),
-  }
-  : item)));
+const LONG_TEXT = searchPayload(
+  SEARCH_DATA.map((item, index) =>
+    index === 0
+      ? {
+          ...item,
+          name: '这是一个非常长的作品标题用来验证标题区的省略与换行是否正常不应该撑破表格列宽'.repeat(
+            2
+          ),
+          nameCn: '这是一个非常长的中文标题用来验证标题区的省略与换行是否正常'.repeat(2)
+        }
+      : item
+  )
+);
 
 /** 榜单表：三条无封面数据，避免图床抖动影响基线 */
-const BROWSE_PAYLOAD = JSON.stringify({
-  kind: 'subject_browse',
-  data: SEARCH_DATA.map(item => ({ ...item, image: null })),
-  page: { ...PAGE, total: 3, returnedCount: 3 },
-}, null, 2);
+const BROWSE_PAYLOAD = JSON.stringify(
+  {
+    kind: 'subject_browse',
+    data: SEARCH_DATA.map(item => ({ ...item, image: null })),
+    page: { ...PAGE, total: 3, returnedCount: 3 }
+  },
+  null,
+  2
+);
 
 /** 自检：少一条数据，用来制造尺寸差 */
 const SELF_CHECK_SIZE_BASELINE = searchPayload(SEARCH_DATA.slice(0, 2));
 
 /** 自检：改首条标题，用来制造同尺寸像素差 */
-const SELF_CHECK_PIXEL_BASELINE = searchPayload(SEARCH_DATA.map((item, index) => (
-  index === 0 ? { ...item, name: '错误基线标题' } : item
-)));
+const SELF_CHECK_PIXEL_BASELINE = searchPayload(
+  SEARCH_DATA.map((item, index) => (index === 0 ? { ...item, name: '错误基线标题' } : item))
+);
 
 /**
  * 一期用例集：SubjectList 的 12 条视觉、1 条行为与 2 条自检。
@@ -155,7 +238,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     case: 'default',
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
-    note: '五列表格、封面、中文名、类型、日期、评分条、Rank 与人数都在。',
+    note: '五列表格、封面、中文名、类型、日期、评分条、Rank 与人数都在。'
   },
   {
     id: 'subject-browse@baseline',
@@ -168,7 +251,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: BROWSE_PAYLOAD,
-    note: '三列表格，Rank 并进标题，没有类型与日期列；无封面避免图床抖动。',
+    note: '三列表格，Rank 并进标题，没有类型与日期列；无封面避免图床抖动。'
   },
   {
     id: 'subject-search@empty',
@@ -180,7 +263,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     case: 'empty',
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
-    note: '容器空态，提示按 search 工具给，不出现表格表头。',
+    note: '容器空态，提示按 search 工具给，不出现表格表头。'
   },
   {
     id: 'subject-search@null-fields',
@@ -193,7 +276,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: NULL_FIELDS,
-    note: '除 name 与 type 外全部 null：列宽不塌、无 null 文本、评分与排名整格省略。',
+    note: '除 name 与 type 外全部 null：列宽不塌、无 null 文本、评分与排名整格省略。'
   },
   {
     id: 'subject-search@empty-strings',
@@ -206,7 +289,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: EMPTY_STRINGS,
-    note: '字符串置空串、数值保留：类型按 type 回落，中文名/日期/外链/封面不占位。',
+    note: '字符串置空串、数值保留：类型按 type 回落，中文名/日期/外链/封面不占位。'
   },
   {
     id: 'subject-search@extreme-numbers',
@@ -219,7 +302,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: EXTREME_NUMBERS,
-    note: 'score/rank/ratingCount 为 0，日期非法：0 分显示 —、0 计数显示 0、日期按前 10 位显示。',
+    note: 'score/rank/ratingCount 为 0，日期非法：0 分显示 —、0 计数显示 0、日期按前 10 位显示。'
   },
   {
     id: 'subject-search@unknown-enum',
@@ -232,7 +315,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: UNKNOWN_ENUM,
-    note: 'type 99 且 typeLabel null：类型胶囊整体消失，列宽不变。',
+    note: 'type 99 且 typeLabel null：类型胶囊整体消失，列宽不变。'
   },
   {
     id: 'subject-search@wrong-type',
@@ -245,7 +328,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: WRONG_TYPE,
-    note: 'data 是字符串：视图渲染抛错，ContentRaw 显示原始数据而不是白屏。',
+    note: 'data 是字符串：视图渲染抛错，ContentRaw 显示原始数据而不是白屏。'
   },
   {
     id: 'subject-search@error',
@@ -257,7 +340,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     case: 'error',
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
-    note: '只显示宿主给的 errorText，不渲染表格。',
+    note: '只显示宿主给的 errorText，不渲染表格。'
   },
   {
     id: 'subject-search@unknown-kind',
@@ -269,7 +352,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     case: 'unknownKind',
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
-    note: 'kind 未登记：回落原始 JSON。',
+    note: 'kind 未登记：回落原始 JSON。'
   },
   {
     id: 'subject-search@empty-unknown-tool',
@@ -282,7 +365,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: searchPayload([]),
-    note: '空态提示按工具名回落为通用文案，不出现按 search 的建议。',
+    note: '空态提示按工具名回落为通用文案，不出现按 search 的建议。'
   },
   {
     id: 'subject-search@long-text',
@@ -295,7 +378,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     shot: 'preview',
     threshold: DEFAULT_THRESHOLD,
     payload: LONG_TEXT,
-    note: 'name 与 nameCn 各 80 字以上：标题省略或换行，不撑破列宽。',
+    note: 'name 与 nameCn 各 80 字以上：标题省略或换行，不撑破列宽。'
   },
   {
     id: 'subject-search@link',
@@ -311,9 +394,9 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     assert: [
       { selector: '.vCardLink', attribute: { name: 'href', value: 'https://bgm.tv/subject/1424' } },
       { selector: '.vCardLink', attribute: { name: 'target', value: '_blank' } },
-      { selector: '.vSrc', attribute: { name: 'href', value: 'https://bgm.tv/subject/1424' } },
+      { selector: '.vSrc', attribute: { name: 'href', value: 'https://bgm.tv/subject/1424' } }
     ],
-    note: '只断言首张卡片链接与底部外链的地址，不点击、不出网。',
+    note: '只断言首张卡片链接与底部外链的地址，不点击、不出网。'
   },
   {
     id: 'self-check@size',
@@ -328,7 +411,7 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     expect: 'mismatch',
     payload: searchPayload(SEARCH_DATA),
     baselinePayload: SELF_CHECK_SIZE_BASELINE,
-    note: '基线由两条数据生成，本次用三条数据比对：高度不同，必须判 changed。',
+    note: '基线由两条数据生成，本次用三条数据比对：高度不同，必须判 changed。'
   },
   {
     id: 'self-check@pixel',
@@ -343,12 +426,11 @@ export const VISUAL_CASES: readonly VisualCaseDef[] = [
     expect: 'mismatch',
     payload: searchPayload(SEARCH_DATA),
     baselinePayload: SELF_CHECK_PIXEL_BASELINE,
-    note: '基线首条标题不同、尺寸相同：像素比对必须判 changed。',
-  },
+    note: '基线首条标题不同、尺寸相同：像素比对必须判 changed。'
+  }
 ];
 
 /** 按 ID 找用例。 */
 export function caseOf(id: string): VisualCaseDef | undefined {
   return VISUAL_CASES.find(item => item.id === id);
 }
-

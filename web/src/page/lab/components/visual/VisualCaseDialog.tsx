@@ -5,8 +5,13 @@
  * 边界：不取数、不执行；结果与回调都由浮标传入。
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+
 import type {
-  VisualCaseView, VisualGroupView, VisualRunView, VisualSizeView, VisualStatus,
+  VisualCaseView,
+  VisualGroupView,
+  VisualRunView,
+  VisualSizeView,
+  VisualStatus
 } from '../../../../types/protocol';
 
 /** 状态词 */
@@ -16,17 +21,17 @@ const STATUS_TEXT: Readonly<Record<VisualStatus | 'idle', string>> = {
   changed: '有变化',
   missing: '缺基线',
   orphan: '基线多余',
-  error: '执行失败',
+  error: '执行失败'
 };
 
 /** 大图视图 */
 type ImageView = 'baseline' | 'actual' | 'diff';
 
 /** 视图标签 */
-const VIEWS: ReadonlyArray<{ key: ImageView; label: string }> = [
+const VIEWS: readonly { key: ImageView; label: string }[] = [
   { key: 'baseline', label: '基准图' },
   { key: 'actual', label: '本次截图' },
-  { key: 'diff', label: '差异图' },
+  { key: 'diff', label: '差异图' }
 ];
 
 /** 详情入参 */
@@ -85,8 +90,16 @@ function stateOf(item: VisualCaseView, runs: readonly VisualRunView[]): string {
 
 /** 大图 */
 function Hero({
-  label, src, width, empty,
-}: { label: string; src: string | null; width: number | null; empty: string }): ReactNode {
+  label,
+  src,
+  width,
+  empty
+}: {
+  label: string;
+  src: string | null;
+  width: number | null;
+  empty: string;
+}): ReactNode {
   if (src === null) {
     return <p className="labVisualEmpty">{`${label}：${empty}`}</p>;
   }
@@ -96,7 +109,7 @@ function Hero({
         src={src}
         alt={label}
         style={width === null ? undefined : { width: `${width}px` }}
-        onLoad={(event) => {
+        onLoad={event => {
           const node = event.currentTarget;
           if (width === null) node.style.width = `${Math.round(node.naturalWidth / 2)}px`;
         }}
@@ -108,29 +121,45 @@ function Hero({
 
 /** 视觉用例详情 */
 export function VisualCaseDialog({
-  item, run, groups, runs, busy, onPick, onRun, onApprove, onClose,
+  item,
+  run,
+  groups,
+  runs,
+  busy,
+  onPick,
+  onRun,
+  onApprove,
+  onClose
 }: VisualCaseDialogProps): ReactNode {
   const [view, setView] = useState<ImageView>('actual');
   const status: VisualStatus | 'idle' = run === undefined ? 'idle' : run.status;
-  const statusText = item.expect === 'mismatch'
-    ? run === undefined ? '尚未执行' : run.status === 'changed' ? '自检通过' : '自检失败'
-    : STATUS_TEXT[status] ?? STATUS_TEXT.idle;
+  const statusText =
+    item.expect === 'mismatch'
+      ? run === undefined
+        ? '尚未执行'
+        : run.status === 'changed'
+          ? '自检通过'
+          : '自检失败'
+      : (STATUS_TEXT[status] ?? STATUS_TEXT.idle);
   const scale = run?.scale ?? 1;
   const sources = {
     baseline: run?.baseline !== undefined ? sourceOf(run, run.baseline) : baselineHref(item),
     actual: sourceOf(run, run?.actual),
-    diff: sourceOf(run, run?.diff),
+    diff: sourceOf(run, run?.diff)
   };
   /** 当前视图没有图时回退到基准图，再没有就保持 */
-  const activeView: ImageView = sources[view] !== null ? view : sources.baseline !== null ? 'baseline' : view;
+  const activeView: ImageView =
+    sources[view] !== null ? view : sources.baseline !== null ? 'baseline' : view;
   const siblings = useMemo(() => {
-    const cases = groups.flatMap(group => group.cases).filter(candidate => candidate.group === item.group);
+    const cases = groups
+      .flatMap(group => group.cases)
+      .filter(candidate => candidate.group === item.group);
     return cases.length === 0 ? [item] : cases;
   }, [groups, item]);
   const widths: Record<ImageView, number | null> = {
     baseline: cssWidthOf(run?.baselineSize, scale),
     actual: cssWidthOf(run?.actualSize, scale),
-    diff: cssWidthOf(run?.actualSize, scale),
+    diff: cssWidthOf(run?.actualSize, scale)
   };
 
   useEffect(() => {
@@ -140,14 +169,18 @@ export function VisualCaseDialog({
       onClose();
     };
     window.addEventListener('keydown', onKey, true);
-    return () => { window.removeEventListener('keydown', onKey, true); };
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [onClose]);
 
   return (
     <div
       className="labVisualOverlay"
       role="presentation"
-      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
+      onMouseDown={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <section
         className="labVisualDialog appGlass"
@@ -157,13 +190,17 @@ export function VisualCaseDialog({
       >
         <header className="labVisualDialogHead">
           <h2 className="labVisualDialogTitle">{item.title}</h2>
-          <span className="labVisualBadge" data-status={status}>{statusText}</span>
-          <button type="button" className="labVisualCloseTop" onClick={onClose} aria-label="关闭">×</button>
+          <span className="labVisualBadge" data-status={status}>
+            {statusText}
+          </span>
+          <button type="button" className="labVisualCloseTop" onClick={onClose} aria-label="关闭">
+            ×
+          </button>
         </header>
         <div className="labVisualWorkbench">
           <aside className="labVisualCaseList">
             <p className="labVisualCaseListTitle">{`${item.group} · ${siblings.length}`}</p>
-            {siblings.map((candidate) => {
+            {siblings.map(candidate => {
               const thumb = baselineHref(candidate);
               return (
                 <button
@@ -173,9 +210,11 @@ export function VisualCaseDialog({
                   key={candidate.id}
                   onClick={() => onPick(candidate)}
                 >
-                  {thumb === null
-                    ? <span className="labVisualCaseThumb" aria-hidden="true" />
-                    : <img className="labVisualCaseThumb" src={thumb} alt="" loading="lazy" />}
+                  {thumb === null ? (
+                    <span className="labVisualCaseThumb" aria-hidden="true" />
+                  ) : (
+                    <img className="labVisualCaseThumb" src={thumb} alt="" loading="lazy" />
+                  )}
                   <span className="labVisualCaseMeta">
                     <span className="labVisualCaseName">{candidate.label}</span>
                     <span className="labVisualCaseState">{stateOf(candidate, runs)}</span>
@@ -193,14 +232,18 @@ export function VisualCaseDialog({
                     type="button"
                     data-on={activeView === option.key ? 'true' : undefined}
                     disabled={sources[option.key] === null}
-                    onClick={() => { setView(option.key); }}
+                    onClick={() => {
+                      setView(option.key);
+                    }}
                   >
                     {option.label}
                   </button>
                 ))}
               </div>
               <span className="labSpacer" />
-              <span className="labVisualStageHint">{sizeText(activeView === 'baseline' ? run?.baselineSize : run?.actualSize, scale)}</span>
+              <span className="labVisualStageHint">
+                {sizeText(activeView === 'baseline' ? run?.baselineSize : run?.actualSize, scale)}
+              </span>
             </div>
             <div className="labVisualCanvas">
               <Hero
@@ -213,38 +256,46 @@ export function VisualCaseDialog({
           </section>
           <aside className="labVisualSide">
             <p className="labVisualSideTitle">判定</p>
-            {run === undefined
-              ? <p className="labVisualHint">执行后显示差异与尺寸。</p>
-              : (
-                <>
-                  <ul className="labVisualFacts">
-                    <li>{`差异像素：${run.diffPixels ?? 0}`}</li>
-                    <li>{`差异占比：${((run.diffRatio ?? 0) * 100).toFixed(2)}%`}</li>
-                    <li>{`基线尺寸：${sizeText(run.baselineSize, scale)}`}</li>
-                    <li>{`本次尺寸：${sizeText(run.actualSize, scale)}`}</li>
-                    <li>{`阈值：像素 ${item.threshold.pixel} · 占比 ${(item.threshold.ratio * 100).toFixed(2)}%`}</li>
-                  </ul>
-                  {run.message === undefined ? null : <p className="labVisualProblem">{run.message}</p>}
-                  <details className="labVisualStepsFold">
-                    <summary>{`查看步骤（${run.steps.length}）`}</summary>
-                    <ol className="labVisualSteps">
-                      {run.steps.map((step, index) => (
-                        <li className="labVisualStep" key={`${index}-${step.title}`} data-state={step.state}>
-                          <span className="labVisualStepTitle">{step.title}</span>
-                          <span className="labVisualStepSummary">{step.summary}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                </>
-              )}
+            {run === undefined ? (
+              <p className="labVisualHint">执行后显示差异与尺寸。</p>
+            ) : (
+              <>
+                <ul className="labVisualFacts">
+                  <li>{`差异像素：${run.diffPixels ?? 0}`}</li>
+                  <li>{`差异占比：${((run.diffRatio ?? 0) * 100).toFixed(2)}%`}</li>
+                  <li>{`基线尺寸：${sizeText(run.baselineSize, scale)}`}</li>
+                  <li>{`本次尺寸：${sizeText(run.actualSize, scale)}`}</li>
+                  <li>{`阈值：像素 ${item.threshold.pixel} · 占比 ${(item.threshold.ratio * 100).toFixed(2)}%`}</li>
+                </ul>
+                {run.message === undefined ? null : (
+                  <p className="labVisualProblem">{run.message}</p>
+                )}
+                <details className="labVisualStepsFold">
+                  <summary>{`查看步骤（${run.steps.length}）`}</summary>
+                  <ol className="labVisualSteps">
+                    {run.steps.map((step, index) => (
+                      <li
+                        className="labVisualStep"
+                        key={`${index}-${step.title}`}
+                        data-state={step.state}
+                      >
+                        <span className="labVisualStepTitle">{step.title}</span>
+                        <span className="labVisualStepSummary">{step.summary}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              </>
+            )}
           </aside>
         </div>
         <footer className="labVisualDialogFoot">
           <button
             type="button"
             className="dockGhost"
-            onClick={() => { void navigator.clipboard.writeText(item.id); }}
+            onClick={() => {
+              void navigator.clipboard.writeText(item.id);
+            }}
           >
             复制用例 ID
           </button>
@@ -252,7 +303,9 @@ export function VisualCaseDialog({
           <button
             type="button"
             className="dockGhost"
-            disabled={item.expect === 'mismatch' || run === undefined || busy || run.actual === undefined}
+            disabled={
+              item.expect === 'mismatch' || run === undefined || busy || run.actual === undefined
+            }
             onClick={onApprove}
             title={item.expect === 'mismatch' ? '自检用例的基线不允许在浮窗里批准' : undefined}
           >
@@ -261,7 +314,9 @@ export function VisualCaseDialog({
           <button type="button" className="dockPrimary" disabled={busy} onClick={onRun}>
             {run === undefined ? '开始执行' : '再跑一次'}
           </button>
-          <button type="button" className="dockGhost" onClick={onClose}>关闭</button>
+          <button type="button" className="dockGhost" onClick={onClose}>
+            关闭
+          </button>
         </footer>
       </section>
     </div>

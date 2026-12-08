@@ -4,8 +4,10 @@
  * 职责：设数据目录、装配窗口与守卫、注册单实例与退出。
  * 边界：窗口外观、地址校验、导航策略在 shell/ 下，本文件只做顺序编排。
  */
-import { app, BrowserWindow, Menu, session } from 'electron';
 import { join } from 'node:path';
+
+import { app, BrowserWindow, Menu, session } from 'electron';
+
 import { failurePage } from './shell/failure.js';
 import { guardContents } from './shell/guard.js';
 import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK, desktopError, desktopLog } from './shell/log.js';
@@ -22,7 +24,8 @@ import { windowOptions } from './shell/window.js';
  * 0xC0000005 退出（实测 Windows 11 build 26300）。`runtime/` 已被仓库 .gitignore
  * 忽略，缓存落在这里不污染版本库；需要换位置时用 BGM_APP_DATA_DIR 指定。
  */
-const dataDir = process.env.BGM_APP_DATA_DIR || join(import.meta.dirname, '..', 'runtime', 'desktop');
+const dataDir =
+  process.env.BGM_APP_DATA_DIR || join(import.meta.dirname, '..', 'runtime', 'desktop');
 app.setPath('userData', dataDir);
 
 /** 当前窗口；第二实例请求聚焦时用它。 */
@@ -52,7 +55,9 @@ async function load(contents, url) {
     }
   }
   desktopError(`${DESKTOP_FAILED_MARK} ${reason}`);
-  await contents.loadURL(failurePage(url, reason)).catch(() => { /* 连错误页都打不开时保持空白。 */ });
+  await contents.loadURL(failurePage(url, reason)).catch(() => {
+    /* 连错误页都打不开时保持空白。 */
+  });
 }
 
 /** 建窗口并加载地址；返回窗口以便第二实例聚焦。 */
@@ -73,8 +78,9 @@ function createWindow(url) {
 /** 单窗口应用：窗口全关即退出，让编排进程能感知到「用户关了桌面端」。 */
 async function start() {
   let url;
-  try { url = readTarget(process.argv, process.env); }
-  catch (error) {
+  try {
+    url = readTarget(process.argv, process.env);
+  } catch (error) {
     desktopError(error instanceof Error ? error.message : String(error));
     app.exit(1);
     return;
@@ -85,9 +91,11 @@ async function start() {
   // 图片与字体由渲染进程自己发请求，和宿主的代理线路是两条：先把线路接上，再开窗口。
   try {
     const proxy = await applyProxy(session.defaultSession);
-    desktopLog(proxy.applied
-      ? `代理：${proxy.source} ${proxy.proxyRules}`
-      : '代理：直连（未发现环境变量或系统代理）');
+    desktopLog(
+      proxy.applied
+        ? `代理：${proxy.source} ${proxy.proxyRules}`
+        : '代理：直连（未发现环境变量或系统代理）'
+    );
   } catch (error) {
     desktopError(`代理设置失败：${error instanceof Error ? error.message : String(error)}`);
   }

@@ -5,7 +5,9 @@
  * 边界：只做映射，不判断结果状态与字段完整度。
  */
 import type { ComponentType } from 'react';
+
 import type { ToolResultKind, ToolResultOf } from '@bgm/contract';
+
 import { Calendar } from './impl/Calendar';
 import { CharacterList } from './impl/CharacterList';
 import { CollectionList } from './impl/CollectionList';
@@ -42,5 +44,5 @@ export const TOOL_VIEWS = {
   person_characters: CharacterList,
   subject_comments: CommentStream,
   user_collections: CollectionList,
-  releases: ReleaseList,
+  releases: ReleaseList
 } satisfies ToolViewTable;

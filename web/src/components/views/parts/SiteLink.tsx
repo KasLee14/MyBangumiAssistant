@@ -5,8 +5,9 @@
  * 边界：只拼地址与校验协议，不判断页面是否可达。
  */
 import type { ReactNode } from 'react';
+
 import type { ToolResultKind } from '@bgm/contract';
-import { RESULT_SPECS, renderSiteUrl } from '@bgm/contract';
+import { renderSiteUrl, RESULT_SPECS } from '@bgm/contract';
 
 /** 站点外链入参 */
 export interface SiteLinkProps {
@@ -72,7 +73,9 @@ export function SiteLink({ data, label }: SiteLinkProps): ReactNode {
   const text = label === null || label === undefined || label === '' ? DEFAULT_LABEL : label;
   return (
     <p className="vSrcRow">
-      <a className="vSrc" href={url} target="_blank" rel="noreferrer">{text}</a>
+      <a className="vSrc" href={url} target="_blank" rel="noreferrer">
+        {text}
+      </a>
     </p>
   );
 }

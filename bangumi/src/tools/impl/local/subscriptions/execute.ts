@@ -5,6 +5,7 @@
  * 边界：只写本机订阅文件；不写 Bangumi 账户。
  */
 import type * as z from 'zod';
+
 import type { JsonRecord } from '../../../../utils/bangumi/index.js';
 import type { ToolDeps } from '../../../../utils/contract/tool.js';
 import { readProfile } from '../../../../utils/web/profile.js';
@@ -18,7 +19,7 @@ export async function execute(
   _client: unknown,
   args: Args,
   _signal?: AbortSignal,
-  deps?: ToolDeps,
+  deps?: ToolDeps
 ): Promise<JsonRecord> {
   if (deps === undefined) throw new Error('缺少本机数据目录，无法读取订阅。');
   const refreshed = args.refresh ? await refreshSubscriptions(deps.agentDir, args.limit) : null;
@@ -26,6 +27,6 @@ export async function execute(
     kind: 'subscriptions',
     username: readProfile(deps.agentDir),
     items: refreshed === null ? readSubscriptions(deps.agentDir) : refreshed.items,
-    ...(refreshed === null ? {} : { refreshed: refreshed.refreshed, failed: refreshed.failed }),
+    ...(refreshed === null ? {} : { refreshed: refreshed.refreshed, failed: refreshed.failed })
   };
 }

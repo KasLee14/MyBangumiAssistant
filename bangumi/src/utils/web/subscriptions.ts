@@ -6,16 +6,18 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import type {
-  SubscriptionsView,
   SubscriptionItem,
+  SubscriptionPayload,
   SubscriptionRefreshView,
   SubscriptionRelease,
-  SubscriptionPayload,
+  SubscriptionsView
 } from '@bgm/contract';
+
+import { fetchAnimeResources } from '../anibt/index.js';
 import { AppError } from '../error/index.js';
 import { readProfile } from './profile.js';
-import { fetchAnimeResources } from '../anibt/index.js';
 
 /** 订阅文件名，与 profile 同目录 */
 const SUBSCRIPTIONS_FILE = 'bgm-subscriptions.json';
@@ -43,7 +45,7 @@ function releaseOf(raw: SubscriptionRelease): SubscriptionRelease {
     groupName: raw.groupName ?? null,
     resolution: raw.resolution ?? null,
     subtitle: raw.subtitle ?? null,
-    publishedAt: raw.publishedAt ?? null,
+    publishedAt: raw.publishedAt ?? null
   };
 }
 
@@ -51,13 +53,28 @@ function releaseOf(raw: SubscriptionRelease): SubscriptionRelease {
 function itemOf(raw: unknown): SubscriptionItem | null {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const row = raw as Record<string, unknown>;
-  const bgmId = typeof row.bgmId === 'number' && Number.isInteger(row.bgmId) && row.bgmId > 0 ? row.bgmId : null;
+  const bgmId =
+    typeof row.bgmId === 'number' && Number.isInteger(row.bgmId) && row.bgmId > 0
+      ? row.bgmId
+      : null;
   if (bgmId === null) return null;
-  const state = row.state === 'ok' || row.state === 'no_resources' || row.state === 'not_found' || row.state === 'failed'
-    ? row.state
-    : 'failed';
+  const state =
+    row.state === 'ok' ||
+    row.state === 'no_resources' ||
+    row.state === 'not_found' ||
+    row.state === 'failed'
+      ? row.state
+      : 'failed';
   const releases = Array.isArray(row.releases)
-    ? row.releases.filter((entry): entry is SubscriptionRelease => entry !== null && typeof entry === 'object' && typeof (entry as SubscriptionRelease).releaseId === 'string').map(releaseOf).slice(0, RELEASE_LIMIT)
+    ? row.releases
+        .filter(
+          (entry): entry is SubscriptionRelease =>
+            entry !== null &&
+            typeof entry === 'object' &&
+            typeof (entry as SubscriptionRelease).releaseId === 'string'
+        )
+        .map(releaseOf)
+        .slice(0, RELEASE_LIMIT)
     : [];
   return {
     bgmId,
@@ -67,7 +84,7 @@ function itemOf(raw: unknown): SubscriptionItem | null {
     addedAt: typeof row.addedAt === 'number' ? row.addedAt : Date.now(),
     lastCheckedAt: typeof row.lastCheckedAt === 'number' ? row.lastCheckedAt : null,
     state,
-    releases,
+    releases
   };
 }
 
@@ -80,7 +97,10 @@ export function readSubscriptions(agentDir: string): SubscriptionItem[] {
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
     const items = (parsed as Record<string, unknown>).items;
     if (!Array.isArray(items)) return [];
-    return items.map(itemOf).filter((item): item is SubscriptionItem => item !== null).slice(0, MAX_ITEMS);
+    return items
+      .map(itemOf)
+      .filter((item): item is SubscriptionItem => item !== null)
+      .slice(0, MAX_ITEMS);
   } catch {
     return [];
   }
@@ -94,7 +114,7 @@ export function writeSubscriptions(agentDir: string, items: readonly Subscriptio
   } catch (error) {
     throw new AppError(
       'SUBSCRIPTION_WRITE_FAILED',
-      `写入订阅失败：${error instanceof Error ? error.message : String(error)}`,
+      `写入订阅失败：${error instanceof Error ? error.message : String(error)}`
     );
   }
 }
@@ -113,17 +133,19 @@ async function refreshItem(item: SubscriptionItem): Promise<SubscriptionItem> {
     .flatMap(group => group.items.map(release => ({ release, groupName: group.name })))
     .sort((left, right) => (right.release.publishedAt ?? 0) - (left.release.publishedAt ?? 0))
     .slice(0, RELEASE_LIMIT)
-    .map(({ release, groupName }) => releaseOf({
-      releaseId: release.releaseId,
-      title: release.title,
-      episode: release.episodeKey,
-      size: release.size,
-      magnet: release.magnet,
-      groupName,
-      resolution: release.resolution,
-      subtitle: release.subtitle,
-      publishedAt: release.publishedAt,
-    }));
+    .map(({ release, groupName }) =>
+      releaseOf({
+        releaseId: release.releaseId,
+        title: release.title,
+        episode: release.episodeKey,
+        size: release.size,
+        magnet: release.magnet,
+        groupName,
+        resolution: release.resolution,
+        subtitle: release.subtitle,
+        publishedAt: release.publishedAt
+      })
+    );
   return { ...item, state: 'ok', releases, lastCheckedAt: checkedAt };
 }
 
@@ -132,7 +154,7 @@ export function subscriptionsView(agentDir: string): SubscriptionsView {
   return {
     username: readProfile(agentDir),
     items: readSubscriptions(agentDir),
-    fetchedAt: Date.now(),
+    fetchedAt: Date.now()
   };
 }
 
@@ -143,7 +165,7 @@ export function subscriptionsView(agentDir: string): SubscriptionsView {
  */
 export async function addSubscription(
   agentDir: string,
-  payload: SubscriptionPayload,
+  payload: SubscriptionPayload
 ): Promise<SubscriptionItem> {
   const bgmId = payload.bgmId;
   if (!Number.isInteger(bgmId) || bgmId <= 0) {
@@ -158,7 +180,7 @@ export async function addSubscription(
     addedAt: Date.now(),
     lastCheckedAt: null,
     state: 'failed',
-    releases: [],
+    releases: []
   };
   let next: SubscriptionItem;
   try {
@@ -187,7 +209,10 @@ export function removeSubscription(agentDir: string, bgmId: number): boolean {
  *
  * 单条失败保留旧快照并记 `failed`，不阻塞其余；串行留出限流余量。
  */
-export async function refreshSubscriptions(agentDir: string, limit = 10): Promise<SubscriptionRefreshView> {
+export async function refreshSubscriptions(
+  agentDir: string,
+  limit = 10
+): Promise<SubscriptionRefreshView> {
   const items = readSubscriptions(agentDir);
   const size = Math.max(1, Math.min(limit, 30));
   const targets = [...items]
@@ -209,7 +234,8 @@ export async function refreshSubscriptions(agentDir: string, limit = 10): Promis
       updated.push({ ...item, state: 'failed', lastCheckedAt: Date.now() });
       failed += 1;
     }
-    if (updated.length < items.length) await new Promise(resolve => setTimeout(resolve, REFRESH_GAP_MS));
+    if (updated.length < items.length)
+      await new Promise(resolve => setTimeout(resolve, REFRESH_GAP_MS));
   }
   writeSubscriptions(agentDir, updated);
   return { items: updated, refreshed, failed };

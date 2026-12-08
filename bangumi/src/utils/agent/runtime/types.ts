@@ -12,25 +12,17 @@ import {
   type CreateAgentSessionRuntimeFactory,
   type ExtensionFactory,
   type ModelRuntime,
-  type SessionManager,
+  type SessionManager
 } from '@earendil-works/pi-coding-agent';
 
 /** 会话工厂入参由上游定义；这里只做类型提取，不手写重复类型。 */
 export type SessionFactoryInit = Parameters<CreateAgentSessionRuntimeFactory>[0];
-export type SessionServices = Awaited<
-  ReturnType<typeof createAgentSessionServices>
->;
-export type CreatedSession = Awaited<
-  ReturnType<typeof createAgentSessionFromServices>
->;
+export type SessionServices = Awaited<ReturnType<typeof createAgentSessionServices>>;
+export type CreatedSession = Awaited<ReturnType<typeof createAgentSessionFromServices>>;
 /** 一次轮次终结的入参与结局。 */
-export type Turn = Parameters<
-  NonNullable<CreatedSession['session']['agent']['finishTurn']>
->[0];
+export type Turn = Parameters<NonNullable<CreatedSession['session']['agent']['finishTurn']>>[0];
 /** 会话工厂的返回值由上游定义：展开 created 后补 services 与 diagnostics。 */
-export type CreateRuntimeResult = Awaited<
-  ReturnType<CreateAgentSessionRuntimeFactory>
->;
+export type CreateRuntimeResult = Awaited<ReturnType<CreateAgentSessionRuntimeFactory>>;
 
 /** 一次运行时装配的入参：目录、扩展与模型覆盖 */
 export interface BangumiRuntimeOptions {

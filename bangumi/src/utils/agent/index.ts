@@ -11,10 +11,10 @@ export {
   createBangumiExtension,
   toolBlueprint,
   type BangumiExtensionConfig,
-  type ToolBlueprint,
+  type ToolBlueprint
 } from './extension/index.js';
 export {
   createBangumiRuntime,
   createPiTransport,
-  type BangumiRuntimeOptions,
+  type BangumiRuntimeOptions
 } from './runtime/index.js';

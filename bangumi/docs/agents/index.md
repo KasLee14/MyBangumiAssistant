@@ -12,6 +12,10 @@
 
 `bangumi/src/` 只有三个一级目录加两个根文件：`tools/`（工具面，日常迭代的主入口）、`prompt/`（系统提示词与工具契约）、`utils/`（宿主底层），以及 `launcherMain.ts`（唯一注入点）与 `main.ts`（进程引导）。各层文档按「父级只描述当前层级、子级靠对子级的索引引导」组织；文档中的路径一律**仓库根相对**，以 `bangumi/` 开头。改完代码要同步知识库，见本文档的「铁律」。
 
+## 质量门禁
+
+宿主与 web、contract、desktop 共用 `packages/eslint-config`：`npm run lint --workspace bangumi` 跑 TS 类型感知 + Node 全局规则，`npm run typecheck --workspace bangumi` 跑 `tsc`；格式化由根 `npm run format:check` 统一检查。改 `bangumi/src/**` 后至少跑这两条，提交前由 CI 跑全量 lint、format 与两端检查链。宿主侧没有 `check:docs`，文档断链与过期说法不会被脚本拦住。
+
 ## 索引
 
 ### 顶层文件夹

@@ -4,7 +4,14 @@
  * 职责：提供遮罩、玻璃表面、标题区与动作区。
  * 边界：不做退场调度，调度在 DialogStage。
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  type ReactNode
+} from 'react';
 
 /** 弹窗留场信息 */
 interface DialogPresence {
@@ -15,12 +22,20 @@ interface DialogPresence {
 }
 
 /** 默认留场信息 */
-const PRESENCE_IDLE: DialogPresence = { leaving: false, onExited: () => {} };
+const PRESENCE_IDLE: DialogPresence = { leaving: false, onExited: () => undefined };
 /** 留场信息上下文 */
 const DialogPresenceContext = createContext<DialogPresence>(PRESENCE_IDLE);
 
 /** 下发留场信息 */
-export function DialogPresenceProvider({ leaving, onExited, children }: { leaving: boolean; onExited(): void; children: ReactNode }): ReactNode {
+export function DialogPresenceProvider({
+  leaving,
+  onExited,
+  children
+}: {
+  leaving: boolean;
+  onExited(): void;
+  children: ReactNode;
+}): ReactNode {
   const memo = useMemo(() => ({ leaving, onExited }), [leaving, onExited]);
   return <DialogPresenceContext.Provider value={memo}>{children}</DialogPresenceContext.Provider>;
 }
@@ -53,7 +68,17 @@ interface ModalProps {
 }
 
 /** 居中弹窗容器 */
-export function Modal({ title, eyebrow, wide = false, className, onClose, children, footer, leaving, onExited }: ModalProps): ReactNode {
+export function Modal({
+  title,
+  eyebrow,
+  wide = false,
+  className,
+  onClose,
+  children,
+  footer,
+  leaving,
+  onExited
+}: ModalProps): ReactNode {
   const fallback = useDialogPresence();
   const isLeaving = leaving ?? fallback.leaving;
   const notifyExited = onExited ?? fallback.onExited;
@@ -76,7 +101,15 @@ export function Modal({ title, eyebrow, wide = false, className, onClose, childr
   const content = (
     <div className="dlgPane">
       <div className="menuMaterial" />
-      <button type="button" className="dlgCloseTop" onClick={onClose} aria-label="关闭" title="关闭">×</button>
+      <button
+        type="button"
+        className="dlgCloseTop"
+        onClick={onClose}
+        aria-label="关闭"
+        title="关闭"
+      >
+        ×
+      </button>
       <div className="dlgHead">
         <h2 className="dlgTitle">{title}</h2>
         {subtitleText ? <p className="dlgSub">{subtitleText}</p> : null}
@@ -90,7 +123,9 @@ export function Modal({ title, eyebrow, wide = false, className, onClose, childr
     <div
       className="modalOverlay"
       role="presentation"
-      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
+      onMouseDown={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <section
         className={`appGlass modalSurface${className === undefined ? '' : ` ${className}`}`}

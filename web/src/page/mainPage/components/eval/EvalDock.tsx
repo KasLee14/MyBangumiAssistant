@@ -5,14 +5,26 @@
  * 边界：只在主界面挂载；拖动不接管全局指针事件。
  */
 import {
-  useCallback, useEffect, useMemo, useRef, useState,
-  type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent
 } from 'react';
+
 import type { DockPoint } from '../../../../utils/evalStorage';
 import { readDockPoint, writeDockPoint } from '../../../../utils/evalStorage';
 import {
-  clampDock, defaultDock, DRAG_THRESHOLD, DOCK_MARGIN, panelPoint, snapDock, viewSize,
-  type ViewSize,
+  clampDock,
+  defaultDock,
+  DOCK_MARGIN,
+  DRAG_THRESHOLD,
+  panelPoint,
+  snapDock,
+  viewSize,
+  type ViewSize
 } from '../../utils/evalDrag';
 import { EvalPanel } from './EvalPanel';
 
@@ -48,15 +60,32 @@ export function EvalDock(): ReactNode {
       setPoint(previous => clampDock(previous, next));
     };
     window.addEventListener('resize', onResize);
-    return () => { window.removeEventListener('resize', onResize); };
+    return () => {
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
-  const close = useCallback((): void => { setOpen(false); }, []);
+  const close = useCallback((): void => {
+    setOpen(false);
+  }, []);
 
-  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLButtonElement>): void => {
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* 合成事件没有真实指针。 */ }
-    drag.current = { startX: event.clientX, startY: event.clientY, origin: point, latest: point, moved: false };
-  }, [point]);
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* 合成事件没有真实指针。 */
+      }
+      drag.current = {
+        startX: event.clientX,
+        startY: event.clientY,
+        origin: point,
+        latest: point,
+        moved: false
+      };
+    },
+    [point]
+  );
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLButtonElement>): void => {
     const state = drag.current;
@@ -69,25 +98,30 @@ export function EvalDock(): ReactNode {
     setPoint(state.latest);
   }, []);
 
-  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLButtonElement>): void => {
-    const state = drag.current;
-    drag.current = null;
-    if (state === null) return;
-    try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
+  const onPointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      const state = drag.current;
+      drag.current = null;
+      if (state === null) return;
+      try {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        /* 指针已失效。 */
       }
-    } catch { /* 指针已失效。 */ }
-    if (!state.moved) {
-      setOpen(!open);
-      return;
-    }
-    const snapped = snapDock(state.latest, viewSize());
-    setPoint(snapped);
-    writeDockPoint(snapped);
-  }, [open]);
+      if (!state.moved) {
+        setOpen(!open);
+        return;
+      }
+      const snapped = snapDock(state.latest, viewSize());
+      setPoint(snapped);
+      writeDockPoint(snapped);
+    },
+    [open]
+  );
 
-  const dockStyle = useMemo(() => ({ left: point.x, top: point.y }) as CSSProperties, [point]);
+  const dockStyle = useMemo(() => ({ left: point.x, top: point.y }), [point]);
   const panelStyle = useMemo(() => {
     if (!open) return null;
     const height = Math.min(PANEL_HEIGHT, view.height - 2 * DOCK_MARGIN);
@@ -125,7 +159,9 @@ export function EvalDock(): ReactNode {
           <circle cx="12" cy="14" r="1.4" />
         </svg>
       </button>
-      {panelStyle === null ? null : <EvalPanel left={panelStyle.x} top={panelStyle.y} onClose={close} />}
+      {panelStyle === null ? null : (
+        <EvalPanel left={panelStyle.x} top={panelStyle.y} onClose={close} />
+      )}
     </>
   );
 }

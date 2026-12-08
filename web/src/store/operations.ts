@@ -13,7 +13,7 @@ import type {
   ServerEvent,
   SessionOptionView,
   SubscriptionPayload,
-  ThinkingLevelName,
+  ThinkingLevelName
 } from '../types/protocol';
 import {
   addCustomProvider as addCustomProviderRequest,
@@ -31,6 +31,7 @@ import {
   providerDetail as providerDetailRequest,
   refreshCatalog as refreshCatalogRequest,
   refreshSubscriptions as refreshSubscriptionsRequest,
+  rememberSession,
   removeCustomProvider as removeCustomProviderRequest,
   removeSubscription as removeSubscriptionRequest,
   resumeSession as resumeSessionRequest,
@@ -38,15 +39,16 @@ import {
   selectModel as selectModelRequest,
   selectThinkingLevel as selectThinkingLevelRequest,
   submitCredential,
-  submitInput,
-  rememberSession,
+  submitInput
 } from '../utils/api';
+import { clearMeCache } from '../utils/meCache';
+import { sessionsSignature } from '../utils/sessionCache';
 import {
   archivedToggled,
-  commandsLoaded,
   collapsedToggled,
+  commandsLoaded,
   credentialProviderSet,
-  modelsLoaded,
+  frameReceived,
   meClosed,
   meFailed,
   meLoaded,
@@ -55,23 +57,21 @@ import {
   meSubscriptionsFailed,
   meSubscriptionsLoaded,
   meSubscriptionsLoading,
+  modelsLoaded,
   noticeSet,
   pendingEchoSet,
   pinnedToggled,
   problemSet,
   providersLoaded,
+  sessionPending,
   sessionsLoaded,
   settingsClosed,
   settingsOpened,
-  frameReceived,
-  sessionPending,
-  switchingSet,
   suggestEnabledSet,
+  switchingSet
 } from './actions';
 import type { AppStore } from './create';
 import type { SettingsPane } from './reducers/ui';
-import { sessionsSignature } from '../utils/sessionCache';
-import { clearMeCache } from '../utils/meCache';
 
 /** 会话状态帧 */
 type StateFrame = Extract<ServerEvent, { type: 'state' }>;
@@ -200,14 +200,20 @@ export function createActions(store: AppStore): Actions {
     dispatch(noticeSet(message(error)));
     throw error;
   };
-  const notifyOnly = (error: unknown): void => { dispatch(noticeSet(message(error))); };
+  const notifyOnly = (error: unknown): void => {
+    dispatch(noticeSet(message(error)));
+  };
 
   const loadModels = (): Promise<void> => {
     const inFlight = modelLoads.get(store);
     if (inFlight !== undefined) return inFlight;
     const pending = fetchModels()
-      .then(view => { dispatch(modelsLoaded(view.models)); })
-      .finally(() => { modelLoads.delete(store); });
+      .then(view => {
+        dispatch(modelsLoaded(view.models));
+      })
+      .finally(() => {
+        modelLoads.delete(store);
+      });
     modelLoads.set(store, pending);
     return pending;
   };
@@ -216,8 +222,12 @@ export function createActions(store: AppStore): Actions {
     const inFlight = providerLoads.get(store);
     if (inFlight !== undefined) return inFlight;
     const pending = fetchProviders()
-      .then(view => { dispatch(providersLoaded(view.providers, view.canPersistCredentials)); })
-      .finally(() => { providerLoads.delete(store); });
+      .then(view => {
+        dispatch(providersLoaded(view.providers, view.canPersistCredentials));
+      })
+      .finally(() => {
+        providerLoads.delete(store);
+      });
     providerLoads.set(store, pending);
     return pending;
   };
@@ -232,7 +242,9 @@ export function createActions(store: AppStore): Actions {
           dispatch(sessionsLoaded(view.sessions));
         }
       })
-      .finally(() => { sessionLoads.delete(store); });
+      .finally(() => {
+        sessionLoads.delete(store);
+      });
     sessionLoads.set(store, pending);
     return pending;
   };
@@ -241,8 +253,12 @@ export function createActions(store: AppStore): Actions {
     const inFlight = commandLoads.get(store);
     if (inFlight !== undefined) return inFlight;
     const pending = fetchCommands()
-      .then(view => { dispatch(commandsLoaded(view.commands)); })
-      .finally(() => { commandLoads.delete(store); });
+      .then(view => {
+        dispatch(commandsLoaded(view.commands));
+      })
+      .finally(() => {
+        commandLoads.delete(store);
+      });
     commandLoads.set(store, pending);
     return pending;
   };
@@ -256,17 +272,22 @@ export function createActions(store: AppStore): Actions {
     if (inFlight !== undefined) return inFlight;
     const pending = (async () => {
       const result = await refreshCatalogRequest();
-      await loadSettings().catch(() => { /* 失败时保留旧列表 */ });
+      await loadSettings().catch(() => {
+        /* 失败时保留旧列表 */
+      });
       const text = catalogRefreshNotice(result);
       if (text !== null) dispatch(noticeSet(text));
       return result;
-    })().finally(() => { catalogRefreshes.delete(store); });
+    })().finally(() => {
+      catalogRefreshes.delete(store);
+    });
     catalogRefreshes.set(store, pending);
     return pending;
   };
 
   const send = (input: string): Promise<void> => {
-    if (state().ui.switching || !state().stream.ready) return Promise.reject(new Error('会话正在切换，请稍后发送。'));
+    if (state().ui.switching || !state().stream.ready)
+      return Promise.reject(new Error('会话正在切换，请稍后发送。'));
     const value = input.trim();
     if (!value) return Promise.resolve();
     if (value.startsWith('/') && !value.includes('\n')) {
@@ -297,7 +318,7 @@ export function createActions(store: AppStore): Actions {
 
   const enterSession = async (
     pendingId: string | null,
-    request: () => Promise<StateFrame>,
+    request: () => Promise<StateFrame>
   ): Promise<void> => {
     const seq = (selectionRequests.get(store) ?? 0) + 1;
     selectionRequests.set(store, seq);
@@ -309,8 +330,9 @@ export function createActions(store: AppStore): Actions {
       if (!latest(seq)) return;
       dispatch(frameReceived(frame));
       rememberSession(state().stream.sessionId);
-    } catch (error) { notifyFailure(error); }
-    finally {
+    } catch (error) {
+      notifyFailure(error);
+    } finally {
       if (latest(seq)) {
         dispatch(switchingSet(false));
         dispatch(sessionPending(null));
@@ -321,11 +343,13 @@ export function createActions(store: AppStore): Actions {
   const newSession = (): Promise<void> => {
     if (creatingSessions.get(store) === true) return Promise.resolve();
     const current = state().catalog.sessions.find(
-      session => session.id === state().stream.sessionId,
+      session => session.id === state().stream.sessionId
     );
     if (current?.blank === true) return Promise.resolve();
     creatingSessions.set(store, true);
-    return enterSession(null, createSession).finally(() => { creatingSessions.set(store, false); });
+    return enterSession(null, createSession).finally(() => {
+      creatingSessions.set(store, false);
+    });
   };
   const resumeSession = (session: SessionOptionView): Promise<void> => {
     if (viewing(session)) return Promise.resolve();
@@ -337,7 +361,11 @@ export function createActions(store: AppStore): Actions {
       dispatch(settingsOpened(pane));
       return;
     }
-    try { await loadSettings(); } catch { /* 打开前重取失败就用缓存 */ }
+    try {
+      await loadSettings();
+    } catch {
+      /* 打开前重取失败就用缓存 */
+    }
     dispatch(settingsOpened(pane));
   };
 
@@ -349,9 +377,15 @@ export function createActions(store: AppStore): Actions {
     if (meLoad !== null) return meLoad;
     dispatch(meLoading());
     const pending = fetchMyCollections()
-      .then(view => { dispatch(meLoaded(view)); })
-      .catch(error => { dispatch(meFailed(message(error))); })
-      .finally(() => { meLoad = null; });
+      .then(view => {
+        dispatch(meLoaded(view));
+      })
+      .catch(error => {
+        dispatch(meFailed(message(error)));
+      })
+      .finally(() => {
+        meLoad = null;
+      });
     meLoad = pending;
     return pending;
   };
@@ -364,9 +398,15 @@ export function createActions(store: AppStore): Actions {
     if (subsLoad !== null) return subsLoad;
     dispatch(meSubscriptionsLoading());
     const pending = fetchSubscriptions()
-      .then(view => { dispatch(meSubscriptionsLoaded(view.items)); })
-      .catch(error => { dispatch(meSubscriptionsFailed(message(error))); })
-      .finally(() => { subsLoad = null; });
+      .then(view => {
+        dispatch(meSubscriptionsLoaded(view.items));
+      })
+      .catch(error => {
+        dispatch(meSubscriptionsFailed(message(error)));
+      })
+      .finally(() => {
+        subsLoad = null;
+      });
     subsLoad = pending;
     return pending;
   };
@@ -381,8 +421,13 @@ export function createActions(store: AppStore): Actions {
         ? current.map(entry => (entry.bgmId === item.bgmId ? item : entry))
         : [item, ...current];
       dispatch(meSubscriptionsLoaded(next));
-      const label = item.nameCn !== '' ? item.nameCn : item.name !== '' ? item.name : `#${item.bgmId}`;
-      dispatch(noticeSet(item.state === 'ok' ? `已订阅「${label}」。` : `已订阅「${label}」，AniBT 暂无资源。`));
+      const label =
+        item.nameCn !== '' ? item.nameCn : item.name !== '' ? item.name : `#${item.bgmId}`;
+      dispatch(
+        noticeSet(
+          item.state === 'ok' ? `已订阅「${label}」。` : `已订阅「${label}」，AniBT 暂无资源。`
+        )
+      );
     } catch (error) {
       dispatch(meSubscriptionsFailed(message(error)));
     }
@@ -393,7 +438,11 @@ export function createActions(store: AppStore): Actions {
     dispatch(meSubscriptionsLoading());
     try {
       await removeSubscriptionRequest(bgmId);
-      dispatch(meSubscriptionsLoaded((state().me.subscriptions ?? []).filter(entry => entry.bgmId !== bgmId)));
+      dispatch(
+        meSubscriptionsLoaded(
+          (state().me.subscriptions ?? []).filter(entry => entry.bgmId !== bgmId)
+        )
+      );
       dispatch(noticeSet('已取消订阅。'));
     } catch (error) {
       dispatch(meSubscriptionsFailed(message(error)));
@@ -406,9 +455,13 @@ export function createActions(store: AppStore): Actions {
     try {
       const view = await refreshSubscriptionsRequest(10);
       dispatch(meSubscriptionsLoaded(view.items));
-      dispatch(noticeSet(view.failed === 0
-        ? `已刷新 ${view.refreshed} 条订阅。`
-        : `已刷新 ${view.refreshed} 条，${view.failed} 条失败，旧数据保留。`));
+      dispatch(
+        noticeSet(
+          view.failed === 0
+            ? `已刷新 ${view.refreshed} 条订阅。`
+            : `已刷新 ${view.refreshed} 条，${view.failed} 条失败，旧数据保留。`
+        )
+      );
     } catch (error) {
       dispatch(meSubscriptionsFailed(message(error)));
     }
@@ -422,7 +475,9 @@ export function createActions(store: AppStore): Actions {
   };
 
   /** 关闭主页 */
-  const closeMe = (): void => { dispatch(meClosed()); };
+  const closeMe = (): void => {
+    dispatch(meClosed());
+  };
 
   return {
     loadModels,
@@ -435,7 +490,9 @@ export function createActions(store: AppStore): Actions {
     newSession,
     resumeSession,
     pickSession: session => {
-      void resumeSession(session).catch(() => { /* 失败已提示 */ });
+      void resumeSession(session).catch(() => {
+        /* 失败已提示 */
+      });
     },
 
     openSettings,
@@ -450,26 +507,48 @@ export function createActions(store: AppStore): Actions {
       dispatch(credentialProviderSet(provider));
       dispatch(settingsOpened('credential'));
     },
-    switchPane: pane => { dispatch(settingsOpened(pane)); },
-    closePane: () => { dispatch(settingsOpened(null)); },
-    closeSettings: () => { dispatch(settingsClosed()); },
-    toggleSidebar: () => { dispatch(collapsedToggled()); },
-    toggleSuggest: () => { dispatch(suggestEnabledSet(!state().ui.suggestEnabled)); },
-    togglePinned: sessionId => { dispatch(pinnedToggled(sessionId)); },
-    toggleArchived: sessionId => { dispatch(archivedToggled(sessionId)); },
+    switchPane: pane => {
+      dispatch(settingsOpened(pane));
+    },
+    closePane: () => {
+      dispatch(settingsOpened(null));
+    },
+    closeSettings: () => {
+      dispatch(settingsClosed());
+    },
+    toggleSidebar: () => {
+      dispatch(collapsedToggled());
+    },
+    toggleSuggest: () => {
+      dispatch(suggestEnabledSet(!state().ui.suggestEnabled));
+    },
+    togglePinned: sessionId => {
+      dispatch(pinnedToggled(sessionId));
+    },
+    toggleArchived: sessionId => {
+      dispatch(archivedToggled(sessionId));
+    },
 
-    stopRound: () => { void cancelRound().catch(notifyOnly); },
+    stopRound: () => {
+      void cancelRound().catch(notifyOnly);
+    },
 
     applyCredential: async (provider, key, persist) => {
       const result = await submitCredential(provider, key, persist);
-      dispatch(noticeSet(persist
-        ? `已为 ${provider} 保存密钥到本机${result.switched}。`
-        : `已为 ${provider} 填入密钥，仅本次运行生效${result.switched}。`));
+      dispatch(
+        noticeSet(
+          persist
+            ? `已为 ${provider} 保存密钥到本机${result.switched}。`
+            : `已为 ${provider} 填入密钥，仅本次运行生效${result.switched}。`
+        )
+      );
       dispatch(credentialProviderSet(provider));
     },
     addCustomProvider: async payload => {
       const result = await addCustomProviderRequest(payload);
-      await loadSettings().catch(() => { /* 失败时保留旧列表 */ });
+      await loadSettings().catch(() => {
+        /* 失败时保留旧列表 */
+      });
       dispatch(noticeSet(`已添加提供方 ${result.provider}（${result.modelCount} 个模型）。`));
       return result;
     },
@@ -489,10 +568,14 @@ export function createActions(store: AppStore): Actions {
       if (state().me.open) void loadMyCollections();
       return view;
     },
-    selectCredentialProvider: provider => { dispatch(credentialProviderSet(provider)); },
+    selectCredentialProvider: provider => {
+      dispatch(credentialProviderSet(provider));
+    },
     removeCustomProvider: async provider => {
       await removeCustomProviderRequest(provider);
-      await loadSettings().catch(() => { /* 失败时保留旧列表 */ });
+      await loadSettings().catch(() => {
+        /* 失败时保留旧列表 */
+      });
     },
     clearCredential: async provider => {
       await clearCredentialRequest(provider);
@@ -511,8 +594,14 @@ export function createActions(store: AppStore): Actions {
         dispatch(noticeSet(message(error)));
       }
     },
-    notice: text => { dispatch(noticeSet(text)); },
-    dismissNotice: () => { dispatch(noticeSet(null)); },
-    dismissProblem: () => { dispatch(problemSet(null)); },
+    notice: text => {
+      dispatch(noticeSet(text));
+    },
+    dismissNotice: () => {
+      dispatch(noticeSet(null));
+    },
+    dismissProblem: () => {
+      dispatch(problemSet(null));
+    }
   };
 }

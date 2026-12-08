@@ -36,6 +36,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK } from './desktop/shell/log.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -53,7 +54,12 @@ const webDir = join(root, 'web');
  * tsconfig 一致；改它们的 `rootDir`/`outDir` 或 `include` 范围时要同步本表。
  * 前端不在表里：dev server 直接读 `web/src`，没有产物可陈旧。
  */
-const CONTRACT_PROJECT = { name: '跨端契约', dir: join(root, 'packages', 'contract'), rootDir: 'src', outDir: 'dist' };
+const CONTRACT_PROJECT = {
+  name: '跨端契约',
+  dir: join(root, 'packages', 'contract'),
+  rootDir: 'src',
+  outDir: 'dist'
+};
 const HOST_PROJECT = { name: '宿主', dir: appDir, rootDir: '.', outDir: 'dist' };
 /** 桌面壳：只有主进程入口与 electron 依赖，界面仍来自 web/。 */
 const desktopDir = join(root, 'desktop');
@@ -129,13 +135,28 @@ const usage = `用法：node dev.mjs [选项] [-- 宿主参数...]
 `;
 
 function parseOptions(argv) {
-  const options = { mode: 'web', hostPort: 8787, webPort: 5173, open: true, noBuild: false, forceBuild: false, readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS, passthrough: [] };
+  const options = {
+    mode: 'web',
+    hostPort: 8787,
+    webPort: 5173,
+    open: true,
+    noBuild: false,
+    forceBuild: false,
+    readyTimeoutMs: DEFAULT_READY_TIMEOUT_MS,
+    passthrough: []
+  };
   /** 显式选过的模式；`undefined` 表示没写，走默认的 web。 */
   let chosen;
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
-    if (arg === '-h' || arg === '--help') { process.stdout.write(usage); process.exit(0); }
-    if (arg === '--') { options.passthrough.push(...argv.slice(index + 1)); break; }
+    if (arg === '-h' || arg === '--help') {
+      process.stdout.write(usage);
+      process.exit(0);
+    }
+    if (arg === '--') {
+      options.passthrough.push(...argv.slice(index + 1));
+      break;
+    }
     if (arg === '--web' || arg === '--app') {
       const mode = arg === '--web' ? 'web' : 'app';
       if (chosen !== undefined && chosen !== mode) throw new Error('--web 与 --app 只能选一个。');
@@ -143,9 +164,18 @@ function parseOptions(argv) {
       options.mode = mode;
       continue;
     }
-    if (arg === '--no-open') { options.open = false; continue; }
-    if (arg === '--no-build') { options.noBuild = true; continue; }
-    if (arg === '--force-build') { options.forceBuild = true; continue; }
+    if (arg === '--no-open') {
+      options.open = false;
+      continue;
+    }
+    if (arg === '--no-build') {
+      options.noBuild = true;
+      continue;
+    }
+    if (arg === '--force-build') {
+      options.forceBuild = true;
+      continue;
+    }
     if (arg === '--ready-timeout') {
       const value = Number(argv[++index]);
       if (!Number.isFinite(value) || value < 1) throw new Error('--ready-timeout 需要正数秒。');
@@ -155,14 +185,16 @@ function parseOptions(argv) {
     if (arg === '--host-port' || arg === '--web-port') {
       const value = argv[++index];
       const port = Number(value);
-      if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error(`${arg} 需要 1～65535 的整数。`);
+      if (!Number.isSafeInteger(port) || port < 1 || port > 65535)
+        throw new Error(`${arg} 需要 1～65535 的整数。`);
       if (arg === '--host-port') options.hostPort = port;
       else options.webPort = port;
       continue;
     }
     throw new Error(`未支持的参数：${arg}（用 --help 查看用法）。`);
   }
-  if (options.noBuild && options.forceBuild) throw new Error('--no-build 与 --force-build 只能选一个。');
+  if (options.noBuild && options.forceBuild)
+    throw new Error('--no-build 与 --force-build 只能选一个。');
   return options;
 }
 
@@ -187,7 +219,9 @@ async function pickPort(start) {
     if (candidate > 65535) break;
     if (await portFree(candidate)) return candidate;
   }
-  throw new Error(`${start}～${Math.min(65535, start + PORT_ATTEMPTS - 1)} 都被占用，可用 --host-port/--web-port 另选。`);
+  throw new Error(
+    `${start}～${Math.min(65535, start + PORT_ATTEMPTS - 1)} 都被占用，可用 --host-port/--web-port 另选。`
+  );
 }
 
 /**
@@ -228,10 +262,14 @@ function electronBinary() {
 
 /** 用系统默认浏览器打开地址；失败不影响服务本身。 */
 function openBrowser(url) {
-  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const command =
+    process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
   const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
-  try { spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref(); }
-  catch { /* 打不开浏览器不是致命错误，地址已经打印出来了。 */ }
+  try {
+    spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref();
+  } catch {
+    /* 打不开浏览器不是致命错误，地址已经打印出来了。 */
+  }
 }
 
 /**
@@ -269,7 +307,9 @@ function createProgress() {
     if (!stage || !tty) return;
     const spent = seconds(stage.since);
     // 超过 10 秒才解释「为什么还没好」：前 10 秒读者只会觉得正常。
-    paint(`  ⠹ ${Math.round(spent)}s${spent >= 10 ? ' · 正在加载 Pi 运行时（首次约 20–40 秒）' : ''}`);
+    paint(
+      `  ⠹ ${Math.round(spent)}s${spent >= 10 ? ' · 正在加载 Pi 运行时（首次约 20–40 秒）' : ''}`
+    );
   }
 
   const stopTicker = () => {
@@ -283,7 +323,10 @@ function createProgress() {
       stopTicker();
       clearLine();
       stage = { label, since: performance.now() };
-      if (!tty) { stream.write(`[start] ${label}\n`); return; }
+      if (!tty) {
+        stream.write(`[start] ${label}\n`);
+        return;
+      }
       stream.write(`▶ ${label}\n`);
       ticker = setInterval(beat, 1000);
       ticker.unref();
@@ -310,7 +353,7 @@ function createProgress() {
       clearLine();
       write();
     },
-    clear: clearLine,
+    clear: clearLine
   };
 }
 
@@ -321,13 +364,20 @@ function createProgress() {
  */
 function forward(child, progress, onChunk) {
   const relay = (stream, chunk) => progress.relay(() => stream.write(chunk));
-  child.stdout?.on('data', chunk => { relay(process.stdout, chunk); onChunk?.(chunk); });
+  child.stdout?.on('data', chunk => {
+    relay(process.stdout, chunk);
+    onChunk?.(chunk);
+  });
   child.stderr?.on('data', chunk => relay(process.stderr, chunk));
 }
 
 /** 文件的修改时间（毫秒）；不存在或读不到返回 `undefined`。 */
 function mtimeOf(path) {
-  try { return statSync(path).mtimeMs; } catch { return undefined; }
+  try {
+    return statSync(path).mtimeMs;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -342,10 +392,15 @@ function listSources(dir) {
     for (const item of readdirSync(current, { withFileTypes: true })) {
       const full = join(current, item.name);
       if (item.isDirectory()) walk(full);
-      else if (item.isFile() && item.name.endsWith('.ts') && !item.name.endsWith('.d.ts')) sources.push(full);
+      else if (item.isFile() && item.name.endsWith('.ts') && !item.name.endsWith('.d.ts'))
+        sources.push(full);
     }
   };
-  try { walk(join(dir, 'src')); } catch { /* 目录不在：没有源可扫，交给后续的存在性断言。 */ }
+  try {
+    walk(join(dir, 'src'));
+  } catch {
+    /* 目录不在：没有源可扫，交给后续的存在性断言。 */
+  }
   return sources;
 }
 
@@ -359,9 +414,13 @@ function staleFiles(project) {
   const configTime = mtimeOf(join(project.dir, 'tsconfig.json')) ?? 0;
   const stale = [];
   for (const source of listSources(project.dir)) {
-    const outputRelative = relative(join(project.dir, project.rootDir), source).replace(/\.ts$/, '.js');
+    const outputRelative = relative(join(project.dir, project.rootDir), source).replace(
+      /\.ts$/,
+      '.js'
+    );
     const outputTime = mtimeOf(join(project.dir, project.outDir, outputRelative));
-    if (outputTime === undefined || outputTime < mtimeOf(source) || outputTime < configTime) stale.push(source);
+    if (outputTime === undefined || outputTime < mtimeOf(source) || outputTime < configTime)
+      stale.push(source);
   }
   return stale;
 }
@@ -374,8 +433,11 @@ function describeFiles(files) {
 
 /** tsc 的可执行入口；只按 package.json 位置解析，提升布局怎么变都不断。 */
 function tscEntry() {
-  try { return rootRequire.resolve('typescript/bin/tsc'); }
-  catch { return undefined; }
+  try {
+    return rootRequire.resolve('typescript/bin/tsc');
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -400,7 +462,9 @@ function buildProject(project, tsc, progress) {
     let child;
     try {
       child = spawn(process.execPath, [tsc, '-p', join(project.dir, 'tsconfig.json')], {
-        cwd: project.dir, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+        cwd: project.dir,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true
       });
     } catch (error) {
       // 受限环境里 spawn 会同步抛 EPERM（不是 `error` 事件）：先收尾阶段再返回。
@@ -409,7 +473,9 @@ function buildProject(project, tsc, progress) {
     }
     forward(child, progress);
     child.once('error', error => finish(`无法启动 tsc：${error.message}`));
-    child.once('exit', (code, signal) => finish(code === 0 ? undefined : `${project.name}构建失败（tsc 退出码 ${code ?? signal}）`));
+    child.once('exit', (code, signal) =>
+      finish(code === 0 ? undefined : `${project.name}构建失败（tsc 退出码 ${code ?? signal}）`)
+    );
   });
 }
 
@@ -442,10 +508,13 @@ async function ensureFresh(options, progress) {
       return undefined;
     }
     progress.begin(round === 1 ? '检查产物新鲜度' : '复查产物新鲜度');
-    progress.done(rebuildAll ? '--force-build：跳过新旧判断' : `发现 ${stale.length} 个过期产物：${describeFiles(stale)}`);
-    const plan = rebuildAll || contractStale.length > 0
-      ? [CONTRACT_PROJECT, HOST_PROJECT]
-      : [HOST_PROJECT];
+    progress.done(
+      rebuildAll
+        ? '--force-build：跳过新旧判断'
+        : `发现 ${stale.length} 个过期产物：${describeFiles(stale)}`
+    );
+    const plan =
+      rebuildAll || contractStale.length > 0 ? [CONTRACT_PROJECT, HOST_PROJECT] : [HOST_PROJECT];
     for (const project of plan) {
       const note = await buildProject(project, tsc, progress);
       if (note !== undefined) return note;
@@ -472,7 +541,9 @@ async function waitReachable(url, timeoutMs) {
       const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(2000) });
       await response.body?.cancel();
       if (response.status < 500) return true;
-    } catch { /* 还没开始监听：等下一轮。 */ }
+    } catch {
+      /* 还没开始监听：等下一轮。 */
+    }
     await new Promise(accept => setTimeout(accept, 250));
   }
   return false;
@@ -533,9 +604,11 @@ async function startDesktop(progress, electron, getUrl) {
   // 或上一次的进程还在收尾。先真连一次，连不上就别开一个只会显示错误页的窗口。
   if (!(await waitReachable(url, WEB_TARGET_TIMEOUT_MS))) {
     const latest = getUrl();
-    if (latest !== url && await waitReachable(latest, WEB_TARGET_TIMEOUT_MS)) url = latest;
+    if (latest !== url && (await waitReachable(latest, WEB_TARGET_TIMEOUT_MS))) url = latest;
     else {
-      progress.fail(`前端地址 ${url} 连不上：端口可能被其它程序占用，或 Vite 换到了别的端口（见上方前端日志）`);
+      progress.fail(
+        `前端地址 ${url} 连不上：端口可能被其它程序占用，或 Vite 换到了别的端口（见上方前端日志）`
+      );
       return { desktop: undefined, outcome: 'unreachable' };
     }
   }
@@ -554,28 +627,41 @@ async function startDesktop(progress, electron, getUrl) {
   const desktop = spawn(electron, [join(desktopDir, 'main.js'), '--url', url, ...sandboxArgs], {
     cwd: desktopDir,
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...appEnv, BGM_APP_URL: url },
+    env: { ...appEnv, BGM_APP_URL: url }
   });
   /** 主进程的 stdout 日志是判断「窗口真的加载了页面」的唯一信号。 */
   let seen = '';
   let settled = false;
   let timedOut = false;
   let finish;
-  const ready = new Promise(accept => { finish = accept; });
-  const settle = () => { if (!settled) { settled = true; finish(); } };
+  const ready = new Promise(accept => {
+    finish = accept;
+  });
+  const settle = () => {
+    if (!settled) {
+      settled = true;
+      finish();
+    }
+  };
   forward(desktop, progress, chunk => {
     if (settled) return;
     seen += chunk.toString('utf8');
     if (seen.includes(DESKTOP_READY_MARK) || seen.includes(DESKTOP_FAILED_MARK)) settle();
   });
-  const timer = setTimeout(() => { timedOut = true; settle(); }, DESKTOP_READY_TIMEOUT_MS);
+  const timer = setTimeout(() => {
+    timedOut = true;
+    settle();
+  }, DESKTOP_READY_TIMEOUT_MS);
   timer.unref();
   desktop.once('exit', settle);
   await ready;
   const exited = desktop.exitCode !== null || desktop.signalCode !== null;
-  const outcome = seen.includes(DESKTOP_FAILED_MARK) ? 'failed'
-    : exited ? 'exited'
-      : timedOut ? 'timeout'
+  const outcome = seen.includes(DESKTOP_FAILED_MARK)
+    ? 'failed'
+    : exited
+      ? 'exited'
+      : timedOut
+        ? 'timeout'
         : 'ready';
   return { desktop, outcome };
 }
@@ -599,7 +685,10 @@ function redactTokens(text) {
 function killTree(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32') {
-    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      stdio: 'ignore',
+      windowsHide: true
+    });
     return;
   }
   child.kill('SIGTERM');
@@ -615,11 +704,15 @@ async function main() {
 
   progress.begin(desktopMode ? '检查产物、前端依赖与桌面壳' : '检查产物与前端依赖');
   if (!existsSync(contractEntry)) {
-    progress.fail(`缺少跨端契约产物 ${contractEntry}；自动重建后仍缺，检查 packages/contract/tsconfig.json 的 include 与 exports`);
+    progress.fail(
+      `缺少跨端契约产物 ${contractEntry}；自动重建后仍缺，检查 packages/contract/tsconfig.json 的 include 与 exports`
+    );
     return 1;
   }
   if (!existsSync(hostEntry)) {
-    progress.fail(`缺少宿主构建产物 ${hostEntry}；自动重建后仍缺，检查 bangumi/tsconfig.json 的 include 与入口`);
+    progress.fail(
+      `缺少宿主构建产物 ${hostEntry}；自动重建后仍缺，检查 bangumi/tsconfig.json 的 include 与入口`
+    );
     return 1;
   }
   const entry = viteEntry();
@@ -631,7 +724,9 @@ async function main() {
   if (desktopMode) {
     electron = electronBinary();
     if (electron === null) {
-      progress.fail('缺少桌面壳的 Electron 运行时（electron 包未下载二进制）；请先执行：npm run setup');
+      progress.fail(
+        '缺少桌面壳的 Electron 运行时（electron 包未下载二进制）；请先执行：npm run setup'
+      );
       return 1;
     }
   }
@@ -639,48 +734,67 @@ async function main() {
 
   const hostPort = await pickPort(options.hostPort);
   const webPort = await pickPort(options.webPort);
-  if (hostPort !== options.hostPort) process.stdout.write(`宿主端口 ${options.hostPort} 被占用，改用 ${hostPort}。\n`);
-  if (webPort !== options.webPort) process.stdout.write(`前端端口 ${options.webPort} 被占用，改用 ${webPort}。\n`);
+  if (hostPort !== options.hostPort)
+    process.stdout.write(`宿主端口 ${options.hostPort} 被占用，改用 ${hostPort}。\n`);
+  if (webPort !== options.webPort)
+    process.stdout.write(`前端端口 ${options.webPort} 被占用，改用 ${webPort}。\n`);
 
   // 宿主只打印地址、不自己开浏览器：调试入口是 Vite 那个地址。
   const hostArgs = [hostEntry, 'web', '--no-open', '--port', String(hostPort)];
   hostArgs.push(...options.passthrough);
 
   progress.begin('启动宿主（加载 Pi 运行时与工具 schema）');
-  const host = spawn(process.execPath, hostArgs, { cwd: appDir, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  const host = spawn(process.execPath, hostArgs, {
+    cwd: appDir,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true
+  });
   let token;
   let seen = '';
   let ready;
-  const readyPromise = new Promise(accept => { ready = accept; });
+  const readyPromise = new Promise(accept => {
+    ready = accept;
+  });
   host.stdout.on('data', chunk => {
     progress.relay(() => process.stdout.write(chunk));
     if (token) return;
     // 地址可能被拆到两个 data 块里，先累积再匹配。
     seen += chunk.toString('utf8');
     const match = TOKEN_PATTERN.exec(seen);
-    if (match) { token = match[1]; ready(); }
+    if (match) {
+      token = match[1];
+      ready();
+    }
   });
   host.stderr.on('data', chunk => progress.relay(() => process.stderr.write(chunk)));
   host.once('exit', (code, signal) => {
     if (!token) ready();
-    progress.relay(() => process.stderr.write(`\n宿主进程已退出（code=${code ?? 'null'} signal=${signal ?? 'null'}）。\n`));
+    progress.relay(() =>
+      process.stderr.write(
+        `\n宿主进程已退出（code=${code ?? 'null'} signal=${signal ?? 'null'}）。\n`
+      )
+    );
   });
 
   const timedOut = await Promise.race([
     readyPromise.then(() => false),
-    new Promise(accept => setTimeout(() => accept(true), options.readyTimeoutMs)),
+    new Promise(accept => setTimeout(() => accept(true), options.readyTimeoutMs))
   ]);
   if (!token) {
     const limit = Math.round(options.readyTimeoutMs / 1000);
-    progress.fail(timedOut
-      ? `宿主 ${limit} 秒内未打印访问地址（可用 --ready-timeout 放宽）；确认端口未被占用、产物已用 npm run build:host 重建`
-      : '宿主未能启动，未取得访问令牌');
+    progress.fail(
+      timedOut
+        ? `宿主 ${limit} 秒内未打印访问地址（可用 --ready-timeout 放宽）；确认端口未被占用、产物已用 npm run build:host 重建`
+        : '宿主未能启动，未取得访问令牌'
+    );
     // 失败那一刻最需要知道的是「宿主到底有没有输出、停在哪一步」：把它打出来，
     // 否则只剩一句「未打印地址」，既分不清启动慢还是启动崩，也看不出是哪个阶段。
     const trail = redactTokens(seen).trim();
-    process.stderr.write(trail
-      ? `  宿主已输出（末尾 800 字符）：\n${trail.slice(-800)}\n`
-      : '  宿主在整个等待窗口里没有产生任何 stdout。\n');
+    process.stderr.write(
+      trail
+        ? `  宿主已输出（末尾 800 字符）：\n${trail.slice(-800)}\n`
+        : '  宿主在整个等待窗口里没有产生任何 stdout。\n'
+    );
     killTree(host);
     return 1;
   }
@@ -692,13 +806,20 @@ async function main() {
     cwd: webDir,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
-    env: { ...process.env, BGM_WEB_PORT: String(hostPort), BGM_DEV_PORT: String(webPort), BGM_WEB_TOKEN: token },
+    env: {
+      ...process.env,
+      BGM_WEB_PORT: String(hostPort),
+      BGM_DEV_PORT: String(webPort),
+      BGM_WEB_TOKEN: token
+    }
   });
   /** Vite 的输出可能把地址拆进两个 chunk，先累积再找那一行。 */
   let webSeen = '';
   let webSettled = false;
   let settleWeb;
-  const webReady = new Promise(accept => { settleWeb = accept; });
+  const webReady = new Promise(accept => {
+    settleWeb = accept;
+  });
   forward(web, progress, chunk => {
     webSeen = (webSeen + chunk.toString('utf8')).slice(-4096);
     const urls = [...webSeen.matchAll(/http:\/\/127\.0\.0\.1:(\d+)\//g)];
@@ -711,11 +832,22 @@ async function main() {
     settleWeb();
   });
   // 超时后按候选端口继续，别让「前端」阶段永远挂着；地址对齐不了时由起窗口前的真连兜底。
-  const settleTimer = setTimeout(() => { if (!webSettled) { webSettled = true; settleWeb(); } }, WEB_READY_TIMEOUT_MS);
+  const settleTimer = setTimeout(() => {
+    if (!webSettled) {
+      webSettled = true;
+      settleWeb();
+    }
+  }, WEB_READY_TIMEOUT_MS);
   settleTimer.unref();
-  web.once('exit', () => { if (!webSettled) { webSettled = true; settleWeb(); } });
+  web.once('exit', () => {
+    if (!webSettled) {
+      webSettled = true;
+      settleWeb();
+    }
+  });
   await webReady;
-  if (web.exitCode !== null || web.signalCode !== null) progress.fail('前端开发服务器启动后立即退出');
+  if (web.exitCode !== null || web.signalCode !== null)
+    progress.fail('前端开发服务器启动后立即退出');
   else progress.done(`前端就绪 → ${debugUrl}`);
 
   // 桌面壳最后起：它只加载已经就绪的地址，前面任何一步失败都不必开一个空窗口。
@@ -728,9 +860,11 @@ async function main() {
       killTree(web);
       return 1;
     }
-    if (started.outcome === 'failed') progress.fail('桌面窗口未能加载页面（原因见上方 electron 日志）');
+    if (started.outcome === 'failed')
+      progress.fail('桌面窗口未能加载页面（原因见上方 electron 日志）');
     else if (started.outcome === 'exited') progress.fail('桌面窗口启动后立即退出');
-    else if (started.outcome === 'timeout') progress.fail(`${DESKTOP_READY_TIMEOUT_MS / 1000} 秒内未收到窗口加载完成的日志`);
+    else if (started.outcome === 'timeout')
+      progress.fail(`${DESKTOP_READY_TIMEOUT_MS / 1000} 秒内未收到窗口加载完成的日志`);
     else progress.done('桌面窗口已打开');
   }
 
@@ -738,14 +872,16 @@ async function main() {
   else process.stdout.write(`\n调试地址：${debugUrl}  ← 改 web/src 会立即热更新\n`);
   process.stdout.write(`宿主地址：http://127.0.0.1:${hostPort}/（构建产物形态，调试不用它）\n`);
   process.stdout.write('改 bangumi/src 不热更新：重跑本命令会先按源码时间戳重建产物。\n');
-  process.stdout.write(desktopMode ? '停止：关闭桌面窗口，或在本终端按 Ctrl+C。\n\n' : '停止：在本终端按 Ctrl+C。\n\n');
+  process.stdout.write(
+    desktopMode ? '停止：关闭桌面窗口，或在本终端按 Ctrl+C。\n\n' : '停止：在本终端按 Ctrl+C。\n\n'
+  );
   if (options.open && !desktopMode) openBrowser(debugUrl);
 
   /** 本模式实际起的子进程；桌面壳只在 `--app` 时存在。 */
   const children = [
     { name: '宿主', child: host },
     { name: '前端开发服务器', child: web },
-    ...(desktop === undefined ? [] : [{ name: '桌面窗口', child: desktop }]),
+    ...(desktop === undefined ? [] : [{ name: '桌面窗口', child: desktop }])
   ];
   const childNames = children.map(item => item.name);
 
@@ -756,12 +892,15 @@ async function main() {
    * 理由与日志，后到的只是等同一个 Promise——否则会打印两遍，或在半句日志上 exit。
    */
   let shutdown;
-  const shutdownOnce = (reason) => {
+  const shutdownOnce = reason => {
     shutdown ??= (async () => {
       progress.clear();
       process.stdout.write(`\n${reason}\n`);
       for (const { child } of children) killTree(child);
-      const stopped = await waitStopped(children.map(item => item.child), STOP_TIMEOUT_MS);
+      const stopped = await waitStopped(
+        children.map(item => item.child),
+        STOP_TIMEOUT_MS
+      );
       process.stdout.write(stoppedNote(stopped, joinNames(childNames)));
       return stopped;
     })();
@@ -771,13 +910,16 @@ async function main() {
   // Ctrl+C 会广播给同控制台的子进程，但 npm run 与 .cmd 包装会在中间多出一层，
   // 所以这里显式先收掉整棵树再退出，避免留下占着端口的孤儿进程。
   let interrupted = false;
-  const stopAll = (signal) => {
+  const stopAll = signal => {
     interrupted = true;
     void shutdownOnce(`收到 ${signal}，正在停止${joinNames(childNames)}…`).then(stopped => {
       process.exitCode = 0;
       // 有人没停就只能强制结束；都停了则交给事件循环自然收尾——管道里的最后一行是
       // 异步写出的，直接 `exit` 会把它截掉。
-      if (!stopped) { process.exit(0); return; }
+      if (!stopped) {
+        process.exit(0);
+        return;
+      }
       setTimeout(() => process.exit(0), STOP_TIMEOUT_MS).unref();
     });
   };
@@ -787,8 +929,9 @@ async function main() {
   process.on('SIGTERM', onTerminate);
 
   // 任一进程先退出就整体收尾，避免留下半个环境（例如宿主没了但页面还挂着旧令牌）。
-  const first = await Promise.race(children.map(({ name, child }) =>
-    waitForExit(child).then(result => ({ who: name, ...result }))));
+  const first = await Promise.race(
+    children.map(({ name, child }) => waitForExit(child).then(result => ({ who: name, ...result })))
+  );
   const other = joinNames(childNames.filter(name => name !== first.who));
   await shutdownOnce(`${first.who}已退出，正在停止${other}（避免留下占着端口的孤儿进程）…`);
   // 用户自己按的 Ctrl+C 不算失败；否则只在退出码是真实码时透传——Windows 强制结束
@@ -797,7 +940,11 @@ async function main() {
   return first.code !== null && first.code > 0 && first.code <= 255 ? first.code : 1;
 }
 
-main().then(code => { process.exitCode = code; }).catch(error => {
-  process.stderr.write(`${error.message}\n`);
-  process.exitCode = 1;
-});
+main()
+  .then(code => {
+    process.exitCode = code;
+  })
+  .catch(error => {
+    process.stderr.write(`${error.message}\n`);
+    process.exitCode = 1;
+  });

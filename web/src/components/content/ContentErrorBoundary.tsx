@@ -5,6 +5,7 @@
  * 边界：不处理可预期的坏数据，那由各组件降级。
  */
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+
 import { ContentRaw } from './ContentRaw';
 
 /** 兜底入参 */
@@ -24,7 +25,10 @@ interface ContentErrorBoundaryState {
 }
 
 /** 内容块的异常兜底 */
-export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, ContentErrorBoundaryState> {
+export class ContentErrorBoundary extends Component<
+  ContentErrorBoundaryProps,
+  ContentErrorBoundaryState
+> {
   state: ContentErrorBoundaryState = { error: null };
 
   static getDerivedStateFromError(error: Error): ContentErrorBoundaryState {

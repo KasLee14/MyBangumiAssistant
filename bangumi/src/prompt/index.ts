@@ -15,9 +15,17 @@ import { TOOL_CONTRACTS } from './tools/index.js';
 /** 整套提示词配置：系统段顺序、工具契约映射与动态段。 */
 export const PROMPT_CONFIG: PromptConfig = {
   /** 系统提示词的段顺序：身份 → 路由 → 规则 → 协议 → 展示 → 回答形状 → 回答方式。 */
-  system: [IDENTITY, TOOL_ROUTING, TOOL_RULES, TOOL_RESULT_PROTOCOL, SHOW_CATALOG, ANSWER_SHAPE, ANSWER_STYLE],
+  system: [
+    IDENTITY,
+    TOOL_ROUTING,
+    TOOL_RULES,
+    TOOL_RESULT_PROTOCOL,
+    SHOW_CATALOG,
+    ANSWER_SHAPE,
+    ANSWER_STYLE
+  ],
   tool: TOOL_CONTRACTS,
-  notes: PROMPT_NOTES,
+  notes: PROMPT_NOTES
 };
 
 /** 模型实际收到的系统提示词正文（不含 Pi 追加的工作目录段）。 */

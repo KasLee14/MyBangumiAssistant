@@ -4,8 +4,17 @@
  * 职责：按锚点定位并渲染会话行的置顶与归档菜单。
  * 边界：不读 store，开合与回调由侧栏给。
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode
+} from 'react';
 import { createPortal } from 'react-dom';
+
 import { ArchiveIcon, PinIcon } from './icons';
 
 /** 浮窗与锚点的间距 */
@@ -40,25 +49,33 @@ function placeMenu(anchor: HTMLElement, node: HTMLDivElement): CSSProperties {
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = document.documentElement.clientHeight;
   const right = rect.right + MENU_GAP;
-  const left = right + width <= viewportWidth - MENU_MARGIN
-    ? right
-    : rect.left - MENU_GAP - width >= MENU_MARGIN
-      ? rect.left - MENU_GAP - width
-      : viewportWidth - width - MENU_MARGIN;
+  const left =
+    right + width <= viewportWidth - MENU_MARGIN
+      ? right
+      : rect.left - MENU_GAP - width >= MENU_MARGIN
+        ? rect.left - MENU_GAP - width
+        : viewportWidth - width - MENU_MARGIN;
   const down = rect.bottom + MENU_GAP;
-  const top = down + height <= viewportHeight - MENU_MARGIN
-    ? down
-    : rect.top - MENU_GAP - height >= MENU_MARGIN
-      ? rect.top - MENU_GAP - height
-      : MENU_MARGIN;
+  const top =
+    down + height <= viewportHeight - MENU_MARGIN
+      ? down
+      : rect.top - MENU_GAP - height >= MENU_MARGIN
+        ? rect.top - MENU_GAP - height
+        : MENU_MARGIN;
   return {
     left: clamp(left, MENU_MARGIN, viewportWidth - width - MENU_MARGIN),
-    top: clamp(top, MENU_MARGIN, viewportHeight - height - MENU_MARGIN),
+    top: clamp(top, MENU_MARGIN, viewportHeight - height - MENU_MARGIN)
   };
 }
 
 /** 会话菜单浮窗 */
-export function SessionMenu({ anchor, pinned, archived, onTogglePinned, onToggleArchived }: SessionMenuProps): ReactNode {
+export function SessionMenu({
+  anchor,
+  pinned,
+  archived,
+  onTogglePinned,
+  onToggleArchived
+}: SessionMenuProps): ReactNode {
   const menu = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
   const [position, setPosition] = useState<CSSProperties | null>(null);
@@ -91,18 +108,22 @@ export function SessionMenu({ anchor, pinned, archived, onTogglePinned, onToggle
       data-menu-surface="true"
       role="menu"
       aria-label="会话操作"
-      style={position === null ? { left: 0, top: 0, visibility: 'hidden' } : position}
+      style={position ?? { left: 0, top: 0, visibility: 'hidden' }}
     >
       <button type="button" role="menuitem" className="appMenuRow" onClick={onTogglePinned}>
-        <span className="appMenuIcon"><PinIcon /></span>
+        <span className="appMenuIcon">
+          <PinIcon />
+        </span>
         {pinned ? '取消置顶' : '置顶会话'}
       </button>
       <span className="appSessionMenuSep" aria-hidden="true" />
       <button type="button" role="menuitem" className="appMenuRow" onClick={onToggleArchived}>
-        <span className="appMenuIcon"><ArchiveIcon /></span>
+        <span className="appMenuIcon">
+          <ArchiveIcon />
+        </span>
         {archived ? '取消归档' : '归档对话'}
       </button>
     </div>,
-    document.body,
+    document.body
   );
 }

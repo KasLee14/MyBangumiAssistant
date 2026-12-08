@@ -4,14 +4,27 @@
  * 职责：按意图从会话池取数据，组装成结果种类与视图载荷。
  * 边界：不解析标记、不渲染组件；正文裁剪在 consume。
  */
-import type { CalendarDay, PageMeta, ShowIntent, SubjectComment, SubjectSummary, ToolResultKind, UserCollection } from '@bgm/contract';
+import type {
+  CalendarDay,
+  PageMeta,
+  ShowIntent,
+  SubjectComment,
+  SubjectSummary,
+  ToolResultKind,
+  UserCollection
+} from '@bgm/contract';
 import { COMMENT_SHOW_LIMIT } from '@bgm/contract';
+
 import type { ViewPool } from '../pool';
 import type { ShowBlock } from './parse';
 
 /** 取数结果：成功给结果种类、载荷与未取到条数，失败给"缺什么" */
 export type ShowData =
-  | { readonly kind: ToolResultKind; readonly payload: Record<string, unknown>; readonly dropped?: number }
+  | {
+      readonly kind: ToolResultKind;
+      readonly payload: Record<string, unknown>;
+      readonly dropped?: number;
+    }
   | { readonly missing: string };
 
 /** 判断是否取数失败 */
@@ -29,7 +42,7 @@ function pageOf(count: number): PageMeta {
     nextOffset: null,
     hasMore: false,
     complete: true,
-    totalKind: 'exact',
+    totalKind: 'exact'
   };
 }
 
@@ -69,11 +82,17 @@ function byScore(left: SubjectSummary, right: SubjectSummary): number {
 }
 
 /** 按 basis 排序；未给 basis 时按评分降序 */
-function sortSubjects(items: readonly SubjectSummary[], basis: string | undefined): SubjectSummary[] {
+function sortSubjects(
+  items: readonly SubjectSummary[],
+  basis: string | undefined
+): SubjectSummary[] {
   const copy = [...items];
-  if (basis === 'rank') return copy.sort((left, right) => (left.rank ?? Infinity) - (right.rank ?? Infinity));
-  if (basis === 'date') return copy.sort((left, right) => (right.date ?? '').localeCompare(left.date ?? ''));
-  if (basis === 'count') return copy.sort((left, right) => (right.ratingCount ?? -1) - (left.ratingCount ?? -1));
+  if (basis === 'rank')
+    return copy.sort((left, right) => (left.rank ?? Infinity) - (right.rank ?? Infinity));
+  if (basis === 'date')
+    return copy.sort((left, right) => (right.date ?? '').localeCompare(left.date ?? ''));
+  if (basis === 'count')
+    return copy.sort((left, right) => (right.ratingCount ?? -1) - (left.ratingCount ?? -1));
   return copy.sort(byScore);
 }
 
@@ -81,7 +100,7 @@ function sortSubjects(items: readonly SubjectSummary[], basis: string | undefine
 function entriesOfSource<T>(
   store: Map<number, T>,
   sourceOf: (id: number) => number | undefined,
-  source: number,
+  source: number
 ): T[] {
   const out: T[] = [];
   for (const [id, item] of store) {
@@ -94,7 +113,7 @@ function entriesOfSource<T>(
 function airing(pool: ViewPool, weekdayParam: string | undefined): ShowData {
   const calendar = pool.calendar;
   if (calendar === null) return { missing: '放送表' };
-  const days = Array.isArray(calendar['days']) ? (calendar['days'] as CalendarDay[]) : [];
+  const days = Array.isArray(calendar.days) ? (calendar.days as CalendarDay[]) : [];
   if (weekdayParam === undefined) return { kind: 'calendar', payload: calendar };
   const weekday = Number(weekdayParam);
   const day = days.find(item => item.weekday.id === weekday);
@@ -105,65 +124,85 @@ function airing(pool: ViewPool, weekdayParam: string | undefined): ShowData {
 
 /** 放送表：某天或整周 */
 function airingOf(block: ShowBlock, pool: ViewPool): ShowData {
-  return airing(pool, block.params['weekday']);
+  return airing(pool, block.params.weekday);
 }
 
 /** 条目比较：按 id 从作品池挑并排序 */
 function ranked(block: ShowBlock, pool: ViewPool): ShowData {
-  const wanted = idsOf(block.params['subjects']);
+  const wanted = idsOf(block.params.subjects);
   const data = pickSubjects(pool, wanted);
   if (data.length === 0) return { missing: '这几部作品的条目' };
   const dropped = wanted.length - data.length;
-  const sourceQuery = sourceOf(pool, data.map(item => item.id));
+  const sourceQuery = sourceOf(
+    pool,
+    data.map(item => item.id)
+  );
   return {
     kind: 'subject_browse',
     payload: {
       kind: 'subject_browse',
       visibility: 'public_sfw',
-      data: sortSubjects(data, block.params['basis']),
+      data: sortSubjects(data, block.params.basis),
       ...(sourceQuery === null ? {} : { sourceQuery }),
-      page: pageOf(data.length),
+      page: pageOf(data.length)
     },
-    ...(dropped > 0 ? { dropped } : {}),
+    ...(dropped > 0 ? { dropped } : {})
   };
 }
 
 /** 角色与声优 */
 function cast(block: ShowBlock, pool: ViewPool): ShowData {
-  const subject = Number(block.params['subject']);
-  const data = entriesOfSource(pool.subjectCharacters, id => pool.characterSubjects.get(id), subject);
+  const subject = Number(block.params.subject);
+  const data = entriesOfSource(
+    pool.subjectCharacters,
+    id => pool.characterSubjects.get(id),
+    subject
+  );
   if (data.length === 0) return { missing: '这部作品的角色' };
-  return { kind: 'subject_characters', payload: { kind: 'subject_characters', subjectId: subject, data, page: pageOf(data.length) } };
+  return {
+    kind: 'subject_characters',
+    payload: { kind: 'subject_characters', subjectId: subject, data, page: pageOf(data.length) }
+  };
 }
 
 /** 制作人员 */
 function staff(block: ShowBlock, pool: ViewPool): ShowData {
-  const subject = Number(block.params['subject']);
+  const subject = Number(block.params.subject);
   const data = entriesOfSource(pool.staff, id => pool.staffSubjects.get(id), subject);
   if (data.length === 0) return { missing: '这部作品的工作人员' };
-  return { kind: 'subject_persons', payload: { kind: 'subject_persons', subjectId: subject, data, page: pageOf(data.length) } };
+  return {
+    kind: 'subject_persons',
+    payload: { kind: 'subject_persons', subjectId: subject, data, page: pageOf(data.length) }
+  };
 }
 
 /** 配音角色 */
 function works(block: ShowBlock, pool: ViewPool): ShowData {
-  const person = Number(block.params['person']);
+  const person = Number(block.params.person);
   const data = entriesOfSource(pool.personCharacters, id => pool.characterPersons.get(id), person);
   if (data.length === 0) return { missing: '这位声优的配音角色' };
-  return { kind: 'person_characters', payload: { kind: 'person_characters', personId: person, data, page: pageOf(data.length) } };
+  return {
+    kind: 'person_characters',
+    payload: { kind: 'person_characters', personId: person, data, page: pageOf(data.length) }
+  };
 }
 
 /** 章节列表 */
 function episodes(block: ShowBlock, pool: ViewPool): ShowData {
-  const subject = Number(block.params['subject']);
+  const subject = Number(block.params.subject);
   const data = entriesOfSource(pool.episodes, id => pool.episodeSubjects.get(id), subject);
   if (data.length === 0) return { missing: '这部作品的章节' };
-  return { kind: 'episodes', payload: { kind: 'episodes', subjectId: subject, data, page: pageOf(data.length) } };
+  return {
+    kind: 'episodes',
+    payload: { kind: 'episodes', subjectId: subject, data, page: pageOf(data.length) }
+  };
 }
 
 /** 单条档案 */
 function archive(block: ShowBlock, pool: ViewPool): ShowData {
-  const entity = (['subject', 'person', 'character', 'episode'] as const)
-    .find(key => block.params[key] !== undefined);
+  const entity = (['subject', 'person', 'character', 'episode'] as const).find(
+    key => block.params[key] !== undefined
+  );
   if (entity === undefined) return { missing: '档案' };
   const kind = `${entity}_details` as ToolResultKind;
   const payload = pool.details.get(`${kind}:${Number(block.params[entity])}`);
@@ -173,51 +212,68 @@ function archive(block: ShowBlock, pool: ViewPool): ShowData {
 
 /** 评论流 */
 function comments(block: ShowBlock, pool: ViewPool): ShowData {
-  const subject = Number(block.params['subject']);
+  const subject = Number(block.params.subject);
   const stored = pool.comments.get(subject);
   if (stored === undefined || stored.length === 0) return { missing: '这部作品的评论' };
-  const wanted = idsOf(block.params['ids']);
-  const picked = wanted.length === 0
-    ? stored
-    : wanted
-      .map(id => stored.find(item => item.id === id))
-      .filter((item): item is SubjectComment => item !== undefined);
+  const wanted = idsOf(block.params.ids);
+  const picked =
+    wanted.length === 0
+      ? stored
+      : wanted
+          .map(id => stored.find(item => item.id === id))
+          .filter((item): item is SubjectComment => item !== undefined);
   const data = picked.slice(0, COMMENT_SHOW_LIMIT);
   if (data.length === 0) return { missing: '这几条评论' };
   const dropped = wanted.length === 0 ? 0 : wanted.length - picked.length;
   return {
     kind: 'subject_comments',
-    payload: { kind: 'subject_comments', source: 'next.bgm.tv/p1', subjectId: subject, data, page: pageOf(data.length) },
-    ...(dropped > 0 ? { dropped } : {}),
+    payload: {
+      kind: 'subject_comments',
+      source: 'next.bgm.tv/p1',
+      subjectId: subject,
+      data,
+      page: pageOf(data.length)
+    },
+    ...(dropped > 0 ? { dropped } : {})
   };
 }
 
 /** 公开收藏：可只挑指定的几部 */
 function collections(block: ShowBlock, pool: ViewPool): ShowData {
-  const username = block.params['user'] ?? '';
+  const username = block.params.user ?? '';
   const stored = pool.collections.get(username);
   if (stored === undefined || stored.length === 0) return { missing: '这个用户的公开收藏' };
-  const wanted = idsOf(block.params['ids']);
-  const picked = wanted.length === 0
-    ? stored
-    : wanted
-      .map(id => stored.find(item => item.subjectId === id))
-      .filter((item): item is UserCollection => item !== undefined);
+  const wanted = idsOf(block.params.ids);
+  const picked =
+    wanted.length === 0
+      ? stored
+      : wanted
+          .map(id => stored.find(item => item.subjectId === id))
+          .filter((item): item is UserCollection => item !== undefined);
   if (picked.length === 0) return { missing: '这几部收藏' };
   const dropped = wanted.length === 0 ? 0 : wanted.length - picked.length;
   return {
     kind: 'user_collections',
-    payload: { kind: 'user_collections', visibility: 'public', username, data: picked, page: pageOf(picked.length) },
-    ...(dropped > 0 ? { dropped } : {}),
+    payload: {
+      kind: 'user_collections',
+      visibility: 'public',
+      username,
+      data: picked,
+      page: pageOf(picked.length)
+    },
+    ...(dropped > 0 ? { dropped } : {})
   };
 }
 
 /** 实体列表：作品、人物、角色三种，按参数命中 */
 function entities(block: ShowBlock, pool: ViewPool): ShowData {
-  const subjectIds = idsOf(block.params['subjects']);
+  const subjectIds = idsOf(block.params.subjects);
   const subjects = pickSubjects(pool, subjectIds);
   if (subjects.length > 0) {
-    const sourceQuery = sourceOf(pool, subjects.map(item => item.id));
+    const sourceQuery = sourceOf(
+      pool,
+      subjects.map(item => item.id)
+    );
     return {
       kind: 'subject_search',
       payload: {
@@ -225,34 +281,45 @@ function entities(block: ShowBlock, pool: ViewPool): ShowData {
         visibility: 'public_sfw',
         data: subjects,
         ...(sourceQuery === null ? {} : { sourceQuery }),
-        page: pageOf(subjects.length),
+        page: pageOf(subjects.length)
       },
-      ...(subjectIds.length > subjects.length ? { dropped: subjectIds.length - subjects.length } : {}),
+      ...(subjectIds.length > subjects.length
+        ? { dropped: subjectIds.length - subjects.length }
+        : {})
     };
   }
-  const personIds = idsOf(block.params['persons']);
+  const personIds = idsOf(block.params.persons);
   const persons = personIds.map(id => pool.persons.get(id)).filter(item => item !== undefined);
   if (persons.length > 0) {
     return {
       kind: 'person_search',
       payload: { kind: 'person_search', data: persons, page: pageOf(persons.length) },
-      ...(personIds.length > persons.length ? { dropped: personIds.length - persons.length } : {}),
+      ...(personIds.length > persons.length ? { dropped: personIds.length - persons.length } : {})
     };
   }
-  const characterIds = idsOf(block.params['characters']);
-  const characters = characterIds.map(id => pool.characters.get(id)).filter(item => item !== undefined);
+  const characterIds = idsOf(block.params.characters);
+  const characters = characterIds
+    .map(id => pool.characters.get(id))
+    .filter(item => item !== undefined);
   if (characters.length > 0) {
     return {
       kind: 'character_search',
-      payload: { kind: 'character_search', visibility: 'public_sfw', data: characters, page: pageOf(characters.length) },
-      ...(characterIds.length > characters.length ? { dropped: characterIds.length - characters.length } : {}),
+      payload: {
+        kind: 'character_search',
+        visibility: 'public_sfw',
+        data: characters,
+        page: pageOf(characters.length)
+      },
+      ...(characterIds.length > characters.length
+        ? { dropped: characterIds.length - characters.length }
+        : {})
     };
   }
   return { missing: '这组条目' };
 }
 
 /** 意图到取数函数：新增意图漏写时编译失败 */
-const RESOLVERS: { readonly [K in ShowIntent]: (block: ShowBlock, pool: ViewPool) => ShowData } = {
+const RESOLVERS: Readonly<Record<ShowIntent, (block: ShowBlock, pool: ViewPool) => ShowData>> = {
   airing: airingOf,
   ranked,
   cast,
@@ -262,7 +329,7 @@ const RESOLVERS: { readonly [K in ShowIntent]: (block: ShowBlock, pool: ViewPool
   archive,
   comments,
   collections,
-  entities,
+  entities
 };
 
 /** 按意图取数 */

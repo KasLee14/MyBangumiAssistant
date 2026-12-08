@@ -4,9 +4,7 @@
  * 职责：定义轮次分组与过程项联合类型。
  * 边界：不做分组，分组在 turns 工具。
  */
-import type {
-  ReasoningItemView, ToolItemView, TranscriptItemView, TurnItemView,
-} from './protocol';
+import type { ReasoningItemView, ToolItemView, TranscriptItemView, TurnItemView } from './protocol';
 
 /** 带纯文本的条目 */
 type TextItem = Extract<TranscriptItemView, { kind: 'user' | 'notice' | 'error' }>;

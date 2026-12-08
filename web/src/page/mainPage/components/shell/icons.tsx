@@ -7,21 +7,41 @@
 import type { ReactNode } from 'react';
 
 /** 图标公共属性 */
-const ICON = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true } as const;
+const ICON = {
+  width: 16,
+  height: 16,
+  viewBox: '0 0 16 16',
+  fill: 'none',
+  'aria-hidden': true
+} as const;
 
 /** 本人账号 */
 export function MeIcon(): ReactNode {
   return (
     <svg {...ICON}>
       <circle cx="8" cy="5.4" r="2.5" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M3.4 13.2c.5-2.4 2.3-3.7 4.6-3.7s4.1 1.3 4.6 3.7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path
+        d="M3.4 13.2c.5-2.4 2.3-3.7 4.6-3.7s4.1 1.3 4.6 3.7"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 /** 折叠或展开侧栏 */
 export function PanelIcon(): ReactNode {
-  return <svg {...ICON}><path d="M2.5 3.5h11M2.5 8h11M2.5 12.5h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>;
+  return (
+    <svg {...ICON}>
+      <path
+        d="M2.5 3.5h11M2.5 8h11M2.5 12.5h11"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 /** 新建会话 */
@@ -29,7 +49,12 @@ export function EditIcon(): ReactNode {
   return (
     <svg {...ICON}>
       <path d="M2.8 13.2h10.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M4.2 10.4l6.6-6.6 2.2 2.2-6.6 6.6H4.2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path
+        d="M4.2 10.4l6.6-6.6 2.2 2.2-6.6 6.6H4.2z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -39,7 +64,13 @@ export function PinIcon(): ReactNode {
   return (
     <svg {...ICON}>
       <path d="M8 12.6V4.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M4.8 7.2 8 4l3.2 3.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M4.8 7.2 8 4l3.2 3.2"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <path d="M4.6 13.6h6.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
@@ -49,8 +80,21 @@ export function PinIcon(): ReactNode {
 export function ArchiveIcon(): ReactNode {
   return (
     <svg {...ICON}>
-      <rect x="2.5" y="3" width="11" height="3.2" rx="0.9" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M3.6 6.2v6.1c0 .7.6 1.3 1.3 1.3h6.2c.7 0 1.3-.6 1.3-1.3V6.2" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <rect
+        x="2.5"
+        y="3"
+        width="11"
+        height="3.2"
+        rx="0.9"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path
+        d="M3.6 6.2v6.1c0 .7.6 1.3 1.3 1.3h6.2c.7 0 1.3-.6 1.3-1.3V6.2"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
       <path d="M6.4 8.8h3.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );

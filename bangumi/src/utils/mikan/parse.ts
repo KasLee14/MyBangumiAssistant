@@ -26,7 +26,7 @@ const ENTITY: Readonly<Record<string, string>> = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: ' ',
+  nbsp: ' '
 };
 
 /** 解码数字与命名实体 */
@@ -46,7 +46,9 @@ function decodeEntities(text: string): string {
 
 /** 去标签、解码并压平空白 */
 function textOf(html: string): string {
-  return decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+  return decodeEntities(html.replace(/<[^>]*>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** 取属性值；取不到返回空串 */
@@ -57,13 +59,15 @@ function attrOf(attributes: string, name: string): string {
 
 /** 标题开头的字幕组名；没有返回空串 */
 function subgroupOf(title: string): string {
-  const matched = /^[【\[]([^】\]]+)[】\]]/.exec(title);
+  const matched = /^[【[]([^】\]]+)[】\]]/.exec(title);
   return matched?.[1]?.trim() ?? '';
 }
 
 /** 资源行的稳定标识：优先用集数页地址里的哈希 */
 function releaseId(episodeUrl: string, torrentUrl: string, index: number): string {
-  const matched = /\/([a-fA-F0-9]{16,64})(?:[./]|$)/.exec(episodeUrl) ?? /\/([a-fA-F0-9]{16,64})(?:[./]|$)/.exec(torrentUrl);
+  const matched =
+    /\/([a-fA-F0-9]{16,64})(?:[./]|$)/.exec(episodeUrl) ??
+    /\/([a-fA-F0-9]{16,64})(?:[./]|$)/.exec(torrentUrl);
   return matched?.[1]?.toLowerCase() ?? `r${index}`;
 }
 
@@ -85,12 +89,13 @@ function parseBangumis(html: string): MikanBangumi[] {
     const body = link[3] ?? '';
     const titleNode = /<[^>]*class="[^"]*an-text[^"]*"[^>]*>([\s\S]*?)<\/[a-zA-Z]+>/i.exec(block);
     const title = textOf(titleNode?.[1] ?? '') || textOf(body);
-    const cover = attrOf(link[1] ?? '', 'data-src') || /data-src="([^"]+)"/i.exec(block)?.[1]?.trim() || '';
+    const cover =
+      attrOf(link[1] ?? '', 'data-src') || /data-src="([^"]+)"/i.exec(block)?.[1]?.trim() || '';
     bangumis.push({
       id,
       title,
       coverUrl: absolute(cover),
-      hasUpdate: /num-node/.test(block),
+      hasUpdate: block.includes('num-node')
     });
   }
   return bangumis;
@@ -104,7 +109,9 @@ function parseRow(block: string, index: number): MikanRelease | null {
   if (title === '') return null;
   const episodeUrl = attrOf(link[1] ?? '', 'href');
   const torrentHref = /href="(\/Download\/[^"]+)"/i.exec(block)?.[1]?.trim() ?? '';
-  const cells = [...block.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => textOf(cell[1] ?? ''));
+  const cells = [...block.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(cell =>
+    textOf(cell[1] ?? '')
+  );
   return {
     id: releaseId(episodeUrl, torrentHref, index),
     title,
@@ -112,7 +119,7 @@ function parseRow(block: string, index: number): MikanRelease | null {
     size: cells[2] ?? '',
     pubDate: cells[3] ?? '',
     torrentUrl: absolute(torrentHref),
-    episodeUrl: absolute(episodeUrl),
+    episodeUrl: absolute(episodeUrl)
   };
 }
 

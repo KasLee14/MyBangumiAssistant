@@ -20,7 +20,9 @@
   text-align: left;
   color: inherit;
   cursor: pointer;
-  transition: background var(--app-dur-fast) var(--app-ease-out), border-color var(--app-dur-fast) var(--app-ease-out);
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 卡片键盘焦点环 */
@@ -31,7 +33,7 @@
 
 /* 卡片禁用态 */
 .settingCard:disabled {
-  opacity: .55;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 

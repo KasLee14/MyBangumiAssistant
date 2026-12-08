@@ -34,7 +34,7 @@ function stable(session: SessionOptionView): SessionOptionView | null {
     name: session.name,
     modified: session.modified,
     messageCount: session.messageCount,
-    current: false,
+    current: false
   };
 }
 
@@ -53,7 +53,7 @@ export function loadCachedSessions(): SessionOptionView[] {
     const rows: SessionOptionView[] = [];
     for (const item of cache.sessions.slice(0, MAX_ROWS)) {
       if (typeof item !== 'object' || item === null) continue;
-      const row = stable(item as SessionOptionView);
+      const row = stable(item);
       if (row !== null) rows.push(row);
     }
     return rows;
@@ -72,7 +72,9 @@ export function saveCachedSessions(sessions: readonly SessionOptionView[]): void
       .slice(0, MAX_ROWS);
     const cache: CachedSessions = { version: VERSION, savedAt: Date.now(), sessions: rows };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
-  } catch { /* 忽略写入失败 */ }
+  } catch {
+    /* 忽略写入失败 */
+  }
 }
 
 /** 列表签名：id + 修改时间 + 消息数，用于差异比较 */

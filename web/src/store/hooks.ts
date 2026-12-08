@@ -6,9 +6,10 @@
  */
 import { useEffect, useMemo } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
+
 import { collapsedSet } from './actions';
 import type { AppAction } from './actions';
-import type { AppDispatch, AppStore } from './create';
+import type { AppDispatch } from './create';
 import { createActions, type Actions } from './operations';
 import type { RootState } from './reducers';
 
@@ -19,7 +20,7 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 
 /** 绑定当前 store 的动作集合 */
 export function useActions(): Actions {
-  const store = useStore<RootState, AppAction>() as AppStore;
+  const store = useStore<RootState, AppAction>();
   return useMemo(() => createActions(store), [store]);
 }
 
@@ -30,20 +31,31 @@ const CATALOG_SYNC_DELAY = 800;
 export function useCatalogSync(): void {
   const actions = useActions();
   const sessionId = useAppSelector(state => state.stream.sessionId);
-  const known = useAppSelector(state => state.catalog.sessions.some(session => session.id === state.stream.sessionId));
+  const known = useAppSelector(state =>
+    state.catalog.sessions.some(session => session.id === state.stream.sessionId)
+  );
   useEffect(() => {
     if (sessionId !== '' && known) return;
     const refresh = (): void => {
-      void Promise.all([actions.loadSessions(), actions.loadCommands()]).catch(() => { /* 打开弹窗时会再取一次 */ });
+      void Promise.all([actions.loadSessions(), actions.loadCommands()]).catch(() => {
+        /* 打开弹窗时会再取一次 */
+      });
     };
-    if (sessionId === '') { refresh(); return; }
+    if (sessionId === '') {
+      refresh();
+      return;
+    }
     const timer = setTimeout(refresh, CATALOG_SYNC_DELAY);
-    return () => { clearTimeout(timer); };
+    return () => {
+      clearTimeout(timer);
+    };
   }, [actions, known, sessionId]);
   /* 命令候选随会话变化，切换后重取。 */
   useEffect(() => {
     if (sessionId === '') return;
-    void actions.loadCommands().catch(() => { /* 命令候选缺失不阻塞输入 */ });
+    void actions.loadCommands().catch(() => {
+      /* 命令候选缺失不阻塞输入 */
+    });
   }, [actions, sessionId]);
 }
 
@@ -51,9 +63,10 @@ export function useCatalogSync(): void {
 export function useResponsiveCollapse(): void {
   const dispatch = useAppDispatch();
   useEffect(() => {
-    const onResize = (): void => { dispatch(collapsedSet(window.innerWidth <= 1024)); };
+    const onResize = (): void => {
+      dispatch(collapsedSet(window.innerWidth <= 1024));
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [dispatch]);
 }
-

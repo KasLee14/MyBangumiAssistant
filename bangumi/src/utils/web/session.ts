@@ -1,31 +1,19 @@
-import type { AssistantMessage } from '@earendil-works/pi-ai';
-import type { Api, Model } from '@earendil-works/pi-ai';
-import type {
-  AgentMessage,
-  ThinkingLevel,
-} from "@earendil-works/pi-agent-core";
+import type { AgentMessage, ThinkingLevel } from '@earendil-works/pi-agent-core';
+import type { Api, AssistantMessage, Model } from '@earendil-works/pi-ai';
 import {
   SessionManager,
   type AgentSession,
   type AgentSessionEvent,
-  type AgentSessionRuntime,
-} from "@earendil-works/pi-coding-agent";
-import { credentialValues, redact, sessionDisplayName } from '../text/index.js';
-import { AppError, assistantErrorDiagnostic, safeError, type ErrorDiagnostic } from '../error/index.js';
-import { exceptionErrorView } from './error-view.js';
+  type AgentSessionRuntime
+} from '@earendil-works/pi-coding-agent';
+
 import {
   blocksFromContent,
   blocksFromMessage,
   hasRenderableBlock,
   reasoningTextFrom,
-  toolCallsFrom,
-} from "@bgm/contract";
-import { contentResultOf, toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from "./tool-view.js";
-import { turnMetrics } from './metrics.js';
-import { stepsOf } from './eval/steps.js';
-import { EVAL_CASES, EVAL_TIMEOUT_MS, EVAL_TURN_TIMEOUT_MS, runToolCase, runTurnCase, toView, type TurnOutcome } from './eval/index.js';
-import type { BangumiTool } from '../contract/tool.js';
-import { generateSuggestions, shouldSuggest, SUGGEST_TIMEOUT_MS, type SuggestGenerator, type SuggestRequest } from "./suggest.js";
+  toolCallsFrom
+} from '@bgm/contract';
 import type {
   AssistantTimingView,
   ChatScalarsView,
@@ -33,6 +21,8 @@ import type {
   CommandOptionView,
   CommandsView,
   ContextUsageView,
+  EvalProgressView,
+  EvalRunView,
   MessageBlock,
   SessionOptionView,
   SessionsView,
@@ -43,9 +33,39 @@ import type {
   ToolResultView,
   TranscriptItemView,
   TurnItemView,
-  TurnUsageView,
-} from "@bgm/contract";
-import type { EvalProgressView, EvalRunView } from '@bgm/contract';
+  TurnUsageView
+} from '@bgm/contract';
+
+import type { BangumiTool } from '../contract/tool.js';
+import { AppError, assistantErrorDiagnostic, type ErrorDiagnostic } from '../error/index.js';
+import { credentialValues, redact, sessionDisplayName } from '../text/index.js';
+import { exceptionErrorView } from './error-view.js';
+import {
+  EVAL_CASES,
+  EVAL_TIMEOUT_MS,
+  EVAL_TURN_TIMEOUT_MS,
+  runToolCase,
+  runTurnCase,
+  toView,
+  type TurnOutcome
+} from './eval/index.js';
+import { stepsOf } from './eval/steps.js';
+import { turnMetrics } from './metrics.js';
+import {
+  generateSuggestions,
+  shouldSuggest,
+  SUGGEST_TIMEOUT_MS,
+  type SuggestGenerator,
+  type SuggestRequest
+} from './suggest.js';
+import {
+  contentResultOf,
+  toolArgsText,
+  toolFamily,
+  toolOutcome,
+  toolSummary,
+  toolTitle
+} from './tool-view.js';
 
 /**
  * Pi 会话事件的类型标识，取自 `AgentSessionEvent` 的判别字段 `type`。
@@ -60,7 +80,7 @@ import type { EvalProgressView, EvalRunView } from '@bgm/contract';
  */
 enum AgentSessionEventType {
   /** 一轮 agent 循环开始：置忙、复位取消标记并记录开始时间。 */
-  AgentStart = "agent_start",
+  AgentStart = 'agent_start',
   /**
    * 子轮（一次模型响应 + 它触发的工具调用）开始。
    *
@@ -68,29 +88,29 @@ enum AgentSessionEventType {
    * 回合内的多段过程与正文排到正确位置（`step`）。`turn_end` 不参与视图——工具结果已经由
    * `tool_execution_end` 落到条目上，重复处理只会多出一个真相，因此这里不列它。
    */
-  TurnStart = "turn_start",
+  TurnStart = 'turn_start',
   /** 新消息写入会话：本轮输入已回显时跳过 user 消息，避免出现重复条目。 */
-  MessageStart = "message_start",
+  MessageStart = 'message_start',
   /** 助手消息的流式增量：从 `partial.content` 投影出流式内容块，不产生会话条目。 */
-  MessageUpdate = "message_update",
+  MessageUpdate = 'message_update',
   /** 一条消息结束：助手消息在此把内容块落成条目，并处理 error / aborted 两种停止原因。 */
-  MessageEnd = "message_end",
+  MessageEnd = 'message_end',
   /** 工具开始执行：新建一条「进行中」的活动条目，并按 toolCallId 登记。 */
-  ToolExecutionStart = "tool_execution_start",
+  ToolExecutionStart = 'tool_execution_start',
   /** 工具执行结束：补齐最终状态与细节，随后从活动表中移除。 */
-  ToolExecutionEnd = "tool_execution_end",
+  ToolExecutionEnd = 'tool_execution_end',
   /** 一轮 agent 结束：解除忙碌状态并重算 token 用量。 */
-  AgentEnd = "agent_end",
+  AgentEnd = 'agent_end',
   /** 会话彻底静默（重试与压缩都已结束）：复位状态。 */
-  AgentSettled = "agent_settled",
+  AgentSettled = 'agent_settled',
   /** 开始压缩上下文：手动压缩与自动压缩给出不同提示。 */
-  CompactionStart = "compaction_start",
+  CompactionStart = 'compaction_start',
   /** 压缩结束：按失败、中止、成功三种结果分别提示。 */
-  CompactionEnd = "compaction_end",
+  CompactionEnd = 'compaction_end',
   /** 自动重试开始：提示当前是第几次重试。 */
-  AutoRetryStart = "auto_retry_start",
+  AutoRetryStart = 'auto_retry_start',
   /** 自动重试结束：按成败给出对应提示。 */
-  AutoRetryEnd = "auto_retry_end",
+  AutoRetryEnd = 'auto_retry_end'
 }
 
 /**
@@ -100,40 +120,40 @@ enum AgentSessionEventType {
  * 浏览器仍会并列显示 Pi 的原始级别名，便于与文档和 `settings.json` 对齐。
  */
 const THINKING_LABELS: Record<ThinkingLevelName, string> = {
-  off: "关闭",
-  minimal: "极简",
-  low: "低",
-  medium: "中",
-  high: "高",
-  xhigh: "极高",
-  max: "最高",
+  off: '关闭',
+  minimal: '极简',
+  low: '低',
+  medium: '中',
+  high: '高',
+  xhigh: '极高',
+  max: '最高'
 };
 
 /** 联合类型上逐成员去掉 `version`，让调用点只描述内容，版本由 push 维护。 */
-type WithoutVersion<T> = T extends unknown ? Omit<T, "version"> : never;
+type WithoutVersion<T> = T extends unknown ? Omit<T, 'version'> : never;
 
 function messageText(message: AgentMessage): string {
-  if (message.role === "user") {
-    return typeof message.content === "string"
+  if (message.role === 'user') {
+    return typeof message.content === 'string'
       ? message.content
       : message.content
-          .filter((part) => part.type === "text")
-          .map((part) => part.text)
-          .join("");
+          .filter(part => part.type === 'text')
+          .map(part => part.text)
+          .join('');
   }
-  if (message.role === "assistant") {
+  if (message.role === 'assistant') {
     return message.content
-      .filter((part) => part.type === "text")
-      .map((part) => part.text)
-      .join("");
+      .filter(part => part.type === 'text')
+      .map(part => part.text)
+      .join('');
   }
-  if (message.role === "toolResult") {
+  if (message.role === 'toolResult') {
     return message.content
-      .filter((part) => part.type === "text")
-      .map((part) => part.text)
-      .join("");
+      .filter(part => part.type === 'text')
+      .map(part => part.text)
+      .join('');
   }
-  return "";
+  return '';
 }
 
 /** 空用量：回合开始时复位，随后累加各步的 `usage`。 */
@@ -142,7 +162,7 @@ function emptyUsage(): TurnUsageView {
 }
 
 function finite(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
 /**
@@ -154,26 +174,24 @@ function finite(value: unknown): number {
  * 报告时累加（它是 `output` 的子集，因此不并入 `total`）。
  */
 function addUsage(target: TurnUsageView, usage: unknown): void {
-  if (usage === null || typeof usage !== "object") return;
+  if (usage === null || typeof usage !== 'object') return;
   const value = usage as Record<string, unknown>;
-  target.input += finite(value["input"]);
-  target.output += finite(value["output"]);
-  target.cacheRead += finite(value["cacheRead"]);
-  target.cacheWrite += finite(value["cacheWrite"]);
-  target.total += finite(value["totalTokens"]);
-  const cost = value["cost"];
+  target.input += finite(value.input);
+  target.output += finite(value.output);
+  target.cacheRead += finite(value.cacheRead);
+  target.cacheWrite += finite(value.cacheWrite);
+  target.total += finite(value.totalTokens);
+  const cost = value.cost;
   target.cost += finite(
-    cost !== null && typeof cost === "object"
-      ? (cost as Record<string, unknown>)["total"]
-      : undefined,
+    cost !== null && typeof cost === 'object' ? (cost as Record<string, unknown>).total : undefined
   );
-  const reasoning = finite(value["reasoning"]);
+  const reasoning = finite(value.reasoning);
   if (reasoning > 0) target.reasoning = (target.reasoning ?? 0) + reasoning;
 }
 
 /** 单步用量视图；提供方没给用量（或全为 0）时返回 undefined，浏览器据此不显示这一项。 */
 function usageView(usage: unknown): TurnUsageView | undefined {
-  if (usage === null || typeof usage !== "object") return undefined;
+  if (usage === null || typeof usage !== 'object') return undefined;
   const target = emptyUsage();
   addUsage(target, usage);
   return target.total > 0 ? target : undefined;
@@ -252,9 +270,9 @@ export class WebSession {
   private busy = false;
   private cancelling = false;
   private startedAt = 0;
-  private status = "";
+  private status = '';
   private liveBlocks: MessageBlock[] = [];
-  private liveThinking = "";
+  private liveThinking = '';
   /**
    * 本会话累计 token 消耗与当前上下文占用的缓存。
    *
@@ -307,7 +325,7 @@ export class WebSession {
     this.activities.clear();
     this.turnItems.clear();
     this.liveBlocks = [];
-    this.liveThinking = "";
+    this.liveThinking = '';
     this.currentTurn = 0;
     this.currentStep = 0;
     this.stepStartedAt = 0;
@@ -367,26 +385,26 @@ export class WebSession {
   /** 列表摘要不复制正在增长的会话正文。 */
   summary(): SessionOptionView {
     const session = this.runtime.session;
-    const firstUser = this.items.find((item) => item.kind === "user");
+    const firstUser = this.items.find(item => item.kind === 'user');
     return {
       id: this.id,
-      path: this.file ?? "",
+      path: this.file ?? '',
       name: sessionDisplayName(
         session.sessionName,
-        firstUser?.kind === "user" ? firstUser.text : "",
+        firstUser?.kind === 'user' ? firstUser.text : ''
       ),
       modified: new Date(
         this.startedAt ||
           session.sessionManager.getLeafEntry()?.timestamp ||
           session.sessionManager.getHeader()?.timestamp ||
-          Date.now(),
+          Date.now()
       ).toISOString(),
       messageCount: session.messages.filter(
-        (message) => message.role === "user" || message.role === "assistant",
+        message => message.role === 'user' || message.role === 'assistant'
       ).length,
       current: false,
       busy: this.busy,
-      blank: this.blank,
+      blank: this.blank
     };
   }
 
@@ -403,14 +421,14 @@ export class WebSession {
       cancelling: this.cancelling,
       startedAt: this.startedAt,
       status: this.status,
-      modelLabel: model ? `${model.provider}/${model.id}` : "",
+      modelLabel: model ? `${model.provider}/${model.id}` : '',
       sessionId: session.sessionId,
-      sessionName: session.sessionName ?? "",
+      sessionName: session.sessionName ?? '',
       thinking: this.thinking(session),
       tokenUsage: this.tokenUsage,
       contextUsage: this.contextUsage,
       liveContent: this.liveBlocks,
-      liveThinking: this.liveThinking,
+      liveThinking: this.liveThinking
     };
   }
 
@@ -426,24 +444,20 @@ export class WebSession {
    * 的原因是凭据还没配置。
    */
   private thinking(session: AgentSession): ThinkingView {
-    const label = (level: ThinkingLevel): string =>
-      THINKING_LABELS[level as ThinkingLevelName];
+    const label = (level: ThinkingLevel): string => THINKING_LABELS[level];
     const model = session.model;
-    const placeholder =
-      model !== undefined &&
-      model.provider === "unknown" &&
-      model.id === "unknown";
+    const placeholder = model?.provider === 'unknown' && model.id === 'unknown';
     if (model === undefined || placeholder)
-      return { current: "", currentLabel: "", available: [], supported: false };
+      return { current: '', currentLabel: '', available: [], supported: false };
     const current = session.thinkingLevel;
     return {
       current,
       currentLabel: label(current),
-      available: session.getAvailableThinkingLevels().map((level) => ({
-        level: level as ThinkingLevelName,
-        label: label(level),
+      available: session.getAvailableThinkingLevels().map(level => ({
+        level: level,
+        label: label(level)
       })),
-      supported: session.supportsThinking(),
+      supported: session.supportsThinking()
     };
   }
 
@@ -462,8 +476,7 @@ export class WebSession {
       if (stats.tokens.total === 0 && stats.cost === 0) {
         this.tokenUsage = null;
       } else {
-        const promptTokens =
-          stats.tokens.input + stats.tokens.cacheRead + stats.tokens.cacheWrite;
+        const promptTokens = stats.tokens.input + stats.tokens.cacheRead + stats.tokens.cacheWrite;
         this.tokenUsage = {
           input: stats.tokens.input,
           output: stats.tokens.output,
@@ -473,23 +486,19 @@ export class WebSession {
           cost: Number(stats.cost.toFixed(6)),
           cacheHitPercent:
             promptTokens > 0
-              ? Number(
-                  ((stats.tokens.cacheRead / promptTokens) * 100).toFixed(1),
-                )
-              : null,
+              ? Number(((stats.tokens.cacheRead / promptTokens) * 100).toFixed(1))
+              : null
         };
       }
       // 上下文占用是另一个数：压缩后会变小，压缩后到下次响应之间 Pi 给不出值。
       const context = this.runtime.session.getContextUsage();
       this.contextUsage =
-        context === undefined ||
-        context.tokens === null ||
-        context.percent === null
+        context === undefined || context.tokens === null || context.percent === null
           ? null
           : {
               tokens: context.tokens,
               contextWindow: context.contextWindow,
-              percent: Number(context.percent.toFixed(1)),
+              percent: Number(context.percent.toFixed(1))
             };
     } catch {
       // 统计失败不该影响对话本身：保持上一次的数字，浏览器只在流式期间短暂看到旧值。
@@ -498,7 +507,7 @@ export class WebSession {
 
   /** 追加条目并补上初始版本号；`version` 只由这里与原地更新处维护。 */
   private push(item: WithoutVersion<TranscriptItemView>): TranscriptItemView {
-    const stored = { ...item, version: 1 } as TranscriptItemView;
+    const stored = { ...item, version: 1 };
     this.items.push(stored);
     return stored;
   }
@@ -528,7 +537,7 @@ export class WebSession {
       endedAt: 0,
       status: 'open',
       messageCount: 0,
-      toolCallCount: 0,
+      toolCallCount: 0
     }) as TurnItemView;
     this.turnItems.set(this.currentTurn, item);
   }
@@ -555,7 +564,7 @@ export class WebSession {
   private flushReasoning(endedAt: number): void {
     const text = this.liveThinking.trim();
     const startedAt = this.thinkingStartedAt;
-    this.liveThinking = "";
+    this.liveThinking = '';
     this.thinkingStartedAt = 0;
     if (!text) return;
     this.push({
@@ -566,7 +575,7 @@ export class WebSession {
       text,
       state: 'done',
       startedAt: startedAt || endedAt,
-      endedAt,
+      endedAt
     });
   }
 
@@ -599,12 +608,12 @@ export class WebSession {
       ...(view.errorText === undefined ? {} : { errorText: redact(view.errorText, secrets) }),
       ...(view.truncated === undefined ? {} : { truncated: view.truncated }),
       // 结构化载荷原样透传：不做深度脱敏的前提见 `tool-view.ts` 的 `toolOutcome`。
-      ...(view.data === undefined ? {} : { data: view.data }),
+      ...(view.data === undefined ? {} : { data: view.data })
     };
   }
 
   /** 追加一条面向用户的提示并立即推送：设置类操作的结果走这条路径回到浏览器。 */
-  pushNotice(text: string, kind: "notice" | "error" = "notice"): void {
+  pushNotice(text: string, kind: 'notice' | 'error' = 'notice'): void {
     this.push({ id: this.nextItemId++, kind, text });
     this.emit();
   }
@@ -622,24 +631,24 @@ export class WebSession {
   private answerTextOf(turn: number): string {
     for (let index = this.items.length - 1; index >= 0; index -= 1) {
       const item = this.items[index];
-      if (item === undefined || item.kind !== "assistant" || item.turn !== turn) continue;
+      if (item?.kind !== 'assistant' || item.turn !== turn) continue;
       const text = item.content
-        .filter((block): block is Extract<typeof block, { type: "text" }> => block.type === "text")
-        .map((block) => block.text)
-        .join("")
+        .filter((block): block is Extract<typeof block, { type: 'text' }> => block.type === 'text')
+        .map(block => block.text)
+        .join('')
         .trim();
-      if (text !== "") return text;
+      if (text !== '') return text;
     }
-    return "";
+    return '';
   }
 
   /** 取某轮的工具调用摘要 */
   private toolHintsOf(turn: number): string[] {
     const hints: string[] = [];
     for (const item of this.items) {
-      if (item.kind !== "tool" || item.turn !== turn) continue;
+      if (item.kind !== 'tool' || item.turn !== turn) continue;
       const hint = `${item.title} ${item.summary}`.trim();
-      if (hint !== "" && !hints.includes(hint)) hints.push(hint);
+      if (hint !== '' && !hints.includes(hint)) hints.push(hint);
     }
     return hints;
   }
@@ -648,9 +657,9 @@ export class WebSession {
   private lastQuestion(): string {
     for (let index = this.items.length - 1; index >= 0; index -= 1) {
       const item = this.items[index];
-      if (item?.kind === "user") return item.text.trim();
+      if (item?.kind === 'user') return item.text.trim();
     }
-    return "";
+    return '';
   }
 
   /** 取本轮之前的两条用户问题 */
@@ -659,7 +668,7 @@ export class WebSession {
     let seen = 0;
     for (let index = this.items.length - 1; index >= 0; index -= 1) {
       const item = this.items[index];
-      if (item?.kind !== "user") continue;
+      if (item?.kind !== 'user') continue;
       seen += 1;
       if (seen === 1) continue;
       texts.unshift(item.text.trim());
@@ -671,9 +680,9 @@ export class WebSession {
   /** 取会话首条用户问题 */
   private topic(): string {
     for (const item of this.items) {
-      if (item.kind === "user") return item.text.trim();
+      if (item.kind === 'user') return item.text.trim();
     }
-    return "";
+    return '';
   }
 
   /** 一轮结束后请求一次追问推荐 */
@@ -684,14 +693,17 @@ export class WebSession {
     const model = this.runtime.session.model;
     if (model === undefined) return;
     const answer = this.answerTextOf(turn);
-    if (!shouldSuggest({
-      enabled: this.suggestEnabled,
-      status: item.status,
-      answerChars: answer.length,
-      modelUsable: model.provider !== "unknown",
-    })) return;
+    if (
+      !shouldSuggest({
+        enabled: this.suggestEnabled,
+        status: item.status,
+        answerChars: answer.length,
+        modelUsable: model.provider !== 'unknown'
+      })
+    )
+      return;
     const question = this.lastQuestion();
-    if (question === "") return;
+    if (question === '') return;
     const generation = this.suggestGeneration;
     const controller = new AbortController();
     this.suggestController = controller;
@@ -702,10 +714,10 @@ export class WebSession {
       answer,
       tools: this.toolHintsOf(turn),
       recent: this.recentQuestions(),
-      signal,
+      signal
     };
-    void this.suggestFactory(request, model, this.runtime.session.modelRuntime)
-      .then((items) => {
+    void this.suggestFactory(request, model as Model<Api>, this.runtime.session.modelRuntime)
+      .then(items => {
         if (signal.aborted || generation !== this.suggestGeneration) return;
         const target = this.turnItems.get(turn);
         if (target === undefined) return;
@@ -734,8 +746,8 @@ export class WebSession {
     this.currentTurn = 0;
     this.currentStep = 0;
     this.turnUsage = emptyUsage();
-    this.turnStatus = "completed";
-    this.liveThinking = "";
+    this.turnStatus = 'completed';
+    this.liveThinking = '';
     this.thinkingStartedAt = 0;
     /**
      * 工具调用头（`callId` → 条目），供随后的 `toolResult` 消息配对补齐。
@@ -745,12 +757,12 @@ export class WebSession {
      */
     const calls = new Map<string, ToolItemView>();
     /** 关掉当前回合：历史里没有回合结束事件，用「下一条消息的时间」当结束时间。 */
-    const close = (endedAt: number, status: TurnItemView["status"] = this.turnStatus): void => {
+    const close = (endedAt: number, status: TurnItemView['status'] = this.turnStatus): void => {
       if (this.currentTurn === 0) return;
       this.closeTurn(status, endedAt);
     };
     const stamp = (value: unknown): number => {
-      const time = typeof value === "string" ? Date.parse(value) : NaN;
+      const time = typeof value === 'string' ? Date.parse(value) : NaN;
       return Number.isFinite(time) ? time : Date.now();
     };
     /**
@@ -765,9 +777,9 @@ export class WebSession {
     for (const entry of this.runtime.session.sessionManager.buildContextEntries()) {
       const at = stamp(entry.timestamp);
       if (at > lastTimestamp) lastTimestamp = at;
-      if (entry.type !== "message") continue;
+      if (entry.type !== 'message') continue;
       const message = entry.message;
-      if (message.role === "user") {
+      if (message.role === 'user') {
         const text = messageText(message);
         if (!text.trim()) continue;
         // 落盘条目没有轮次字段（`SessionEntryBase` 只有 id/parentId/timestamp），所以历史
@@ -775,23 +787,23 @@ export class WebSession {
         // `agent_start`）一致，于是新旧轮次在界面上同构。
         close(at);
         this.openTurn(at);
-        this.push({ id: this.nextItemId++, kind: "user", text });
+        this.push({ id: this.nextItemId++, kind: 'user', text });
         continue;
       }
-      if (message.role === "assistant") {
+      if (message.role === 'assistant') {
         // 历史里没有 `turn_start`，步序号按「该回合内第几条 assistant 消息」推导。
         this.currentStep += 1;
         const reasoning = reasoningTextFrom(message.content);
         if (reasoning)
           this.push({
             id: this.nextItemId++,
-            kind: "reasoning",
+            kind: 'reasoning',
             turn: this.currentTurn,
             step: this.currentStep,
             text: reasoning,
-            state: "done",
+            state: 'done',
             startedAt: at,
-            endedAt: at,
+            endedAt: at
           });
         for (const call of toolCallsFrom(message.content)) {
           const argsText = toolArgsText(call.args);
@@ -799,7 +811,7 @@ export class WebSession {
             call.callId,
             this.push({
               id: this.nextItemId++,
-              kind: "tool",
+              kind: 'tool',
               turn: this.currentTurn,
               step: this.currentStep,
               callId: call.callId,
@@ -809,12 +821,12 @@ export class WebSession {
               summary: toolSummary(call.name, call.args),
               ...(argsText === undefined ? {} : { argsText }),
               // 结果还没配上：先标成「进行中」，配对成功或被判定为缺口时才改。
-              state: "running",
-              access: "read",
+              state: 'running',
+              access: 'read',
               startedAt: at,
               endedAt: 0,
-              durationMs: 0,
-            }) as ToolItemView,
+              durationMs: 0
+            }) as ToolItemView
           );
           this.noteToolCall();
         }
@@ -824,27 +836,30 @@ export class WebSession {
         if (hasRenderableBlock(blocks))
           this.push({
             id: this.nextItemId++,
-            kind: "assistant",
+            kind: 'assistant',
             content: blocks,
             turn: this.currentTurn,
             step: this.currentStep,
             // 历史没有逐 chunk 时间戳，三步时间都取这条消息的时间：TTFT 在历史轮次里无意义，
             // 但「这一步何时结束」是可用的。
             timing: { stepStartTime: at, firstTokenTime: at, completedTime: at },
-            ...(usage === undefined ? {} : { usage }),
+            ...(usage === undefined ? {} : { usage })
           });
         this.noteAssistantStep();
-        if (message.stopReason === "error") {
-          this.turnStatus = "error";
+        if (message.stopReason === 'error') {
+          this.turnStatus = 'error';
           this.noteHostFailure(message, at);
-        } else if (message.stopReason === "aborted") this.turnStatus = "aborted";
+        } else if (message.stopReason === 'aborted') this.turnStatus = 'aborted';
         continue;
       }
-      if (message.role === "toolResult") {
-        const at2 = typeof message.timestamp === "number" ? message.timestamp : at;
+      if (message.role === 'toolResult') {
+        const at2 = typeof message.timestamp === 'number' ? message.timestamp : at;
         const outcome = toolOutcome(
-          { content: message.content, ...(message.details === undefined ? {} : { details: message.details }) },
-          message.isError === true,
+          {
+            content: message.content,
+            ...(message.details === undefined ? {} : { details: message.details })
+          },
+          message.isError === true
         );
         const item = calls.get(message.toolCallId);
         if (item !== undefined) {
@@ -859,34 +874,34 @@ export class WebSession {
           // 摘要留空（浏览器会显示调用 ID），这是可用信息与"假装完整"之间的取舍。
           this.push({
             id: this.nextItemId++,
-            kind: "tool",
+            kind: 'tool',
             turn: this.currentTurn,
             step: this.currentStep || 1,
             callId: message.toolCallId,
             name: message.toolName,
             title: toolTitle(message.toolName),
             family: toolFamily(message.toolName),
-            summary: "",
+            summary: '',
             state: outcome.state,
-            access: "read",
+            access: 'read',
             startedAt: at2,
             endedAt: at2,
             durationMs: 0,
-            result: this.sanitizeResult(outcome.result),
-          } as ToolItemView);
+            result: this.sanitizeResult(outcome.result)
+          });
         }
         const blocks = contentResultOf(
           message.toolName,
           { details: message.details },
-          message.isError === true,
+          message.isError === true
         );
         if (blocks !== undefined) {
           this.push({
             id: this.nextItemId++,
-            kind: "assistant",
+            kind: 'assistant',
             content: blocks,
             turn: this.currentTurn,
-            step: this.currentStep || 1,
+            step: this.currentStep || 1
           });
         }
         continue;
@@ -896,12 +911,12 @@ export class WebSession {
     // 一直没有配上结果的调用（中断、或结果落在窗口之外）：标成「结果待核实」，
     // 而不是让历史里的工具行永远停在「进行中」。
     for (const item of calls.values()) {
-      item.state = "unknown";
+      item.state = 'unknown';
       item.version += 1;
     }
     // 最后一轮的结束时间：取已知的最后一条消息时间（见 `lastTimestamp` 的说明）。
     // 会话仍在运行时保持「进行中」，否则按已收敛的状态封口。
-    close(lastTimestamp || Date.now(), this.busy ? "open" : this.turnStatus);
+    close(lastTimestamp || Date.now(), this.busy ? 'open' : this.turnStatus);
   }
 
   private handleEvent = (event: AgentSessionEvent): void => {
@@ -909,14 +924,14 @@ export class WebSession {
     // **全量** partial 快照，逐条 `JSON.stringify` 会在一次长回答里写出 MB 级日志（实测
     // 单轮 0.7～9.8MB）——那是在 event loop 上按 delta 执行的 O(n²) 开销。诊断见
     // `artifacts/web-streaming-diagnosis-and-plan.md`。
-    if (event.type !== AgentSessionEventType.MessageUpdate) console.log("event", event.type);
+    if (event.type !== AgentSessionEventType.MessageUpdate) console.log('event', event.type);
 
     switch (event.type) {
       case AgentSessionEventType.AgentStart:
         this.busy = true;
         this.cancelling = false;
         this.startedAt = Date.now();
-        this.status = "正在处理";
+        this.status = '正在处理';
         // 一次提交 = 一个用户回合；浏览器按这个回合切分轮次，不再按 user 条目猜。
         this.openTurn();
         break;
@@ -928,16 +943,15 @@ export class WebSession {
         break;
       case AgentSessionEventType.MessageStart: {
         const message = event.message;
-        if (message.role === "user") {
+        if (message.role === 'user') {
           // 提交时已经回显过本轮输入；扩展命令不会产生 user 消息，所以这里才需要去重。
           if (this.echoPending) {
             this.echoPending = false;
             break;
           }
           const text = messageText(message);
-          if (text.trim())
-            this.push({ id: this.nextItemId++, kind: "user", text });
-        } else if (message.role === "assistant" && this.currentStep === 0) {
+          if (text.trim()) this.push({ id: this.nextItemId++, kind: 'user', text });
+        } else if (message.role === 'assistant' && this.currentStep === 0) {
           // `turn_start` 缺失时的兜底：步序号至少为 1，否则条目会落到「第 0 步」。
           this.currentStep = 1;
           this.stepStartedAt = Date.now();
@@ -958,7 +972,7 @@ export class WebSession {
         // 思考不在块序列里（过程区的一条独立行），仍按增量累加；同时记下首 token 与这段思考
         // 的起点——前者算 TTFT，后者算思考条目的起止时间。
         if (this.firstTokenTime === 0) this.firstTokenTime = Date.now();
-        if (update.type === "thinking_delta") {
+        if (update.type === 'thinking_delta') {
           if (this.thinkingStartedAt === 0) this.thinkingStartedAt = Date.now();
           this.liveThinking += update.delta;
         }
@@ -966,7 +980,7 @@ export class WebSession {
       }
       case AgentSessionEventType.MessageEnd: {
         const message = event.message;
-        if (message.role === "assistant") {
+        if (message.role === 'assistant') {
           const blocks = blocksFromMessage(message);
           const completedTime = Date.now();
           // 思考先落条目：这一帧之后 `liveThinking` 就被清空，不落条目它便只存在于流式期。
@@ -974,32 +988,32 @@ export class WebSession {
           const timing: AssistantTimingView = {
             stepStartTime: this.stepStartedAt || completedTime,
             firstTokenTime: this.firstTokenTime || completedTime,
-            completedTime,
+            completedTime
           };
           const usage = usageView(message.usage);
           this.accumulateUsage(message.usage);
           if (hasRenderableBlock(blocks))
             this.push({
               id: this.nextItemId++,
-              kind: "assistant",
+              kind: 'assistant',
               content: blocks,
               turn: this.currentTurn,
               step: this.currentStep || 1,
               timing,
-              ...(usage === undefined ? {} : { usage }),
+              ...(usage === undefined ? {} : { usage })
             });
           this.noteAssistantStep();
           this.liveBlocks = [];
-          this.liveThinking = "";
-          if (message.stopReason === "error") {
-            this.turnStatus = "error";
+          this.liveThinking = '';
+          if (message.stopReason === 'error') {
+            this.turnStatus = 'error';
             this.noteHostFailure(message, completedTime);
-          } else if (message.stopReason === "aborted") {
-            this.turnStatus = "aborted";
+          } else if (message.stopReason === 'aborted') {
+            this.turnStatus = 'aborted';
             this.push({
               id: this.nextItemId++,
-              kind: "notice",
-              text: "本轮已停止。",
+              kind: 'notice',
+              text: '本轮已停止。'
             });
           }
         }
@@ -1009,7 +1023,7 @@ export class WebSession {
         const argsText = toolArgsText(event.args);
         const item = this.push({
           id: this.nextItemId++,
-          kind: "tool",
+          kind: 'tool',
           turn: this.currentTurn,
           step: this.currentStep || 1,
           callId: event.toolCallId,
@@ -1018,11 +1032,11 @@ export class WebSession {
           family: toolFamily(event.toolName),
           summary: toolSummary(event.toolName, event.args),
           ...(argsText === undefined ? {} : { argsText }),
-          state: "running",
-          access: "read",
+          state: 'running',
+          access: 'read',
           startedAt: Date.now(),
           endedAt: 0,
-          durationMs: 0,
+          durationMs: 0
         }) as ToolItemView;
         this.activities.set(event.toolCallId, item);
         this.noteToolCall();
@@ -1036,7 +1050,7 @@ export class WebSession {
           item.result = this.sanitizeResult(outcome.result);
           item.endedAt = Date.now();
           item.durationMs = Math.max(0, item.endedAt - item.startedAt);
-          this.status = "正在处理";
+          this.status = '正在处理';
           item.version += 1;
         }
         this.activities.delete(event.toolCallId);
@@ -1044,17 +1058,17 @@ export class WebSession {
         if (blocks !== undefined) {
           this.push({
             id: this.nextItemId++,
-            kind: "assistant",
+            kind: 'assistant',
             content: blocks,
             turn: this.currentTurn,
-            step: this.currentStep || 1,
+            step: this.currentStep || 1
           });
         }
         break;
       }
       case AgentSessionEventType.AgentEnd:
         this.busy = false;
-        this.status = "";
+        this.status = '';
         this.closeTurn(this.turnStatus);
         // 本轮的 token 用量此时已经写入会话条目，重算一次让顶栏跟着增长。
         this.recomputeTokenUsage();
@@ -1063,7 +1077,7 @@ export class WebSession {
         this.busy = false;
         this.cancelling = false;
         this.startedAt = 0;
-        this.status = "";
+        this.status = '';
         this.closeTurn(this.turnStatus);
         this.settle();
         this.scheduleTitleRefresh();
@@ -1071,16 +1085,13 @@ export class WebSession {
         break;
       case AgentSessionEventType.CompactionStart:
         this.hostProcess(
-          event.reason === "manual"
-            ? "正在压缩会话上下文…"
-            : "上下文接近上限，正在自动压缩…",
+          event.reason === 'manual' ? '正在压缩会话上下文…' : '上下文接近上限，正在自动压缩…'
         );
         break;
       case AgentSessionEventType.CompactionEnd:
-        if (event.errorMessage)
-          this.hostProcess('会话上下文整理未完成，宿主保留已有内容。');
-        else if (event.aborted) this.hostProcess("会话上下文整理已停止。");
-        else this.hostProcess("会话上下文已整理。");
+        if (event.errorMessage) this.hostProcess('会话上下文整理未完成，宿主保留已有内容。');
+        else if (event.aborted) this.hostProcess('会话上下文整理已停止。');
+        else this.hostProcess('会话上下文已整理。');
         break;
       case AgentSessionEventType.AutoRetryStart:
         this.hostProcess(`请求未完成，正在内部重试（${event.attempt}/${event.maxAttempts}）。`);
@@ -1096,9 +1107,18 @@ export class WebSession {
 
   /** 宿主侧的运行提示：压缩、重试这类与模型无关的过程也进过程区，而不是只写日志。 */
   private hostProcess(text: string, at = Date.now()): void {
-    this.push({ id: this.nextItemId++, kind: 'reasoning', source: 'host', label: '宿主校验过程',
-      turn: this.currentTurn, step: this.currentStep || 1, text: `【宿主校验过程】${text}`,
-      state: 'done', startedAt: at, endedAt: at });
+    this.push({
+      id: this.nextItemId++,
+      kind: 'reasoning',
+      source: 'host',
+      label: '宿主校验过程',
+      turn: this.currentTurn,
+      step: this.currentStep || 1,
+      text: `【宿主校验过程】${text}`,
+      state: 'done',
+      startedAt: at,
+      endedAt: at
+    });
   }
 
   /** 模型响应失败：有结构化诊断就落一条诊断，没有就落一条通用说明。 */
@@ -1112,7 +1132,10 @@ export class WebSession {
   private noteHostDiagnostic(diagnostic: ErrorDiagnostic, at = Date.now()): void {
     if (this.hostDiagnosticIds.has(diagnostic.errorId)) return;
     this.hostDiagnosticIds.add(diagnostic.errorId);
-    this.hostProcess(`${diagnostic.code}：当前响应未完成；已完成部分保留。${diagnostic.issues.map(issue => `${issue.path}：${issue.message}`).join('；')}`, at);
+    this.hostProcess(
+      `${diagnostic.code}：当前响应未完成；已完成部分保留。${diagnostic.issues.map(issue => `${issue.path}：${issue.message}`).join('；')}`,
+      at
+    );
   }
 
   /** 唤醒整轮评估的等待者；多个出口共用，重复调用无害。 */
@@ -1132,7 +1155,12 @@ export class WebSession {
     const def = EVAL_CASES.find(item => item.id === caseId);
     if (def === undefined) throw new AppError('INVALID_INPUT', `没有用例 ${caseId}。`);
     const view = toView(def);
-    if (def.mode === 'tool') return await runToolCase(view, { tools: this.evalTools, timeoutMs: EVAL_TIMEOUT_MS, allowLive: true });
+    if (def.mode === 'tool')
+      return await runToolCase(view, {
+        tools: this.evalTools,
+        timeoutMs: EVAL_TIMEOUT_MS,
+        allowLive: true
+      });
     this.evalProgress = { caseId, running: true, turns: [] };
     try {
       return await runTurnCase(view, { runTurn: input => this.runEvalTurn(input) });
@@ -1155,24 +1183,32 @@ export class WebSession {
   async runEvalTurn(input: string): Promise<TurnOutcome> {
     if (this.busy) throw new AppError('WEB_BUSY', '会话正在运行，无法执行整轮用例。');
     const turnNumber = this.currentTurn + 1;
-    const settled = new Promise<void>(resolve => { this.turnWaiter = resolve; });
+    const settled = new Promise<void>(resolve => {
+      this.turnWaiter = resolve;
+    });
     await this.submit(input, false);
     await Promise.race([
       settled,
       new Promise<never>((_, reject) => {
-        const timer = setTimeout(() => reject(new AppError('EVAL_TIMEOUT', '整轮用例超时未结束。')), EVAL_TURN_TIMEOUT_MS);
+        const timer = setTimeout(
+          () => reject(new AppError('EVAL_TIMEOUT', '整轮用例超时未结束。')),
+          EVAL_TURN_TIMEOUT_MS
+        );
         timer.unref();
         void settled.finally(() => clearTimeout(timer));
-      }),
+      })
     ]);
     const turn = this.turnItems.get(turnNumber);
     if (turn === undefined) throw new AppError('EVAL_NO_TURN', '本轮没有产生轮次条目。');
-    const items = this.items.filter((item): item is ToolItemView => item.kind === 'tool' && item.turn === turnNumber);
-    const status = turn.status === 'aborted' ? 'aborted' : turn.status === 'error' ? 'error' : 'done';
+    const items = this.items.filter(
+      (item): item is ToolItemView => item.kind === 'tool' && item.turn === turnNumber
+    );
+    const status =
+      turn.status === 'aborted' ? 'aborted' : turn.status === 'error' ? 'error' : 'done';
     const steps = stepsOf(this.items, turnNumber, input);
     const answers = this.items.filter(
       (item): item is Extract<TranscriptItemView, { kind: 'assistant' }> =>
-        item.kind === 'assistant' && item.turn === turnNumber,
+        item.kind === 'assistant' && item.turn === turnNumber
     );
     const text = answers.map(item => item.content.map(block => block.text).join('')).join('\n');
     // 进度里补一块：弹窗轮询到它就把这一轮的步骤与指标画出来。
@@ -1182,7 +1218,7 @@ export class WebSession {
         input,
         status,
         metrics: turn.metrics ?? null,
-        steps,
+        steps
       });
     }
     return {
@@ -1190,13 +1226,13 @@ export class WebSession {
       calls: items.map(item => item.name),
       steps,
       text,
-      ...(turn.metrics === undefined ? {} : { metrics: turn.metrics }),
+      ...(turn.metrics === undefined ? {} : { metrics: turn.metrics })
     };
   }
 
   async submit(input: string, suggest = true): Promise<void> {
     const text = input.trim();
-    if (!text) throw new AppError("INVALID_INPUT", "输入不能为空。");
+    if (!text) throw new AppError('INVALID_INPUT', '输入不能为空。');
     this.suggestEnabled = suggest;
     const session = this.runtime.session;
     // 先回显本轮输入：扩展命令（例如 /session-name）不产生 user 消息，
@@ -1204,14 +1240,12 @@ export class WebSession {
     this.echoPending = true;
     this.echoGeneration += 1;
     const generation = this.echoGeneration;
-    this.push({ id: this.nextItemId++, kind: "user", text });
+    this.push({ id: this.nextItemId++, kind: 'user', text });
     this.emit();
-    const options = session.isStreaming
-      ? { streamingBehavior: "followUp" as const }
-      : {};
+    const options = session.isStreaming ? { streamingBehavior: 'followUp' as const } : {};
     void session
       .prompt(text, options)
-      .catch((error) => {
+      .catch(error => {
         this.hostProcess(exceptionErrorView(error).text);
         this.closeTurn('error');
         this.settle();
@@ -1244,17 +1278,10 @@ export class WebSession {
   async setModel(provider: string, model: string): Promise<void> {
     const found = this.runtime.session.modelRuntime
       .getAvailableSnapshot()
-      .find(
-        (candidate) =>
-          candidate.provider === provider && candidate.id === model,
-      );
-    if (!found)
-      throw new AppError("MODEL_NOT_FOUND", "该模型不在当前可用列表中。");
+      .find(candidate => candidate.provider === provider && candidate.id === model);
+    if (!found) throw new AppError('MODEL_NOT_FOUND', '该模型不在当前可用列表中。');
     await this.runtime.session.setModel(found);
-    this.runtime.services.settingsManager.setDefaultModelAndProvider(
-      provider,
-      model,
-    );
+    this.runtime.services.settingsManager.setDefaultModelAndProvider(provider, model);
     this.emit();
   }
 
@@ -1271,13 +1298,13 @@ export class WebSession {
     const session = this.runtime.session;
     const available = session.getAvailableThinkingLevels();
     const describe = (candidate: ThinkingLevel): string =>
-      `${THINKING_LABELS[candidate as ThinkingLevelName]}（${candidate}）`;
+      `${THINKING_LABELS[candidate]}（${candidate}）`;
     if (!available.includes(level))
       throw new AppError(
-        "INVALID_INPUT",
+        'INVALID_INPUT',
         available.length === 0
-          ? "尚未选择模型，无法设置思考强度。"
-          : `思考强度只能是 ${available.map(describe).join("、")}。`,
+          ? '尚未选择模型，无法设置思考强度。'
+          : `思考强度只能是 ${available.map(describe).join('、')}。`
       );
     const previous = session.thinkingLevel;
     session.setThinkingLevel(level, { persist: true });
@@ -1285,7 +1312,7 @@ export class WebSession {
     this.pushNotice(
       previous === applied
         ? `思考强度已是 ${describe(applied)}，已保存为本机默认；重启后保留。`
-        : `思考强度已切换为 ${describe(applied)}，并已保存为本机默认；重启后保留。`,
+        : `思考强度已切换为 ${describe(applied)}，并已保存为本机默认；重启后保留。`
     );
     this.emit();
   }
@@ -1304,27 +1331,25 @@ export class WebSession {
   /** 历史会话列表；每次都要扫会话目录，只给侧栏与切换兜底用。 */
   async sessionsView(): Promise<SessionsView> {
     const session = this.runtime.session;
-    const infos = await SessionManager.list(this.cwd, this.sessionDir).catch(
-      () => [],
-    );
+    const infos = await SessionManager.list(this.cwd, this.sessionDir).catch(() => []);
     const sessionFile = session.sessionFile;
-    const sessions: SessionOptionView[] = infos.map((info) => ({
+    const sessions: SessionOptionView[] = infos.map(info => ({
       id: info.id,
       path: info.path,
       name: sessionDisplayName(info.name, info.firstMessage),
       modified: info.modified.toISOString(),
       messageCount: info.messageCount,
-      current: sessionFile !== undefined && info.path === sessionFile,
+      current: sessionFile !== undefined && info.path === sessionFile
     }));
     // 首条消息尚未落盘时也展示当前会话；命名事件随后驱动浏览器刷新列表。
-    if (sessionFile && !sessions.some((info) => info.current)) {
+    if (sessionFile && !sessions.some(info => info.current)) {
       sessions.unshift({
         id: session.sessionId,
         path: sessionFile,
-        name: sessionDisplayName(session.sessionName, ""),
+        name: sessionDisplayName(session.sessionName, ''),
         modified: new Date().toISOString(),
         messageCount: 0,
-        current: true,
+        current: true
       });
     }
     return { sessions };
@@ -1335,17 +1360,16 @@ export class WebSession {
     const session = this.runtime.session;
     const commands: CommandOptionView[] = session.extensionRunner
       .getRegisteredCommands()
-      .map((command) => ({
+      .map(command => ({
         name: command.invocationName,
-        description: command.description ?? "",
-        source: "extension",
+        description: command.description ?? '',
+        source: 'extension'
       }));
-    for (const skill of this.runtime.services.resourceLoader.getSkills()
-      .skills) {
+    for (const skill of this.runtime.services.resourceLoader.getSkills().skills) {
       commands.push({
         name: `skill:${skill.name}`,
         description: skill.description,
-        source: "skill",
+        source: 'skill'
       });
     }
     return { commands };

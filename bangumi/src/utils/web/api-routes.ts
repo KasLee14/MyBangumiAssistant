@@ -1,13 +1,35 @@
 import type { IncomingMessage } from 'node:http';
+
+import {
+  API_PATHS,
+  type CatalogRefreshView,
+  type CredentialSaveView,
+  type CustomProviderView,
+  type ProfileView,
+  type PromptCatalogView,
+  type ProviderDetailView,
+  type ServerEvent,
+  type SubscriptionItem,
+  type SubscriptionRefreshView,
+  type ThinkingLevelName,
+  type ToolCatalogView
+} from '@bgm/contract';
+
 import { AppError } from '../error/index.js';
-import { booleanValue, integerValue, objectValue, textList, textValue } from './http-input.js';
-import { API_PATHS, type CatalogRefreshView, type CredentialSaveView, type CustomProviderView, type ProfileView, type ProviderDetailView, type PromptCatalogView, type ServerEvent, type SubscriptionItem, type SubscriptionRefreshView, type SubscriptionsView, type ThinkingLevelName, type ToolCatalogView } from '@bgm/contract';
-import type { WebSession } from './session.js';
-import type { WebSessionManager } from './session-manager.js';
 import { evalCatalog, type EvalToolRef } from './eval/index.js';
-import { visualCatalog, visualProgress } from './visual/index.js';
+import { booleanValue, integerValue, objectValue, textList, textValue } from './http-input.js';
+import type { WebSessionManager } from './session-manager.js';
+import type { WebSession } from './session.js';
+import {
+  approveVisual,
+  isLoopbackOrigin,
+  pickCases,
+  runVisualCases,
+  VISUAL_TIMEOUT_MS,
+  visualCatalog,
+  visualProgress
+} from './visual/index.js';
 import { readBaseline, readRunFile } from './visual/store.js';
-import { approveVisual, isLoopbackOrigin, pickCases, runVisualCases, VISUAL_TIMEOUT_MS } from './visual/index.js';
 
 /** 启动时固定、整轮服务不变的目录视图。 */
 export interface ApiEnv {
@@ -60,7 +82,7 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.subscriptionRefresh, handleSubscriptionRefresh],
   [API_PATHS.evalRun, handleEvalRun],
   [API_PATHS.visualRun, handleVisualRun],
-  [API_PATHS.visualApprove, handleVisualApprove],
+  [API_PATHS.visualApprove, handleVisualApprove]
 ]);
 
 /**
@@ -69,7 +91,10 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
  * 归属会话由 `session` 固定，**不能在 handler 里改用「当前查看的会话」**：请求发出后用户
  * 可能已经切走，同一次请求必须落到发出时的会话上。
  */
-export const SESSION_API_ROUTES: ReadonlyMap<string, SessionApiHandler> = new Map<string, SessionApiHandler>([
+export const SESSION_API_ROUTES: ReadonlyMap<string, SessionApiHandler> = new Map<
+  string,
+  SessionApiHandler
+>([
   [API_PATHS.submit, handleSubmit],
   [API_PATHS.cancel, handleCancel],
   [API_PATHS.model, handleModel],
@@ -77,27 +102,38 @@ export const SESSION_API_ROUTES: ReadonlyMap<string, SessionApiHandler> = new Ma
   [API_PATHS.credentials, handleCredentials],
   [API_PATHS.credentialsClear, handleClearCredentials],
   [API_PATHS.credentialDetail, handleProviderDetail],
-  [API_PATHS.profile, handleProfile],
+  [API_PATHS.profile, handleProfile]
 ]);
 
 /** 新建会话，并把完整快照回给浏览器。 */
-async function handleSessionNew({ sessions, instanceId, clientId }: ApiContext): Promise<ServerEvent> {
+async function handleSessionNew({
+  sessions,
+  instanceId,
+  clientId
+}: ApiContext): Promise<ServerEvent> {
   await sessions.select(clientId, 'new');
   return stateFrame(sessions, instanceId, clientId);
 }
 
 /** 恢复指定会话，并把完整快照回给浏览器。 */
-async function handleSessionResume({ sessions, instanceId, clientId }: ApiContext, body: unknown): Promise<ServerEvent> {
+async function handleSessionResume(
+  { sessions, instanceId, clientId }: ApiContext,
+  body: unknown
+): Promise<ServerEvent> {
   const payload = objectValue(body, '恢复会话');
   await sessions.select(clientId, 'resume', {
     id: textValue(payload.sessionId, '会话 ID', 80),
-    ...(payload.path === undefined ? {} : { path: textValue(payload.path, '会话路径', 4096) }),
+    ...(payload.path === undefined ? {} : { path: textValue(payload.path, '会话路径', 4096) })
   });
   return stateFrame(sessions, instanceId, clientId);
 }
 
 /** 选中会话的完整状态帧。 */
-function stateFrame(sessions: WebSessionManager, instanceId: string, clientId: string): ServerEvent {
+function stateFrame(
+  sessions: WebSessionManager,
+  instanceId: string,
+  clientId: string
+): ServerEvent {
   const { items, ...state } = sessions.selected(clientId).snapshot();
   return { type: 'state', instanceId, revision: sessions.revision, full: true, items, state };
 }
@@ -108,26 +144,35 @@ async function handleCatalogRefresh({ sessions }: ApiContext): Promise<CatalogRe
 }
 
 /** 添加自定义提供方：只接受 OpenAI 兼容的中转站，提供方 id 由宿主从主机名派生。 */
-async function handleCustomProvider({ sessions }: ApiContext, body: unknown): Promise<CustomProviderView> {
+async function handleCustomProvider(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<CustomProviderView> {
   const payload = objectValue(body, '自定义提供方');
   return await sessions.services.addCustomProvider({
     ...(payload.id === undefined ? {} : { id: textValue(payload.id, '提供方', 200) }),
     baseUrl: textValue(payload.baseUrl, 'Base URL', 2048),
     models: textList(payload.models, '模型名', 200),
     key: textValue(payload.key, 'API Key', 4000),
-    persist: payload.persist === undefined ? false : booleanValue(payload.persist, '保存到本机'),
+    persist: payload.persist === undefined ? false : booleanValue(payload.persist, '保存到本机')
   });
 }
 
 /** 删除自定义提供方：清掉 models.json 定义与本机密钥。 */
-async function handleRemoveCustomProvider({ sessions }: ApiContext, body: unknown): Promise<undefined> {
+async function handleRemoveCustomProvider(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<undefined> {
   const payload = objectValue(body, '删除自定义提供方');
   await sessions.services.removeCustomProvider(textValue(payload.provider, '提供方', 200));
   return undefined;
 }
 
 /** 提交一条输入；上限 8000 字防止误贴大段文本。 */
-async function handleSubmit({ session }: SessionApiContext, body: unknown): Promise<ServerEvent | undefined> {
+async function handleSubmit(
+  { session }: SessionApiContext,
+  body: unknown
+): Promise<ServerEvent | undefined> {
   const payload = objectValue(body, '提交内容');
   const suggest = payload.suggest === undefined ? true : booleanValue(payload.suggest, '追问推荐');
   await session.submit(textValue(payload.input, '输入', 8000), suggest);
@@ -141,31 +186,51 @@ async function handleCancel({ session }: SessionApiContext): Promise<ServerEvent
 }
 
 /** 切换模型，并写成本机默认模型。 */
-async function handleModel({ session }: SessionApiContext, body: unknown): Promise<ServerEvent | undefined> {
+async function handleModel(
+  { session }: SessionApiContext,
+  body: unknown
+): Promise<ServerEvent | undefined> {
   const payload = objectValue(body, '模型选择');
-  await session.setModel(textValue(payload.provider, '提供方', 200), textValue(payload.model, '模型', 200));
+  await session.setModel(
+    textValue(payload.provider, '提供方', 200),
+    textValue(payload.model, '模型', 200)
+  );
   return undefined;
 }
 
 /** 切换思考强度；级别由宿主按当前模型的可用列表校验，浏览器提交的字符串不作数。 */
-async function handleThinking({ session }: SessionApiContext, body: unknown): Promise<ServerEvent | undefined> {
+async function handleThinking(
+  { session }: SessionApiContext,
+  body: unknown
+): Promise<ServerEvent | undefined> {
   const payload = objectValue(body, '思考强度');
   session.setThinkingLevel(textValue(payload.level, '思考强度', 20) as ThinkingLevelName);
   return undefined;
 }
 
 /** 注入模型密钥：默认只用于本次运行，`persist` 为 true 才写入本机 Pi 凭据存储。 */
-async function handleCredentials({ sessions, clientId }: ApiContext, body: unknown): Promise<CredentialSaveView> {
+async function handleCredentials(
+  { sessions, clientId }: ApiContext,
+  body: unknown
+): Promise<CredentialSaveView> {
   const payload = objectValue(body, '模型密钥');
   // 长度上限防止误贴大段文本。
-  const persist = payload.persist === undefined ? false : booleanValue(payload.persist, '保存到本机');
-  await sessions.services.setCredential(textValue(payload.provider, '提供方', 200), textValue(payload.key, 'API Key', 4000), persist);
+  const persist =
+    payload.persist === undefined ? false : booleanValue(payload.persist, '保存到本机');
+  await sessions.services.setCredential(
+    textValue(payload.provider, '提供方', 200),
+    textValue(payload.key, 'API Key', 4000),
+    persist
+  );
   sessions.notifySettingsChange();
   return { switched: await sessions.applyModelFallback(clientId) };
 }
 
 /** 清除本机保存的模型密钥。 */
-async function handleClearCredentials({ sessions, clientId }: SessionApiContext, body: unknown): Promise<unknown> {
+async function handleClearCredentials(
+  { sessions }: SessionApiContext,
+  body: unknown
+): Promise<unknown> {
   const payload = objectValue(body, '清除模型密钥');
   await sessions.services.clearCredential(textValue(payload.provider, '提供方', 200));
   sessions.notifySettingsChange();
@@ -173,7 +238,10 @@ async function handleClearCredentials({ sessions, clientId }: SessionApiContext,
 }
 
 /** 读回提供方详情：地址、模型清单与已保存密钥，供配置弹窗回填。 */
-async function handleProviderDetail({ sessions }: ApiContext, body: unknown): Promise<ProviderDetailView> {
+async function handleProviderDetail(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<ProviderDetailView> {
   const payload = objectValue(body, '提供方详情');
   return await sessions.services.providerDetail(textValue(payload.provider, '提供方', 200));
 }
@@ -182,29 +250,44 @@ async function handleProviderDetail({ sessions }: ApiContext, body: unknown): Pr
 async function handleProfile({ sessions }: ApiContext, body: unknown): Promise<ProfileView> {
   const payload = objectValue(body, '本人账号');
   const username = textValue(payload.username, 'Bangumi 用户名', 100, true).trim();
-  return username === '' ? sessions.services.clearProfile() : sessions.services.setProfile(username);
+  return username === ''
+    ? sessions.services.clearProfile()
+    : sessions.services.setProfile(username);
 }
 
 /** 新增订阅：bgmId 必填，名称与封面缺省时按空串处理。 */
-async function handleSubscriptionAdd({ sessions }: ApiContext, body: unknown): Promise<SubscriptionItem> {
+async function handleSubscriptionAdd(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<SubscriptionItem> {
   const payload = objectValue(body, '新增订阅');
   return await sessions.services.addSubscription({
     bgmId: integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000),
     ...(payload.name === undefined ? {} : { name: textValue(payload.name, '名称', 200, true) }),
-    ...(payload.nameCn === undefined ? {} : { nameCn: textValue(payload.nameCn, '中文名', 200, true) }),
-    ...(payload.image === undefined ? {} : { image: payload.image === null ? null : textValue(payload.image, '封面地址', 2048) }),
+    ...(payload.nameCn === undefined
+      ? {}
+      : { nameCn: textValue(payload.nameCn, '中文名', 200, true) }),
+    ...(payload.image === undefined
+      ? {}
+      : { image: payload.image === null ? null : textValue(payload.image, '封面地址', 2048) })
   });
 }
 
 /** 删除订阅；只删本地记录。 */
-async function handleSubscriptionRemove({ sessions }: ApiContext, body: unknown): Promise<{ removed: boolean }> {
+async function handleSubscriptionRemove(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<{ removed: boolean }> {
   const payload = objectValue(body, '删除订阅');
   const bgmId = integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000);
   return { removed: sessions.services.removeSubscription(bgmId) };
 }
 
 /** 手动刷新订阅：按上次检查时间从旧到新，刷新前 `limit` 条。 */
-async function handleSubscriptionRefresh({ sessions }: ApiContext, body: unknown): Promise<SubscriptionRefreshView> {
+async function handleSubscriptionRefresh(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<SubscriptionRefreshView> {
   const payload = objectValue(body, '刷新订阅');
   const limit = payload.limit === undefined ? 10 : integerValue(payload.limit, '刷新条数', 1, 30);
   return await sessions.services.refreshSubscriptions(limit);
@@ -240,11 +323,15 @@ function caseIdsOf(value: unknown): string[] | undefined {
 async function handleVisualRun({ origin, token }: ApiContext, body: unknown): Promise<unknown> {
   const payload = objectValue(body, '视觉执行');
   const target = payload.origin === undefined ? origin : textValue(payload.origin, '页面地址', 200);
-  if (!isLoopbackOrigin(target)) throw new AppError('INVALID_INPUT', '视觉回归只允许打开本机回环页面。');
+  if (!isLoopbackOrigin(target))
+    throw new AppError('INVALID_INPUT', '视觉回归只允许打开本机回环页面。');
   const reset = payload.reset === undefined ? true : booleanValue(payload.reset, '清空上一批结果');
   const only = caseIdsOf(payload.caseIds);
   const runs = await runVisualCases(pickCases(only), {
-    origin: target, timeoutMs: VISUAL_TIMEOUT_MS, reset, token,
+    origin: target,
+    timeoutMs: VISUAL_TIMEOUT_MS,
+    reset,
+    token
   });
   return { runs };
 }
@@ -252,7 +339,10 @@ async function handleVisualRun({ origin, token }: ApiContext, body: unknown): Pr
 /** 把一次执行的截图批准为基线。 */
 async function handleVisualApprove(_context: ApiContext, body: unknown): Promise<unknown> {
   const payload = objectValue(body, '视觉批准');
-  return approveVisual(textValue(payload.caseId, '用例 ID', 120), textValue(payload.runId, '执行 ID', 120));
+  return approveVisual(
+    textValue(payload.caseId, '用例 ID', 120),
+    textValue(payload.runId, '执行 ID', 120)
+  );
 }
 
 /** GET 响应：由 HTTP 层按类型写回。 */
@@ -282,38 +372,80 @@ function clientOf({ req }: GetContext): string {
 /** 取「请求头指定会话，否则本标签页查看的会话」。 */
 function sessionOf(context: GetContext): WebSession {
   const id = context.req.headers['x-bgm-session'];
-  return id === undefined ? context.sessions.selected(clientOf(context)) : context.sessions.get(textValue(id, '会话 ID', 80));
+  return id === undefined
+    ? context.sessions.selected(clientOf(context))
+    : context.sessions.get(textValue(id, '会话 ID', 80));
 }
 
 /** 历史会话列表与斜杠命令都要扫会话，放在这里与 POST 表分开。 */
 const GET_TABLE: [string, GetHandler][] = [
-  [API_PATHS.state, (context) => ({ kind: 'json', body: sessionOf(context).snapshot() })],
-  [API_PATHS.models, async (context) => ({ kind: 'json', body: await context.sessions.models(clientOf(context)) })],
-  [API_PATHS.providers, async (context) => ({ kind: 'json', body: await context.sessions.providers(clientOf(context)) })],
-  [API_PATHS.profile, (context) => ({ kind: 'json', body: context.sessions.services.profileView() })],
-  [API_PATHS.collections, async (context) => ({ kind: 'json', body: await context.sessions.services.collectionsView() })],
-  [API_PATHS.subscriptions, (context) => ({ kind: 'json', body: context.sessions.services.subscriptionsView() })],
-  [API_PATHS.sessions, async (context) => ({ kind: 'json', body: await context.sessions.sessionList(clientOf(context)) })],
-  [API_PATHS.commands, async (context) => ({ kind: 'json', body: await context.sessions.commands(clientOf(context)) })],
+  [API_PATHS.state, context => ({ kind: 'json', body: sessionOf(context).snapshot() })],
+  [
+    API_PATHS.models,
+    async context => ({ kind: 'json', body: await context.sessions.models(clientOf(context)) })
+  ],
+  [
+    API_PATHS.providers,
+    async context => ({ kind: 'json', body: await context.sessions.providers(clientOf(context)) })
+  ],
+  [API_PATHS.profile, context => ({ kind: 'json', body: context.sessions.services.profileView() })],
+  [
+    API_PATHS.collections,
+    async context => ({ kind: 'json', body: await context.sessions.services.collectionsView() })
+  ],
+  [
+    API_PATHS.subscriptions,
+    context => ({ kind: 'json', body: context.sessions.services.subscriptionsView() })
+  ],
+  [
+    API_PATHS.sessions,
+    async context => ({ kind: 'json', body: await context.sessions.sessionList(clientOf(context)) })
+  ],
+  [
+    API_PATHS.commands,
+    async context => ({ kind: 'json', body: await context.sessions.commands(clientOf(context)) })
+  ],
   [API_PATHS.tools, ({ env }) => ({ kind: 'json', body: env.tools })],
   [API_PATHS.prompts, ({ env }) => ({ kind: 'json', body: env.prompts })],
   [API_PATHS.evalCases, ({ env }) => ({ kind: 'json', body: evalCatalog(env.evalToolRefs) })],
-  [API_PATHS.evalProgress, (context) => ({ kind: 'json', body: sessionOf(context).evalProgressView() })],
+  [
+    API_PATHS.evalProgress,
+    context => ({ kind: 'json', body: sessionOf(context).evalProgressView() })
+  ],
   [API_PATHS.visualCases, () => ({ kind: 'json', body: visualCatalog() })],
-  [API_PATHS.visualProgress, ({ url }) => ({ kind: 'json', body: visualProgress({ sessionOnly: url.searchParams.get('session') === '1' }) })],
-  [API_PATHS.visualBaseline, ({ url }) => {
-    const component = url.searchParams.get('component') ?? '';
-    const caseId = url.searchParams.get('id') ?? '';
-    if (!/^[A-Za-z0-9_-]+$/.test(component) || !/^[A-Za-z0-9@_-]+$/.test(caseId)) {
-      return { kind: 'text', status: 400, body: '基线参数不合法。' };
+  [
+    API_PATHS.visualProgress,
+    ({ url }) => ({
+      kind: 'json',
+      body: visualProgress({ sessionOnly: url.searchParams.get('session') === '1' })
+    })
+  ],
+  [
+    API_PATHS.visualBaseline,
+    ({ url }) => {
+      const component = url.searchParams.get('component') ?? '';
+      const caseId = url.searchParams.get('id') ?? '';
+      if (!/^[A-Za-z0-9_-]+$/.test(component) || !/^[A-Za-z0-9@_-]+$/.test(caseId)) {
+        return { kind: 'text', status: 400, body: '基线参数不合法。' };
+      }
+      const bytes = readBaseline(component, caseId);
+      return bytes === undefined
+        ? { kind: 'text', status: 404, body: '还没有基线图。' }
+        : { kind: 'png', bytes };
     }
-    const bytes = readBaseline(component, caseId);
-    return bytes === undefined ? { kind: 'text', status: 404, body: '还没有基线图。' } : { kind: 'png', bytes };
-  }],
-  [API_PATHS.visualImage, ({ url }) => {
-    const bytes = readRunFile(url.searchParams.get('run') ?? '', url.searchParams.get('name') ?? '');
-    return bytes === undefined ? { kind: 'text', status: 404, body: '找不到这张截图。' } : { kind: 'png', bytes };
-  }],
+  ],
+  [
+    API_PATHS.visualImage,
+    ({ url }) => {
+      const bytes = readRunFile(
+        url.searchParams.get('run') ?? '',
+        url.searchParams.get('name') ?? ''
+      );
+      return bytes === undefined
+        ? { kind: 'text', status: 404, body: '找不到这张截图。' }
+        : { kind: 'png', bytes };
+    }
+  ]
 ];
 
 /** GET 与 POST 共用一张查找表：键是纯 pathname，方法由 HTTP 层先分流。 */

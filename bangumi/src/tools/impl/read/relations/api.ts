@@ -5,7 +5,7 @@
  * 边界：只描述上游，不含注册、执行与投影。
  */
 import type { ToolApiView } from '@bgm/contract';
-import { RESULT_SPECS, renderSitePage } from '@bgm/contract';
+import { renderSitePage, RESULT_SPECS } from '@bgm/contract';
 
 export const relationsApi: ToolApiView = {
   origin: 'https://api.bgm.tv',
@@ -21,9 +21,19 @@ export const relationsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'source_id', type: 'integer', required: true, description: '作品 ID' },
-        { name: 'filter_role', type: 'string', required: false, description: '按关系过滤，例如「续集」；宿主在内存里过滤' },
-        { name: 'limit', type: 'integer', required: false, description: '每页条数 1–100，默认 30；宿主本地切片' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' },
+        {
+          name: 'filter_role',
+          type: 'string',
+          required: false,
+          description: '按关系过滤，例如「续集」；宿主在内存里过滤'
+        },
+        {
+          name: 'limit',
+          type: 'integer',
+          required: false,
+          description: '每页条数 1–100，默认 30；宿主本地切片'
+        },
+        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' }
       ],
       requestExample: `GET /v0/subjects/1424/subjects`,
       responseExample: `{
@@ -52,7 +62,7 @@ export const relationsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.subject_relations.site, { subjectId: 1424 }),
-      pageNote: '详情页的关联 tab；filter_role 在页面上没有同名参数',
+      pageNote: '详情页的关联 tab；filter_role 在页面上没有同名参数'
     },
     {
       key: 'subject · characters',
@@ -64,9 +74,19 @@ export const relationsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'source_id', type: 'integer', required: true, description: '作品 ID' },
-        { name: 'filter_role', type: 'string', required: false, description: '按角色定位过滤，例如「主角」；宿主在内存里过滤' },
-        { name: 'limit', type: 'integer', required: false, description: '每页条数 1–100，默认 30；宿主本地切片' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' },
+        {
+          name: 'filter_role',
+          type: 'string',
+          required: false,
+          description: '按角色定位过滤，例如「主角」；宿主在内存里过滤'
+        },
+        {
+          name: 'limit',
+          type: 'integer',
+          required: false,
+          description: '每页条数 1–100，默认 30；宿主本地切片'
+        },
+        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' }
       ],
       requestExample: `GET /v0/subjects/1424/characters`,
       responseExample: `{
@@ -104,7 +124,7 @@ export const relationsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.subject_characters.site, { subjectId: 1424 }),
-      pageNote: '详情页的角色 tab',
+      pageNote: '详情页的角色 tab'
     },
     {
       key: 'subject · persons',
@@ -116,9 +136,19 @@ export const relationsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'source_id', type: 'integer', required: true, description: '作品 ID' },
-        { name: 'filter_role', type: 'string', required: false, description: '按职位过滤，例如「导演」「动画制作」；宿主在内存里过滤' },
-        { name: 'limit', type: 'integer', required: false, description: '每页条数 1–100，默认 30；宿主本地切片' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' },
+        {
+          name: 'filter_role',
+          type: 'string',
+          required: false,
+          description: '按职位过滤，例如「导演」「动画制作」；宿主在内存里过滤'
+        },
+        {
+          name: 'limit',
+          type: 'integer',
+          required: false,
+          description: '每页条数 1–100，默认 30；宿主本地切片'
+        },
+        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' }
       ],
       requestExample: `GET /v0/subjects/1424/persons`,
       responseExample: `{
@@ -149,7 +179,7 @@ export const relationsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.subject_persons.site, { subjectId: 1424 }),
-      pageNote: '详情页的制作人员 tab',
+      pageNote: '详情页的制作人员 tab'
     },
     {
       key: 'subject · episodes',
@@ -160,10 +190,20 @@ export const relationsApi: ToolApiView = {
       query: ['subject_id', 'type', 'limit', 'offset'],
       body: [],
       params: [
-        { name: 'source_id', type: 'integer', required: true, description: '作品 ID，作为 subject_id 传给上游' },
-        { name: 'episode_type', type: 'enum', required: false, description: '0 正片 · 1 SP · 2 OP · 3 ED · 4 预告 · 5 MAD · 6 其他' },
+        {
+          name: 'source_id',
+          type: 'integer',
+          required: true,
+          description: '作品 ID，作为 subject_id 传给上游'
+        },
+        {
+          name: 'episode_type',
+          type: 'enum',
+          required: false,
+          description: '0 正片 · 1 SP · 2 OP · 3 ED · 4 预告 · 5 MAD · 6 其他'
+        },
         { name: 'limit', type: 'integer', required: false, description: '每页条数 1–100，默认 30' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' },
+        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' }
       ],
       requestExample: `GET /v0/episodes?subject_id=1424&type=0&limit=30&offset=0`,
       responseExample: `{
@@ -197,7 +237,7 @@ export const relationsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.episodes.site, { subjectId: 1424 }),
-      pageNote: '详情页的章节 tab；episode_type 对应页面上的章节类型筛选',
+      pageNote: '详情页的章节 tab；episode_type 对应页面上的章节类型筛选'
     },
     {
       key: 'person · subjects',
@@ -209,10 +249,25 @@ export const relationsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'source_id', type: 'integer', required: true, description: '人物 ID' },
-        { name: 'subject_type', type: 'enum', required: false, description: '按作品类型过滤 1/2/3/4/6' },
-        { name: 'filter_role', type: 'string', required: false, description: '按职位过滤，例如「导演」；宿主在内存里过滤' },
-        { name: 'limit', type: 'integer', required: false, description: '每页条数 1–100，默认 30；宿主本地切片' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' },
+        {
+          name: 'subject_type',
+          type: 'enum',
+          required: false,
+          description: '按作品类型过滤 1/2/3/4/6'
+        },
+        {
+          name: 'filter_role',
+          type: 'string',
+          required: false,
+          description: '按职位过滤，例如「导演」；宿主在内存里过滤'
+        },
+        {
+          name: 'limit',
+          type: 'integer',
+          required: false,
+          description: '每页条数 1–100，默认 30；宿主本地切片'
+        },
+        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' }
       ],
       requestExample: `GET /v0/persons/13565/subjects`,
       responseExample: `{
@@ -241,7 +296,7 @@ export const relationsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.person_subjects.site, { personId: 13565 }),
-      pageNote: '参与作品页',
+      pageNote: '参与作品页'
     },
     {
       key: 'person · characters',
@@ -253,10 +308,25 @@ export const relationsApi: ToolApiView = {
       body: [],
       params: [
         { name: 'source_id', type: 'integer', required: true, description: '人物 ID' },
-        { name: 'subject_type', type: 'enum', required: false, description: '按作品类型过滤 1/2/3/4/6' },
-        { name: 'filter_role', type: 'string', required: false, description: '按职位过滤；宿主在内存里过滤' },
-        { name: 'limit', type: 'integer', required: false, description: '每页条数 1–100，默认 30；宿主本地切片' },
-        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' },
+        {
+          name: 'subject_type',
+          type: 'enum',
+          required: false,
+          description: '按作品类型过滤 1/2/3/4/6'
+        },
+        {
+          name: 'filter_role',
+          type: 'string',
+          required: false,
+          description: '按职位过滤；宿主在内存里过滤'
+        },
+        {
+          name: 'limit',
+          type: 'integer',
+          required: false,
+          description: '每页条数 1–100，默认 30；宿主本地切片'
+        },
+        { name: 'offset', type: 'integer', required: false, description: '分页偏移量，默认 0' }
       ],
       requestExample: `GET /v0/persons/13565/characters`,
       responseExample: `{
@@ -294,7 +364,7 @@ export const relationsApi: ToolApiView = {
   }
 }`,
       pageUrl: renderSitePage(RESULT_SPECS.person_characters.site, { personId: 13565 }),
-      pageNote: '配音角色页',
-    },
-  ],
+      pageNote: '配音角色页'
+    }
+  ]
 };

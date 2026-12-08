@@ -13,5 +13,5 @@ export const TOOL_STATE: Readonly<Record<ToolState, { mark: string; label: strin
   ok: { mark: '✓', label: '完成' },
   partial: { mark: '!', label: '未全部完成' },
   unknown: { mark: '?', label: '结果待核实' },
-  error: { mark: '×', label: '失败' },
+  error: { mark: '×', label: '失败' }
 };

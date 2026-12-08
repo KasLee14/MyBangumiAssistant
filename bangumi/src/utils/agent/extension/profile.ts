@@ -10,7 +10,8 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 const TAG = 'user_profile';
 
 /** 未配置账号时的引导句 */
-const UNCONFIGURED = '用户还没有配置自己的 Bangumi 账号。当用户用「我」「我的收藏」指代自己时，先问一次 Bangumi 用户名（也可以提示他到设置里填写），不要猜测账号。';
+const UNCONFIGURED =
+  '用户还没有配置自己的 Bangumi 账号。当用户用「我」「我的收藏」指代自己时，先问一次 Bangumi 用户名（也可以提示他到设置里填写），不要猜测账号。';
 
 /** 已配置账号时的说明；强调 username 与昵称的区别 */
 function configured(username: string): string {
@@ -19,11 +20,11 @@ function configured(username: string): string {
 
 /** 装载本人账号段：每轮开始时刷新，设置保存后下一轮即生效 */
 export function installUserProfile(pi: ExtensionAPI, readUsername: () => string | null): void {
-  pi.on('before_agent_start', (event) => {
+  pi.on('before_agent_start', event => {
     const username = readUsername();
     event.systemPromptOptions.sections = {
       ...event.systemPromptOptions.sections,
-      [TAG]: username === null ? UNCONFIGURED : configured(username),
+      [TAG]: username === null ? UNCONFIGURED : configured(username)
     };
   });
 }

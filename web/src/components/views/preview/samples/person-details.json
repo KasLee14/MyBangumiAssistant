@@ -1,18 +1,12 @@
 {
   "kind": "person_details",
-  "included": [
-    "summary",
-    "infobox"
-  ],
+  "included": ["summary", "infobox"],
   "data": {
     "id": 13565,
     "name": "麻倉もも",
     "type": 1,
     "typeLabel": "个人",
-    "career": [
-      "artist",
-      "seiyu"
-    ],
+    "career": ["artist", "seiyu"],
     "image": "https://lain.bgm.tv/pic/crt/l/da/4d/13565_prsn_O5155.jpg",
     "url": "https://bgm.tv/person/13565",
     "bio": {

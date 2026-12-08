@@ -5,6 +5,7 @@
  * 边界：只读声明，不渲染字符串、不执行工具。
  */
 import type { PromptCatalogView } from '@bgm/contract';
+
 import type { HostCapability } from '../contract/tool.js';
 
 /** 动态段展示用的示例载荷：满足 search 分页条件 */
@@ -17,7 +18,7 @@ export function promptCatalogView(capability: HostCapability): PromptCatalogView
       order: index + 1,
       tag: section.tag,
       text: section.text,
-      chars: [...section.text].length,
+      chars: [...section.text].length
     })),
     tool: Object.entries(capability.toolPrompts).map(([tool, section]) => {
       const contract = capability.toolContracts[tool];
@@ -27,14 +28,14 @@ export function promptCatalogView(capability: HostCapability): PromptCatalogView
         text: section.text,
         chars: [...section.text].length,
         readings: contract === undefined ? [] : [...contract.readings],
-        example: contract === undefined ? '' : JSON.stringify(contract.example),
+        example: contract === undefined ? '' : JSON.stringify(contract.example)
       };
     }),
-    notes: capability.promptNotes.map((rule) => ({
+    notes: capability.promptNotes.map(rule => ({
       tag: rule.tag,
       tool: rule.tool,
       condition: rule.condition,
-      sample: rule.text(NOTE_SAMPLE),
-    })),
+      sample: rule.text(NOTE_SAMPLE)
+    }))
   };
 }

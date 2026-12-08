@@ -1,0 +1,9 @@
+/**
+ * 宿主的 ESLint 入口
+ *
+ * 职责：使用共享的 Node 配置。
+ * 边界：规则在 packages/eslint-config，本文件只做装配。
+ */
+import node from '@bgm/eslint-config/node';
+
+export default node;

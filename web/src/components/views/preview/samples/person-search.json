@@ -6,10 +6,7 @@
       "name": "花澤香菜",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "artist",
-        "seiyu"
-      ],
+      "career": ["artist", "seiyu"],
       "image": "https://lain.bgm.tv/pic/crt/l/ae/ff/4765_prsn_04olO.jpg?r=1630981320",
       "url": "https://bgm.tv/person/4765"
     },
@@ -18,9 +15,7 @@
       "name": "花沢健吾",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "mangaka"
-      ],
+      "career": ["mangaka"],
       "image": "https://lain.bgm.tv/pic/crt/l/60/04/7966_prsn_Zvt79.jpg",
       "url": "https://bgm.tv/person/7966"
     },
@@ -29,10 +24,7 @@
       "name": "花澤さくら",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "artist",
-        "seiyu"
-      ],
+      "career": ["artist", "seiyu"],
       "image": "https://lain.bgm.tv/pic/crt/l/41/11/17075_prsn_dZDOX.jpg?r=1633380968",
       "url": "https://bgm.tv/person/17075"
     },
@@ -41,10 +33,7 @@
       "name": "花見沢Q太郎",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "mangaka",
-        "illustrator"
-      ],
+      "career": ["mangaka", "illustrator"],
       "image": "https://lain.bgm.tv/pic/crt/l/29/8b/8691_prsn_qm88e.jpg",
       "url": "https://bgm.tv/person/8691"
     },
@@ -53,10 +42,7 @@
       "name": "佐久間紅美",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "artist",
-        "seiyu"
-      ],
+      "career": ["artist", "seiyu"],
       "image": "https://lain.bgm.tv/pic/crt/l/5e/51/4499_seiyu_anidb.jpg?r=1667841479",
       "url": "https://bgm.tv/person/4499"
     },
@@ -65,10 +51,7 @@
       "name": "吉住梢",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "artist",
-        "seiyu"
-      ],
+      "career": ["artist", "seiyu"],
       "image": "https://lain.bgm.tv/pic/crt/l/d2/a2/4087_seiyu_anidb.jpg",
       "url": "https://bgm.tv/person/4087"
     },
@@ -77,9 +60,7 @@
       "name": "花田十輝",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "producer"
-      ],
+      "career": ["producer"],
       "image": "https://lain.bgm.tv/pic/crt/l/92/18/262_prsn_ZX5aD.jpg?r=1687148390",
       "url": "https://bgm.tv/person/262"
     },
@@ -88,9 +69,7 @@
       "name": "花井信也",
       "type": 1,
       "typeLabel": "个人",
-      "career": [
-        "producer"
-      ],
+      "career": ["producer"],
       "url": "https://bgm.tv/person/1657"
     }
   ],

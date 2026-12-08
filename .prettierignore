@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-package/
+package-lock.json
+web/visual/
+artifacts/
+interview/
+web/docs/
+bangumi/docs/
+**/*.md
+.tmp/

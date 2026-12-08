@@ -5,6 +5,7 @@
  * 边界：只放 zod 契约与字段说明，不含执行逻辑。
  */
 import * as z from 'zod';
+
 import { SUBJECT_TYPE } from '../../../lib/contract.js';
 
 export const schema = {
@@ -14,7 +15,7 @@ export const schema = {
     .int()
     .optional()
     .describe(
-      '分类：书籍(1001漫画/1002小说/1003画集/0其他)；动画(1TV/2OVA/3剧场版/5WEB/0其他)；游戏(4001游戏/4002软件/4003扩展包/4005桌游/0其他)；三次元(1日剧/2欧美剧/3华语剧/6001电视剧/6002电影/6003演出/6004综艺/0其他)',
+      '分类：书籍(1001漫画/1002小说/1003画集/0其他)；动画(1TV/2OVA/3剧场版/5WEB/0其他)；游戏(4001游戏/4002软件/4003扩展包/4005桌游/0其他)；三次元(1日剧/2欧美剧/3华语剧/6001电视剧/6002电影/6003演出/6004综艺/0其他)'
     ),
   series: z.boolean().optional().describe('仅书籍有效：是否仅看系列主条目'),
   platform: z.string().max(50).optional().describe('仅游戏有效：平台（如 PC/Switch/PS5）'),
@@ -22,5 +23,5 @@ export const schema = {
   year: z.number().int().min(1800).max(2200).optional().describe('年份'),
   month: z.number().int().min(1).max(12).optional().describe('月份（需配合 year）'),
   limit: z.number().int().min(1).max(50).default(20).describe('每页条数（1-50，默认 20）'),
-  offset: z.number().int().min(0).max(10000).optional().describe('分页偏移量，默认 0'),
+  offset: z.number().int().min(0).max(10000).optional().describe('分页偏移量，默认 0')
 } as const;

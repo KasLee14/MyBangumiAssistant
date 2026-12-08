@@ -27,7 +27,10 @@ if (!process.versions.electron) {
   const electronPath = require('electron');
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
-  const result = spawnSync(electronPath, [import.meta.filename, '--no-sandbox'], { stdio: 'inherit', env });
+  const result = spawnSync(electronPath, [import.meta.filename, '--no-sandbox'], {
+    stdio: 'inherit',
+    env
+  });
   process.exit(result.status ?? 1);
 }
 
@@ -47,13 +50,19 @@ app.setPath('userData', join(ROOT, 'runtime', 'icon-build'));
 // 离屏渲染用软件光栅化就够；开着 GPU 会让这台的 GPU 进程在建 ShaderCache 时崩掉主进程。
 app.disableHardwareAcceleration();
 // 离屏窗口在渲染后立刻销毁，默认行为是「窗口全关就退出应用」，会把后面的写文件全掐掉。
-app.on('window-all-closed', () => { /* 由 main 完成后再 quit */ });
+app.on('window-all-closed', () => {
+  /* 由 main 完成后再 quit */
+});
 
 /** Electron 在 Windows 下 stdout 常常丢失，过程日志同时落一份文件，便于定位卡在哪一步。 */
 const LOG_FILE = join(ROOT, 'runtime', 'icon-build.log');
 const log = message => {
   const line = `${new Date().toISOString()} ${message}`;
-  try { appendFileSync(LOG_FILE, line + '\n'); } catch { /* 日志失败不影响构建 */ }
+  try {
+    appendFileSync(LOG_FILE, line + '\n');
+  } catch {
+    /* 日志失败不影响构建 */
+  }
   console.log(line);
 };
 
@@ -110,7 +119,7 @@ async function renderMaster(svgPath) {
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
-    webPreferences: { backgroundThrottling: false },
+    webPreferences: { backgroundThrottling: false }
   });
 
   try {
@@ -120,7 +129,9 @@ async function renderMaster(svgPath) {
     const shot = await window.webContents.capturePage();
     // 高 DPI 下截图可能大于 512，统一缩放回母版尺寸再降采样
     const { width } = shot.getSize();
-    return width === CANVAS ? shot : shot.resize({ width: CANVAS, height: CANVAS, quality: 'best' });
+    return width === CANVAS
+      ? shot
+      : shot.resize({ width: CANVAS, height: CANVAS, quality: 'best' });
   } finally {
     window.destroy();
   }
@@ -138,7 +149,8 @@ async function main() {
   const pngBySize = new Map();
 
   for (const size of ICO_SIZES) {
-    const image = size === CANVAS ? master : master.resize({ width: size, height: size, quality: 'best' });
+    const image =
+      size === CANVAS ? master : master.resize({ width: size, height: size, quality: 'best' });
     pngBySize.set(size, image.toPNG());
   }
 
@@ -149,7 +161,9 @@ async function main() {
   await copyFile(SVG_PATH, join(WEB_PUBLIC, 'favicon.svg'));
   log('favicon copied');
 
-  log(`完成：${join(ICON_DIR, 'app-icon.ico')}（${ICO_SIZES.map(s => `${s}px`).join('/')}，${ico.length} 字节）`);
+  log(
+    `完成：${join(ICON_DIR, 'app-icon.ico')}（${ICO_SIZES.map(s => `${s}px`).join('/')}，${ico.length} 字节）`
+  );
   log(`完成：${join(WEB_PUBLIC, 'favicon.svg')}`);
 }
 

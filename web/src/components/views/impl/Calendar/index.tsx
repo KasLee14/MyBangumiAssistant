@@ -5,7 +5,9 @@
  * 边界：只读日历载荷，空结果交给容器。
  */
 import type { ReactNode } from 'react';
+
 import type { CalendarDay, SubjectSummary, ToolResultOf } from '@bgm/contract';
+
 import { scoreText } from '../../format';
 import { Poster } from '../../parts/Poster';
 import { SiteLink } from '../../parts/SiteLink';
@@ -57,7 +59,9 @@ function DayColumn({ day }: { day: CalendarDay }): ReactNode {
     <li className="vCalCol">
       <span className="vCalDay">{weekdayText(day.weekday.cn)}</span>
       <ul className="vCalList">
-        {shown.map((item, index) => <AirCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+        {shown.map((item, index) => (
+          <AirCard key={`${item.id ?? 'x'}-${index}`} item={item} />
+        ))}
       </ul>
     </li>
   );
@@ -67,7 +71,9 @@ function DayColumn({ day }: { day: CalendarDay }): ReactNode {
 function DayBoard({ day }: { day: CalendarDay }): ReactNode {
   return (
     <ul className="vCalGrid vCalGridDense" data-single="1">
-      {rankByScore(day.subjects).map((item, index) => <AirCard key={`${item.id ?? 'x'}-${index}`} item={item} />)}
+      {rankByScore(day.subjects).map((item, index) => (
+        <AirCard key={`${item.id ?? 'x'}-${index}`} item={item} />
+      ))}
     </ul>
   );
 }
@@ -77,7 +83,8 @@ export function Calendar({ data }: { data: ToolResultOf<'calendar'> }): ReactNod
   if (data.days.every(day => day.subjects.length === 0)) return null;
   const title = data.season !== '' ? data.season : '每日放送';
   const focus = data.focus;
-  const focused = focus === undefined ? undefined : data.days.find(day => day.weekday.id === focus.weekday);
+  const focused =
+    focus === undefined ? undefined : data.days.find(day => day.weekday.id === focus.weekday);
   const head = (
     <div className="vHead">
       <h3 className="vHeadTitle">{title}</h3>
@@ -93,13 +100,15 @@ export function Calendar({ data }: { data: ToolResultOf<'calendar'> }): ReactNod
     );
   }
   const ordered = [...data.days].sort(
-    (left, right) => (left.weekday.id ?? 99) - (right.weekday.id ?? 99),
+    (left, right) => (left.weekday.id ?? 99) - (right.weekday.id ?? 99)
   );
   return (
     <>
       {head}
       <ul className="vCalGrid vCalGridDense">
-        {ordered.map((day, index) => <DayColumn key={day.weekday.id ?? index} day={day} />)}
+        {ordered.map((day, index) => (
+          <DayColumn key={day.weekday.id ?? index} day={day} />
+        ))}
       </ul>
       <SiteLink data={data} />
     </>

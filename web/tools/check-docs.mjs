@@ -9,7 +9,7 @@
  * 豁免：标题含「不要去找的旧路径」的段落、`web/dist` 与 `web/node_modules`、含 `<占位符>` 的路径。
  * 用法：node tools/check-docs.mjs；退出码 1 表示有不一致。
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -17,13 +17,26 @@ const DOCS = join(ROOT, 'web', 'docs', 'agents');
 
 /** 这些前缀的 token 才当成「路径」检查；其余文字里的斜杠不追。 */
 const PATH_PREFIXES = [
-  'web/src/', 'web/tools/', 'web/docs/', 'web/AGENTS.md', 'web/package.json',
-  'web/index.html', 'web/vite.config.ts', 'web/tsconfig.json', 'web/eslint.config.js',
-  'bangumi/src/', 'packages/contract/src/',
+  'web/src/',
+  'web/tools/',
+  'web/docs/',
+  'web/AGENTS.md',
+  'web/package.json',
+  'web/index.html',
+  'web/vite.config.ts',
+  'web/tsconfig.json',
+  'web/eslint.config.js',
+  'bangumi/src/',
+  'packages/contract/src/'
 ];
 
 /** 允许不存在的路径前缀：构建产物与依赖目录。 */
-const ALLOWED_MISSING = ['web/dist', 'web/node_modules', 'packages/contract/dist', 'packages/contract/node_modules'];
+const ALLOWED_MISSING = [
+  'web/dist',
+  'web/node_modules',
+  'packages/contract/dist',
+  'packages/contract/node_modules'
+];
 
 /** 这段标题下的表格记录的是已删除的路径，整段豁免。 */
 const EXEMPT_HEADING = '不要去找的旧路径';
@@ -51,12 +64,17 @@ function trimToken(token) {
 
 function isPathToken(token) {
   if (token.includes('<') || token.includes('>')) return false;
-  if (ALLOWED_MISSING.some(prefix => token === prefix || token.startsWith(`${prefix}/`))) return false;
+  if (ALLOWED_MISSING.some(prefix => token === prefix || token.startsWith(`${prefix}/`)))
+    return false;
   return PATH_PREFIXES.some(prefix => token === prefix || token.startsWith(prefix));
 }
 
 const files = walk(DOCS);
-const relOf = file => file.slice(ROOT.length + 1).split('\\').join('/');
+const relOf = file =>
+  file
+    .slice(ROOT.length + 1)
+    .split('\\')
+    .join('/');
 
 for (const file of files) {
   const rel = relOf(file);
@@ -82,7 +100,9 @@ for (const file of files) {
     if (exempt) return;
 
     // 2) 路径引用
-    for (const matched of line.matchAll(/(?<![A-Za-z0-9_\-./])(?:web|bangumi)\/[A-Za-z0-9_\-./@#]+/g)) {
+    for (const matched of line.matchAll(
+      /(?<![A-Za-z0-9_\-./])(?:web|bangumi)\/[A-Za-z0-9_\-./@#]+/g
+    )) {
       const token = trimToken(matched[0]);
       if (!isPathToken(token)) continue;
       if (!existsSync(join(ROOT, token))) fail(`${rel}:${index + 1}  引用的 ${token} 不存在`);
@@ -94,7 +114,8 @@ for (const file of files) {
       if (target.startsWith('http') || target.startsWith('#') || target.includes('<')) continue;
       const local = target.split('#')[0];
       if (local === '') continue;
-      if (!existsSync(resolve(dirname(file), local))) fail(`${rel}:${index + 1}  链接不可达：${target}`);
+      if (!existsSync(resolve(dirname(file), local)))
+        fail(`${rel}:${index + 1}  链接不可达：${target}`);
     }
   });
 }
@@ -102,7 +123,9 @@ for (const file of files) {
 if (failures.length > 0) {
   process.stderr.write(`文档与源码不一致（${failures.length} 处）：\n`);
   for (const failure of failures) process.stderr.write(`  ${failure}\n`);
-  process.stderr.write('\n指向不存在的文件或断链会让下一个读者按图索骥地找空。改文档，或把该路径挪进「不要去找的旧路径」表。\n');
+  process.stderr.write(
+    '\n指向不存在的文件或断链会让下一个读者按图索骥地找空。改文档，或把该路径挪进「不要去找的旧路径」表。\n'
+  );
   process.exitCode = 1;
 } else {
   process.stdout.write(`文档与源码一致（${files.length} 篇）。\n`);

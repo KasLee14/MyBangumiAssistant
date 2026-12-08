@@ -5,6 +5,7 @@
  * 边界：只排版封面、名称、副行与事实插槽，不判断字段缺失。
  */
 import type { ReactNode } from 'react';
+
 import { Poster, type PosterShape } from './Poster';
 
 /** 卡片入参 */
@@ -43,7 +44,18 @@ function sublineOf(value: string | null | undefined): string | null {
 }
 
 /** 卡片：封面加名称、副行、事实行与补充信息 */
-export function Card({ url, src, name, subline, nameLines, overlay, facts, meta, shape, fit }: CardProps): ReactNode {
+export function Card({
+  url,
+  src,
+  name,
+  subline,
+  nameLines,
+  overlay,
+  facts,
+  meta,
+  shape,
+  fit
+}: CardProps): ReactNode {
   const sub = sublineOf(subline);
   return (
     <li className="vCard">
@@ -53,9 +65,13 @@ export function Card({ url, src, name, subline, nameLines, overlay, facts, meta,
           {overlay}
         </span>
         <span className="vCardBody">
-          <span className="vCardName" data-lines={nameLines}>{name}</span>
+          <span className="vCardName" data-lines={nameLines}>
+            {name}
+          </span>
           {sub === null ? null : <span className="vCardCn">{sub}</span>}
-          {facts === undefined || facts === null ? null : <span className="vCardFacts">{facts}</span>}
+          {facts === undefined || facts === null ? null : (
+            <span className="vCardFacts">{facts}</span>
+          )}
           {meta === undefined || meta === null ? null : <span className="vCardMeta">{meta}</span>}
         </span>
       </a>

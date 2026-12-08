@@ -4,8 +4,17 @@
  * 职责：渲染用量胶囊与明细浮层。
  * 边界：不改数据，只格式化用量读数。
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react';
 import { createPortal } from 'react-dom';
+
 import type { TurnUsageView } from '../../types/protocol';
 import { UsageIcon } from './ActionIcons';
 
@@ -37,7 +46,11 @@ function cacheHitPercent(usage: TurnUsageView): number | null {
 }
 
 /** 明细行 */
-function UsageRow({ label, value, hint }: {
+function UsageRow({
+  label,
+  value,
+  hint
+}: {
   /** 行名 */
   label: string;
   /** 读数 */
@@ -58,7 +71,9 @@ function UsageRow({ label, value, hint }: {
 }
 
 /** 用量胶囊与浮层 */
-export const TurnUsage = memo(function TurnUsage({ usage }: {
+export const TurnUsage = memo(function TurnUsage({
+  usage
+}: {
   /** 本轮用量合计 */
   usage: TurnUsageView;
 }): ReactNode {
@@ -67,7 +82,9 @@ export const TurnUsage = memo(function TurnUsage({ usage }: {
   const panel = useRef<HTMLDivElement>(null);
   const hit = cacheHitPercent(usage);
 
-  const close = useCallback((): void => { setAnchor(null); }, []);
+  const close = useCallback((): void => {
+    setAnchor(null);
+  }, []);
 
   useLayoutEffect(() => {
     if (anchor === null || anchor.top !== undefined) return;
@@ -87,7 +104,9 @@ export const TurnUsage = memo(function TurnUsage({ usage }: {
       close();
     };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => { document.removeEventListener('pointerdown', onPointerDown); };
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [anchor, close]);
 
   const toggle = useCallback((): void => {
@@ -97,7 +116,10 @@ export const TurnUsage = memo(function TurnUsage({ usage }: {
     }
     const rect = trigger.current?.getBoundingClientRect();
     if (rect === undefined) return;
-    setAnchor({ right: window.innerWidth - rect.right, bottom: window.innerHeight - rect.top + PANEL_GAP });
+    setAnchor({
+      right: window.innerWidth - rect.right,
+      bottom: window.innerHeight - rect.top + PANEL_GAP
+    });
   }, [anchor]);
 
   return (
@@ -113,39 +135,47 @@ export const TurnUsage = memo(function TurnUsage({ usage }: {
         <UsageIcon />
         <span>用量 {formatTokens(usage.total)} tok</span>
       </button>
-      {anchor === null ? null : createPortal(
-        <div
-          ref={panel}
-          className="turnUsageCard appGlass"
-          role="dialog"
-          aria-label="本轮用量"
-          style={anchor}
-        >
-          <div className="turnUsageHead">
-            <span>本轮用量</span>
-            <b>{usage.total.toLocaleString('zh-CN')}</b>
-          </div>
-          <div className="turnUsageRule" aria-hidden="true" />
-          <dl className="turnUsageList">
-            {hit === null ? null : (
-              <div className="turnUsageRow">
-                <dt>缓存命中</dt>
-                <dd>{hit.toFixed(1)}%</dd>
+      {anchor === null
+        ? null
+        : createPortal(
+            <div
+              ref={panel}
+              className="turnUsageCard appGlass"
+              role="dialog"
+              aria-label="本轮用量"
+              style={anchor}
+            >
+              <div className="turnUsageHead">
+                <span>本轮用量</span>
+                <b>{usage.total.toLocaleString('zh-CN')}</b>
               </div>
-            )}
-            <UsageRow label="未缓存输入" value={usage.input} />
-            <UsageRow label="缓存读取" value={usage.cacheRead} />
-            <UsageRow label="缓存写入" value={usage.cacheWrite} />
-            <UsageRow
-              label="输出"
-              value={usage.output}
-              hint={usage.reasoning ? `（其中推理 ${usage.reasoning.toLocaleString('zh-CN')}）` : undefined}
-            />
-          </dl>
-          {usage.cost > 0 ? <div className="turnUsageCost">费用 {usage.cost.toFixed(4)}</div> : null}
-        </div>,
-        document.body,
-      )}
+              <div className="turnUsageRule" aria-hidden="true" />
+              <dl className="turnUsageList">
+                {hit === null ? null : (
+                  <div className="turnUsageRow">
+                    <dt>缓存命中</dt>
+                    <dd>{hit.toFixed(1)}%</dd>
+                  </div>
+                )}
+                <UsageRow label="未缓存输入" value={usage.input} />
+                <UsageRow label="缓存读取" value={usage.cacheRead} />
+                <UsageRow label="缓存写入" value={usage.cacheWrite} />
+                <UsageRow
+                  label="输出"
+                  value={usage.output}
+                  hint={
+                    usage.reasoning
+                      ? `（其中推理 ${usage.reasoning.toLocaleString('zh-CN')}）`
+                      : undefined
+                  }
+                />
+              </dl>
+              {usage.cost > 0 ? (
+                <div className="turnUsageCost">费用 {usage.cost.toFixed(4)}</div>
+              ) : null}
+            </div>,
+            document.body
+          )}
     </span>
   );
 });

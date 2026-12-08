@@ -5,6 +5,7 @@
  * 边界：只读公开收藏，不含凭据、写操作与私有条目。
  */
 import type { MyCollectionItem, MyCollectionLane, MyCollectionsView } from '@bgm/contract';
+
 import { asArray, asRecord, BangumiClient, truncateText } from '../bangumi/index.js';
 import { readProfile } from './profile.js';
 
@@ -21,9 +22,12 @@ const PAGE_GAP_MS = 150;
 function itemOf(row: Record<string, unknown>): MyCollectionItem {
   const subject = asRecord(row.subject);
   const images = asRecord(subject.images);
-  const subjectId = typeof row.subject_id === 'number'
-    ? row.subject_id
-    : (typeof subject.id === 'number' ? subject.id : 0);
+  const subjectId =
+    typeof row.subject_id === 'number'
+      ? row.subject_id
+      : typeof subject.id === 'number'
+        ? subject.id
+        : 0;
   return {
     subjectId,
     name: typeof subject.name === 'string' ? subject.name : '',
@@ -31,23 +35,30 @@ function itemOf(row: Record<string, unknown>): MyCollectionItem {
     image: typeof images.small === 'string' ? images.small : null,
     score: typeof subject.score === 'number' ? subject.score : null,
     updatedAt: typeof row.updated_at === 'string' ? row.updated_at : null,
-    comment: truncateText(row.comment, 80).text || null,
+    comment: truncateText(row.comment, 80).text || null
   };
 }
 
 /** 拉取一种收藏状态；按 50 条一页翻到总数上限 */
-async function readLane(client: BangumiClient, username: string, type: 1 | 3): Promise<MyCollectionLane> {
+async function readLane(
+  client: BangumiClient,
+  username: string,
+  type: 1 | 3
+): Promise<MyCollectionLane> {
   const items: MyCollectionItem[] = [];
   let total: number | null = null;
   let offset = 0;
   for (;;) {
-    const raw = asRecord(await client.v0(`/v0/users/${encodeURIComponent(username)}/collections`, {
-      query: { subject_type: 2, type, limit: PAGE_SIZE, offset },
-    }));
+    const raw = asRecord(
+      await client.v0(`/v0/users/${encodeURIComponent(username)}/collections`, {
+        query: { subject_type: 2, type, limit: PAGE_SIZE, offset }
+      })
+    );
     if (typeof raw.total === 'number') total = raw.total;
     const page = asArray(raw.data).map(entry => itemOf(asRecord(entry)));
     items.push(...page);
-    if (page.length === 0 || items.length >= MAX_ITEMS || (total !== null && items.length >= total)) break;
+    if (page.length === 0 || items.length >= MAX_ITEMS || (total !== null && items.length >= total))
+      break;
     offset += page.length;
     await new Promise(resolve => setTimeout(resolve, PAGE_GAP_MS));
   }
@@ -55,14 +66,20 @@ async function readLane(client: BangumiClient, username: string, type: 1 | 3): P
 }
 
 /** 读昵称与头像；用户资料失败不影响收藏读取 */
-async function readIdentity(client: BangumiClient, username: string): Promise<{ nickname: string | null; avatar: string | null }> {
+async function readIdentity(
+  client: BangumiClient,
+  username: string
+): Promise<{ nickname: string | null; avatar: string | null }> {
   try {
     const raw = asRecord(await client.v0(`/v0/users/${encodeURIComponent(username)}`));
     const avatar = asRecord(raw.avatar);
     const nickname = typeof raw.nickname === 'string' && raw.nickname !== '' ? raw.nickname : null;
-    const image = typeof avatar.large === 'string'
-      ? avatar.large
-      : (typeof avatar.medium === 'string' ? avatar.medium : null);
+    const image =
+      typeof avatar.large === 'string'
+        ? avatar.large
+        : typeof avatar.medium === 'string'
+          ? avatar.medium
+          : null;
     return { nickname, avatar: image };
   } catch {
     return { nickname: null, avatar: null };
@@ -74,14 +91,21 @@ export async function readMyCollections(agentDir: string): Promise<MyCollections
   const username = readProfile(agentDir);
   const empty: MyCollectionLane = { total: null, items: [] };
   if (username === null) {
-    return { username: null, nickname: null, avatar: null, doing: empty, wish: empty, fetchedAt: Date.now() };
+    return {
+      username: null,
+      nickname: null,
+      avatar: null,
+      doing: empty,
+      wish: empty,
+      fetchedAt: Date.now()
+    };
   }
   const client = new BangumiClient({ maxConcurrency: 3 });
   try {
     const [doing, wish, identity] = await Promise.all([
       readLane(client, username, 3),
       readLane(client, username, 1),
-      readIdentity(client, username),
+      readIdentity(client, username)
     ]);
     return {
       username,
@@ -89,7 +113,7 @@ export async function readMyCollections(agentDir: string): Promise<MyCollections
       avatar: identity.avatar,
       doing,
       wish,
-      fetchedAt: Date.now(),
+      fetchedAt: Date.now()
     };
   } finally {
     await client.close();

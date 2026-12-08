@@ -5,7 +5,9 @@
  * 边界：网络与解析在 utils/mikan；这里只裁剪与分页元信息。
  */
 import type * as z from 'zod';
+
 import type { ToolResultOf } from '@bgm/contract';
+
 import type { BangumiClient } from '../../../../utils/bangumi/index.js';
 import { buildPageMeta } from '../../../../utils/bangumi/index.js';
 import { searchMikan } from '../../../../utils/mikan/index.js';
@@ -19,7 +21,7 @@ const MAX_BANGUMIS = 8;
 export async function execute(
   _client: BangumiClient,
   args: Args,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'releases'>> {
   const result = await searchMikan(args.query, signal);
   const releases = result.releases.slice(0, args.limit);
@@ -28,6 +30,11 @@ export async function execute(
     query: result.query,
     bangumis: result.bangumis.slice(0, MAX_BANGUMIS),
     releases,
-    page: buildPageMeta({ total: null, limit: args.limit, offset: 0, returnedCount: releases.length }),
+    page: buildPageMeta({
+      total: null,
+      limit: args.limit,
+      offset: 0,
+      returnedCount: releases.length
+    })
   };
 }

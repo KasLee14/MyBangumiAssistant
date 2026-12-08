@@ -5,6 +5,7 @@
  * 边界：不判断上游能力，数据全部来自目录的 api 字段。
  */
 import { useState, type ReactNode } from 'react';
+
 import type { ToolApiParamView, ToolApiVariantView, ToolApiView } from '../../../types/protocol';
 
 /** 匹配 JSON 记号的模式 */
@@ -20,15 +21,31 @@ function JsonText({ text }: { text: string }): ReactNode {
     if (match.index > last) nodes.push(text.slice(last, match.index));
     if (match[1] !== undefined) {
       if (match[2] !== undefined) {
-        nodes.push(<span className="toolsJsonKey" key={index++}>{match[1]}</span>);
+        nodes.push(
+          <span className="toolsJsonKey" key={index++}>
+            {match[1]}
+          </span>
+        );
         nodes.push(match[2]);
       } else {
-        nodes.push(<span className="toolsJsonStr" key={index++}>{match[1]}</span>);
+        nodes.push(
+          <span className="toolsJsonStr" key={index++}>
+            {match[1]}
+          </span>
+        );
       }
     } else if (match[3] !== undefined) {
-      nodes.push(<span className="toolsJsonNum" key={index++}>{match[3]}</span>);
+      nodes.push(
+        <span className="toolsJsonNum" key={index++}>
+          {match[3]}
+        </span>
+      );
     } else {
-      nodes.push(<span className="toolsJsonLit" key={index++}>{match[4]}</span>);
+      nodes.push(
+        <span className="toolsJsonLit" key={index++}>
+          {match[4]}
+        </span>
+      );
     }
     last = JSON_TOKEN.lastIndex;
   }
@@ -42,33 +59,54 @@ function ParamRow({ param }: { param: ToolApiParamView }): ReactNode {
     <div className="toolsApiParam">
       <code className="toolsApiParamName">{param.name}</code>
       <span className="toolsApiParamType">{param.type}</span>
-      <span className="toolsApiParamReq" data-required={param.required}>{param.required ? '必填' : '否'}</span>
+      <span className="toolsApiParamReq" data-required={param.required}>
+        {param.required ? '必填' : '否'}
+      </span>
       <span className="toolsApiParamDesc">{param.description}</span>
     </div>
   );
 }
 
 /** 一种请求类型 */
-function VariantPanel({ api, variant }: { api: ToolApiView; variant: ToolApiVariantView }): ReactNode {
+function VariantPanel({
+  api,
+  variant
+}: {
+  api: ToolApiView;
+  variant: ToolApiVariantView;
+}): ReactNode {
   return (
     <div className="toolsApiPanel">
       <section className="toolsApiCard appCard">
         <div className="toolsApiCardHead">
           <span className="toolsApiLabel">API</span>
-          <span className="toolsApiMethod" data-method={variant.method}>{variant.method}</span>
-          <code className="toolsApiUrl">{api.origin}{variant.path}</code>
+          <span className="toolsApiMethod" data-method={variant.method}>
+            {variant.method}
+          </span>
+          <code className="toolsApiUrl">
+            {api.origin}
+            {variant.path}
+          </code>
         </div>
         <dl className="toolsApiMeta">
           {variant.query.length === 0 ? null : (
             <div>
               <dt>query</dt>
-              <dd>{variant.query.map(name => <code key={name}>{name}</code>)}</dd>
+              <dd>
+                {variant.query.map(name => (
+                  <code key={name}>{name}</code>
+                ))}
+              </dd>
             </div>
           )}
           {variant.body.length === 0 ? null : (
             <div>
               <dt>body</dt>
-              <dd>{variant.body.map(name => <code key={name}>{name}</code>)}</dd>
+              <dd>
+                {variant.body.map(name => (
+                  <code key={name}>{name}</code>
+                ))}
+              </dd>
             </div>
           )}
           <div>
@@ -93,25 +131,35 @@ function VariantPanel({ api, variant }: { api: ToolApiView; variant: ToolApiVari
           <span>必填</span>
           <span>说明</span>
         </div>
-        {variant.params.map(param => <ParamRow key={param.name} param={param} />)}
+        {variant.params.map(param => (
+          <ParamRow key={param.name} param={param} />
+        ))}
       </div>
 
       <div className="toolsApiCodes">
         <div className="toolsApiCode">
           <div className="toolsApiCodeHead">请求示例</div>
-          <pre><JsonText text={variant.requestExample} /></pre>
+          <pre>
+            <JsonText text={variant.requestExample} />
+          </pre>
         </div>
         <div className="toolsApiCode">
           <div className="toolsApiCodeHead">响应示例 · 节选</div>
-          <pre><JsonText text={variant.responseExample} /></pre>
+          <pre>
+            <JsonText text={variant.responseExample} />
+          </pre>
         </div>
       </div>
 
       {variant.pageUrl === undefined ? null : (
         <div className="toolsApiPage">
           <span className="toolsApiPageLabel">页面</span>
-          <a className="toolsApiPageLink" href={variant.pageUrl} target="_blank" rel="noreferrer">{variant.pageUrl}</a>
-          {variant.pageNote === undefined ? null : <span className="toolsApiPageNote">{variant.pageNote}</span>}
+          <a className="toolsApiPageLink" href={variant.pageUrl} target="_blank" rel="noreferrer">
+            {variant.pageUrl}
+          </a>
+          {variant.pageNote === undefined ? null : (
+            <span className="toolsApiPageNote">{variant.pageNote}</span>
+          )}
         </div>
       )}
 
@@ -136,7 +184,9 @@ export function ToolApiDetail({ api }: { api: ToolApiView }): ReactNode {
             aria-selected={variant.key === current.key}
             className="toolsApiTab"
             data-current={variant.key === current.key}
-            onClick={() => { setSelected(variant.key); }}
+            onClick={() => {
+              setSelected(variant.key);
+            }}
           >
             {variant.key}
           </button>

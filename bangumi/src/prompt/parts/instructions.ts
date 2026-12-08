@@ -6,6 +6,7 @@
  */
 import { TOOL_SCENARIOS } from '@bgm/contract';
 import type { QueryToolName } from '@bgm/contract';
+
 import type { PromptSection } from '../../utils/contract/prompt.js';
 
 /** 六行工具路由：工具名与场景都来自跨端契约 */
@@ -46,4 +47,7 @@ export const TOOL_ROUTING: PromptSection = { tag: 'tool_routing', text: TOOL_ROU
 export const TOOL_RULES: PromptSection = { tag: 'tool_rules', text: TOOL_RULES_TEXT };
 
 /** 协议段：工具结果里的标签与数据边界。 */
-export const TOOL_RESULT_PROTOCOL: PromptSection = { tag: 'tool_result_protocol', text: TOOL_RESULT_PROTOCOL_TEXT };
+export const TOOL_RESULT_PROTOCOL: PromptSection = {
+  tag: 'tool_result_protocol',
+  text: TOOL_RESULT_PROTOCOL_TEXT
+};

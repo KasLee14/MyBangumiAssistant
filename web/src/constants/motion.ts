@@ -24,7 +24,7 @@ export const DURATION = {
   /** 滚动入场 460ms */
   reveal: 0.46,
   /** 首屏大块进入 450ms */
-  slower: 0.45,
+  slower: 0.45
 } as const;
 
 /** 位移刻度，单位 px */
@@ -34,7 +34,7 @@ export const SHIFT = {
   /** 面板与弹窗 16px */
   panel: 16,
   /** 滚动入场 18px */
-  reveal: 18,
+  reveal: 18
 } as const;
 
 /** 逐项入场错峰间隔，单位秒 */

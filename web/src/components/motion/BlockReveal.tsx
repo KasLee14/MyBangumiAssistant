@@ -5,7 +5,9 @@
  * 边界：不接管子内容布局；减少动效时直接显示。
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+
 import { DURATION, SHIFT } from '../../constants/motion';
+
 import './BlockReveal.css';
 
 /** 入参 */
@@ -21,7 +23,12 @@ export interface BlockRevealProps {
 }
 
 /** 内容块的滚动入场容器 */
-export function BlockReveal({ children, container, threshold = 0.05, className }: BlockRevealProps): ReactNode {
+export function BlockReveal({
+  children,
+  container,
+  threshold = 0.05,
+  className
+}: BlockRevealProps): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 
@@ -29,19 +36,22 @@ export function BlockReveal({ children, container, threshold = 0.05, className }
     const el = ref.current;
     if (el === null) return;
     const root = container === undefined ? null : document.querySelector(container);
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        setShown(true);
-        observer.disconnect();
-      }
-    }, { root, threshold });
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setShown(true);
+          observer.disconnect();
+        }
+      },
+      { root, threshold }
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [container, threshold]);
 
   const style = {
     '--blockReveal-shift': `${SHIFT.reveal}px`,
-    '--blockReveal-duration': `${DURATION.reveal}s`,
+    '--blockReveal-duration': `${DURATION.reveal}s`
   } as CSSProperties;
 
   return (

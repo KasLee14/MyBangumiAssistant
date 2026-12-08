@@ -8,7 +8,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron . --no-sandbox",
-    "package": "electron-builder --dir"
+    "package": "electron-builder --dir",
+    "lint": "eslint ."
   },
   "build": {
     "appId": "com.bgm.assistant.desktop",
@@ -30,6 +31,7 @@
     }
   },
   "devDependencies": {
+    "@bgm/eslint-config": "*",
     "electron": "44.7.0",
     "electron-builder": "^26.18.0"
   }

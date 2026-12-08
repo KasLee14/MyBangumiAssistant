@@ -5,8 +5,10 @@
  * 边界：呈现规格不在这里定义，装配期由工具目录注入；本文件只管投影与裁剪。
  */
 import type { AgentToolResult } from '@earendil-works/pi-agent-core';
-import type { ToolCatalog, ToolFamily, ToolPresentation } from '../contract/tool.js';
+
 import type { MessageBlock, ToolResultView } from '@bgm/contract';
+
+import type { ToolCatalog, ToolFamily, ToolPresentation } from '../contract/tool.js';
 
 /** 参数摘要上限：一个流水行的宽度决定它不该更长（对齐 DSH 的 160 grapheme 量级）。 */
 const SUMMARY_LIMIT = 160;
@@ -29,8 +31,9 @@ let lookup: (name: string) => ToolPresentation = () => FALLBACK;
 /** 装配期注入：用工具目录建立名字到呈现规格的映射。 */
 export function installToolCatalog(catalog: ToolCatalog): void {
   const byName = new Map<string, ToolPresentation>();
-  for (const group of catalog) for (const tool of group.tools) byName.set(tool.name, tool.presentation);
-  lookup = (name) => byName.get(name) ?? FALLBACK;
+  for (const group of catalog)
+    for (const tool of group.tools) byName.set(tool.name, tool.presentation);
+  lookup = name => byName.get(name) ?? FALLBACK;
 }
 
 /** 找一个工具对应的呈现规格。 */
@@ -54,7 +57,9 @@ export function toolFamily(name: string): ToolFamily {
  * 6 个只读工具把 JSON 载荷同时放在 `details` 与 `structuredContent` 上，`content` 只是
  * 同一份载荷的模型侧文本；投影只读这三处，不猜别的形状。
  */
-type ToolEnvelope = Partial<Pick<AgentToolResult<unknown>, 'content' | 'details' | 'structuredContent' | 'isError'>>;
+type ToolEnvelope = Partial<
+  Pick<AgentToolResult<unknown>, 'content' | 'details' | 'structuredContent' | 'isError'>
+>;
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -69,7 +74,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** 事件里的结果 → 信封形状；不是对象时当作空信封。 */
 function envelopeOf(result: unknown): ToolEnvelope {
-  return record(result) as ToolEnvelope;
+  return record(result);
 }
 
 /** 取 `a.b.c` 形式的嵌套字段；任一段缺失即返回 undefined。 */
@@ -85,7 +90,11 @@ function pick(source: Record<string, unknown>, path: string): unknown {
 
 /** 压平空白并截断；摘要与错误文案都走这里，避免控制字符与换行破坏单行布局。 */
 function clamp(value: string, limit = SUMMARY_LIMIT): string {
-  const flat = value.replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ').replace(/\s+/gu, ' ').trim();
+  const flat = value
+    // eslint-disable-next-line no-control-regex -- 清洗控制字符，避免破坏单行布局
+    .replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
   return flat.length > limit ? `${flat.slice(0, limit)}…` : flat;
 }
 
@@ -133,7 +142,7 @@ function contentTextOf(envelope: ToolEnvelope): string {
   if (!Array.isArray(envelope.content)) return '';
   const parts: string[] = [];
   for (const part of envelope.content) {
-    const value = record(part)['text'];
+    const value = record(part).text;
     if (typeof value === 'string' && value.trim() !== '') parts.push(value);
   }
   return parts.join('\n');
@@ -160,6 +169,7 @@ function resultText(envelope: ToolEnvelope): { text: string; truncated: boolean 
     if (content !== '') strings.push(content);
   }
 
+  // eslint-disable-next-line no-control-regex -- 清洗控制字符，避免破坏正文
   let text = strings.join('\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/gu, '');
   let truncated = false;
   const lines = text.split('\n');
@@ -179,14 +189,18 @@ function resultText(envelope: ToolEnvelope): { text: string; truncated: boolean 
  * 校验失败，`details` 是 `{}`）时取模型侧文本的首行——那才是真实原因，不能显示 `{}`。
  */
 function failedText(details: unknown, text: string, content: string): string {
-  const error = record(record(details)['error']);
-  const message = error['message'];
+  const error = record(record(details).error);
+  const message = error.message;
   if (typeof message === 'string' && message.trim()) {
-    const code = error['code'];
+    const code = error.code;
     return clamp(typeof code === 'string' && code !== '' ? `${code}：${message}` : message, 400);
   }
   const source = content.trim() !== '' ? content : text;
-  const first = source.split('\n').map((line) => line.trim()).find((line) => line !== '') ?? '';
+  const first =
+    source
+      .split('\n')
+      .map(line => line.trim())
+      .find(line => line !== '') ?? '';
   return clamp(first, 200) || '工具执行失败。';
 }
 
@@ -217,14 +231,22 @@ export function toolOutcome(result: unknown, isError: boolean): ToolOutcome {
    * `redact()` 仍作用在 `text` / `errorText` 上（见 `session.ts` 的 `sanitizeResult`）。
    */
   const raw = envelope.details ?? envelope.structuredContent;
-  const payload = record(raw)['value'] ?? raw;
+  const payload = record(raw).value ?? raw;
   const view: ToolResultView = {
     blocks: [],
     isError: failed,
     ...(text.trim() === '' ? {} : { text }),
     ...(truncated ? { truncated: true } : {}),
-    ...(failed ? { errorText: failedText(envelope.details ?? envelope.structuredContent, text, contentTextOf(envelope)) } : {}),
-    ...(payload === undefined ? {} : { data: payload }),
+    ...(failed
+      ? {
+          errorText: failedText(
+            envelope.details ?? envelope.structuredContent,
+            text,
+            contentTextOf(envelope)
+          )
+        }
+      : {}),
+    ...(payload === undefined ? {} : { data: payload })
   };
   return { state: failed ? 'error' : 'ok', result: view };
 }
@@ -233,7 +255,7 @@ export function toolOutcome(result: unknown, isError: boolean): ToolOutcome {
 export function contentResultOf(
   toolName: string,
   result: unknown,
-  isError: boolean,
+  isError: boolean
 ): MessageBlock[] | undefined {
   const spec = toolSpec(toolName);
   if (spec.contentResult !== true || spec.contentKind === undefined) return undefined;
@@ -242,8 +264,8 @@ export function contentResultOf(
   const envelope = envelopeOf(result);
   if (envelope.isError === true) return undefined;
 
-  const value = record(envelope.details ?? envelope.structuredContent)['value'];
-  const props = record(value)['props'];
+  const value = record(envelope.details ?? envelope.structuredContent).value;
+  const props = record(value).props;
   if (!isRecord(props) && !Array.isArray(props)) return undefined;
 
   return [{ type: spec.contentKind, props } as unknown as MessageBlock];

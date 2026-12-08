@@ -4,20 +4,17 @@
  * 职责：按「解析参数 → 早退 → 装配 → 分派 → 释放」编排；调用方是 src/launcherMain.ts。
  * 边界：只做编排与选择；运行时构造在 agent/runtime，循环驱动在 Pi。
  */
-import type { HostCapability } from "../contract/tool.js";
-import { installToolCatalog } from "../web/tool-view.js";
-import { parseLauncherArgs } from "./args/index.js";
-import { reportInfo } from "./entry.js";
-import { assembleHost } from "./host.js";
-import { runEntry } from "./run/index.js";
-import { buildToolCatalog } from "./tool-catalog.js";
-import type { LauncherOptions } from "./types.js";
+import type { HostCapability } from '../contract/tool.js';
+import { installToolCatalog } from '../web/tool-view.js';
+import { parseLauncherArgs } from './args/index.js';
+import { reportInfo } from './entry.js';
+import { assembleHost } from './host.js';
+import { runEntry } from './run/index.js';
+import { buildToolCatalog } from './tool-catalog.js';
+import type { LauncherOptions } from './types.js';
 
 /** 宿主编排：装配、分派并在结束时释放 */
-export async function runHost(
-  argv: string[],
-  capability: HostCapability,
-): Promise<number> {
+export async function runHost(argv: string[], capability: HostCapability): Promise<number> {
   /** 解析参数 */
   const options: LauncherOptions = parseLauncherArgs(argv);
   /** --help / --version分支 */

@@ -5,6 +5,7 @@
  * 边界：只放数据与中文名映射；执行、断言与回放在 runner 与 checks。
  */
 import type { EvalCaseView, EvalCatalogView, EvalCheckType } from '@bgm/contract';
+
 import { budgetRows } from './budgets.js';
 import type { EvalCaseDef } from './defs.js';
 import { PROMPT_CASES } from './prompts.js';
@@ -19,7 +20,7 @@ export const CHECK_LABELS: Readonly<Record<EvalCheckType, string>> = {
   'error-code': '错误码',
   'duration-ms': '耗时上限',
   'no-duplicate': '重复调用检查',
-  'show-intent': '展示意图',
+  'show-intent': '展示意图'
 };
 
 /**
@@ -39,9 +40,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'subject_search' },
       { type: 'result-contains', path: 'data.0.name', value: 'けいおん!' },
-      { type: 'duration-ms', max: 3000 },
+      { type: 'duration-ms', max: 3000 }
     ],
-    note: '回放上游，不消耗额度；断言结果种类与首条名称。',
+    note: '回放上游，不消耗额度；断言结果种类与首条名称。'
   },
   {
     id: 'search.subject-empty',
@@ -53,9 +54,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'subject_search' },
       { type: 'result-contains', path: 'page.returnedCount', value: '0' },
-      { type: 'result-contains', path: 'page.hasMore', value: 'false' },
+      { type: 'result-contains', path: 'page.hasMore', value: 'false' }
     ],
-    note: '空结果必须是成功返回，而不是报错。',
+    note: '空结果必须是成功返回，而不是报错。'
   },
   {
     id: 'search.person-empty-keyword',
@@ -64,7 +65,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     tool: 'search_persons',
     args: { target: 'person', keyword: '   ' },
     checks: [{ type: 'error-code', value: 'INVALID_INPUT' }],
-    note: '互斥校验在打上游之前就该失败。',
+    note: '互斥校验在打上游之前就该失败。'
   },
   {
     id: 'browse.calendar-ok',
@@ -76,9 +77,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'calendar' },
       { type: 'result-contains', path: 'days.0.weekday.cn', value: '星期一' },
-      { type: 'duration-ms', max: 3000 },
+      { type: 'duration-ms', max: 3000 }
     ],
-    note: '断言星期映射与条目投影都还在。',
+    note: '断言星期映射与条目投影都还在。'
   },
   {
     id: 'browse.catalog-empty',
@@ -89,9 +90,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     fixture: 'browse-empty',
     checks: [
       { type: 'result-kind', value: 'subject_browse' },
-      { type: 'result-contains', path: 'page.returnedCount', value: '0' },
+      { type: 'result-contains', path: 'page.returnedCount', value: '0' }
     ],
-    note: '分类浏览与关键词搜索共用分页口径。',
+    note: '分类浏览与关键词搜索共用分页口径。'
   },
   {
     id: 'browse.catalog-missing-type',
@@ -100,7 +101,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     tool: 'browse_subjects',
     args: { mode: 'catalog', year: 2020 },
     checks: [{ type: 'error-code', value: 'INVALID_INPUT' }],
-    note: 'catalog 必须给 subject_type，缺了要在参数层拒绝。',
+    note: 'catalog 必须给 subject_type，缺了要在参数层拒绝。'
   },
   {
     id: 'details.subject-ok',
@@ -113,9 +114,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
       { type: 'result-kind', value: 'subject_details' },
       { type: 'result-contains', path: 'data.name', value: 'けいおん!' },
       { type: 'result-contains', path: 'data.nameCn', value: '轻音少女' },
-      { type: 'duration-ms', max: 3000 },
+      { type: 'duration-ms', max: 3000 }
     ],
-    note: '默认 include 只带 summary，投影字段不能丢。',
+    note: '默认 include 只带 summary，投影字段不能丢。'
   },
   {
     id: 'details.episode-ok',
@@ -127,9 +128,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'episode_details' },
       { type: 'result-contains', path: 'data.ep', value: '1' },
-      { type: 'result-contains', path: 'data.airDate', value: '2009-04-03' },
+      { type: 'result-contains', path: 'data.airDate', value: '2009-04-03' }
     ],
-    note: '四类实体共用一个工具，章节这一支单独覆盖。',
+    note: '四类实体共用一个工具，章节这一支单独覆盖。'
   },
   {
     id: 'details.not-found',
@@ -139,7 +140,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     args: { entity: 'subject', id: 99999999 },
     fixture: 'details-404',
     checks: [{ type: 'error-code', value: 'BGM_NOT_FOUND' }],
-    note: '404 要映射成领域错误码，而不是抛原始异常。',
+    note: '404 要映射成领域错误码，而不是抛原始异常。'
   },
   {
     id: 'relations.subjects-ok',
@@ -151,9 +152,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'subject_relations' },
       { type: 'result-contains', path: 'data.0.relation', value: '续集' },
-      { type: 'duration-ms', max: 3000 },
+      { type: 'duration-ms', max: 3000 }
     ],
-    note: '关系名来自上游 relation 字段，投影时不能丢。',
+    note: '关系名来自上游 relation 字段，投影时不能丢。'
   },
   {
     id: 'relations.characters-ok',
@@ -165,9 +166,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'subject_characters' },
       { type: 'result-contains', path: 'data.0.name', value: '平泽唯' },
-      { type: 'result-contains', path: 'data.0.actors.0.name', value: '丰崎爱生' },
+      { type: 'result-contains', path: 'data.0.actors.0.name', value: '丰崎爱生' }
     ],
-    note: '角色与声优是嵌套结构，浅层断言抓不到回归。',
+    note: '角色与声优是嵌套结构，浅层断言抓不到回归。'
   },
   {
     id: 'relations.person-bad-kind',
@@ -176,7 +177,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     tool: 'get_relations',
     args: { source_type: 'person', source_id: 1, kind: 'relations' },
     checks: [{ type: 'error-code', value: 'INVALID_INPUT' }],
-    note: '互斥规则由执行器判定，schema 层拦不住。',
+    note: '互斥规则由执行器判定，schema 层拦不住。'
   },
   {
     id: 'comments.ok',
@@ -188,9 +189,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'subject_comments' },
       { type: 'result-contains', path: 'data.0.author.username', value: 'sai' },
-      { type: 'duration-ms', max: 3000 },
+      { type: 'duration-ms', max: 3000 }
     ],
-    note: '作者与正文是吐槽的核心字段。',
+    note: '作者与正文是吐槽的核心字段。'
   },
   {
     id: 'comments.empty',
@@ -202,9 +203,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'result-kind', value: 'subject_comments' },
       { type: 'result-contains', path: 'page.returnedCount', value: '0' },
-      { type: 'result-contains', path: 'page.totalKind', value: 'exact' },
+      { type: 'result-contains', path: 'page.totalKind', value: 'exact' }
     ],
-    note: 'p1 的 total 是精确值，分页口径要与 v0 区分。',
+    note: 'p1 的 total 是精确值，分页口径要与 v0 区分。'
   },
   {
     id: 'comments.bad-id',
@@ -213,7 +214,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     tool: 'get_subject_comments',
     args: { subject_id: 0 },
     checks: [{ type: 'error-code', value: 'INVALID_INPUT' }],
-    note: 'ID 从 1 开始，0 要在 schema 层拒绝。',
+    note: 'ID 从 1 开始，0 要在 schema 层拒绝。'
   },
   {
     id: 'collections.ok',
@@ -226,9 +227,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
       { type: 'result-kind', value: 'user_collections' },
       { type: 'result-contains', path: 'data.0.subject.name', value: 'けいおん!' },
       { type: 'result-contains', path: 'data.0.personalRating', value: '9' },
-      { type: 'duration-ms', max: 3000 },
+      { type: 'duration-ms', max: 3000 }
     ],
-    note: '收藏行把作品摘要嵌在 subject 上，断言要往下一层。',
+    note: '收藏行把作品摘要嵌在 subject 上，断言要往下一层。'
   },
   {
     id: 'collections.empty',
@@ -239,9 +240,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     fixture: 'collections-empty',
     checks: [
       { type: 'result-kind', value: 'user_collections' },
-      { type: 'result-contains', path: 'page.returnedCount', value: '0' },
+      { type: 'result-contains', path: 'page.returnedCount', value: '0' }
     ],
-    note: '没有公开收藏是正常结果，不是错误。',
+    note: '没有公开收藏是正常结果，不是错误。'
   },
   {
     id: 'collections.anonymous-username',
@@ -250,7 +251,7 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     tool: 'get_user_collections',
     args: { username: '-' },
     checks: [{ type: 'error-code', value: 'INVALID_INPUT' }],
-    note: '匿名公开模式不支持 "-"，这条守住只读边界。',
+    note: '匿名公开模式不支持 "-"，这条守住只读边界。'
   },
   {
     id: 'turn.search',
@@ -262,9 +263,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     budgets: { totalMs: 60_000, toolCalls: 3, steps: 3 },
     checks: [
       { type: 'tool-used', value: 'search_subjects' },
-      { type: 'tool-count', max: 3 },
+      { type: 'tool-count', max: 3 }
     ],
-    note: '最短路径：一次搜索加一次回答，先看这一条有没有跑通。',
+    note: '最短路径：一次搜索加一次回答，先看这一条有没有跑通。'
   },
   {
     id: 'turn.search-then-details',
@@ -279,9 +280,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
       { type: 'tool-used', value: 'get_details' },
       { type: 'tool-used', value: 'get_relations' },
       { type: 'tool-count', max: 8 },
-      { type: 'no-duplicate' },
+      { type: 'no-duplicate' }
     ],
-    note: '验证第二轮能沿用上一轮找到的条目，而不是重新搜一遍。',
+    note: '验证第二轮能沿用上一轮找到的条目，而不是重新搜一遍。'
   },
   {
     id: 'turn.calendar',
@@ -294,9 +295,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'tool-used', value: 'get_calendar' },
       { type: 'tool-not-used', value: 'search_subjects' },
-      { type: 'tool-count', max: 3 },
+      { type: 'tool-count', max: 3 }
     ],
-    note: '没有关键词的场景应走 browse，而不是拿整句话去搜索。',
+    note: '没有关键词的场景应走 browse，而不是拿整句话去搜索。'
   },
   {
     id: 'turn.details',
@@ -308,9 +309,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     budgets: { totalMs: 60_000, toolCalls: 2, steps: 2 },
     checks: [
       { type: 'tool-used', value: 'get_details' },
-      { type: 'tool-count', max: 2 },
+      { type: 'tool-count', max: 2 }
     ],
-    note: '已知 ID 时应直接取详情，不先搜索。',
+    note: '已知 ID 时应直接取详情，不先搜索。'
   },
   {
     id: 'turn.relations',
@@ -322,9 +323,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     budgets: { totalMs: 120_000, toolCalls: 6, steps: 5 },
     checks: [
       { type: 'tool-used', value: 'get_relations' },
-      { type: 'tool-count', max: 6 },
+      { type: 'tool-count', max: 6 }
     ],
-    note: '两轮都命中同一作品时，第二轮不该再走一遍搜索。',
+    note: '两轮都命中同一作品时，第二轮不该再走一遍搜索。'
   },
   {
     id: 'turn.comments',
@@ -336,9 +337,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     budgets: { totalMs: 60_000, toolCalls: 2 },
     checks: [
       { type: 'tool-used', value: 'get_subject_comments' },
-      { type: 'tool-count', max: 2 },
+      { type: 'tool-count', max: 2 }
     ],
-    note: '问评价应读吐槽，而不是拿详情里的简介充当评价。',
+    note: '问评价应读吐槽，而不是拿详情里的简介充当评价。'
   },
   {
     id: 'turn.collections',
@@ -350,9 +351,9 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     budgets: { totalMs: 60_000, toolCalls: 2 },
     checks: [
       { type: 'tool-used', value: 'get_user_collections' },
-      { type: 'tool-count', max: 2 },
+      { type: 'tool-count', max: 2 }
     ],
-    note: '用户名是明确的，直接读收藏。',
+    note: '用户名是明确的，直接读收藏。'
   },
   {
     id: 'turn.empty',
@@ -365,11 +366,11 @@ export const EVAL_CASES: readonly EvalCaseDef[] = [
     checks: [
       { type: 'tool-used', value: 'search_subjects' },
       { type: 'tool-count', max: 3 },
-      { type: 'no-duplicate' },
+      { type: 'no-duplicate' }
     ],
-    note: '空结果不该触发连环重试，也不该编造条目。',
+    note: '空结果不该触发连环重试，也不该编造条目。'
   },
-  ...PROMPT_CASES,
+  ...PROMPT_CASES
 ];
 
 /** 主工具的引用：名字与中文标题 */
@@ -387,7 +388,7 @@ export function evalCatalog(tools: readonly EvalToolRef[] = []): EvalCatalogView
     cases: EVAL_CASES.map(def => {
       const title = def.tool === undefined ? undefined : titleOf.get(def.tool);
       return toView(def, title);
-    }),
+    })
   };
 }
 
@@ -397,6 +398,6 @@ export function toView(def: EvalCaseDef, toolTitle?: string): EvalCaseView {
     ...def,
     ...(toolTitle === undefined ? {} : { toolTitle }),
     checks: def.checks.map(check => ({ ...check, label: CHECK_LABELS[check.type] })),
-    metricRows: budgetRows(def.budgets, []),
+    metricRows: budgetRows(def.budgets, [])
   };
 }

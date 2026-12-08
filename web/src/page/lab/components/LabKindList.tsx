@@ -5,7 +5,9 @@
  * 边界：不做查询与预览，只负责导航。
  */
 import type { ReactNode } from 'react';
+
 import type { ToolResultKind } from '@bgm/contract';
+
 import type { LabView } from '../types';
 
 /** 列表入参 */

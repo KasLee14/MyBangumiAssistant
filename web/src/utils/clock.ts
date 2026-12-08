@@ -16,10 +16,13 @@ export function formatClock(ms: number, now = Date.now()): string {
   const at = new Date(ms);
   const clock = `${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
   const today = new Date(now);
-  const sameDay = at.getFullYear() === today.getFullYear()
-    && at.getMonth() === today.getMonth()
-    && at.getDate() === today.getDate();
+  const sameDay =
+    at.getFullYear() === today.getFullYear() &&
+    at.getMonth() === today.getMonth() &&
+    at.getDate() === today.getDate();
   if (sameDay) return clock;
   const date = `${at.getMonth() + 1}月${at.getDate()}日`;
-  return at.getFullYear() === today.getFullYear() ? `${date} ${clock}` : `${at.getFullYear()}年${date} ${clock}`;
+  return at.getFullYear() === today.getFullYear()
+    ? `${date} ${clock}`
+    : `${at.getFullYear()}年${date} ${clock}`;
 }

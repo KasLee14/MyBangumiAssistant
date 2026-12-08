@@ -26,7 +26,12 @@
   left: 0;
   width: 2px;
   border-radius: 1px;
-  background: linear-gradient(to bottom, var(--bgm-border) 0%, var(--bgm-border) 55%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    var(--bgm-border) 0%,
+    var(--bgm-border) 55%,
+    transparent 100%
+  );
 }
 
 /* 当前分组的滑块 */
@@ -41,7 +46,9 @@
   background: linear-gradient(180deg, var(--bgm-primary), #ff9aa4);
   box-shadow: 0 0 10px rgb(236 101 112 / 70%);
   opacity: var(--marker-opacity, 0);
-  transition: top 0.22s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.15s ease;
+  transition:
+    top 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 0.15s ease;
 }
 
 /* 一个分组 */
@@ -141,7 +148,9 @@
   color: var(--bgm-text-muted);
   font-size: 12px;
   text-align: left;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 /* 叶子文案 */

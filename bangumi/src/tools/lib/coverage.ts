@@ -6,6 +6,7 @@
  */
 import { RESULT_SPECS } from '@bgm/contract';
 import type { ToolResultKind } from '@bgm/contract';
+
 import type { BangumiTool } from '../../utils/contract/tool.js';
 
 /** 工具清单与结果契约必须一一对应；缺一个或多一个直接抛错。 */
@@ -23,11 +24,13 @@ export function assertToolResultCoverage(tools: readonly BangumiTool[]): void {
       }
       owned.set(kind, tool.name);
       if (RESULT_SPECS[kind].tool !== tool.name) {
-        throw new Error(`结果 ${kind} 的契约归属是 ${RESULT_SPECS[kind].tool}，与声明它的 ${tool.name} 不一致。`);
+        throw new Error(
+          `结果 ${kind} 的契约归属是 ${RESULT_SPECS[kind].tool}，与声明它的 ${tool.name} 不一致。`
+        );
       }
     }
   }
-  const missing = (Object.keys(RESULT_SPECS) as ToolResultKind[]).filter((kind) => !owned.has(kind));
+  const missing = (Object.keys(RESULT_SPECS) as ToolResultKind[]).filter(kind => !owned.has(kind));
   if (missing.length > 0) {
     throw new Error(`结果契约有工具未声明的种类：${missing.join('、')}。`);
   }
@@ -41,7 +44,7 @@ function assertVariantKinds(tool: BangumiTool): void {
   for (const variant of api.variants) {
     if (RESULT_SPECS[variant.resultKind].tool !== tool.name) {
       throw new Error(
-        `工具 ${tool.name} 的请求类型 ${variant.key} 指向结果 ${variant.resultKind}，该结果属于 ${RESULT_SPECS[variant.resultKind].tool}。`,
+        `工具 ${tool.name} 的请求类型 ${variant.key} 指向结果 ${variant.resultKind}，该结果属于 ${RESULT_SPECS[variant.resultKind].tool}。`
       );
     }
   }

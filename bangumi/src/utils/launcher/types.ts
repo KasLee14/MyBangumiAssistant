@@ -1,5 +1,5 @@
 /** 启动参数类型：解析结果与 web 子命令开关。 */
-import type { Args } from "@earendil-works/pi-coding-agent";
+import type { Args } from '@earendil-works/pi-coding-agent';
 
 /** web 子命令的端口与自动开浏览器开关 */
 export interface WebOptions {

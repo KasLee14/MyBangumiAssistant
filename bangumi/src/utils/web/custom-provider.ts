@@ -5,6 +5,7 @@
  * 边界：不碰运行时、凭据与目录；只产出配置并抛 AppError。
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
 import { AppError } from '../error/index.js';
 
 /** models.json 的顶层结构；只声明本模块要动到的部分。 */
@@ -29,7 +30,10 @@ export function normalizeBaseUrl(value: string): string {
   try {
     url = new URL(value.trim());
   } catch {
-    throw new AppError('INVALID_BASE_URL', 'Base URL 不是合法地址，例：https://relay.example.com/v1。');
+    throw new AppError(
+      'INVALID_BASE_URL',
+      'Base URL 不是合法地址，例：https://relay.example.com/v1。'
+    );
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new AppError('INVALID_BASE_URL', 'Base URL 只支持 http 或 https。');
@@ -54,18 +58,20 @@ export function normalizeModels(input: readonly string[]): string[] {
     models.add(id);
   }
   if (models.size === 0) throw new AppError('INVALID_MODEL_ID', '至少填写一个模型名。');
-  if (models.size > MAX_MODELS) throw new AppError('INVALID_MODEL_ID', `模型名最多 ${MAX_MODELS} 个。`);
+  if (models.size > MAX_MODELS)
+    throw new AppError('INVALID_MODEL_ID', `模型名最多 ${MAX_MODELS} 个。`);
   return [...models];
 }
 
 /** 从主机名派生提供方 id；与已有 id 冲突时依次加序号。 */
 export function providerIdFrom(baseUrl: string, taken: ReadonlySet<string>): string {
   const host = new URL(baseUrl).hostname;
-  const base = host
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-')
-    .replace(/^-+|-+$/gu, '')
-    .slice(0, 32) || 'relay';
+  const base =
+    host
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/gu, '-')
+      .replace(/^-+|-+$/gu, '')
+      .slice(0, 32) || 'relay';
   if (!taken.has(base)) return base;
   for (let index = 2; index < 1000; index += 1) {
     const candidate = `${base}-${index}`;
@@ -83,7 +89,7 @@ export function readModelsConfig(path: string): ModelsConfigFile {
   } catch {
     throw new AppError(
       'MODELS_JSON_INVALID',
-      `models.json 不是标准 JSON（可能含注释或格式错误），请先手动整理：${path}`,
+      `models.json 不是标准 JSON（可能含注释或格式错误），请先手动整理：${path}`
     );
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
@@ -117,7 +123,7 @@ export function writeModelsConfig(path: string, config: ModelsConfigFile): void 
   } catch (error) {
     throw new AppError(
       'MODELS_JSON_WRITE_FAILED',
-      `写入 models.json 失败：${error instanceof Error ? error.message : String(error)}`,
+      `写入 models.json 失败：${error instanceof Error ? error.message : String(error)}`
     );
   }
 }

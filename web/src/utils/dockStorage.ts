@@ -29,5 +29,9 @@ export function readDockPoint(key: string): DockPoint | null {
 
 /** 写位置；隐私模式下写入会抛，按「这次不记住」处理 */
 export function writeDockPoint(key: string, position: DockPoint): void {
-  try { localStorage.setItem(key, JSON.stringify(position)); } catch { /* 隐私模式。 */ }
+  try {
+    localStorage.setItem(key, JSON.stringify(position));
+  } catch {
+    /* 隐私模式。 */
+  }
 }

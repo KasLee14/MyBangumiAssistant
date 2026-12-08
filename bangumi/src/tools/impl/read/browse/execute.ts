@@ -5,36 +5,43 @@
  * 边界：模式互斥已由各自的 schema 表达；HTTP 与字段投影在 utils/bangumi。
  */
 import type { SubjectSummary, ToolResultOf } from '@bgm/contract';
+
 import type { BangumiClient } from '../../../../utils/bangumi/index.js';
-import { BangumiError, asArray, asRecord, buildPageMeta, formatSubjectSummary } from '../../../../utils/bangumi/index.js';
+import {
+  asArray,
+  asRecord,
+  BangumiError,
+  buildPageMeta,
+  formatSubjectSummary
+} from '../../../../utils/bangumi/index.js';
 
 /** 每日放送：取整周后按 weekday 与每日条数过滤。 */
 export async function handleGetCalendar(
   client: BangumiClient,
   args: { weekday?: number | undefined; limit_per_day: number },
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'calendar'>> {
   const raw = asArray(await client.v0('/calendar', { signal }));
   const days = raw
-    .map((entry) => {
+    .map(entry => {
       const row = asRecord(entry);
       const weekday = asRecord(row.weekday);
       const allItems = asArray(row.items);
-      const sliced = allItems.slice(0, args.limit_per_day).map((item) => formatSubjectSummary(item));
+      const sliced = allItems.slice(0, args.limit_per_day).map(item => formatSubjectSummary(item));
       return {
         weekday: {
           id: typeof weekday.id === 'number' ? weekday.id : null,
           cn: typeof weekday.cn === 'string' ? weekday.cn : null,
           ja: typeof weekday.ja === 'string' ? weekday.ja : null,
-          en: typeof weekday.en === 'string' ? weekday.en : null,
+          en: typeof weekday.en === 'string' ? weekday.en : null
         },
         total: allItems.length,
         returnedCount: sliced.length,
         truncated: allItems.length > sliced.length,
-        subjects: sliced,
+        subjects: sliced
       };
     })
-    .filter((day) => args.weekday === undefined || day.weekday.id === args.weekday);
+    .filter(day => args.weekday === undefined || day.weekday.id === args.weekday);
 
   const now = new Date();
   return {
@@ -42,7 +49,7 @@ export async function handleGetCalendar(
     asOf: now.toISOString(),
     season: seasonOf(now),
     airDateRange: airDateRangeOf(days),
-    days,
+    days
   };
 }
 
@@ -53,9 +60,11 @@ function seasonOf(date: Date): string {
 }
 
 /** 返回条目首播日的最小与最大值 */
-function airDateRangeOf(days: { subjects: SubjectSummary[] }[]): { min: string; max: string } | null {
+function airDateRangeOf(
+  days: { subjects: SubjectSummary[] }[]
+): { min: string; max: string } | null {
   const dates = days
-    .flatMap((day) => day.subjects.map((subject) => subject.date))
+    .flatMap(day => day.subjects.map(subject => subject.date))
     .filter((date): date is string => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))
     .sort();
   const min = dates[0];
@@ -77,7 +86,7 @@ export async function handleBrowseSubjects(
     limit: number;
     offset: number;
   },
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ToolResultOf<'subject_browse'>> {
   if (args.month !== undefined && args.year === undefined) {
     throw new BangumiError('INVALID_INPUT', '指定 month 时必须同时提供 year。');
@@ -93,13 +102,13 @@ export async function handleBrowseSubjects(
         year: args.year,
         month: args.month,
         limit: args.limit,
-        offset: args.offset,
+        offset: args.offset
       },
-      signal,
-    }),
+      signal
+    })
   );
 
-  const data = asArray(raw.data).map((item) => formatSubjectSummary(item));
+  const data = asArray(raw.data).map(item => formatSubjectSummary(item));
   const total = typeof raw.total === 'number' ? raw.total : null;
 
   return {
@@ -111,7 +120,7 @@ export async function handleBrowseSubjects(
       limit: args.limit,
       offset: args.offset,
       returnedCount: data.length,
-      totalKind: total !== null ? 'exact' : 'unknown',
-    }),
+      totalKind: total !== null ? 'exact' : 'unknown'
+    })
   };
 }

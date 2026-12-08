@@ -9,7 +9,8 @@ import type { TurnGroup } from '../types/turns';
 
 /** 条目自带的轮次号 */
 function turnOf(item: TranscriptItemView): number {
-  if (item.kind === 'assistant' || item.kind === 'reasoning' || item.kind === 'tool') return item.turn;
+  if (item.kind === 'assistant' || item.kind === 'reasoning' || item.kind === 'tool')
+    return item.turn;
   if (item.kind === 'turn') return item.turn;
   return 0;
 }
@@ -31,9 +32,10 @@ export function projectTurns(items: readonly TranscriptItemView[]): TurnGroup[] 
       continue;
     }
     const turn = turnOf(item);
-    const startsNew = current === null
-      || (current.turn !== 0 && turn !== 0 && turn !== current.turn)
-      || (item.kind === 'user' && current.user !== null);
+    const startsNew =
+      current === null ||
+      (current.turn !== 0 && turn !== 0 && turn !== current.turn) ||
+      (item.kind === 'user' && current.user !== null);
     if (startsNew) {
       current = { id: item.id, turn, meta: null, user: null, process: [], body: [] };
       turns.push(current);

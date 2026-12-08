@@ -18,9 +18,17 @@ const IMAGE_HOSTS = ['lain.bgm.tv', 'bgm.tv', 'bangumi.tv'];
 /** 校验 Bangumi 图片地址 */
 export function readImage(r: Reading, value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== 'string') { r.miss(field, '不是字符串'); return undefined; }
+  if (typeof value !== 'string') {
+    r.miss(field, '不是字符串');
+    return undefined;
+  }
   let url: URL;
-  try { url = new URL(value); } catch { r.miss(field, '不是合法地址'); return undefined; }
+  try {
+    url = new URL(value);
+  } catch {
+    r.miss(field, '不是合法地址');
+    return undefined;
+  }
   if (url.protocol !== 'https:') {
     r.miss(field, '不是 https 地址');
     return undefined;

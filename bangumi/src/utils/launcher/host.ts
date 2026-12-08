@@ -1,20 +1,12 @@
 /** 阶段 1：进程级产物一次装齐；此时还没有 Pi 运行时。 */
-import type {
-  AgentSessionRuntime,
-  Args,
-  SessionManager,
-} from "@earendil-works/pi-coding-agent";
-import type { createPiTransport } from "../agent/index.js";
-import type { HostCapability, ToolCatalog } from "../contract/tool.js";
-import type { WebSessionManager } from "../web/session-manager.js";
-import { resolveEntry } from "./entry.js";
-import {
-  ensureDirs,
-  openSession,
-  openTransport,
-  sessionPaths,
-} from "./setup/index.js";
-import type { LauncherOptions, WebOptions } from "./types.js";
+import type { AgentSessionRuntime, Args, SessionManager } from '@earendil-works/pi-coding-agent';
+
+import type { createPiTransport } from '../agent/index.js';
+import type { HostCapability, ToolCatalog } from '../contract/tool.js';
+import type { WebSessionManager } from '../web/session-manager.js';
+import { resolveEntry } from './entry.js';
+import { ensureDirs, openSession, openTransport, sessionPaths } from './setup/index.js';
+import type { LauncherOptions, WebOptions } from './types.js';
 
 /** 装配阶段产物：进程级共享，所有入口共用同一份。 */
 export interface HostContext {
@@ -55,7 +47,7 @@ export interface LauncherHost extends HostContext {
 export async function assembleHost(
   options: LauncherOptions,
   capability: HostCapability,
-  catalog: ToolCatalog,
+  catalog: ToolCatalog
 ): Promise<LauncherHost> {
   /** 参数取用：Pi 参数是整轮唯一的启动参数来源，之后谁都不再回头读 argv。 */
   const args = options.pi;
@@ -114,12 +106,12 @@ export async function assembleHost(
         if (host.webSessions) await host.webSessions.dispose();
         /** 否则释放首个运行时；被 releaseRuntime 交出的槽位是空的，自然跳过。 */
         else if (host.runtime) await host.runtime.dispose();
-      /** 兜底收尾：无论上面成败，都走到这里。 */
+        /** 兜底收尾：无论上面成败，都走到这里。 */
       } finally {
         /** 最后关网：dispatcher 关掉后不再有出站请求，所以它必须排在最后。 */
         await host.transport.close();
       }
-    },
+    }
   };
   /** 返回句柄：之后的 runEntry 与 finally 都只通过它访问资源。 */
   return host;

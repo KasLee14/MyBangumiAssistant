@@ -5,10 +5,17 @@
  * 边界：不计算汇总文案，文案来自 process 工具。
  */
 import { memo, useMemo, type ReactNode } from 'react';
-import type { ReasoningItemView, TurnItemView } from '../../types/protocol';
+
 import type { ProcessKind } from '../../types/process';
+import type { ReasoningItemView, TurnItemView } from '../../types/protocol';
 import type { ProcessItem } from '../../types/turns';
-import { formatDuration, liveHeadTitle, processRowKey, settledProcessTitle, summarizeProcess } from '../../utils/process';
+import {
+  formatDuration,
+  liveHeadTitle,
+  processRowKey,
+  settledProcessTitle,
+  summarizeProcess
+} from '../../utils/process';
 import { ChevronIcon, ProcessIcon, ReasoningIcon } from './ProcessIcons';
 import { ProcessRow, ReasoningRow, useUntilFound } from './ProcessRows';
 
@@ -17,9 +24,11 @@ const LIVE_ROW_ID = -1;
 
 /** 头行图标 */
 function HeadIcon({ kind }: { kind: ProcessKind }): ReactNode {
-  return kind === 'reasoning'
-    ? <ReasoningIcon className="processIcon" />
-    : <ProcessIcon family={kind} className="processIcon" />;
+  return kind === 'reasoning' ? (
+    <ReasoningIcon className="processIcon" />
+  ) : (
+    <ProcessIcon family={kind} className="processIcon" />
+  );
 }
 
 /** 头行图标的族 */
@@ -32,7 +41,14 @@ function headKind(summary: ReturnType<typeof summarizeProcess>): ProcessKind {
 
 /** 轮首头行 */
 export const TurnProcessBar = memo(function TurnProcessBar({
-  items, meta, running, cancelling, open, onToggle, thinking, status,
+  items,
+  meta,
+  running,
+  cancelling,
+  open,
+  onToggle,
+  thinking,
+  status
 }: {
   items: readonly ProcessItem[];
   /** 宿主下发的轮次条目 */
@@ -68,12 +84,18 @@ export const TurnProcessBar = memo(function TurnProcessBar({
       data-live={running || undefined}
       aria-expanded={expandable ? open : undefined}
       disabled={!expandable}
-      onClick={() => { onToggle(!open); }}
+      onClick={() => {
+        onToggle(!open);
+      }}
     >
       <span className="procHeadIcon" aria-hidden="true">
-        <span className="procHeadGlyph"><HeadIcon kind={headKind(summary)} /></span>
+        <span className="procHeadGlyph">
+          <HeadIcon kind={headKind(summary)} />
+        </span>
         {running ? (
-          <span className="procHeadHover"><ChevronIcon className="procHeadChevron" /></span>
+          <span className="procHeadHover">
+            <ChevronIcon className="procHeadChevron" />
+          </span>
         ) : null}
       </span>
       <span className="procHeadText">{headline}</span>
@@ -84,7 +106,14 @@ export const TurnProcessBar = memo(function TurnProcessBar({
 
 /** 过程行列表 */
 export const ProcessGroup = memo(function ProcessGroup({
-  turn, sessionId, items, open, openMap, onToggle, onToggleRow, thinking,
+  turn,
+  sessionId,
+  items,
+  open,
+  openMap,
+  onToggle,
+  onToggleRow,
+  thinking
 }: {
   turn: number;
   sessionId: string;
@@ -99,17 +128,20 @@ export const ProcessGroup = memo(function ProcessGroup({
   thinking: string;
 }): ReactNode {
   const body = useUntilFound(open, () => onToggle(true));
-  const live: ReasoningItemView | null = thinking === '' ? null : {
-    id: LIVE_ROW_ID,
-    version: 1,
-    kind: 'reasoning',
-    turn,
-    step: 0,
-    text: thinking,
-    state: 'running',
-    startedAt: 0,
-    endedAt: 0,
-  };
+  const live: ReasoningItemView | null =
+    thinking === ''
+      ? null
+      : {
+          id: LIVE_ROW_ID,
+          version: 1,
+          kind: 'reasoning',
+          turn,
+          step: 0,
+          text: thinking,
+          state: 'running',
+          startedAt: 0,
+          endedAt: 0
+        };
   const liveKey = processRowKey(sessionId, turn, LIVE_ROW_ID);
   return (
     <div ref={body} className="processGroupBody" hidden={!open}>

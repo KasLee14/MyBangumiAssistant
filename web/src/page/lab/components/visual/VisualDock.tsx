@@ -5,17 +5,35 @@
  * 边界：不解释比对结果；判定与步骤都由宿主回传。
  */
 import {
-  useCallback, useEffect, useMemo, useRef, useState,
-  type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent
 } from 'react';
+
 import type { VisualCaseView, VisualCatalogView, VisualRunView } from '../../../../types/protocol';
-import type { ViewSize } from '../../../../utils/dockGeometry';
-import type { DockPoint } from '../../../../utils/dockStorage';
 import {
-  clampDock, DOCK_MARGIN, DOCK_SIZE, DRAG_THRESHOLD, panelPoint, snapDock, viewSize,
+  approveVisualBaseline,
+  fetchVisualCases,
+  fetchVisualProgress,
+  forgetVisualCases,
+  runVisualRegression
+} from '../../../../utils/api';
+import type { ViewSize } from '../../../../utils/dockGeometry';
+import {
+  clampDock,
+  DOCK_MARGIN,
+  DOCK_SIZE,
+  DRAG_THRESHOLD,
+  panelPoint,
+  snapDock,
+  viewSize
 } from '../../../../utils/dockGeometry';
+import type { DockPoint } from '../../../../utils/dockStorage';
 import { readDockPoint, writeDockPoint } from '../../../../utils/dockStorage';
-import { approveVisualBaseline, fetchVisualCases, fetchVisualProgress, forgetVisualCases, runVisualRegression } from '../../../../utils/api';
 import { VisualCaseDialog } from './VisualCaseDialog';
 import { VisualPanel } from './VisualPanel';
 
@@ -49,7 +67,7 @@ function initialPoint(): DockPoint {
   if (saved !== null) return clampDock(saved, view);
   return {
     x: view.width - DOCK_SIZE - DOCK_MARGIN,
-    y: view.height - DOCK_SIZE - DOCK_MARGIN,
+    y: view.height - DOCK_SIZE - DOCK_MARGIN
   };
 }
 
@@ -75,15 +93,23 @@ export function VisualDock(): ReactNode {
       setPoint(previous => clampDock(previous, next));
     };
     window.addEventListener('resize', onResize);
-    return () => { window.removeEventListener('resize', onResize); };
+    return () => {
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   useEffect(() => {
     let alive = true;
     void fetchVisualCases()
-      .then((nextCatalog) => { if (alive) setCatalog(nextCatalog); })
-      .catch((error: unknown) => { if (alive) setProblem(error instanceof Error ? error.message : String(error)); });
-    return () => { alive = false; };
+      .then(nextCatalog => {
+        if (alive) setCatalog(nextCatalog);
+      })
+      .catch((error: unknown) => {
+        if (alive) setProblem(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -91,16 +117,21 @@ export function VisualDock(): ReactNode {
     let alive = true;
     const tick = (): void => {
       void fetchVisualProgress(true)
-        .then((next) => {
+        .then(next => {
           if (!alive) return;
           setRuns(next.runs);
           setRunning(next.running);
         })
-        .catch(() => { /* 单次失败不算错。 */ });
+        .catch(() => {
+          /* 单次失败不算错。 */
+        });
     };
     tick();
     const timer = setInterval(tick, POLL_MS);
-    return () => { alive = false; clearInterval(timer); };
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
   }, [running]);
 
   const refreshCatalog = useCallback(async (): Promise<void> => {
@@ -109,43 +140,64 @@ export function VisualDock(): ReactNode {
     if (next !== null) setCatalog(next);
   }, []);
 
-  const start = useCallback(async (caseIds?: readonly string[]): Promise<void> => {
-    if (running) return;
-    setRunning(true);
-    setProblem(null);
-    try {
-      const result = await runVisualRegression({
-        ...(caseIds === undefined ? {} : { caseIds: [...caseIds] }),
-        origin: window.location.origin,
-        reset: caseIds === undefined,
-      });
-      setRuns(result.runs);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
-    } finally {
-      setRunning(false);
-      await refreshCatalog();
-    }
-  }, [running, refreshCatalog]);
+  const start = useCallback(
+    async (caseIds?: readonly string[]): Promise<void> => {
+      if (running) return;
+      setRunning(true);
+      setProblem(null);
+      try {
+        const result = await runVisualRegression({
+          ...(caseIds === undefined ? {} : { caseIds: [...caseIds] }),
+          origin: window.location.origin,
+          reset: caseIds === undefined
+        });
+        setRuns(result.runs);
+      } catch (error) {
+        setProblem(error instanceof Error ? error.message : String(error));
+      } finally {
+        setRunning(false);
+        await refreshCatalog();
+      }
+    },
+    [running, refreshCatalog]
+  );
 
-  const approve = useCallback(async (item: VisualCaseView, runId: string): Promise<void> => {
-    try {
-      const result = await approveVisualBaseline(item.id, runId);
-      if (!result.ok) setProblem(result.message ?? '批准失败。');
-      else setProblem(null);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
-    } finally {
-      await refreshCatalog();
-    }
-  }, [refreshCatalog]);
+  const approve = useCallback(
+    async (item: VisualCaseView, runId: string): Promise<void> => {
+      try {
+        const result = await approveVisualBaseline(item.id, runId);
+        if (!result.ok) setProblem(result.message ?? '批准失败。');
+        else setProblem(null);
+      } catch (error) {
+        setProblem(error instanceof Error ? error.message : String(error));
+      } finally {
+        await refreshCatalog();
+      }
+    },
+    [refreshCatalog]
+  );
 
-  const close = useCallback((): void => { setOpen(false); }, []);
+  const close = useCallback((): void => {
+    setOpen(false);
+  }, []);
 
-  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLButtonElement>): void => {
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* 合成事件没有真实指针。 */ }
-    drag.current = { startX: event.clientX, startY: event.clientY, origin: point, latest: point, moved: false };
-  }, [point]);
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* 合成事件没有真实指针。 */
+      }
+      drag.current = {
+        startX: event.clientX,
+        startY: event.clientY,
+        origin: point,
+        latest: point,
+        moved: false
+      };
+    },
+    [point]
+  );
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLButtonElement>): void => {
     const state = drag.current;
@@ -158,25 +210,30 @@ export function VisualDock(): ReactNode {
     setPoint(state.latest);
   }, []);
 
-  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLButtonElement>): void => {
-    const state = drag.current;
-    drag.current = null;
-    if (state === null) return;
-    try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
+  const onPointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      const state = drag.current;
+      drag.current = null;
+      if (state === null) return;
+      try {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        /* 指针已失效。 */
       }
-    } catch { /* 指针已失效。 */ }
-    if (!state.moved) {
-      setOpen(!open);
-      return;
-    }
-    const snapped = snapDock(state.latest, viewSize());
-    setPoint(snapped);
-    writeDockPoint(POSITION_KEY, snapped);
-  }, [open]);
+      if (!state.moved) {
+        setOpen(!open);
+        return;
+      }
+      const snapped = snapDock(state.latest, viewSize());
+      setPoint(snapped);
+      writeDockPoint(POSITION_KEY, snapped);
+    },
+    [open]
+  );
 
-  const dockStyle = useMemo(() => ({ left: point.x, top: point.y }) as CSSProperties, [point]);
+  const dockStyle = useMemo(() => ({ left: point.x, top: point.y }), [point]);
   const panelStyle = useMemo(() => {
     if (!open) return null;
     const height = Math.min(PANEL_HEIGHT, view.height - 2 * DOCK_MARGIN);
@@ -185,12 +242,15 @@ export function VisualDock(): ReactNode {
 
   const groups = useMemo(() => catalog?.groups ?? [], [catalog]);
   /** 自检用例期望有差异，普通用例期望一致 */
-  const isBad = (item: VisualCaseView, run: { status: string }): boolean => (
-    item.expect === 'mismatch' ? run.status !== 'changed' : run.status !== 'pass'
-  );
-  const bad = groups.flatMap(group => group.cases)
+  const isBad = (item: VisualCaseView, run: { status: string }): boolean =>
+    item.expect === 'mismatch' ? run.status !== 'changed' : run.status !== 'pass';
+  const bad = groups
+    .flatMap(group => group.cases)
     .filter(item => runs.some(run => run.caseId === item.id && isBad(item, run))).length;
-  const current = picked === null ? undefined : groups.flatMap(group => group.cases).find(item => item.id === picked);
+  const current =
+    picked === null
+      ? undefined
+      : groups.flatMap(group => group.cases).find(item => item.id === picked);
 
   return (
     <>
@@ -221,7 +281,11 @@ export function VisualDock(): ReactNode {
           <path d="M12 14l3.5-3.5" />
           <circle cx="12" cy="14" r="1.4" />
         </svg>
-        <span className="labVisualDockDot" data-on={bad > 0 ? 'true' : 'false'} data-running={running ? 'true' : 'false'} />
+        <span
+          className="labVisualDockDot"
+          data-on={bad > 0 ? 'true' : 'false'}
+          data-running={running ? 'true' : 'false'}
+        />
       </button>
       {panelStyle === null ? null : (
         <VisualPanel
@@ -231,14 +295,19 @@ export function VisualDock(): ReactNode {
           left={panelStyle.x}
           top={panelStyle.y}
           picked={picked}
-          onRunAll={() => { void start(); }}
+          onRunAll={() => {
+            void start();
+          }}
           onRunFailed={() => {
-            const failed = groups.flatMap(group => group.cases)
+            const failed = groups
+              .flatMap(group => group.cases)
               .filter(item => runs.some(run => run.caseId === item.id && isBad(item, run)))
               .map(item => item.id);
             void start(failed);
           }}
-          onPick={item => { setPicked(item.id); }}
+          onPick={item => {
+            setPicked(item.id);
+          }}
           onClose={close}
         />
       )}
@@ -250,13 +319,19 @@ export function VisualDock(): ReactNode {
           groups={groups}
           runs={runs}
           busy={running}
-          onPick={item => { setPicked(item.id); }}
-          onRun={() => { void start([current.id]); }}
+          onPick={item => {
+            setPicked(item.id);
+          }}
+          onRun={() => {
+            void start([current.id]);
+          }}
           onApprove={() => {
             const run = runs.find(candidate => candidate.caseId === current.id);
             if (run !== undefined) void approve(current, run.runId);
           }}
-          onClose={() => { setPicked(null); }}
+          onClose={() => {
+            setPicked(null);
+          }}
         />
       )}
     </>

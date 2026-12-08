@@ -9,5 +9,5 @@ export const PATH = {
   home: '/',
   lab: '/lab',
   tools: '/tools',
-  agent: '/agent',
+  agent: '/agent'
 } as const;

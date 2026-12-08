@@ -5,7 +5,8 @@
  * 边界：不含路由表，表在 routes 里。
  */
 import type { ReactNode } from 'react';
-import { RouterProvider, createBrowserRouter } from 'react-router';
+import { createBrowserRouter, RouterProvider } from 'react-router';
+
 import { routes } from './routes';
 
 /** 路由实例 */

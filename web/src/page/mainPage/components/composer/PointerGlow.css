@@ -4,7 +4,7 @@
   --cursor-angle: 45deg;
   --glow-padding: 40px;
   --cone-spread: 25;
-  --fill-opacity: .5;
+  --fill-opacity: 0.5;
   --glow-intensity: 1;
   --edge-sensitivity: 30;
   --color-sensitivity: 50;
@@ -50,7 +50,8 @@
     radial-gradient(at 20% 40%, var(--glow-color) 0px, transparent 50%) border-box,
     radial-gradient(at 60% 90%, var(--glow-color) 0px, transparent 50%) border-box;
   opacity: calc(
-    (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)) * var(--glow-intensity)
+    (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)) *
+      var(--glow-intensity)
   );
   mask-image: conic-gradient(
     from var(--cursor-angle) at center,
@@ -69,11 +70,17 @@
   mask-image:
     linear-gradient(to bottom, black, black),
     radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
-    conic-gradient(from var(--cursor-angle) at center, transparent 5%, black 15%, black 85%, transparent 95%);
+    conic-gradient(
+      from var(--cursor-angle) at center,
+      transparent 5%,
+      black 15%,
+      black 85%,
+      transparent 95%
+    );
   mask-composite: subtract, add;
   opacity: calc(
-    var(--fill-opacity) * (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)) *
-      var(--glow-intensity)
+    var(--fill-opacity) * (var(--edge-proximity) - var(--color-sensitivity)) /
+      (100 - var(--color-sensitivity)) * var(--glow-intensity)
   );
   mix-blend-mode: soft-light;
 }
@@ -91,7 +98,8 @@
     black 97.5%
   );
   opacity: calc(
-    (var(--edge-proximity) - var(--edge-sensitivity)) / (100 - var(--edge-sensitivity)) * var(--glow-intensity)
+    (var(--edge-proximity) - var(--edge-sensitivity)) / (100 - var(--edge-sensitivity)) *
+      var(--glow-intensity)
   );
   mix-blend-mode: plus-lighter;
 }

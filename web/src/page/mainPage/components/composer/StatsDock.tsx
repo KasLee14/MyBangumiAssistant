@@ -4,8 +4,18 @@
  * 职责：渲染 token 胶囊与上下文占用环及其浮层。
  * 边界：不做用量统计，读数由宿主给出。
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject
+} from 'react';
 import { createPortal } from 'react-dom';
+
 import type { ContextUsageView, TokenUsageView } from '../../../../types/protocol';
 import { NumberTween } from './NumberTween';
 
@@ -87,7 +97,7 @@ function usePopup(available: boolean): {
     const viewportWidth = document.documentElement.clientWidth;
     const left = Math.min(
       Math.max(PANEL_MARGIN, rect.left + rect.width / 2 - width / 2),
-      Math.max(PANEL_MARGIN, viewportWidth - width - PANEL_MARGIN),
+      Math.max(PANEL_MARGIN, viewportWidth - width - PANEL_MARGIN)
     );
     const top = Math.max(PANEL_MARGIN, rect.top - PANEL_GAP - height);
     setPosition({ left, top });
@@ -114,7 +124,7 @@ function usePopup(available: boolean): {
       if (!(target instanceof Node)) return;
       const anchor = rootRef.current;
       const panel = panelRef.current;
-      const inside = (anchor !== null && anchor.contains(target)) || (panel !== null && panel.contains(target));
+      const inside = anchor?.contains(target) === true || panel?.contains(target) === true;
       if (!inside) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -132,7 +142,13 @@ function usePopup(available: boolean): {
 }
 
 /** 浮层外壳 */
-function PopupSurface({ panelRef, position, label, className, children }: {
+function PopupSurface({
+  panelRef,
+  position,
+  label,
+  className,
+  children
+}: {
   /** 面板引用 */
   panelRef: RefObject<HTMLDivElement | null>;
   /** 视口坐标 */
@@ -150,11 +166,11 @@ function PopupSurface({ panelRef, position, label, className, children }: {
       className={`appGlass statsPanel${className === undefined ? '' : ` ${className}`}`}
       role="dialog"
       aria-label={label}
-      style={position === null ? { left: 0, top: 0, visibility: 'hidden' } : position}
+      style={position ?? { left: 0, top: 0, visibility: 'hidden' }}
     >
       <div className="statsPanelBody">{children}</div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -191,7 +207,9 @@ function UsagePill({ usage, countUp }: { usage: TokenUsageView; countUp: boolean
           {totalText}
           {hitText !== null ? (
             <>
-              <span className="statsSep" aria-hidden>·</span>
+              <span className="statsSep" aria-hidden>
+                ·
+              </span>
               {hitText}
             </>
           ) : null}
@@ -205,16 +223,24 @@ function UsagePill({ usage, countUp }: { usage: TokenUsageView; countUp: boolean
               Token 用量
             </span>
             <span className="statsTitleValue">
-              {countUp
-                ? <><NumberTween to={total} separator="," duration={COUNT_UP_DURATION} /> tok</>
-                : `${formatExactTokens(total)} tok`}
+              {countUp ? (
+                <>
+                  <NumberTween to={total} separator="," duration={COUNT_UP_DURATION} /> tok
+                </>
+              ) : (
+                `${formatExactTokens(total)} tok`
+              )}
             </span>
           </div>
           <dl className="statsRows">
-            {usage.cacheHitPercent !== null ? <Row label="缓存命中" value={`${usage.cacheHitPercent}%`} /> : null}
+            {usage.cacheHitPercent !== null ? (
+              <Row label="缓存命中" value={`${usage.cacheHitPercent}%`} />
+            ) : null}
             <Row label="未缓存输入" value={formatExactTokens(usage.input)} />
             <Row label="缓存读取" value={formatExactTokens(usage.cacheRead)} />
-            {usage.cacheWrite !== 0 ? <Row label="缓存写入" value={formatExactTokens(usage.cacheWrite)} /> : null}
+            {usage.cacheWrite !== 0 ? (
+              <Row label="缓存写入" value={formatExactTokens(usage.cacheWrite)} />
+            ) : null}
             <Row label="输出" value={formatExactTokens(usage.output)} />
             {usage.cost > 0 ? <Row label="费用" value={`$${usage.cost.toFixed(4)}`} /> : null}
           </dl>
@@ -256,11 +282,22 @@ function ContextRing({ usage, countUp }: { usage: ContextUsageView; countUp: boo
           />
         </svg>
         <span>
-          {countUp ? <><NumberTween to={Math.round(shown)} duration={COUNT_UP_DURATION} />%</> : reading}
+          {countUp ? (
+            <>
+              <NumberTween to={Math.round(shown)} duration={COUNT_UP_DURATION} />%
+            </>
+          ) : (
+            reading
+          )}
         </span>
       </button>
       {open ? (
-        <PopupSurface panelRef={panelRef} position={position} label="上下文已用" className="contextPanel">
+        <PopupSurface
+          panelRef={panelRef}
+          position={position}
+          label="上下文已用"
+          className="contextPanel"
+        >
           <div className="contextHeader">
             <span className="contextHeadline">上下文已用</span>
             <span className="contextPercent">{reading}</span>
@@ -282,7 +319,11 @@ function ContextRing({ usage, countUp }: { usage: ContextUsageView; countUp: boo
 }
 
 /** 输入卡底栏 */
-export function StatsDock({ tokenUsage, contextUsage, countUp = false }: StatsDockProps): ReactNode {
+export function StatsDock({
+  tokenUsage,
+  contextUsage,
+  countUp = false
+}: StatsDockProps): ReactNode {
   if (tokenUsage === null && contextUsage === null) return null;
   return (
     <div className="statsDock" data-composer-stats>

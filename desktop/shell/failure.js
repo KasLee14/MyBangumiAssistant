@@ -6,7 +6,10 @@
  */
 /** 转义后再拼进错误页，避免把地址或错误原文当 HTML 执行。 */
 function escapeHtml(text) {
-  return text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  return text.replace(
+    /[&<>"']/g,
+    char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
+  );
 }
 
 /** 加载失败时的本地错误页：比空白窗口更能说明「服务没起」。 */

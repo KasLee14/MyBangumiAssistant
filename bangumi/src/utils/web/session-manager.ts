@@ -1,10 +1,20 @@
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+
 import { SessionManager, type AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
+
+import type {
+  CommandsView,
+  ModelsView,
+  ProvidersView,
+  SessionOptionView,
+  SessionsView,
+  SubscriptionItem
+} from '@bgm/contract';
+
 import { AppError } from '../error/index.js';
-import type { CommandsView, ModelsView, ProvidersView, SessionOptionView, SessionsView, SubscriptionItem } from '@bgm/contract';
-import { WebSession, type WebSessionOptions } from './session.js';
 import { WebServices } from './services.js';
+import { WebSession, type WebSessionOptions } from './session.js';
 
 interface SessionRecord {
   runtime: AgentSessionRuntime;
@@ -46,7 +56,7 @@ export class WebSessionManager {
       modelRuntime: options.initial.runtime.session.modelRuntime,
       onSubscriptionsChanged: items => {
         for (const listener of this.subscriptionListeners) listener(items);
-      },
+      }
     });
   }
 
@@ -54,18 +64,27 @@ export class WebSessionManager {
     await this.add(this.options.initial.runtime);
   }
 
-  get revision(): number { return this._revision; }
-  private emit(): void { this._revision++; for (const listener of this.listeners) listener(); }
+  get revision(): number {
+    return this._revision;
+  }
+  private emit(): void {
+    this._revision++;
+    for (const listener of this.listeners) listener();
+  }
 
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   /** 订阅变更监听；返回取消函数。 */
   subscribeSubscriptions(listener: (items: SubscriptionItem[]) => void): () => void {
     this.subscriptionListeners.add(listener);
-    return () => { this.subscriptionListeners.delete(listener); };
+    return () => {
+      this.subscriptionListeners.delete(listener);
+    };
   }
 
   private async add(runtime: AgentSessionRuntime): Promise<WebSession> {
@@ -86,12 +105,17 @@ export class WebSessionManager {
 
   get(id: string): WebSession {
     const record = this.records.get(id);
-    if (!record) throw new AppError('SESSION_NOT_FOUND', '该会话尚未打开或已失效，请重新选择会话。');
+    if (!record)
+      throw new AppError('SESSION_NOT_FOUND', '该会话尚未打开或已失效，请重新选择会话。');
     return record.web;
   }
 
-  selected(clientId: string): WebSession { return this.get(this.views.get(clientId) ?? this.initialId); }
-  hasView(clientId: string): boolean { return this.views.has(clientId); }
+  selected(clientId: string): WebSession {
+    return this.get(this.views.get(clientId) ?? this.initialId);
+  }
+  hasView(clientId: string): boolean {
+    return this.views.has(clientId);
+  }
 
   forgetClient(clientId: string): void {
     this.views.delete(clientId);
@@ -99,7 +123,10 @@ export class WebSessionManager {
   }
 
   sessions(clientId: string, selectedId = this.selected(clientId).id): SessionOptionView[] {
-    return [...this.records.values()].map(({ web }) => ({ ...web.summary(), current: web.id === selectedId }));
+    return [...this.records.values()].map(({ web }) => ({
+      ...web.summary(),
+      current: web.id === selectedId
+    }));
   }
 
   async models(clientId: string): Promise<ModelsView> {
@@ -119,8 +146,11 @@ export class WebSessionManager {
     const web = this.selected(clientId);
     const available = this.services.availableModels();
     const current = web.currentModel();
-    const usable = current !== undefined
-      && available.some(candidate => candidate.provider === current.provider && candidate.id === current.id);
+    const usable =
+      current !== undefined &&
+      available.some(
+        candidate => candidate.provider === current.provider && candidate.id === current.id
+      );
     if (usable || available[0] === undefined) return '';
     const first = available[0];
     try {
@@ -135,8 +165,11 @@ export class WebSessionManager {
   async sessionList(clientId: string): Promise<SessionsView> {
     const selected = this.selected(clientId);
     const { sessions } = await selected.sessionsView();
-    const merged = new Map(sessions.map(session => [session.id, { ...session, current: session.id === selected.id }]));
-    for (const live of this.sessions(clientId, selected.id)) merged.set(live.id, { ...merged.get(live.id), ...live });
+    const merged = new Map(
+      sessions.map(session => [session.id, { ...session, current: session.id === selected.id }])
+    );
+    for (const live of this.sessions(clientId, selected.id))
+      merged.set(live.id, { ...merged.get(live.id), ...live });
     return { sessions: [...merged.values()] };
   }
 
@@ -150,13 +183,17 @@ export class WebSessionManager {
    * `new` 先复用已有的草稿会话：新建请求只是“回到那个还没发送的空白对话”，
    * 每点一次就多一条空会话会让侧栏越点越长，也会让顺序变得不可解释。
    */
-  async select(clientId: string, action: 'new' | 'resume', target?: { id?: string; path?: string }): Promise<void> {
+  async select(
+    clientId: string,
+    action: 'new' | 'resume',
+    target?: { id?: string; path?: string }
+  ): Promise<void> {
     if (this.closing) throw new AppError('WEB_CLOSED', 'Web 服务正在关闭。');
     const selection = (this.selections.get(clientId) ?? 0) + 1;
     this.selections.set(clientId, selection);
     let web: WebSession;
     if (action === 'new') {
-      web = this.blank() ?? await this.create(this.newSessionManager());
+      web = this.blank() ?? (await this.create(this.newSessionManager()));
     } else if (target?.id && this.records.has(target.id)) {
       web = this.get(target.id);
     } else {
@@ -164,14 +201,20 @@ export class WebSessionManager {
       const root = resolve(this.options.sessionDir);
       const path = resolve(target.path);
       if (!inside(root, path)) throw new AppError('INVALID_INPUT', '只能打开本工作目录的会话。');
-      const active = [...this.records.values()].find(record => record.web.file && relative(record.web.file, path) === '');
+      const active = [...this.records.values()].find(
+        record => record.web.file && relative(record.web.file, path) === ''
+      );
       if (active) web = active.web;
       else {
         let pending = this.opening.get(path);
         if (!pending) {
           pending = this.open(path, root);
           this.opening.set(path, pending);
-          void pending.finally(() => { this.opening.delete(path); }).catch(() => {});
+          void pending
+            .finally(() => {
+              this.opening.delete(path);
+            })
+            .catch(() => undefined);
         }
         web = await pending;
       }
@@ -197,9 +240,11 @@ export class WebSessionManager {
   private async open(path: string, root: string): Promise<WebSession> {
     const canonicalRoot = await realpath(root);
     const canonicalPath = await realpath(path);
-    if (!inside(canonicalRoot, canonicalPath)) throw new AppError('INVALID_INPUT', '只能打开本工作目录的会话。');
+    if (!inside(canonicalRoot, canonicalPath))
+      throw new AppError('INVALID_INPUT', '只能打开本工作目录的会话。');
     const sessionManager = SessionManager.open(canonicalPath, this.options.sessionDir);
-    if (relative(sessionManager.getCwd(), this.options.cwd) !== '') throw new AppError('INVALID_INPUT', '只能打开本工作目录的会话。');
+    if (relative(sessionManager.getCwd(), this.options.cwd) !== '')
+      throw new AppError('INVALID_INPUT', '只能打开本工作目录的会话。');
     const existing = this.records.get(sessionManager.getSessionId());
     if (existing) return existing.web;
     // 以文件中的稳定身份去重，Windows 大小写或别名路径不能创建第二个写入方。
@@ -208,14 +253,22 @@ export class WebSessionManager {
     if (pending) return pending;
     const created = this.create(sessionManager);
     this.opening.set(key, created);
-    void created.finally(() => { this.opening.delete(key); }).catch(() => {});
+    void created
+      .finally(() => {
+        this.opening.delete(key);
+      })
+      .catch(() => undefined);
     return created;
   }
 
   private create(sessionManager: SessionManager): Promise<WebSession> {
     const pending = this.options.createRuntime(sessionManager).then(runtime => this.add(runtime));
     this.creating.add(pending);
-    void pending.finally(() => { this.creating.delete(pending); }).catch(() => {});
+    void pending
+      .finally(() => {
+        this.creating.delete(pending);
+      })
+      .catch(() => undefined);
     return pending;
   }
 
@@ -231,12 +284,14 @@ export class WebSessionManager {
   private async close(): Promise<void> {
     this.closing = true;
     await Promise.allSettled([...this.opening.values(), ...this.creating]);
-    const results = await Promise.allSettled([...this.records.values()].map(async record => {
-      record.unsubscribe();
-      await record.web.dispose();
-      await record.runtime.session.abort();
-      await record.runtime.dispose();
-    }));
+    const results = await Promise.allSettled(
+      [...this.records.values()].map(async record => {
+        record.unsubscribe();
+        await record.web.dispose();
+        await record.runtime.session.abort();
+        await record.runtime.dispose();
+      })
+    );
     this.records.clear();
     this.views.clear();
     this.listeners.clear();

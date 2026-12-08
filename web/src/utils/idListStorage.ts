@@ -24,5 +24,7 @@ export function saveIdList(key: string, ids: readonly string[]): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(key, JSON.stringify(ids));
-  } catch { /* 忽略写入失败 */ }
+  } catch {
+    /* 忽略写入失败 */
+  }
 }

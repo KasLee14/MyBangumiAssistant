@@ -16,7 +16,11 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@bgm/eslint-config": "*"
   },
   "dependencies": {
     "zod": "4.6.5"

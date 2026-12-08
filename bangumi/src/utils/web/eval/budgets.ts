@@ -13,11 +13,8 @@ export const METRIC_LABELS: Readonly<Record<EvalMetricKey, string>> = {
   toolMs: '工具耗时',
   toolCalls: '工具调用',
   steps: '步骤数',
-  firstTokenMs: '首 token',
+  firstTokenMs: '首 token'
 };
-
-/** 需要合计的键：耗时与计数都直接相加 */
-type SummedKey = Exclude<EvalMetricKey, 'firstTokenMs'>;
 
 /** 合计口径：耗时与计数求和，首 token 取均值 */
 function aggregate(turns: readonly TurnMetricsView[], key: EvalMetricKey): number | null {
@@ -29,7 +26,7 @@ function aggregate(turns: readonly TurnMetricsView[], key: EvalMetricKey): numbe
     if (samples.length === 0) return null;
     return Math.round(samples.reduce((sum, value) => sum + value, 0) / samples.length);
   }
-  const summed = key as SummedKey;
+  const summed = key;
   return turns.reduce((total, turn) => total + turn[summed], 0);
 }
 
@@ -40,7 +37,7 @@ function aggregate(turns: readonly TurnMetricsView[], key: EvalMetricKey): numbe
  */
 export function budgetRows(
   budgets: EvalBudgets | undefined,
-  turns: readonly TurnMetricsView[],
+  turns: readonly TurnMetricsView[]
 ): EvalMetricRowView[] {
   return (Object.keys(METRIC_LABELS) as EvalMetricKey[]).map(key => {
     const limit = budgets?.[key] ?? null;
@@ -50,7 +47,7 @@ export function budgetRows(
       label: METRIC_LABELS[key],
       limit,
       actual,
-      ok: limit === null || actual === null ? true : actual <= limit,
+      ok: limit === null || actual === null ? true : actual <= limit
     };
   });
 }

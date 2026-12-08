@@ -5,6 +5,7 @@
  * 边界：只改当前载荷，不判断视图能否渲染。
  */
 import { useEffect, useState, type ReactNode } from 'react';
+
 import { isRecord } from '../utils/payload';
 
 /** 表单入参 */
@@ -34,7 +35,9 @@ function TextField({ name, value, onChange }: ControlProps): ReactNode {
       <input
         className="labFieldInput"
         value={text}
-        onChange={event => { onChange(event.target.value); }}
+        onChange={event => {
+          onChange(event.target.value);
+        }}
       />
     </label>
   );
@@ -69,7 +72,9 @@ function FlagField({ name, value, onChange }: ControlProps): ReactNode {
       <select
         className="labFieldSelect"
         value={String(value)}
-        onChange={event => { onChange(event.target.value === 'true'); }}
+        onChange={event => {
+          onChange(event.target.value === 'true');
+        }}
       >
         <option value="true">true</option>
         <option value="false">false</option>
@@ -111,7 +116,11 @@ function JsonField({ name, value, onChange }: ControlProps): ReactNode {
 }
 
 /** 对象数组控件 */
-function ListField({ name, value, onChange }: {
+function ListField({
+  name,
+  value,
+  onChange
+}: {
   name: string;
   value: readonly unknown[];
   onChange(next: unknown[]): void;
@@ -138,18 +147,28 @@ function ListField({ name, value, onChange }: {
             </div>
             <ItemFields
               value={item}
-              onChange={next => onChange(value.map((current, at) => (at === index ? next : current)))}
+              onChange={next =>
+                onChange(value.map((current, at) => (at === index ? next : current)))
+              }
             />
           </div>
         ))}
-        <button type="button" className="labAdd" onClick={() => onChange([...value, {}])}>添加一项</button>
+        <button type="button" className="labAdd" onClick={() => onChange([...value, {}])}>
+          添加一项
+        </button>
       </div>
     </div>
   );
 }
 
 /** 一个对象下的字段 */
-function ItemFields({ value, onChange }: { value: unknown; onChange(next: unknown): void }): ReactNode {
+function ItemFields({
+  value,
+  onChange
+}: {
+  value: unknown;
+  onChange(next: unknown): void;
+}): ReactNode {
   if (!isRecord(value)) return <JsonField name="值" value={value} onChange={onChange} />;
   return (
     <div className="labItemGrid">
@@ -167,8 +186,10 @@ function ItemFields({ value, onChange }: { value: unknown; onChange(next: unknow
 
 /** 按值类型选择控件 */
 function FieldBlock({ name, value, onChange }: ControlProps): ReactNode {
-  if (typeof value === 'number') return <NumberField name={name} value={value} onChange={onChange} />;
-  if (typeof value === 'boolean') return <FlagField name={name} value={value} onChange={onChange} />;
+  if (typeof value === 'number')
+    return <NumberField name={name} value={value} onChange={onChange} />;
+  if (typeof value === 'boolean')
+    return <FlagField name={name} value={value} onChange={onChange} />;
   if (Array.isArray(value) && value.every(item => isRecord(item))) {
     return <ListField name={name} value={value} onChange={onChange} />;
   }
