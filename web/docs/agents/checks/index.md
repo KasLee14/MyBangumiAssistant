@@ -45,8 +45,8 @@
 - **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。根 `npm run check` 先跑 `npm run check:host`，再跑本链，最后补其余三包的 lint 与根 `format:check`。
 - **单步**：`npm run lint` / `typecheck` / `check:docs` / `check:cards` / `check:comments` / `format:check` / `build`，改哪一层跑哪一步。
 - **绕开 npm**：`node tools/check-docs.mjs`、`node tools/check-comments.mjs [子路径]`、`node ../tools/gen-content.mjs [--check]`、`npx prettier --check src`（在 web/ 下）可直接跑。
-- **CI**：`.github/workflows/quality.yml` 在 pull_request 与 push main 时跑 `npm run lint`、`npm run format:check`、`npm run check:host`、`npm run check:web`。
-- **pre-commit**：`lefthook.yml` 对暂存文件跑 `prettier --write` 并回写暂存区；lint 与类型检查留给 CI，避免每次提交都跑全量。
+- **CI**：`.github/workflows/quality.yml` 在 pull_request 与 push main 时跑 `npm ci` 与 `npm run check`（含四包 lint、web 七步与根 format:check）。
+- **pre-commit**：`lefthook.yml` 跑 `npm run format:check`，只检查不修改文件；写盘由开发者显式跑 `npm run format`，lint 与类型检查留给 CI。
 
 ## 边界
 

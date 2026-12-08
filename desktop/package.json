@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@bgm/eslint-config": "*",
-    "electron": "44.7.0",
+    "electron": "44.12.1",
     "electron-builder": "^26.18.0"
   }
 }

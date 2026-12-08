@@ -56,6 +56,17 @@ node 端额外关掉三条，理由写在 `packages/eslint-config/node.mjs`：`r
 - 修法按规则来：hooks 漏依赖就补依赖或改用 ref；a11y 就补 `aria-*` 与语义标签；内联样式就把值搬进 CSS 并改成自定义属性；类型感知规则报错先看实际类型，再决定补 `await`、收窄类型或改调用方式。
 - 只有「规则本身判得不对」才写 `eslint-disable-next-line <规则> -- 理由`，必须是带理由的单行指令。
 
+## 已决策的降级
+
+整包类型感知首次落地时，以下规则在对应入口关掉，理由是项目语义而不是误报；复审时先看这几条：
+
+| 入口 | 规则 | 理由 |
+|---|---|---|
+| node | `require-await` | 接口方法保持 async 签名、内部同步完成 |
+| node | `no-unsafe-enum-comparison` | 字符串枚举与 Pi 的事件字面量联合比较 |
+| node | `prefer-nullish-coalescing` | 空串 / 0 是刻意的回落条件 |
+| web | `unbound-method` | React 事件处理器不依赖 `this` |
+
 ## 边界
 
 - 类型感知依赖各包 tsconfig 覆盖 `src`；desktop 是纯 JS，不开类型感知。

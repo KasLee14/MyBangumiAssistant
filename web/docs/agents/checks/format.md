@@ -41,6 +41,7 @@ npx prettier --check src  # 在包目录内只查某个范围
 - Prettier 管格式，ESLint 管语义与写法；`eslint-config-prettier` 放在每个 ESLint 入口的最后，关掉冲突规则。
 - 不引入 `eslint-plugin-prettier`：格式化在独立命令里跑，红点不进入编辑器日常。
 - 注释的**文本内容与位置规则**仍由 [check-comments](check-comments.md) 管；Prettier 只调整缩进与空行。
+- pre-commit 只跑 `format:check`，不修改文件：暂存文件很多时，`prettier --write {staged_files}` 会超 Windows 命令行长度；自动写盘由 `npm run format` 显式触发。
 
 ## 失败与修复
 

@@ -1,8 +1,5 @@
-# 提交前只做格式化；lint 与类型检查交给 CI，避免每次提交都跑全量。
+# 提交前只做格式检查；写盘由开发者显式跑 `npm run format`，lint 与类型检查交给 CI。
 pre-commit:
-  parallel: true
   commands:
     format:
-      glob: '*.{ts,tsx,js,mjs,cjs,css,json,html}'
-      run: npx prettier --write {staged_files}
-      stage_fixed: true
+      run: npm run format:check

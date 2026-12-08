@@ -7,6 +7,6 @@
 import js from '@eslint/js';
 
 /** 所有包都跳过的产物与依赖目录 */
-export const ignores = ['**/node_modules/**', '**/dist/**', '**/dist-package/**'];
+const ignores = ['**/node_modules/**', '**/dist/**', '**/dist-package/**'];
 
 export default [{ ignores }, js.configs.recommended];
