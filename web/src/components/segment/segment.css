@@ -1,0 +1,47 @@
+/* 橡皮分段：胶囊底 + 白色滑块，切换时先拉长再收缩 */
+.rs {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  padding: 4px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: 12px;
+  background: var(--bgm-surface-alt);
+  box-shadow:
+    0 2px 4px color-mix(in srgb, var(--bgm-primary-text) 5%, transparent),
+    0 18px 36px -24px color-mix(in srgb, var(--bgm-primary-text) 40%, transparent);
+}
+
+/* 一个分段按钮 */
+.rs .rs-item {
+  position: relative;
+  z-index: 1;
+  height: 32px;
+  margin: 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--bgm-text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: color 0.18s ease;
+}
+
+/* 选中项文字 */
+.rs .rs-item[data-on] {
+  color: var(--bgm-text-strong);
+}
+
+/* 滑块 */
+.rs-thumb {
+  position: absolute;
+  top: 4px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--bgm-primary) 4%, #fff));
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 2px 6px color-mix(in srgb, var(--bgm-primary-text) 12%, transparent),
+    0 12px 26px -14px color-mix(in srgb, var(--bgm-primary) 45%, transparent);
+}

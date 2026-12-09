@@ -1,7 +1,5 @@
 # constants：跨页面常量层
 
-> 覆盖 `web/src/constants/` ｜ 核对 2026-11-25
-
 ## 功能介绍
 
 `web/src/constants/` 是**跨页面常量**层，零依赖的叶子层：只导出常量表，不 import 任何模块（`web/src/constants/paths.ts` 连一条 import 都没有），因此谁都可以引用而不成环。三个文件分别管地址、工具行的视觉表、JS 侧动效令牌。
@@ -16,7 +14,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `paths.ts` | `PATH`（`home` / `lab` / `tools` / `agent`）；**零 import 的叶子模块**——它被 router / page / components 三层消费，所以从 `web/src/router/` 提到 `web/src/constants/`，依赖环随之消失 | `web/src/constants/paths.ts` | 加 / 改页面地址 |
+| `paths.ts` | `PATH`（`home` / `lab` / `tools` / `agent` / `test`）；**零 import 的叶子模块**——它被 router / page / components 三层消费，所以从 `web/src/router/` 提到 `web/src/constants/`，依赖环随之消失 | `web/src/constants/paths.ts` | 加 / 改页面地址 |
 
 ### 工具行视觉表
 
@@ -37,7 +35,7 @@
 **1. `paths.ts` 不 import 任何东西。**
 
 - **规则**：这个文件只导出字符串常量，不引用路由模块、不引用页面或组件。
-- **为什么**：它被 router / page / components 三层消费，是唯一能同时服务三层的叶子模块（组件里要知道「卡片实验室在哪」，而组件不能引路由）。
+- **为什么**：它被 router / page / components 三层消费，是唯一能同时服务三层的叶子模块（组件里要知道「测试页在哪」，而组件不能引路由）。
 - **后果**：一旦它依赖路由模块，`router → page → components → constants → router` 的环立刻成立，模块初始化顺序问题会变成随机崩溃。
 
 ### 模块边界

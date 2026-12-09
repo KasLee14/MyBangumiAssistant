@@ -12,16 +12,16 @@ import { MainPage } from '../page/mainPage';
 import { ToolsPage } from '../page/tools';
 import { NotFoundPage } from './NotFound';
 
-/** 实验室按需加载：示例载荷不进主包 */
-const LabPage = lazy(async () => {
-  const module = await import('../page/lab');
-  return { default: module.LabPage };
-});
-
 /** Agent 配置按需加载：提示词与工具目录不进主包 */
 const AgentPage = lazy(async () => {
   const module = await import('../page/agent');
   return { default: module.AgentPage };
+});
+
+/** 测试页按需加载：示例载荷与视觉用例不进主包 */
+const TestPage = lazy(async () => {
+  const module = await import('../page/test');
+  return { default: module.TestPage };
 });
 
 /** 按需加载页面的占位 */
@@ -32,20 +32,20 @@ function LazyPage({ children }: { children: ReactNode }): ReactNode {
 /** 全部页面分支 */
 export const routes: RouteObject[] = [
   { path: PATH.home, element: <MainPage /> },
-  {
-    path: PATH.lab,
-    element: (
-      <LazyPage>
-        <LabPage />
-      </LazyPage>
-    )
-  },
   { path: PATH.tools, element: <ToolsPage /> },
   {
     path: PATH.agent,
     element: (
       <LazyPage>
         <AgentPage />
+      </LazyPage>
+    )
+  },
+  {
+    path: PATH.test,
+    element: (
+      <LazyPage>
+        <TestPage />
       </LazyPage>
     )
   },

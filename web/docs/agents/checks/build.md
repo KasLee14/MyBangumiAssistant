@@ -16,7 +16,7 @@ npm run build     # 在 web/ 下；实际执行 vite build
 
 | 项 | 值 | 为什么 |
 |---|---|---|
-| `base` | `/` | 必须是绝对路径：相对资源在 History 路由的非根地址下会解析成 `/lab/assets` 而 404 |
+| `base` | `/` | 必须是绝对路径：相对资源在 History 路由的非根地址下会解析成 `/test/assets` 而 404 |
 | `outDir` | `web/dist` | 宿主按这个固定位置读产物 |
 | `emptyOutDir` | `true` | 避免旧 chunk 残留 |
 | `target` | `es2022` | 与 `tsconfig.json` 的编译目标一致 |

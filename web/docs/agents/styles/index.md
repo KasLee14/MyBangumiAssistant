@@ -1,7 +1,5 @@
 # styles：通用样式与令牌层
 
-> 覆盖 `web/src/styles/` ｜ 核对 2026-11-25
-
 ## 功能介绍
 
 `web/src/styles/` 是**跨页面通用**的样式与令牌层，手写 CSS（无 Tailwind、无 CSS-in-JS、无 CSS Modules、无预处理器）。分两块：
@@ -25,7 +23,7 @@
 | `typography/fonts/` | Montserrat 三个 `woff2`（light / regular / medium）与 OFL 许可文本 | `web/src/styles/base/typography/fonts/` | 换字体文件 |
 | `motion/motion.css` | `--app-dur-*` / `--app-ease-*` / `--app-shift-*` / `--app-stagger`，与 `web/src/constants/motion.ts` 一一对应 | `web/src/styles/base/motion/motion.css` | 改时长、缓动、入场位移、错峰间隔（必须与 `web/src/constants/motion.ts` 同步） |
 | `space/space.css` | 4px 网格间距八档 `--app-space-*`、侧栏宽 `--app-sidebar-full` / `--app-sidebar-content` | `web/src/styles/base/space/space.css` | 改间距刻度或侧栏宽度 |
-| `elevation/elevation.css` | 玻璃三枚 `--app-glass-*`（浮起层的唯一来源）与阴影六档 `--app-shadow-*`（raised / chip / card / panel / lift / lift-hover，后两档是展示卡的静止与悬停） | `web/src/styles/base/elevation/elevation.css` | 改阴影或玻璃浮起层材质 |
+| `elevation/elevation.css` | 玻璃三枚 `--app-glass-*`（浮起层的唯一来源）与阴影七档 `--app-shadow-*`（edge / raised / chip / card / panel / lift / lift-hover；edge 是侧栏边缘投影，主界面与 agent 页共用，后两档是展示卡的静止与悬停） | `web/src/styles/base/elevation/elevation.css` | 改阴影或玻璃浮起层材质 |
 | `shape/shape.css` | 圆角 `--bgm-r-*` 与五档语义 `--app-radius-*`（元素越小圆角越小，`card` 专供展示卡）、`--dsw-corner-shape` 的超椭圆曲率 | `web/src/styles/base/shape/shape.css` | 改圆角半径或超椭圆曲率 |
 | `interaction/interaction.css` | 焦点环（`:focus-visible` 与指针模态下的抑制）与滚动条皮肤（`--app-scrollbar-*`） | `web/src/styles/base/interaction/interaction.css` | 改焦点环或滚动条皮肤 |
 
@@ -35,14 +33,14 @@
 |---|---|---|---|
 | `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、展示卡 `.appCard`（全站展示块的唯一材质来源）、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、卡片材质、空态、微标签等共享原语 |
 | `views.css` | 工具结果视图样式：`.v*` 前缀，与 `web/src/components/views/` 的组件一一对应；**外壳 `.viewBlock` 只留内边距，卡材质由 `.appCard` 提供**；放送表有周历与单日两种形态：单日卡片栅格是 `.vCalGrid[data-single="1"]` | `web/src/styles/views.css` | 改工具结果视图（条目墙、榜单表、日历、详情面板、评论卡…）的样式 |
-| `dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；主界面测试台与实验室视觉测试台共用 | `web/src/styles/dock.css` | 改浮标与浮层的共用材质、尺寸 |
+| `dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；主界面测试台与视觉测试台共用 | `web/src/styles/dock.css` | 改浮标与浮层的共用材质、尺寸 |
 
 ### 样式引入链与页面皮肤
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `main.tsx`（在 `web/src/`） | 样式引入链的**唯一**定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
-| `page/agent/styles/agent.css` | Agent 配置页皮肤：整页框架、侧栏、橡皮分段、分支菜单与预览**布局**；卡材质已上提到 `.appCard`，这里只留内边距与排版 | `web/src/page/agent/styles/agent.css` | 改配置页外观 |
+| `page/agent/styles/agent.css` | Agent 配置页皮肤：配色变量与白底、侧栏 `.agentSide`（白底 + 边缘投影 + 收起位移）、顶部居中分段、卡片内排版与预览；栅格与列宽过渡由共享 `.appFrame` 提供，本文件不重复定义 | `web/src/page/agent/styles/agent.css` | 改配置页外观 |
 | `page/<页面>/styles/` | 页面专有皮肤（主界面的 `frame*` / `composer*`、实验室的 `lab*`、工具管理页的 `tools*`，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
 
 ## 规则
@@ -92,7 +90,7 @@
 - **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
 
   ```
-  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → dock.css → 主界面四件（frame / composer / cards / modal）→ eval.css → views.css → lab.css → visual.css → tools.css → agent.css
+  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → dock.css → 主界面四件（frame / composer / cards / modal）→ eval.css → views.css → tools.css → agent.css → lab.css → test.css
   ```
 
 - **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）。

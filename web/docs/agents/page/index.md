@@ -1,10 +1,8 @@
 # page：页面层入口
 
-> 覆盖 `web/docs/agents/page/` ｜ 核对 2026-11-25
-
 ## 功能介绍
 
-`web/docs/agents/page/` 是**页面层**的知识库入口。每个页面一个目录，目录内是「该页 `index.md` + 该页的分层文档（`components/` `utils/` `styles/` `constants/` `types/`）」；分层文档只在页面内部再拆时才出现（例如主界面拆了四篇，卡片实验室只有一篇）。
+`web/docs/agents/page/` 是**页面层**的知识库入口。每个页面一个目录，目录内是「该页 `index.md` + 该页的分层文档（`components/` `utils/` `styles/` `constants/` `types/`）」；分层文档只在页面内部再拆时才出现（例如主界面拆了四篇，测试页只有一篇）。
 
 页面在引用链上的位置是 `路由 → 页面 → 组件 → 工具`：页面能引顶层与本页，不引别的页面（见 [../../../AGENTS.md](../../../AGENTS.md) 与 [../index.md](../index.md)）。
 
@@ -15,9 +13,9 @@
 | 页面 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | [mainPage](mainPage/index.md) | 主界面：会话流 + 外壳 + 输入区 + 弹窗 | `web/docs/agents/page/mainPage/index.md` | 改主界面（会话流、侧栏、输入区、弹窗、首屏） |
-| [lab](lab/index.md) | 卡片实验室：18 种结果种类的沙盒（按种类预览，不按展示意图） | `web/docs/agents/page/lab/index.md` | 改实验室（种类表、示例载荷、字段表单、预览） |
 | [tools](tools/index.md) | 工具管理：宿主注册工具的说明、参数与配置 | `web/docs/agents/page/tools/index.md` | 改工具管理页（列表、详情、参数投影） |
 | [agent](agent/index.md) | Agent 配置：提示词分段与工具/API/产出/回链 | `web/docs/agents/page/agent/index.md` | 改配置页（提示词详情、工具总览、API 预览） |
+| [test](test/index.md) | 测试页：组件实验室（结果沙盒）与视觉测试台（用例、大图、判定） | `web/docs/agents/page/test/index.md` | 改测试页（组件实验室、视觉测试台、执行器契约） |
 
 ## 规则
 

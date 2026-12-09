@@ -1,7 +1,5 @@
 # components：主界面可视组件
 
-> 覆盖 `web/src/page/mainPage/components/` ｜ 核对 2026-12-05
-
 ## 功能介绍
 
 `web/src/page/mainPage/components/` 是主界面**页面专有**的可视组件，按功能模块分七个子目录：`shell/`（外壳）、`composer/`（输入区）、`dialog/`（弹窗）、`overlays/`（浮层挂载）、`hero/`（首屏）、`me/`（我的 Bangumi 主页）、`eval/`（测试台）。
@@ -17,11 +15,11 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Shell.tsx` | 主界面外壳：**唯一的装配点**；只做两件事——从 store 取数、按槽位交给组件，业务逻辑一律不在这里（唯一例外是首屏入口与追问胶囊共用的发送回调注入）；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合；加一个新的界面区域 |
-| `Sidebar.tsx` | 侧栏：品牌（双击进卡片实验室 `/lab`）· 连接状态点 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并高亮）** / 分组会话列表 / 列表末尾的「已归档」入口（收起时只显示图标、计数与箭头，展开后列出归档会话） / 底部入口行（工具管理入口与设置入口）；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；点会话或新对话会先关闭主页；未发送的草稿会话只在**当前**时以「新对话」占位行显示在最前（无时间、无菜单），其余草稿行一律不列；行入场由 motion 在挂载时播一次，列表重排不重播；会话行悬停时由共享 `HoverCard` 在行右侧弹出「标题 + 最后对话时间」（原生 `title` 已取消，浮窗不显示会话文件路径与消息条数）；会话行尾「···」唤起 `SessionMenu` 浮窗（置顶 / 归档），菜单同时只开一个；屏外行与分组标题用 `content-visibility` 跳过布局与绘制 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档入口或菜单开合 |
+| `Sidebar.tsx` | 侧栏：品牌（双击进测试页 `/test`）· 连接状态点 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并高亮）** / 分组会话列表 / 列表末尾的「已归档」入口（收起时只显示图标、计数与箭头，展开后列出归档会话） / 底部入口行（工具管理入口与设置入口）；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），「开启新对话」常可点、连点只发一次；点会话或新对话会先关闭主页；未发送的草稿会话只在**当前**时以「新对话」占位行显示在最前（无时间、无菜单），其余草稿行一律不列；行入场由 motion 在挂载时播一次，列表重排不重播；会话行悬停时由共享 `HoverCard` 在行右侧弹出「标题 + 最后对话时间」（原生 `title` 已取消，浮窗不显示会话文件路径与消息条数）；会话行尾「···」唤起 `SessionMenu` 浮窗（置顶 / 归档），菜单同时只开一个；屏外行与分组标题用 `content-visibility` 跳过布局与绘制 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档入口或菜单开合 |
 | `SessionRow.tsx` | 会话行：`.appNavItem` 容器 + 标题 / 时间行 + 行尾「···」按钮；`order` 给出时用 motion 播一次入场，归档组传 `null` 跳过动效 | `web/src/page/mainPage/components/shell/SessionRow.tsx` | 改单行会话的标题、时间或更多按钮 |
 | `SessionMenu.tsx` | 会话行的更多菜单浮窗：portal 到 body 后 fixed 定位在触发按钮旁（右侧放不下就翻到左侧、上下同理），含「置顶 / 取消置顶」与「归档 / 取消归档」；打开时聚焦第一项，开合与回调由侧栏给 | `web/src/page/mainPage/components/shell/SessionMenu.tsx` | 改菜单项、定位或浮窗样式 |
 | `CollapseBubbles.tsx` | 收起态左上角的两个入口气泡；绝对定位在 `.appFrame` 上（不参与 grid），只在收起态可见 | `web/src/page/mainPage/components/shell/CollapseBubbles.tsx` | 改收起态入口 |
-| `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px；含工具管理扳手、「我的 Bangumi」人形、置顶上箭头、归档收纳盒与更多三点 | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |
+| `icons.tsx` | 外壳图标（侧栏与收起态气泡共用）：16×16、`currentColor`、屏幕折算 1.4px；含新建会话、「我的 Bangumi」人形、置顶上箭头、归档收纳盒、更多三点、工具管理扳手与设置齿轮共七枚；折叠钮的三横线图标已移到共享层 `web/src/components/icons/PanelIcon.tsx`（agent 页也用） | `web/src/page/mainPage/components/shell/icons.tsx` | 改外壳图标；加一枚新图标 |
 
 ### composer/ —— 输入区
 
@@ -93,7 +91,7 @@
 
 **2. 外壳图标规格只有一处。**
 
-- **规则**：外壳图标统一在 `icons.tsx` 定义（16×16 显示、`fill="none"`、`currentColor`、描边屏幕折算 1.4px）；侧栏与收起态气泡共用它，不各画一套，也不在别处混用 1.2 / 1.3 / 1.5 的线宽。
+- **规则**：外壳图标统一在 `icons.tsx` 定义（16×16 显示、`fill="none"`、`currentColor`、描边屏幕折算 1.4px）；侧栏与收起态气泡共用它，不各画一套，也不在别处混用 1.2 / 1.3 / 1.5 的线宽。**被两个页面消费的图标进共享层**：折叠钮的三横线 `PanelIcon` 在 `web/src/components/icons/PanelIcon.tsx`，主界面折叠钮、收起气泡与 agent 页共用。
 - **为什么**：同一个外壳里的图标规格只有一处，改一次全体生效。
 - **后果**：混用线宽会让图标看起来「有的粗有的细」，而且调整规格时必然漏改其中一处。
 

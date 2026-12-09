@@ -6,7 +6,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { isRecord } from '../utils/payload';
+import { isRecord } from '../../utils/labPayload';
 
 /** 表单入参 */
 export interface LabPayloadFormProps {

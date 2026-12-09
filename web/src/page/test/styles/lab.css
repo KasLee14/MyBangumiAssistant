@@ -1,19 +1,11 @@
-/* 实验室三列框架 */
-.labFrame {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 424px;
-  height: 100vh;
-  background: var(--bgm-surface-alt);
-}
-
-/* 左列卡片列表 */
+/* 左列卡片列表：嵌在测试页侧栏里 */
 .labSide {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: var(--app-space-12) var(--app-space-8);
-  background: var(--bgm-surface);
-  border-right: 1px solid var(--bgm-border-soft);
+  padding: var(--app-space-4) 0 var(--app-space-8);
+  overflow: hidden;
 }
 
 /* 左列标题 */
@@ -31,6 +23,7 @@
 /* 卡片导航列表 */
 .labList {
   display: grid;
+  flex: 1;
   gap: 2px;
   min-height: 0;
   overflow-y: auto;

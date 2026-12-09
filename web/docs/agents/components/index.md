@@ -1,12 +1,10 @@
 # components：跨页面共享组件层
 
-> 覆盖 `web/src/components/` ｜ 核对 2026-12-01
-
 ## 功能介绍
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分六块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，侧栏会话行与轮次导航共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
+本层分八块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，侧栏会话行与轮次导航共用）、`web/src/components/icons/`（共享图标，主界面侧栏与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
 
 ## 索引
 
@@ -140,6 +138,25 @@
 | `index.tsx` | `BranchMenu`：分组折叠、活动项沿分支高亮、左侧滑块；分组与选中值由调用方传入 | `web/src/components/branchMenu/index.tsx` | 改树形导航或分支动画 |
 | `branchMenu.css` | 主干、分支线、滑块与选中态样式 | `web/src/components/branchMenu/branchMenu.css` | 改分支菜单外观 |
 
+### icons/ —— 共享图标
+
+`web/src/components/icons/` 放**被两个及以上页面消费**的图标。当前只有侧栏折叠钮与收起态气泡用的三横线 `PanelIcon`：主界面侧栏与 Agent 配置页共用，规格同外壳图标（16×16、`currentColor`、描边 1.4px）。
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `PanelIcon.tsx` | 折叠/展开侧栏图标：三横线，只画形状；主界面折叠钮、收起态气泡与 agent 页折叠钮共用 | `web/src/components/icons/PanelIcon.tsx` | 改折叠图标形状 |
+
+### segment/ —— 橡皮分段
+
+`web/src/components/segment/` 是**橡皮分段**：胶囊底 + 白色滑块，切换时滑块先横向拉长跨过两槽、再收缩到目标。agent 页的「提示词 / 工具」与 test 页的「基准图 / 本次截图 / 差异图」共用。
+
+分段值由调用方传入，组件只负责播放过渡；滑块尺寸全部由 DOM 实测（`offsetLeft` / `offsetWidth`），不做百分比换算。
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `index.tsx` | `Segment`：切换时先拉长再收缩；初始化与尺寸变化时直接落位，卸载时清理定时器 | `web/src/components/segment/index.tsx` | 改分段交互或动画节奏 |
+| `segment.css` | 胶囊底、分段按钮与滑块材质 | `web/src/components/segment/segment.css` | 改分段外观 |
+
 ### hoverCard/ —— 悬停浮窗
 
 `web/src/components/hoverCard/` 是**悬停浮窗**：鼠标停在锚点上时，在锚点一侧渲染一张玻璃文本卡。两个消费方分属不同层——主界面侧栏（`Sidebar.tsx`）与共享会话容器（`Stage.tsx`），因此提到共享层。
@@ -155,7 +172,7 @@
 
 ### 浮标能力（已迁出）
 
-浮标的几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` 与 `web/src/utils/dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`。`components/` 不再有 `dock/`；主界面测试台与实验室视觉测试台直接引 `utils/`。
+浮标的几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` 与 `web/src/utils/dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`。`components/` 不再有 `dock/`；主界面测试台与视觉测试台直接引 `utils/`。
 
 ## 规则
 

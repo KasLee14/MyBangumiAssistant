@@ -8,10 +8,10 @@ import type { ReactNode } from 'react';
 
 import { RESULT_SPECS } from '@bgm/contract';
 
-import { toolFamilyOf, ToolResultView } from '../../../components/views';
-import type { ToolItemView, ToolResultView as ToolResultData } from '../../../types/protocol';
-import type { LabCase, LabView } from '../types';
-import { isRecord } from '../utils/payload';
+import { toolFamilyOf, ToolResultView } from '../../../../components/views';
+import type { ToolItemView, ToolResultView as ToolResultData } from '../../../../types/protocol';
+import type { LabCase, LabView } from '../../types/lab';
+import { isRecord } from '../../utils/labPayload';
 
 /** 空结果：列表清空、日历每天清空 */
 function emptyOf(payload: unknown): unknown {

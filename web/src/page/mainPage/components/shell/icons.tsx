@@ -1,7 +1,7 @@
 /**
  * 外壳图标
  *
- * 职责：提供侧栏与气泡共用的八枚 16px 图标。
+ * 职责：提供主界面外壳与气泡共用的七枚 16px 图标。
  * 边界：不含业务语义，只画形状。
  */
 import type { ReactNode } from 'react';
@@ -22,20 +22,6 @@ export function MeIcon(): ReactNode {
       <circle cx="8" cy="5.4" r="2.5" stroke="currentColor" strokeWidth="1.4" />
       <path
         d="M3.4 13.2c.5-2.4 2.3-3.7 4.6-3.7s4.1 1.3 4.6 3.7"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/** 折叠或展开侧栏 */
-export function PanelIcon(): ReactNode {
-  return (
-    <svg {...ICON}>
-      <path
-        d="M2.5 3.5h11M2.5 8h11M2.5 12.5h11"
         stroke="currentColor"
         strokeWidth="1.4"
         strokeLinecap="round"

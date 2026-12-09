@@ -1,0 +1,369 @@
+/* 左侧侧栏：白底 + 边缘投影，可收起 */
+.testSide {
+  grid-area: side;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--app-space-8);
+  overflow: hidden;
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-edge);
+}
+
+/* 侧栏子项锁宽 */
+.testFrame .testSide > * {
+  width: var(--app-sidebar-content);
+  transition: transform var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 收起时侧栏不外溢 */
+.testFrame[data-sidebar='collapsed'] .testSide {
+  padding: 0;
+  box-shadow: none;
+}
+
+/* 收起时子项仍按展开宽排 */
+.testFrame[data-sidebar='collapsed'] .testSide > * {
+  transform: translateX(calc(-1 * var(--app-sidebar-full)));
+}
+
+/* 侧栏顶部行 */
+.testSideTop {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-6);
+  padding: 0 2px var(--app-space-10);
+}
+
+/* 品牌 */
+.testSideBrand {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 15px/1.2 var(--bgm-font);
+  letter-spacing: var(--app-tracking-title);
+  color: var(--bgm-text-strong);
+}
+
+/* 图标按钮 */
+.testIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-control);
+  background: transparent;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 图标按钮悬停 */
+.testIconButton:hover {
+  background: var(--app-surface-tint);
+  border-color: var(--app-hairline);
+  color: var(--bgm-text-strong);
+}
+
+/* 图标按钮焦点环 */
+.testIconButton:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 菜单滚动区 */
+.testSideScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--app-space-4) 0 var(--app-space-8);
+}
+
+/* 侧栏底部动作行 */
+.testSideFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-8);
+  padding: var(--app-space-10) 2px 2px;
+  border-top: 1px solid var(--app-hairline);
+}
+
+/* 主区：白底 */
+.testMain {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--app-surface);
+}
+
+/* 顶部视图分段：占位一行，不盖内容 */
+.testTopbar {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--app-hairline);
+  background: var(--bgm-surface);
+}
+
+/* 主内容滚动区 */
+.testContent {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 52px 90px;
+}
+
+/* 视觉测试台的图视图切换行 */
+.testViewBar {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 14px;
+}
+
+/* 组件实验室：预览 + 载荷两列 */
+.testLabBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 424px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 两栏工作台 */
+.testWorkbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 26px;
+  align-items: start;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+/* 大图区 */
+.testStage {
+  min-width: 0;
+}
+
+/* 大图区头行 */
+.testStageBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+/* 尺寸提示 */
+.testStageHint {
+  margin-left: auto;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 画布 */
+.testCanvas {
+  padding: 18px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 18px;
+  background: var(--bgm-surface-alt);
+  overflow: auto;
+}
+
+/* 大图 */
+.testHero {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 大图图片 */
+.testHero img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--bgm-r-md);
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 大图标签 */
+.testHeroTag {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 空态 */
+.testEmpty {
+  margin: 0;
+  padding: 20px 0;
+  color: var(--bgm-text-weak);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 判定栏 */
+.testJudge {
+  padding: 16px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-lift);
+}
+
+/* 判定标题 */
+.testJudgeTitle {
+  margin: 0 0 10px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* 判定行 */
+.testFacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--bgm-text);
+}
+
+/* 提示 */
+.testHint {
+  margin: 0;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 失败信息 */
+.testProblem {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bgm-danger-border);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+  font: var(--app-font-note);
+}
+
+/* 步骤折叠 */
+.testStepsFold {
+  margin-top: 12px;
+}
+
+/* 步骤列表 */
+.testSteps {
+  margin: 8px 0 0;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+/* 一步 */
+.testStep {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 步骤标题 */
+.testStepTitle {
+  color: var(--bgm-text-strong);
+  font-weight: 500;
+}
+
+/* 步骤说明 */
+.testStepSummary {
+  color: var(--bgm-text-weak);
+}
+
+/* 动作行 */
+.testActions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+/* 动作行占位 */
+.testSpacer {
+  flex: 1;
+}
+
+/* 状态徽标 */
+.testBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-pill);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-tiny);
+  white-space: nowrap;
+}
+
+/* 徽标符号 */
+.testBadgeMark {
+  font-weight: 600;
+}
+
+/* 通过 */
+.testBadge[data-status='pass'] {
+  border-color: var(--bgm-success-border);
+  background: color-mix(in srgb, var(--bgm-success) 10%, #fff);
+  color: var(--bgm-success);
+}
+
+/* 有变化 */
+.testBadge[data-status='changed'] {
+  border-color: color-mix(in srgb, var(--bgm-warn) 40%, #fff);
+  background: color-mix(in srgb, var(--bgm-warn) 10%, #fff);
+  color: var(--bgm-warn);
+}
+
+/* 失败 */
+.testBadge[data-status='error'] {
+  border-color: var(--bgm-danger-border);
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+}
+
+/* 缺基线与基线多余 */
+.testBadge[data-status='missing'],
+.testBadge[data-status='orphan'] {
+  border-color: color-mix(in srgb, var(--bgm-interactive) 40%, #fff);
+  background: color-mix(in srgb, var(--bgm-interactive) 10%, #fff);
+  color: var(--bgm-interactive);
+}
+
+/* 未跑 */
+.testBadge[data-status='idle'] {
+  color: var(--bgm-text-weak);
+}
+
+@media (max-width: 1100px) {
+  /* 窄屏：判定栏下移 */
+  .testWorkbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

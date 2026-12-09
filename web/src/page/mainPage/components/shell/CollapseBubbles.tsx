@@ -6,8 +6,9 @@
  */
 import type { ReactNode } from 'react';
 
+import { PanelIcon } from '../../../../components/icons/PanelIcon';
 import { useActions } from '../../../../store';
-import { EditIcon, PanelIcon } from './icons';
+import { EditIcon } from './icons';
 
 /** 收起态气泡入口 */
 export function CollapseBubbles(): ReactNode {

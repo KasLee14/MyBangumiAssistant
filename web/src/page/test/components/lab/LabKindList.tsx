@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import type { ToolResultKind } from '@bgm/contract';
 
-import type { LabView } from '../types';
+import type { LabView } from '../../types/lab';
 
 /** 列表入参 */
 export interface LabKindListProps {

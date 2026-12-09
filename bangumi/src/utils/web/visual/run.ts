@@ -53,7 +53,7 @@ export interface VisualRunOptions {
   readonly origin: string;
   /** 单条上限 */
   readonly timeoutMs: number;
-  /** 宿主访问令牌；带上它才能在受保护的页面上打开实验室 */
+  /** 宿主访问令牌；带上它才能在受保护的页面上打开测试页 */
   readonly token?: string;
   /** 复用的浏览器；省略时本函数自己起一个并在结束时关掉 */
   readonly browser?: Browser;
@@ -289,14 +289,14 @@ export async function executeVisualCase(
     const page = await context.newPage();
 
     const markOpen = Date.now();
-    const url = `${options.origin}/lab?kind=${encodeURIComponent(def.kind)}&case=${encodeURIComponent(def.case)}&visual=1`;
+    const url = `${options.origin}/test?tab=lab&kind=${encodeURIComponent(def.kind)}&case=${encodeURIComponent(def.case)}`;
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.locator(DOM.preview).waitFor({ state: 'visible', timeout: options.timeoutMs });
     await page.addStyleTag({ content: SHOT_CSS });
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    steps.push(step('打开实验室', `${def.kind} · ${def.case}`, markOpen));
+    steps.push(step('打开组件实验室', `${def.kind} · ${def.case}`, markOpen));
 
     const payload = phase === 'reference' ? (def.baselinePayload ?? def.payload) : def.payload;
     if (payload !== undefined) {

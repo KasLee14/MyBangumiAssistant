@@ -7,7 +7,7 @@
 /** 页面级路径 */
 export const PATH = {
   home: '/',
-  lab: '/lab',
   tools: '/tools',
-  agent: '/agent'
+  agent: '/agent',
+  test: '/test'
 } as const;

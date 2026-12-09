@@ -8,13 +8,14 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
+import { PanelIcon } from '../../../../components/icons/PanelIcon';
 import { PATH } from '../../../../constants/paths';
 import { useActions, useAppSelector } from '../../../../store';
 import type { SessionOptionView } from '../../../../types/protocol';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { orderSessions } from '../../utils/orderSessions';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
-import { ArchiveIcon, EditIcon, GearIcon, MeIcon, PanelIcon, WrenchIcon } from './icons';
+import { ArchiveIcon, EditIcon, GearIcon, MeIcon, WrenchIcon } from './icons';
 import { SessionMenu } from './SessionMenu';
 import { SessionRow } from './SessionRow';
 
@@ -135,12 +136,12 @@ export function Sidebar(): ReactNode {
           className="appBrandAction appSidebarBrand"
           role="button"
           tabIndex={0}
-          title="双击进入卡片实验室"
+          title="双击进入测试页"
           onDoubleClick={() => {
-            void navigate(PATH.lab);
+            void navigate(PATH.test);
           }}
           onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') void navigate(PATH.lab);
+            if (event.key === 'Enter' || event.key === ' ') void navigate(PATH.test);
           }}
         >
           Bangumi 助手

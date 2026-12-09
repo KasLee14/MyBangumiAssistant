@@ -1,0 +1,67 @@
+# test：测试页
+
+## 功能介绍
+
+`/test` 是**开发期的测试页**，两个视图用顶部分段切换，共用同一套外壳（左侧栏 + 主区）与顶部切换：
+
+- **组件实验室**：原 `/lab` 的内容——左侧按分组列出 18 种 `result.kind`，主区用真实视图渲染示例载荷，右侧字段表单与原始 JSON 编辑。它不请求宿主、不读会话，全部在前端内存里模拟；`?tab=lab&kind=subject_search&case=empty` 可直接落到某个种类与边界状态。
+- **视觉测试台**：左侧按场景类别列出视觉用例（`BranchMenu`，行尾是状态徽标），主区在「基准图 / 本次截图 / 差异图」三视图之间切换，右侧是判定（差异像素、占比、尺寸、阈值、可折叠步骤），底部是执行与批准动作。只显示本次打开后的结果，刷新即清空。
+
+两个视图的侧栏内容随 tab 切换：组件实验室是种类列表，视觉测试台是用例菜单；外壳（白底、边缘投影、可收起）与 agent 页同款。
+
+执行、截图、像素比对与基线读写都在宿主（`bangumi/src/utils/web/visual/`），页面只发起请求并轮询进度。
+
+## 索引
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `index.tsx` | 页面装配：tab 状态、组件实验室状态、视觉测试台状态与轮询；外壳复用 `.appFrame` / `.appConversation` | `web/src/page/test/index.tsx` | 改页面骨架、tab 切换或执行流程 |
+| `components/LabWorkbench.tsx` | 组件实验室主区：顶栏（面包屑/边界状态/重置）+ 预览 + 右侧载荷两列 | `web/src/page/test/components/LabWorkbench.tsx` | 改实验室布局或顶栏 |
+| `components/lab/LabKindList.tsx` | 组件实验室侧栏：按分组列出种类并高亮当前项（`data-lab-kind` 钩子） | `web/src/page/test/components/lab/LabKindList.tsx` | 改种类分组与导航 |
+| `components/lab/LabPreview.tsx` | 把载荷与边界状态装配成假 `ToolItemView`，交给 `ToolResultView`（`data-lab-preview` 钩子） | `web/src/page/test/components/lab/LabPreview.tsx` | 改预览的装配方式或失败文案 |
+| `components/lab/LabPayloadForm.tsx` | 字段表单：文本 / 数字 / 布尔 / JSON 控件；对象展开成子字段，对象数组按项编辑 | `web/src/page/test/components/lab/LabPayloadForm.tsx` | 改字段控件或数组编辑 |
+| `components/lab/LabRawPayload.tsx` | 整段 JSON 编辑（语法错时保留上一份载荷）与重置示例（`data-lab-raw` 钩子） | `web/src/page/test/components/lab/LabRawPayload.tsx` | 改原始载荷编辑 |
+| `constants/labViews.ts` | 引用共享 `PREVIEW_VIEWS`，并列出 5 种边界状态 | `web/src/page/test/constants/labViews.ts` | 改边界状态选项 |
+| `types/lab.ts` | 转发共享 `PreviewView` 为 `LabView`，并定义 `LabCase` | `web/src/page/test/types/lab.ts` | 改实验室的数据形状 |
+| `utils/labPayload.ts` | `isRecord` 与 `cloneSample`（示例深拷贝，避免表单改到模块常量） | `web/src/page/test/utils/labPayload.ts` | 改示例拷贝或对象收窄 |
+| `components/TestSidebar.tsx` | 视觉测试台侧栏：用例分组 + 状态徽标，底部「只跑未通过 / 跑全部」 | `web/src/page/test/components/TestSidebar.tsx` | 改用例菜单、徽标或批量动作 |
+| `components/TestCaseView.tsx` | 视觉测试台主区：三段大图、判定、可折叠步骤与底部动作 | `web/src/page/test/components/TestCaseView.tsx` | 改大图、判定栏或动作 |
+| `utils/cases.tsx` | 用例派生：分组、状态与徽标文案、未通过计数 | `web/src/page/test/utils/cases.tsx` | 改分组顺序、徽标文案或判定 |
+| `styles/lab.css` | 组件实验室皮肤：侧栏种类列表、预览区、载荷表单、字段控件与数组子卡 | `web/src/page/test/styles/lab.css` | 改组件实验室皮肤 |
+| `styles/test.css` | 测试页框架：顶部占位分段、侧栏、主区两列与视觉测试台的大图判定 | `web/src/page/test/styles/test.css` | 改测试页皮肤 |
+| `web/src/components/segment/index.tsx` | 橡皮分段（共享）：顶部 tab 与图视图切换共用 | `web/src/components/segment/index.tsx` | 改分段动画或尺寸 |
+
+## 规则
+
+**1. 视觉测试台只发起与展示，不自己算差异。**
+
+- **规则**：执行、截图、像素比对、基线读写都在宿主；页面只调 `fetchVisualCases` / `runVisualRegression` / `fetchVisualProgress` / `approveVisualBaseline` 并渲染。基线按平台分目录；执行器固定有头、按 2x 设备像素比截图。
+- **为什么**：浏览器侧既没有稳定的渲染环境，也没有平台基线；在前端算一份只会和宿主的口径分叉。
+- **后果**：前端自算折扣（比如拿 `html2canvas`）会得到与基线不可比的图，红灯绿灯都不作数。
+
+**2. 组件实验室只在前端模拟。**
+
+- **规则**：预览必须经过 `ToolResultView`（`LabPreview` 只装配 `ToolItemView`），边界状态只造状态不改组件；实验室不请求宿主、不读会话。
+- **为什么**：容器的四类回落（空结果、失败、未登记种类、未登记工具）是线上行为的一部分；绕开容器就测不到回落。
+- **后果**：实验室永远显示「正常」，回落逻辑直到线上才第一次被执行。
+
+**3. 外壳复用主界面类名，不另写栅格与收起动画。**
+
+- **规则**：根节点挂 `.appFrame`（带 `data-sidebar`），主区挂 `.appConversation`，收起入口用 `.appCollapseBubbles`；侧栏是页面自己的 `.testSide`。侧栏开合读写 `state.ui.collapsed` 与 `actions.toggleSidebar`，并挂 `useResponsiveCollapse`。
+- **为什么**：主界面侧栏的宽度、白底、边缘阴影与收起动画只有一份实现，页面各写一套必然漂移。
+
+**4. 执行器契约：URL 参数与 `data-lab-*` 钩子两边一起改。**
+
+- **规则**：视觉回归执行器（`bangumi/src/utils/web/visual/run.ts`）打开 `/test?tab=lab&kind=<kind>&case=<case>`，靠 `data-lab-kind`、`data-lab-raw`、`data-lab-preview` 三个属性定位并截图；前端改 URL 参数名或这三个属性时，执行器同一次改动里同步。
+- **为什么**：选择器与 URL 是跨端契约——前端一改名，执行器只会「等不到元素」然后超时，而快照与构建都不会报错。
+- **后果**：超时 60 秒后整批用例报 `error`，排查时看不出是选择器断了还是页面崩了。
+
+**5. 页面懒加载。**
+
+- **规则**：`web/src/router/routes.tsx` 用 `lazy(import('../page/test'))`；示例载荷与视觉用例不进主包。
+
+## 边界
+
+不覆盖：视图组件本身（`web/src/components/views/`）；结果容器与四态（`web/src/components/views/ToolResultView.tsx`）；视觉执行器、基线图与用例数据（`bangumi/src/utils/web/visual/`）；路由与路径常量（`web/src/router/`、`web/src/constants/paths.ts`）。测试页不写回宿主，也不产生会话记录；批准基线走宿主接口，不在前端写文件。
+
+视觉回归命令是 `npm run check:visual`（跑并比对）与 `npm run visual:approve`（重跑并重建基线），两者都不进 `npm run check`。
