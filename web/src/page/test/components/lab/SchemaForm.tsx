@@ -1,7 +1,7 @@
 /**
- * 模板参数表单
+ * 参数表单
  *
- * 职责：按接口 schema 生成字段、控件与折叠条目。
+ * 职责：按接口 schema 生成顶层字段卡、控件与折叠条目。
  * 边界：不读组件实现，不维护字段词表。
  */
 import { useEffect, useState, type ReactNode } from 'react';
@@ -98,13 +98,25 @@ function spanOf(type: ParamType): number {
   return type.kind === 'object' || type.kind === 'array' ? 2 : 1;
 }
 
+/** 追加一条默认条目 */
+function appendAt(
+  path: ParamPath,
+  list: readonly unknown[],
+  item: ParamType,
+  onChangeAt: (path: ParamPath, next: unknown) => void
+): void {
+  onChangeAt(path, [...list, defaultValue(item)]);
+}
+
 /** JSON 编辑 */
 function JsonInput({
   label,
+  bare,
   value,
   onChange
 }: {
   label: string;
+  bare: boolean;
   value: unknown;
   onChange(next: unknown): void;
 }): ReactNode {
@@ -125,9 +137,11 @@ function JsonInput({
   };
   return (
     <div className="paramField">
-      <div className="paramFieldHead">
-        <span className="paramLabel paramLabelRaw">{label}</span>
-      </div>
+      {bare ? null : (
+        <div className="paramFieldHead">
+          <span className="paramLabel paramLabelRaw">{label}</span>
+        </div>
+      )}
       <textarea
         className="paramInput paramTextarea"
         value={text}
@@ -246,25 +260,31 @@ function ScalarField({
   field,
   path,
   root,
-  onChangeAt
+  onChangeAt,
+  bare
 }: {
   field: ParamField;
   path: ParamPath;
   root: unknown;
   onChangeAt(path: ParamPath, next: unknown): void;
+  bare: boolean;
 }): ReactNode {
+  const input = (
+    <ScalarInput
+      field={field}
+      value={readAt(root, path)}
+      onChange={next => {
+        onChangeAt(path, next);
+      }}
+    />
+  );
+  if (bare) return input;
   return (
     <div className="paramField">
       <div className="paramFieldHead">
         <span className="paramLabel paramLabelRaw">{field.name}</span>
       </div>
-      <ScalarInput
-        field={field}
-        value={readAt(root, path)}
-        onChange={next => {
-          onChangeAt(path, next);
-        }}
-      />
+      {input}
     </div>
   );
 }
@@ -302,13 +322,25 @@ function ObjectField({
   field,
   path,
   root,
-  onChangeAt
+  onChangeAt,
+  bare
 }: {
   field: ParamField;
   path: ParamPath;
   root: unknown;
   onChangeAt(path: ParamPath, next: unknown): void;
+  bare: boolean;
 }): ReactNode {
+  if (bare) {
+    return (
+      <SchemaFields
+        fields={field.type.fields ?? []}
+        path={path}
+        root={root}
+        onChangeAt={onChangeAt}
+      />
+    );
+  }
   return (
     <div className="paramObject">
       <div className="paramObjectHead">
@@ -357,32 +389,36 @@ function ObjectArrayField({
   field,
   path,
   root,
-  onChangeAt
+  onChangeAt,
+  bare
 }: {
   field: ParamField;
   path: ParamPath;
   root: unknown;
   onChangeAt(path: ParamPath, next: unknown): void;
+  bare: boolean;
 }): ReactNode {
   const type = field.type;
   const item = type.item;
   if (item?.kind !== 'object') return null;
   const list = Array.isArray(readAt(root, path)) ? (readAt(root, path) as unknown[]) : [];
   return (
-    <div className="paramArray">
-      <div className="paramArrayHead">
-        <span className="paramLabel paramLabelRaw">{field.name}</span>
-        <span className="paramCount">{list.length}</span>
-        <button
-          type="button"
-          className="paramAdd"
-          onClick={() => {
-            onChangeAt(path, [...list, defaultValue(item)]);
-          }}
-        >
-          + 添加
-        </button>
-      </div>
+    <div className="paramArray paramItemList">
+      {bare ? null : (
+        <div className="paramArrayHead">
+          <span className="paramLabel paramLabelRaw">{field.name}</span>
+          <span className="paramCount">{list.length}</span>
+          <button
+            type="button"
+            className="paramAdd"
+            onClick={() => {
+              appendAt(path, list, item, onChangeAt);
+            }}
+          >
+            + 添加
+          </button>
+        </div>
+      )}
       {list.length === 0 ? <p className="paramEmpty">还没有条目。</p> : null}
       {list.map((_entry, index) => (
         <SchemaItem key={index} open={index === 0} title={pathText([...path, index])}>
@@ -417,12 +453,14 @@ function ScalarArrayField({
   field,
   path,
   root,
-  onChangeAt
+  onChangeAt,
+  bare
 }: {
   field: ParamField;
   path: ParamPath;
   root: unknown;
   onChangeAt(path: ParamPath, next: unknown): void;
+  bare: boolean;
 }): ReactNode {
   const type = field.type;
   const item = type.item;
@@ -430,19 +468,21 @@ function ScalarArrayField({
   const list = Array.isArray(readAt(root, path)) ? (readAt(root, path) as unknown[]) : [];
   return (
     <div className="paramArray">
-      <div className="paramArrayHead">
-        <span className="paramLabel paramLabelRaw">{field.name}</span>
-        <span className="paramCount">{list.length}</span>
-        <button
-          type="button"
-          className="paramAdd"
-          onClick={() => {
-            onChangeAt(path, [...list, defaultValue(item)]);
-          }}
-        >
-          + 添加
-        </button>
-      </div>
+      {bare ? null : (
+        <div className="paramArrayHead">
+          <span className="paramLabel paramLabelRaw">{field.name}</span>
+          <span className="paramCount">{list.length}</span>
+          <button
+            type="button"
+            className="paramAdd"
+            onClick={() => {
+              appendAt(path, list, item, onChangeAt);
+            }}
+          >
+            + 添加
+          </button>
+        </div>
+      )}
       {list.length === 0 ? <p className="paramEmpty">还没有条目。</p> : null}
       {list.map((entry, index) => (
         <div className="schemaRow" key={index}>
@@ -482,18 +522,21 @@ function ArrayField({
   field,
   path,
   root,
-  onChangeAt
+  onChangeAt,
+  bare
 }: {
   field: ParamField;
   path: ParamPath;
   root: unknown;
   onChangeAt(path: ParamPath, next: unknown): void;
+  bare: boolean;
 }): ReactNode {
   const item = field.type.item;
   if (item === undefined || item.kind === 'json') {
     return (
       <JsonInput
         label={field.name}
+        bare={bare}
         value={readAt(root, path)}
         onChange={next => {
           onChangeAt(path, next);
@@ -502,9 +545,13 @@ function ArrayField({
     );
   }
   if (item.kind === 'object') {
-    return <ObjectArrayField field={field} path={path} root={root} onChangeAt={onChangeAt} />;
+    return (
+      <ObjectArrayField field={field} path={path} root={root} onChangeAt={onChangeAt} bare={bare} />
+    );
   }
-  return <ScalarArrayField field={field} path={path} root={root} onChangeAt={onChangeAt} />;
+  return (
+    <ScalarArrayField field={field} path={path} root={root} onChangeAt={onChangeAt} bare={bare} />
+  );
 }
 
 /** 按 schema 选择节点 */
@@ -512,22 +559,29 @@ function SchemaNode({
   field,
   path,
   root,
-  onChangeAt
+  onChangeAt,
+  bare = false
 }: {
   field: ParamField;
   path: ParamPath;
   root: unknown;
   onChangeAt(path: ParamPath, next: unknown): void;
+  bare?: boolean;
 }): ReactNode {
   switch (field.type.kind) {
     case 'object':
-      return <ObjectField field={field} path={path} root={root} onChangeAt={onChangeAt} />;
+      return (
+        <ObjectField field={field} path={path} root={root} onChangeAt={onChangeAt} bare={bare} />
+      );
     case 'array':
-      return <ArrayField field={field} path={path} root={root} onChangeAt={onChangeAt} />;
+      return (
+        <ArrayField field={field} path={path} root={root} onChangeAt={onChangeAt} bare={bare} />
+      );
     case 'json':
       return (
         <JsonInput
           label={field.name}
+          bare={bare}
           value={readAt(root, path)}
           onChange={next => {
             onChangeAt(path, next);
@@ -535,8 +589,58 @@ function SchemaNode({
         />
       );
     default:
-      return <ScalarField field={field} path={path} root={root} onChangeAt={onChangeAt} />;
+      return (
+        <ScalarField field={field} path={path} root={root} onChangeAt={onChangeAt} bare={bare} />
+      );
   }
+}
+
+/** 数组动作：条数与添加 */
+function ArrayActions({ count, onAdd }: { count: number; onAdd(): void }): ReactNode {
+  return (
+    <span className="paramArrayActions">
+      <span className="paramCount">{count}</span>
+      <button type="button" className="paramAdd" onClick={onAdd}>
+        + 添加
+      </button>
+    </span>
+  );
+}
+
+/** 顶层字段卡 */
+function ParamCard({
+  field,
+  root,
+  onChangeAt
+}: {
+  field: ParamField;
+  root: unknown;
+  onChangeAt(path: ParamPath, next: unknown): void;
+}): ReactNode {
+  const path: ParamPath = [field.name];
+  const item = field.type.item;
+  const isList = field.type.kind === 'array' && item !== undefined && item.kind !== 'json';
+  const current = readAt(root, path);
+  const list = isList && Array.isArray(current) ? (current as unknown[]) : [];
+  return (
+    <section className="paramCard appCard">
+      <div className="paramCardHead">
+        <span className="paramCardName">{field.name}</span>
+        {isList ? (
+          <ArrayActions
+            count={list.length}
+            onAdd={() => {
+              if (item === undefined) return;
+              appendAt(path, list, item, onChangeAt);
+            }}
+          />
+        ) : null}
+      </div>
+      <div className="paramCardBody">
+        <SchemaNode field={field} path={path} root={root} onChangeAt={onChangeAt} bare />
+      </div>
+    </section>
+  );
 }
 
 /** 原始参数 */
@@ -628,7 +732,11 @@ export function SchemaForm({
   };
   return (
     <div className="paramForm">
-      <SchemaFields fields={schema.fields} path={[]} root={value} onChangeAt={changeAt} />
+      <div className="paramCards">
+        {schema.fields.map(field => (
+          <ParamCard key={field.name} field={field} root={value} onChangeAt={changeAt} />
+        ))}
+      </div>
       <RawJson label={rawLabel} hook={rawHook} value={value} onChange={onChange} />
       <button type="button" className="paramReset" onClick={onReset}>
         重置示例

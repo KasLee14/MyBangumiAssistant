@@ -255,6 +255,11 @@
   min-width: 0;
 }
 
+/* 对象数组条目列表：行之间不留卡片间距 */
+.paramItemList {
+  gap: 0;
+}
+
 /* 数组头 */
 .paramArrayHead {
   display: flex;
@@ -300,12 +305,9 @@
   min-width: 0;
 }
 
-/* 数组条目 */
-.paramItem {
-  overflow: hidden;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--bgm-r-md);
-  background: var(--bgm-surface);
+/* 数组条目：行之间用发丝线分隔 */
+.paramItem + .paramItem {
+  border-top: 1px solid var(--app-hairline);
 }
 
 /* 数组条目摘要 */
@@ -313,7 +315,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 10px;
+  padding: 11px 2px;
   list-style: none;
   cursor: pointer;
 }
@@ -323,18 +325,13 @@
   display: none;
 }
 
-/* 数组条目摘要悬停 */
-.paramItemHead:hover {
-  background: var(--bgm-surface-alt);
-}
-
 /* 条目标题 */
 .paramItemTitle {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--bgm-text-strong);
-  font: 500 13px/1.4 var(--bgm-font);
+  color: var(--bgm-text-muted);
+  font: 500 12px/1.4 var(--bgm-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -354,8 +351,7 @@
 
 /* 条目正文 */
 .paramItemBody {
-  padding: 10px;
-  border-top: 1px solid var(--app-hairline);
+  padding: 0 2px 14px;
 }
 
 /* 条目脚注 */
@@ -363,7 +359,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--app-hairline);
   color: var(--bgm-text-weak);
   font: var(--app-font-tiny);
 }
@@ -490,4 +488,60 @@
 .paramReset:hover {
   border-color: var(--bgm-border);
   color: var(--bgm-text-strong);
+}
+
+/* 顶层字段卡堆叠 */
+.paramCards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 字段卡：材质来自 .appCard，这里只归零内边距 */
+.paramCard {
+  padding: 0;
+}
+
+/* 字段卡不做悬停抬升：输入容器不是可点展示块 */
+.paramCard:hover,
+.paramCard:active {
+  transform: none;
+  box-shadow: var(--app-shadow-lift);
+}
+
+/* 卡头：顶层字段名所在行 */
+.paramCardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 11px;
+  border-bottom: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-card) var(--app-radius-card) 0 0;
+  background: var(--bgm-surface-alt);
+}
+
+/* 顶层字段名 */
+.paramCardName {
+  font: 600 14px/1.3 var(--bgm-mono);
+  color: var(--bgm-text-strong);
+  letter-spacing: -0.01em;
+}
+
+/* 卡头右侧的数组动作 */
+.paramArrayActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 卡头里的添加按钮 */
+.paramCardHead .paramAdd {
+  height: 24px;
+  margin-left: 0;
+}
+
+/* 卡体 */
+.paramCardBody {
+  padding: 12px 14px 14px;
 }

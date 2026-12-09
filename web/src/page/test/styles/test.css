@@ -183,7 +183,7 @@
   color: var(--bgm-primary);
 }
 
-/* 右侧参数列：白底 + 向左边缘投影 */
+/* 右侧参数列：粉调底 + 向左边缘投影 */
 .testLabSide {
   position: relative;
   z-index: 2;
@@ -191,7 +191,7 @@
   flex-direction: column;
   min-height: 0;
   border-left: 1px solid var(--app-hairline);
-  background: var(--bgm-surface);
+  background: var(--bgm-bg);
   box-shadow: var(--app-shadow-edge-left);
 }
 
