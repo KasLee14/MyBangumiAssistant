@@ -1,8 +1,8 @@
 /**
  * 测试页
  *
- * 职责：装配组件测试台与视觉实验室两个视图，共用侧栏外壳与顶部切换。
- * 边界：组件测试台只在前端模拟；视觉实验室的判定与步骤由宿主回传。
+ * 职责：装配模板工作台、组件工作台与视觉实验室三个视图。
+ * 边界：两个工作台只在前端模拟；视觉实验室的判定与步骤由宿主回传。
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -11,6 +11,8 @@ import type { ToolResultKind } from '@bgm/contract';
 
 import { PanelIcon } from '../../components/icons/PanelIcon';
 import { Segment } from '../../components/segment';
+import { TEMPLATE_PREVIEWS } from '../../components/views';
+import type { TemplatePreview } from '../../components/views';
 import { useActions, useAppSelector, useResponsiveCollapse } from '../../store';
 import type { VisualCaseView, VisualCatalogView, VisualRunView } from '../../types/protocol';
 import {
@@ -21,8 +23,11 @@ import {
   runVisualRegression
 } from '../../utils/api';
 import { LabKindList } from './components/lab/LabKindList';
+import { LabTemplateList } from './components/lab/LabTemplateList';
 import { LabParams } from './components/LabParams';
 import { LabWorkbench } from './components/LabWorkbench';
+import { TemplateParams } from './components/TemplateParams';
+import { TemplateWorkbench } from './components/TemplateWorkbench';
 import { TestCaseView } from './components/TestCaseView';
 import { TestSidebar } from './components/TestSidebar';
 import { LAB_CASES, LAB_VIEWS } from './constants/labViews';
@@ -30,9 +35,10 @@ import type { LabCase, LabView } from './types/lab';
 import { DEFAULT_OPEN, isBad, sectionsOf, staleCount } from './utils/cases';
 import { cloneSample } from './utils/labPayload';
 
-/** 两个视图 */
+/** 三个视图 */
 const TABS = [
-  { value: 'lab', label: '组件测试台' },
+  { value: 'template', label: '模板工作台' },
+  { value: 'lab', label: '组件工作台' },
   { value: 'visual', label: '视觉实验室' }
 ];
 
@@ -42,8 +48,9 @@ const INITIAL_KIND: ToolResultKind = 'subject_search';
 /** 进度轮询间隔 */
 const POLL_MS = 700;
 
-/** 取查询串里的视图，非法值回落组件测试台 */
+/** 取查询串里的视图，非法值回落组件工作台 */
 function tabOf(value: string | null): string {
+  if (value === 'template') return 'template';
   return value === 'visual' ? 'visual' : 'lab';
 }
 
@@ -51,6 +58,11 @@ function tabOf(value: string | null): string {
 function kindOf(value: string | null): ToolResultKind {
   const found = LAB_VIEWS.find(item => item.kind === value);
   return found === undefined ? INITIAL_KIND : found.kind;
+}
+
+/** 取查询串里的模板，未登记时回落首屏 */
+function templateOf(value: string | null): TemplatePreview {
+  return TEMPLATE_PREVIEWS.find(item => item.id === value) ?? TEMPLATE_PREVIEWS[0];
 }
 
 /** 取查询串里的边界状态，非法值回落正常 */
@@ -69,9 +81,15 @@ export function TestPage(): ReactNode {
   const kind = kindOf(params.get('kind'));
   const labCase = caseOf(params.get('case'));
   const labView: LabView | undefined = LAB_VIEWS.find(item => item.kind === kind) ?? LAB_VIEWS[0];
+  const template = templateOf(params.get('template'));
   const [payload, setPayload] = useState<unknown>(() =>
     labView === undefined ? null : cloneSample(labView.sample)
   );
+  const [templateEdit, setTemplateEdit] = useState<{ id: string; value: unknown }>(() => ({
+    id: template.id,
+    value: cloneSample(template.sample)
+  }));
+  const templateProps = templateEdit.id === template.id ? templateEdit.value : template.sample;
 
   const [catalog, setCatalog] = useState<VisualCatalogView | null>(null);
   /** 本次打开页面后的执行结果；不读历史，刷新后为空 */
@@ -210,6 +228,8 @@ export function TestPage(): ReactNode {
   const switchTab = (next: string): void => {
     update(p => {
       p.set('tab', next);
+      if (next === 'template') p.set('template', template.id);
+      else p.delete('template');
     });
   };
 
@@ -220,12 +240,26 @@ export function TestPage(): ReactNode {
     });
   };
 
+  const selectTemplate = (id: string): void => {
+    update(p => {
+      p.set('template', id);
+    });
+  };
+
   const resetLab = (): void => {
     if (labView === undefined) return;
     setPayload(cloneSample(labView.sample));
     update(p => {
       p.delete('case');
     });
+  };
+
+  const resetTemplate = (): void => {
+    setTemplateEdit({ id: template.id, value: cloneSample(template.sample) });
+  };
+
+  const changeTemplateProps = (next: unknown): void => {
+    setTemplateEdit({ id: template.id, value: next });
   };
 
   const runOne = current;
@@ -246,6 +280,12 @@ export function TestPage(): ReactNode {
         </div>
         {tab === 'lab' ? (
           <LabKindList views={LAB_VIEWS} current={kind} onSelect={selectKind} />
+        ) : tab === 'template' ? (
+          <LabTemplateList
+            templates={TEMPLATE_PREVIEWS}
+            current={template.id}
+            onSelect={selectTemplate}
+          />
         ) : (
           <TestSidebar
             groups={groups}
@@ -315,6 +355,16 @@ export function TestPage(): ReactNode {
                   p.set('case', item.case);
                 });
               }}
+            />
+          </div>
+        ) : tab === 'template' ? (
+          <div className="testLabBody">
+            <TemplateWorkbench template={template} props={templateProps} />
+            <TemplateParams
+              template={template}
+              props={templateProps}
+              onProps={changeTemplateProps}
+              onReset={resetTemplate}
             />
           </div>
         ) : (

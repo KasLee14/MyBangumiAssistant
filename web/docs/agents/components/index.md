@@ -32,8 +32,10 @@
 |---|---|---|---|
 | `index.ts` | 视图入口：交付 `ToolResultView`、数据池、预览与正文标记解析；外部只从这里进，`template-cards/`、`parts/` 与 `registry` 不再被外部按文件名引用 | `web/src/components/views/index.ts` | 加 / 改视图公共面 |
 | `registry.tsx` | `TOOL_VIEWS`：kind → 业务组件；18 种结果各挂一个业务组件，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个业务组件」 |
-| `preview/index.tsx` | 共享预览：`PreviewView` 描述 18 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
-| `preview/samples/*.json` | 18 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
+| `preview/index.tsx` | 共享预览：`PreviewView` 描述 18 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；组件工作台与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
+| `preview/samples/*.json` | 18 份真实载荷快照（组件工作台与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
+| `preview/templates.tsx` | 模板工作台登记：`TemplatePreview`、`TEMPLATE_PREVIEWS` 与 `TemplateStage`，负责 12 个模板的示例与渲染入口；通过 `views/index.ts` 暴露给测试页 | `web/src/components/views/preview/templates.tsx` | 加 / 改模板工作台的模板表、示例或渲染入口 |
+| `preview/template-samples.ts` | 12 份模板示例 props（按各模板 props 类型注解） | `web/src/components/views/preview/template-samples.ts` | 改模板示例参数 |
 | `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并；`subjectQueries` 记作品来源搜索词，来源映射记来源作品或来源人物；放送表里的作品也按摘要进作品池），出口调 `auditPool` 校验引用完整性并告警一次，`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `staffSubjects`、`characterSubjects`、`characterPersons`、`episodeSubjects` 分别记源作品或源人物 | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
 | `show/parse.ts` | 展示标记解析：`splitShowLine` 认整行与行内标记（意图 + `key=value` 参数，允许列表前缀），按 `@bgm/contract` 的 `SHOW_SPECS` 校验意图与参数白名单，非法标记整段丢弃并告警一次 | `web/src/components/views/show/parse.ts` | 改标记语法、参数校验或降级 |
 | `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload, dropped? }` 或 `{ missing }`（缺什么数据），`dropped` 是标记里请求了但没取到的条数；`comments` 与 `collections` 都能按标记里的 `ids` 挑（`comments` 最多 3 条）；`entities` 与 `ranked` 在作品同源时把来源搜索词带进载荷，供卡底回链使用；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
@@ -68,7 +70,7 @@
 | 档案（`dossier/`） | `PersonDetail` · `CharacterDetail` | 人物详情 · 角色详情 | 左相框 + 右栏：标题旁收藏数、事实行、资料行、简介 |
 | 单集摘要（`episode-summary/`） | `EpisodeDetail` | 单集详情 | 一行集号、标题与元信息，简介作正文 |
 
-**模板边界**：模板不认 `kind`、不读 store、不引业务组件；模板之间不互引；视觉零件（`parts/`）只给模板与容器用，业务组件不引；`format/` 是文本转换的叶子，业务与模板都能用。新增一种结果先找现有形态复用，只有出现新形态才建模板目录；新增形态只动该模板目录与它的业务组件，不碰别的模板。
+**模板边界**：模板不认 `kind`、不读 store、不引业务组件；模板之间不互引；视觉零件（`parts/`）只给模板与容器用，业务组件不引；`format/` 是文本转换的叶子，业务与模板都能用。模板工作台的示例参数放在 `preview/template-samples.ts`，由 `preview/templates.tsx` 登记；这是模板层唯一对外的工作台数据。新增一种结果先找现有形态复用，只有出现新形态才建模板目录；新增形态只动该模板目录与它的业务组件，不碰别的模板。
 
 #### 实体池的入池口径
 

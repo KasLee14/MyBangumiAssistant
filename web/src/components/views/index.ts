@@ -9,6 +9,8 @@ export { buildPool, toolNameForKind } from './pool';
 export type { ViewPool } from './pool';
 export { previewViewOf, PreviewStage, PREVIEW_VIEWS, toolFamilyOf } from './preview';
 export type { PreviewView } from './preview';
+export { TEMPLATE_PREVIEWS, TemplateStage } from './preview/templates';
+export type { TemplateId, TemplatePreview } from './preview/templates';
 export { splitShowLine } from './show/parse';
 export type { ShowBlock } from './show/parse';
 export { entityNamesOf, isMissing, resolveShow } from './show/resolve';

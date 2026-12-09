@@ -229,6 +229,13 @@
   padding: 14px 16px;
 }
 
+/* 模板参数说明 */
+.testLabSideHint {
+  margin: 0 0 10px;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+}
+
 /* 面板页签行 */
 .testLabTabs {
   display: flex;

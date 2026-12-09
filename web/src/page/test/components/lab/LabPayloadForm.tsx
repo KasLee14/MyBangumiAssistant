@@ -1,8 +1,8 @@
 /**
- * 载荷字段表单
+ * 对象字段表单
  *
- * 职责：按值类型渲染文本、数字、布尔与 JSON 控件并回写载荷。
- * 边界：只改当前载荷，不判断视图能否渲染。
+ * 职责：按值类型渲染文本、数字、布尔与 JSON 控件并回写对象。
+ * 边界：只改当前对象，不判断视图能否渲染。
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -10,9 +10,9 @@ import { isRecord } from '../../utils/labPayload';
 
 /** 表单入参 */
 export interface LabPayloadFormProps {
-  /** 当前载荷 */
+  /** 当前对象值 */
   readonly payload: unknown;
-  /** 载荷变化回调 */
+  /** 值变化回调 */
   onChange(next: unknown): void;
 }
 

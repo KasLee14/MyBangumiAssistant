@@ -1,5 +1,5 @@
 /**
- * 组件测试台右侧面板
+ * 组件工作台右侧面板
  *
  * 职责：分「参数 / 视觉用例」两页，参数页编辑载荷，用例页跑并查看该组件的用例。
  * 边界：只读目录，不写文件；载荷与用例结果由页面持有。
@@ -48,7 +48,7 @@ export interface LabParamsProps {
   onPreview(item: VisualCaseView): void;
 }
 
-/** 组件测试台右侧面板 */
+/** 组件工作台右侧面板 */
 export function LabParams({
   view,
   payload,

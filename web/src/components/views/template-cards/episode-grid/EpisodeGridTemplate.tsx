@@ -37,7 +37,7 @@ export function EpisodeGridTemplate({
   const buckets = new Map<string, EpisodeGridItem[]>();
   for (const item of items) {
     const raw = item.group;
-    const key = raw === null || raw === '' ? fallbackGroup : raw;
+    const key = raw === null || raw === undefined || raw === '' ? fallbackGroup : raw;
     const bucket = buckets.get(key);
     if (bucket === undefined) buckets.set(key, [item]);
     else bucket.push(item);
