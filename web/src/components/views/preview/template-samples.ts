@@ -75,7 +75,7 @@ const subjectCards: SubjectCardsTemplateProps = {
       rank: 1
     }
   ],
-  layout: 'cards'
+  layout: 'rows'
 };
 
 /** 头像砖示例 */
@@ -315,7 +315,7 @@ const releaseRows: ReleaseRowsTemplateProps = {
     },
     {
       id: 'release-3',
-      title: '[示例组] 示例作品 合集 [BDRip][1080p]',
+      title: '[示例组] 示例作品 合集 [BDRip][1080p][简繁]',
       subgroup: '示例组',
       language: '简繁',
       resolution: '1080p',
@@ -372,7 +372,7 @@ const subjectDetail: SubjectDetailTemplateProps = {
   name: '示例作品 1',
   url: 'https://bgm.tv/subject/1',
   facts: { tag: { type: 2, label: '动画' }, meta: ['2026.10.01', '12 话'] },
-  score: { value: 8.6, count: 1234, rank: 56 },
+  score: { value: 8.6, count: 1248, rank: 56 },
   sections: [
     {
       kind: 'summary',
