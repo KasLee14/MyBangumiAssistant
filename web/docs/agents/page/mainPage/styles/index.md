@@ -1,7 +1,5 @@
 # styles：主界面皮肤
 
-> 覆盖 `web/src/page/mainPage/styles/` ｜ 核对 2026-11-26
-
 ## 功能介绍
 
 `web/src/page/mainPage/styles/` 是主界面专有的六件皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。
@@ -14,7 +12,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `frame.css` | 页面框架与会话区：`.appFrame` 网格与两列骨架、侧栏各行（含已归档入口与收起箭头）、会话菜单浮窗 `.appSessionMenu` 与菜单行、会话头与滚动体、轮次与气泡、轮首头行（`.procHead*`）与过程折叠块、运行状态行（`.runStatus*`）、轮尾（`.turnFoot*` 与用量浮层）、turn 导轨、空会话首屏；悬停规则收在 `@media (hover: hover)` 里，触摸设备不粘 hover；末尾含 `prefers-reduced-motion` 降级段 | `web/src/page/mainPage/styles/frame.css` | 改两列骨架、侧栏、会话菜单浮窗、会话流、轮次 chrome 或首屏形态 |
+| `frame.css` | 页面框架与会话区：`.appFrame` 网格与两列骨架、侧栏各行（含已归档入口与收起箭头）、会话菜单浮窗 `.appSessionMenu` 与菜单行、会话头与滚动体、轮次与气泡、轮首头行（`.procHead*`）与过程折叠块、运行状态行（`.runStatus*`）、轮尾（`.turnFoot*` 与用量浮层）、turn 导轨、空会话首屏；悬停规则收在 `@media (hover: hover)` 里，触摸设备不粘 hover；末尾含 `prefers-reduced-motion` 降级段。**`.appFrame` 与 `.appConversation` 是两页共用的外壳类，Agent 配置页也挂它们**，改这两个类会同时改两页 | `web/src/page/mainPage/styles/frame.css` | 改两列骨架、侧栏、会话菜单浮窗、会话流、轮次 chrome 或首屏形态 |
 | `composer.css` | 输入区与浮层：输入卡与 `.appGlow` 玻璃填充、上沿点阵猫娘、发送键、命令弹窗、思考强度菜单、读数浮层 | `web/src/page/mainPage/styles/composer.css` | 改输入卡形态或它的浮层 |
 | `cards.css` | 接管会话内提示行 | `web/src/page/mainPage/styles/cards.css` | 改提示行形态 |
 | `me.css` | 我的 Bangumi 主页：**白底**页面、标题行、账号卡（真实头像裁圆）与统计、页签、收藏行（封面 58px，悬停抬升 / 按下回落）、shimmer 骨架屏、空状态卡，以及侧栏「我的 Bangumi」导航行；行内标题宽度按 85% / 70% / 30% 三级限宽 | `web/src/page/mainPage/styles/me.css` | 改主页或侧栏导航行形态 |

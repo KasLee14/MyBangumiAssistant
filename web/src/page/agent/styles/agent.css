@@ -1,8 +1,7 @@
-/* Agent 配置页：整页框架 */
+/* Agent 配置页：共享外壳上的配色与字体 */
 .agentFrame {
   --agent-line: #efe5e7;
   --agent-line-soft: #f6eff0;
-  --agent-bg: #fbf6f7;
   --agent-sunken: #faf5f6;
   --agent-ink: #2b2b31;
   --agent-text: #43434b;
@@ -14,19 +13,13 @@
   --agent-pink-line: #f3d3d7;
   --agent-mono: var(--bgm-mono);
 
-  display: grid;
-  grid-template-columns: 292px minmax(0, 1fr);
-  height: 100vh;
-  overflow: hidden;
-  background:
-    radial-gradient(1100px 560px at 18% -12%, rgb(236 101 112 / 8%), transparent 60%),
-    var(--agent-bg);
+  background: var(--app-surface);
   color: var(--agent-text);
   font: var(--app-font-body);
 }
 
-/* 按钮归零：页面内按钮都按类名重绘 */
-.agentFrame button {
+/* 按钮归零：页面内按钮都按类名重绘，页面自己的类负责覆盖 */
+.agentFrame :where(button:not(.appCollapseBubble)) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -37,27 +30,102 @@
   cursor: pointer;
 }
 
-/* 左侧：贴边白底 */
+/* 左侧：白底 + 边缘投影，可收起 */
 .agentSide {
+  grid-area: side;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  padding-top: 52px;
-  border-right: 1px solid var(--agent-line);
+  padding: var(--app-space-8);
+  overflow: hidden;
   background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-edge);
 }
 
-/* .agentSideScroll */
+/* 侧栏子项锁宽 */
+.agentFrame .agentSide > * {
+  width: var(--app-sidebar-content);
+  transition: transform var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 收起时侧栏不外溢 */
+.agentFrame[data-sidebar='collapsed'] .agentSide {
+  padding: 0;
+  box-shadow: none;
+}
+
+/* 收起时子项仍按展开宽排 */
+.agentFrame[data-sidebar='collapsed'] .agentSide > * {
+  transform: translateX(calc(-1 * var(--app-sidebar-full)));
+}
+
+/* 侧栏顶部行 */
+.agentSideTop {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-6);
+  padding: 0 2px var(--app-space-10);
+}
+
+/* 品牌 */
+.agentSideBrand {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 15px/1.2 var(--bgm-font);
+  letter-spacing: var(--app-tracking-title);
+  color: var(--bgm-text-strong);
+}
+
+/* 图标按钮 */
+.agentFrame .agentIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-control);
+  background: transparent;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 图标按钮悬停 */
+.agentFrame .agentIconButton:hover {
+  background: var(--app-surface-tint);
+  border-color: var(--app-hairline);
+  color: var(--bgm-text-strong);
+}
+
+/* 图标按钮焦点环 */
+.agentFrame .agentIconButton:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 左侧：跟随主界面侧栏的滚动区 */
 .agentSideScroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 18px 8px;
+  padding: var(--app-space-4) 0 var(--app-space-8);
 }
 
 /* .agentSideLabel */
 .agentSideLabel {
-  padding: 0 2px 10px;
+  padding: 0 2px var(--app-space-8);
   color: var(--agent-weak);
   font: var(--app-font-tiny);
   letter-spacing: 0.16em;
@@ -66,23 +134,23 @@
 
 /* .agentSideFoot */
 .agentSideFoot {
-  padding: 12px 20px 16px;
-  border-top: 1px solid var(--agent-line-soft);
+  padding: var(--app-space-10) 2px 2px;
+  border-top: 1px solid var(--app-hairline);
   color: var(--agent-weak);
   font: var(--app-font-note);
 }
 
-/* 右侧 */
+/* 右侧：白底主区 */
 .agentMain {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   min-width: 0;
   min-height: 0;
+  background: var(--app-surface);
 }
 
 /* .agentTopbar */
 .agentTopbar {
-  position: fixed;
+  position: absolute;
   top: 12px;
   right: 0;
   left: 0;
@@ -131,51 +199,6 @@
 .agentFrame .crumb i {
   color: var(--agent-pink);
   font-style: normal;
-}
-
-/* 橡皮分段 */
-.agentFrame .rs {
-  position: relative;
-  display: inline-grid;
-  grid-auto-flow: column;
-  padding: 4px;
-  border: 1px solid var(--agent-line);
-  border-radius: 12px;
-  background: var(--bgm-surface);
-  box-shadow:
-    0 2px 4px rgb(70 30 38 / 5%),
-    0 18px 36px -24px rgb(70 30 38 / 40%);
-}
-
-/* .agentFrame .rs-item */
-.agentFrame .rs-item {
-  position: relative;
-  z-index: 1;
-  height: 32px;
-  padding: 0 22px;
-  border-radius: 9px;
-  color: #8b8b95;
-  font-size: 12.5px;
-  font-weight: 500;
-  transition: color 0.18s ease;
-}
-
-/* .agentFrame .rs-item[data-on] */
-.agentFrame .rs-item[data-on] {
-  color: var(--agent-ink);
-}
-
-/* .agentFrame .rs-thumb */
-.agentFrame .rs-thumb {
-  position: absolute;
-  top: 4px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #fff, #fff6f7);
-  box-shadow:
-    0 1px 0 #fff inset,
-    0 2px 6px rgb(70 30 38 / 10%),
-    0 12px 26px -14px rgb(236 101 112 / 55%);
 }
 
 /* 提示词 */

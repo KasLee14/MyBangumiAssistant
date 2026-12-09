@@ -7,10 +7,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { BranchMenu, type BranchSection } from '../../components/branchMenu';
+import { PanelIcon } from '../../components/icons/PanelIcon';
+import { Segment } from '../../components/segment';
+import { useActions, useAppSelector, useResponsiveCollapse } from '../../store';
 import type { PromptCatalogView, ToolCatalogView } from '../../types/protocol';
 import { fetchPrompts, fetchTools } from '../../utils/api';
 import { PromptPanel } from './components/PromptPanel';
-import { Segment } from './components/Segment';
 import { ToolPanel } from './components/ToolPanel';
 
 /** 两个视图 */
@@ -29,6 +31,9 @@ function partsOf(value: string): { head: string; tail: string } {
 
 /** Agent 配置页 */
 export function AgentPage(): ReactNode {
+  useResponsiveCollapse();
+  const actions = useActions();
+  const collapsed = useAppSelector(state => state.ui.collapsed);
   const [catalog, setCatalog] = useState<{
     prompts: PromptCatalogView;
     tools: ToolCatalogView;
@@ -56,7 +61,14 @@ export function AgentPage(): ReactNode {
     };
   }, []);
 
-  const tools = useMemo(() => catalog?.tools.groups.flatMap(group => group.tools) ?? [], [catalog]);
+  const tools = useMemo(() => {
+    const seen = new Set<string>();
+    return (catalog?.tools.groups.flatMap(group => group.tools) ?? []).filter(tool => {
+      if (seen.has(tool.name)) return false;
+      seen.add(tool.name);
+      return true;
+    });
+  }, [catalog]);
   const currentTool = tools.find(tool => tool.name === toolName) ?? tools[0];
 
   useEffect(() => {
@@ -75,6 +87,10 @@ export function AgentPage(): ReactNode {
   const sections = useMemo<BranchSection[]>(() => {
     if (catalog === null) return [];
     if (tab === 'prompt') {
+      const tagCount = new Map<string, number>();
+      for (const item of catalog.prompts.notes) {
+        tagCount.set(item.tag, (tagCount.get(item.tag) ?? 0) + 1);
+      }
       return [
         {
           value: 'system',
@@ -97,9 +113,9 @@ export function AgentPage(): ReactNode {
         {
           value: 'notes',
           label: '动态段',
-          children: catalog.prompts.notes.map(item => ({
-            value: `note:${item.tag}`,
-            label: item.tag
+          children: catalog.prompts.notes.map((item, index) => ({
+            value: `note:${index}`,
+            label: (tagCount.get(item.tag) ?? 0) > 1 ? `${item.tag} · ${item.tool}` : item.tag
           }))
         }
       ];
@@ -158,9 +174,21 @@ export function AgentPage(): ReactNode {
         : `${tools.length} 工具 · ${tools.reduce((sum, tool) => sum + (tool.api?.variants.length ?? 0), 0)} API`;
 
   return (
-    <div className="agentFrame">
+    <div className="appFrame agentFrame" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
       <aside className="agentSide">
-        <div className="agentSideScroll">
+        <div className="agentSideTop">
+          <span className="agentSideBrand">Agent 配置</span>
+          <button
+            type="button"
+            className="agentIconButton"
+            onClick={actions.toggleSidebar}
+            title={collapsed ? '展开侧栏' : '收起侧栏'}
+            aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
+          >
+            <PanelIcon />
+          </button>
+        </div>
+        <div className="agentSideScroll" key={tab}>
           <div className="agentSideLabel">
             {tab === 'prompt' ? 'Prompt Stack' : 'Tool Pipeline'}
           </div>
@@ -178,7 +206,7 @@ export function AgentPage(): ReactNode {
         </div>
         <div className="agentSideFoot">{error ?? stats}</div>
       </aside>
-      <main className="agentMain">
+      <main className="appConversation agentMain">
         <div className="agentTopbar">
           <Segment items={TABS} value={tab} onChange={switchTab} />
         </div>
@@ -202,6 +230,17 @@ export function AgentPage(): ReactNode {
           )}
         </div>
       </main>
+      <div className="appCollapseBubbles">
+        <button
+          type="button"
+          className="appCollapseBubble"
+          title="展开侧栏"
+          onClick={actions.toggleSidebar}
+        >
+          <PanelIcon />
+          <span className="appCollapseText">展开</span>
+        </button>
+      </div>
     </div>
   );
 }

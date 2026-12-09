@@ -47,7 +47,7 @@ function resolve(catalog: PromptCatalogView, selected: string): PromptEntry | un
       note: `拼到 ${section.tool} 的返回结果末尾，模型下一次请求才看到`
     };
   }
-  const note = catalog.notes.find(item => item.tag === rest) ?? catalog.notes[0];
+  const note = catalog.notes[Number(rest)] ?? catalog.notes[0];
   if (note === undefined) return undefined;
   return {
     crumb: `动态段 / ${note.tool}`,

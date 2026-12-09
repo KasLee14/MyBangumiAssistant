@@ -1,7 +1,5 @@
 # agent：Agent 配置浏览
 
-> 覆盖 `web/src/page/agent/` ｜ 核对 2026-12-02
-
 ## 功能介绍
 
 `/agent` 是**宿主 Agent 配置的只读页面**，两个视图用顶部分段切换：
@@ -11,15 +9,18 @@
 
 数据只有两个来源：`GET /api/prompts`（宿主按 `PROMPT_CONFIG` 投影）与 `GET /api/tools`（宿主按工具注册表投影）。回链模板与结果的默认展示意图来自 `@bgm/contract` 的 `RESULT_SPECS`，页面不写 URL、不写字段名。
 
+页面外壳对齐主界面：根节点挂 `.appFrame`（带 `data-sidebar`，提供两列栅格、收起列宽过渡与 `--app-sidebar-*` 宽度），主区挂 `.appConversation`（白底），收起入口用共享 `.appCollapseBubbles`。侧栏本身是页面自己的 `.agentSide`：白底、`--app-shadow-edge` 边缘投影、可收起；开合读写全局 `ui.collapsed`（`actions.toggleSidebar`），并挂 `useResponsiveCollapse`，与主界面共享同一份收起状态。
+
 ## 索引
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 页面装配：并行拉取两个目录、分段状态、侧栏选中、面板分流 | `web/src/page/agent/index.tsx` | 改页面骨架或状态 |
+| `index.tsx` | 页面装配：并行拉取两个目录、分段状态、侧栏选中、面板分流；外壳挂共享 `.appFrame` / `.appConversation`，侧栏开合读全局 `ui.collapsed` | `web/src/page/agent/index.tsx` | 改页面骨架、侧栏开合或状态 |
 | `components/Segment.tsx` | 橡皮分段：切换时滑块先拉长跨两槽再收缩 | `web/src/page/agent/components/Segment.tsx` | 改顶部切换的手感 |
 | `components/PromptPanel.tsx` | 提示词详情：注入时机两行 + 正文大卡 | `web/src/page/agent/components/PromptPanel.tsx` | 改提示词详情的展示 |
 | `components/ToolPanel.tsx` | 工具总览与 API 详情：信息块、API 大块、预览、说明与回链 | `web/src/page/agent/components/ToolPanel.tsx` | 改工具页布局 |
-| `styles/agent.css` | 整页框架、侧栏、分段与预览布局；卡材质由共享 `.appCard` 提供，本文件只留内边距与排版（分支菜单样式已移到共享层） | `web/src/page/agent/styles/agent.css` | 改页面皮肤 |
+| `styles/agent.css` | 页面配色变量、白底、侧栏 `.agentSide`（白底 + 边缘投影 + 收起位移）、顶部居中分段与卡片内排版；栅格与列宽过渡由共享 `.appFrame` 提供 | `web/src/page/agent/styles/agent.css` | 改页面皮肤 |
+| `web/src/components/icons/PanelIcon.tsx` | 折叠图标（共享）：三横线 16px，主界面侧栏与配置页折叠钮、收起气泡共用 | `web/src/components/icons/PanelIcon.tsx` | 改折叠图标形状 |
 | `web/src/components/branchMenu/index.tsx` | **分支菜单（共享）**：分组展开、活动项沿分支高亮、左侧滑块；选中项只高亮文字，不加底色 | `web/src/components/branchMenu/index.tsx` | 改树形导航、分支动画或选中态 |
 | `web/src/components/branchMenu/branchMenu.css` | 分支菜单样式：主干、分支线、选中分支的描边动画 | `web/src/components/branchMenu/branchMenu.css` | 改分支菜单外观 |
 
@@ -47,6 +48,12 @@
 
 - **规则**：`web/src/router/routes.tsx` 用 `lazy(import('../page/agent'))`；示例载荷随共享预览 chunk 走，不进主包。
 - **为什么**：配置页是低频入口，示例 JSON 对聊天首屏是纯负担。
+
+**5. 外壳对齐主界面，不另写栅格与收起动画。**
+
+- **规则**：根节点挂 `.appFrame`（带 `data-sidebar`），主区挂 `.appConversation`（白底），收起入口用 `.appCollapseBubbles` / `.appCollapseBubble`；侧栏是页面自己的 `.agentSide`，只补白底、内距、`--app-shadow-edge` 投影与子项锁宽，栅格列宽与收起位移沿用共享的 `--app-sidebar-full` / `--app-sidebar-content`。侧栏开合读写 `state.ui.collapsed` 与 `actions.toggleSidebar`，并挂 `useResponsiveCollapse`。
+- **为什么**：主界面侧栏的宽度、白底、边缘阴影与收起动画只有一份实现，页面各写一套必然漂移；两页共用同一收起状态，进出两页时侧栏形态一致。
+- **后果**：另写一套外壳后，改主界面侧栏不会同步到这里，且两页各算一套收起状态，来回跳转时侧栏会突然弹开或收拢。
 
 ## 边界
 
