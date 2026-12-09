@@ -17,7 +17,7 @@
   cursor: pointer;
 }
 
-/* 左侧主干 */
+/* 菜单左侧主干：贯穿所有分组 */
 .branched-menu::before {
   content: '';
   position: absolute;
@@ -28,27 +28,10 @@
   border-radius: 1px;
   background: linear-gradient(
     to bottom,
-    var(--bgm-border) 0%,
-    var(--bgm-border) 55%,
+    color-mix(in srgb, var(--bgm-text-weak) 32%, #fff) 0%,
+    color-mix(in srgb, var(--bgm-text-weak) 32%, #fff) 55%,
     transparent 100%
   );
-}
-
-/* 当前分组的滑块 */
-.branched-menu__marker {
-  position: absolute;
-  top: var(--marker-top, 0);
-  left: 0;
-  z-index: 1;
-  width: 2px;
-  height: 16px;
-  border-radius: 1px;
-  background: linear-gradient(180deg, var(--bgm-primary), #ff9aa4);
-  box-shadow: 0 0 10px rgb(236 101 112 / 70%);
-  opacity: var(--marker-opacity, 0);
-  transition:
-    top 0.22s cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 0.15s ease;
 }
 
 /* 一个分组 */

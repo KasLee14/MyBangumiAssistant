@@ -4,7 +4,7 @@
  * 职责：按分组渲染可展开的树，活动项沿分支画出高亮。
  * 边界：只做展示与交互，条目与选中态由调用方传入。
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /** 树上的一个叶子 */
 export interface BranchLeaf {
@@ -38,8 +38,6 @@ const INDENT = 38;
 const TRUNK = 12;
 /** 分支圆角 */
 const RADIUS = 9;
-/** 滑块高度 */
-const MARK = 16;
 
 /** 第 k 行中心纵坐标 */
 const rowY = (k: number): number => PAD + k * ROW + ROW / 2;
@@ -75,29 +73,8 @@ export function BranchMenu({
   onToggle,
   onSelect
 }: BranchMenuProps): ReactNode {
-  const heads = useRef(new Map<string, HTMLButtonElement>());
-  const [markerTop, setMarkerTop] = useState(0);
-  const activeSection = sections.find(section =>
-    section.children.some(leaf => leaf.value === active)
-  );
-  const markerOn = activeSection !== undefined && open.has(activeSection.value);
-
-  useLayoutEffect(() => {
-    const head = activeSection === undefined ? undefined : heads.current.get(activeSection.value);
-    setMarkerTop(head === undefined ? 0 : head.offsetTop + (head.offsetHeight - MARK) / 2);
-  }, [activeSection, open]);
-
   return (
     <nav className="branched-menu">
-      <span
-        className="branched-menu__marker"
-        style={
-          {
-            '--marker-top': `${markerTop}px`,
-            '--marker-opacity': markerOn ? 1 : 0
-          } as CSSProperties
-        }
-      />
       {sections.map(section => {
         const isOpen = open.has(section.value);
         const height = PAD * 2 + section.children.length * ROW;
@@ -111,10 +88,6 @@ export function BranchMenu({
               type="button"
               className="branched-menu__head"
               aria-expanded={isOpen}
-              ref={el => {
-                if (el === null) heads.current.delete(section.value);
-                else heads.current.set(section.value, el);
-              }}
               onClick={() => {
                 onToggle(section.value);
               }}
