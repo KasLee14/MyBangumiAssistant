@@ -1,5 +1,5 @@
 /* 视图头 */
-.vHead {
+.vCalHead {
   display: flex;
   align-items: baseline;
   gap: 9px;
@@ -7,7 +7,7 @@
 }
 
 /* 视图头标题 */
-.vHeadTitle {
+.vCalHeadTitle {
   margin: 0;
   font: 600 17px/1.5 var(--bgm-font);
   letter-spacing: var(--app-tracking-title);
@@ -410,7 +410,7 @@
 }
 
 /* 条形分布 */
-.vBars {
+.vDetailBars {
   display: grid;
   gap: 2px;
 }
@@ -611,24 +611,24 @@
 }
 
 /* 条目行链接 */
-.vLineLink {
+.vCollLineLink {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* 悬停主标题变色 */
-.vLineLink:hover .vTitleMain {
+.vCollLineLink:hover .vCollTitleMain {
   color: var(--bgm-primary);
 }
 
 /* 主标题 */
-.vTitleMain {
+.vCollTitleMain {
   color: var(--bgm-text-strong);
 }
 
 /* 原名 */
-.vTitleCn {
+.vCollTitleCn {
   margin-left: 6px;
   font: var(--app-font-note);
   color: var(--bgm-text-muted);
@@ -1758,7 +1758,7 @@
 }
 
 /* 收藏比例条 */
-.vCollectBar {
+.vStatBar {
   display: flex;
   height: 6px;
   margin-bottom: 9px;
@@ -1768,7 +1768,7 @@
 }
 
 /* 收藏比例段：宽度按档位人数分配 */
-.vCollectBar > i {
+.vStatBar > i {
   flex: 0 1 0;
   flex-grow: var(--collectW, 0);
   height: 100%;
@@ -1776,14 +1776,14 @@
 }
 
 /* 收藏双列 */
-.vCollectGrid {
+.vStatGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px 16px;
 }
 
 /* 收藏项 */
-.vCollectItem {
+.vStatItem {
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -1793,7 +1793,7 @@
 }
 
 /* 收藏色点 */
-.vCollectDot {
+.vStatDot {
   flex: none;
   width: 6px;
   height: 6px;
@@ -1801,7 +1801,7 @@
 }
 
 /* 收藏数值 */
-.vCollectValue {
+.vStatValue {
   margin-left: auto;
   font: 500 12px/1.4 var(--bgm-mono);
   color: var(--bgm-text-strong);
@@ -1809,7 +1809,7 @@
 }
 
 /* 收藏占比 */
-.vCollectPct {
+.vStatPct {
   width: 26px;
   text-align: right;
   font: var(--app-font-tiny);
@@ -1818,32 +1818,32 @@
 }
 
 /* 想看档：浅主色 */
-.vCollectBar > i[data-k='wish'],
-.vCollectDot[data-k='wish'] {
+.vStatBar > i[data-k='wish'],
+.vStatDot[data-k='wish'] {
   background: color-mix(in srgb, var(--bgm-primary) 34%, #fff);
 }
 
 /* 看过档：主色 */
-.vCollectBar > i[data-k='collect'],
-.vCollectDot[data-k='collect'] {
+.vStatBar > i[data-k='collect'],
+.vStatDot[data-k='collect'] {
   background: var(--bgm-primary);
 }
 
 /* 在看档：暖黄 */
-.vCollectBar > i[data-k='doing'],
-.vCollectDot[data-k='doing'] {
+.vStatBar > i[data-k='doing'],
+.vStatDot[data-k='doing'] {
   background: #f0b96f;
 }
 
 /* 搁置档：淡紫 */
-.vCollectBar > i[data-k='onHold'],
-.vCollectDot[data-k='onHold'] {
+.vStatBar > i[data-k='onHold'],
+.vStatDot[data-k='onHold'] {
   background: #c9c1e6;
 }
 
 /* 抛弃档：灰 */
-.vCollectBar > i[data-k='dropped'],
-.vCollectDot[data-k='dropped'] {
+.vStatBar > i[data-k='dropped'],
+.vStatDot[data-k='dropped'] {
   background: #d8d2d1;
 }
 
@@ -1951,7 +1951,7 @@
 }
 
 /* 章节单行 */
-.vEpLine {
+.vEpSumLine {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -1963,7 +1963,7 @@
 }
 
 /* 章节集号 */
-.vEpNo {
+.vEpSumNo {
   flex: none;
   padding: 2px 8px;
   border-radius: 4px;
@@ -1976,7 +1976,7 @@
 }
 
 /* 章节正文 */
-.vEpBody {
+.vEpSumBody {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1985,13 +1985,13 @@
 }
 
 /* 章节名 */
-.vEpName {
+.vEpSumName {
   font: 500 14px/1.5 var(--bgm-font);
   color: var(--bgm-text-strong);
 }
 
 /* 章节中文名 */
-.vEpCn {
+.vEpSumCn {
   margin-left: 6px;
   font: var(--app-font-note);
   color: var(--bgm-text-muted);
@@ -2557,7 +2557,7 @@ a.vCmtCardName:hover {
 }
 
 /* 大条目行：变体 */
-.vLineBig .vTitleMain {
+.vLineBig .vCollTitleMain {
   font-size: 14px;
 }
 
@@ -3232,14 +3232,14 @@ a.vCmtCardName:hover {
 }
 
 /* 收藏列表 */
-.vCollectList {
+.vCollList {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 /* 收藏行：白底细边分组 */
-.vCollectRow {
+.vCollRow {
   display: flex;
   gap: 10px;
   padding: 8px 10px;
@@ -3252,20 +3252,20 @@ a.vCmtCardName:hover {
 }
 
 /* 收藏行悬停：细边加深 */
-.vCollectRow:hover {
+.vCollRow:hover {
   border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
   box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
 }
 
 /* 收藏行链接：按 3:4 顶对齐 */
-.vCollectRowLink {
+.vCollRowLink {
   flex: none;
   display: inline-flex;
   align-items: flex-start;
 }
 
 /* 收藏正文 */
-.vCollectBody {
+.vCollBody {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -3274,7 +3274,7 @@ a.vCmtCardName:hover {
 }
 
 /* 收藏行首 */
-.vCollectTop {
+.vCollTop {
   display: flex;
   align-items: baseline;
   gap: 7px;
@@ -3283,7 +3283,7 @@ a.vCmtCardName:hover {
 }
 
 /* 收藏行元信息：五星、状态与时间同一行 */
-.vCollectMeta {
+.vCollMeta {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -3291,12 +3291,12 @@ a.vCmtCardName:hover {
 }
 
 /* 收藏行时间：弱化字号 */
-.vCollectMeta .vLineMeta {
+.vCollMeta .vLineMeta {
   font: var(--app-font-tiny);
 }
 
 /* 收藏短评：灰块与首尾引号 */
-.vCollectCommentIn {
+.vCollCommentIn {
   padding: 7px 12px;
   border-radius: 8px;
   background: rgb(0 0 0 / 4.5%);
@@ -3310,12 +3310,12 @@ a.vCmtCardName:hover {
 }
 
 /* 短评首引号 */
-.vCollectCommentIn::before {
+.vCollCommentIn::before {
   content: '“';
 }
 
 /* 短评尾引号 */
-.vCollectCommentIn::after {
+.vCollCommentIn::after {
   content: '”';
 }
 
@@ -3339,7 +3339,7 @@ a.vCmtCardName:hover {
 }
 
 /* 收藏行封面宽度 */
-.vCollectRowLink > .vPoster {
+.vCollRowLink > .vPoster {
   width: 56px;
 }
 
@@ -3364,7 +3364,7 @@ a.vCmtCardName:hover {
 .vCalList,
 .vEpBlocks,
 .vCmtCards,
-.vCollectList,
+.vCollList,
 .vRankList {
   margin: 0;
   padding-inline-start: 0;
@@ -3407,7 +3407,7 @@ a.vCmtCardName:hover {
 }
 
 /* 标题旁的收藏数 */
-.vCollectCount {
+.vDossierCount {
   font: var(--app-font-note);
   color: var(--bgm-text-weak);
   font-variant-numeric: tabular-nums;
@@ -3429,21 +3429,21 @@ a.vCmtCardName:hover {
 }
 
 /* 单集标题链接 */
-.vEpNameLink {
+.vEpSumNameLink {
   color: inherit;
   text-decoration: none;
   transition: color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 单集标题悬停 */
-.vEpNameLink:hover {
+.vEpSumNameLink:hover {
   color: var(--bgm-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 /* 资源列表：行间留缝 */
-.vRelList {
+.vResList {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3453,7 +3453,7 @@ a.vCmtCardName:hover {
 }
 
 /* 一行资源：卡片容器 */
-.vRelRow {
+.vResRow {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -3469,20 +3469,20 @@ a.vCmtCardName:hover {
 }
 
 /* 行悬停：抬升 */
-.vRelRow:hover {
+.vResRow:hover {
   transform: translateY(-2px);
   background: color-mix(in srgb, var(--bgm-primary) 3%, var(--app-surface));
   box-shadow: var(--app-shadow-card);
 }
 
 /* 行主体：标签与标题 */
-.vRelMain {
+.vResMain {
   min-width: 0;
   flex: 1;
 }
 
 /* 标签行：字幕组、语言、画质、体积与时间 */
-.vRelMeta {
+.vResMeta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -3492,7 +3492,7 @@ a.vCmtCardName:hover {
 }
 
 /* 标签：低饱和浅底细边 */
-.vRelTag {
+.vResTag {
   padding: 1px 7px;
   border: 1px solid #e6e8ec;
   border-radius: 6px;
@@ -3504,7 +3504,7 @@ a.vCmtCardName:hover {
 }
 
 /* 右侧体积与时间：靠右、小一号 */
-.vRelRight {
+.vResRight {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -3515,21 +3515,21 @@ a.vCmtCardName:hover {
 }
 
 /* 体积与时间：图标在文字前 */
-.vRelSize,
-.vRelTime {
+.vResSize,
+.vResTime {
   display: inline-flex;
   align-items: center;
   gap: 3px;
 }
 
 /* 体积与时间的图标 */
-.vRelSize svg,
-.vRelTime svg {
+.vResSize svg,
+.vResTime svg {
   color: var(--bgm-text-weak);
 }
 
 /* 标题：最多七成宽、单行省略 */
-.vRelTitle {
+.vResTitle {
   max-width: 70%;
   margin: 5px 0 0;
   font: var(--app-font-sub);
@@ -3540,20 +3540,20 @@ a.vCmtCardName:hover {
 }
 
 /* 标题链接：继承标题颜色 */
-.vRelTitleLink {
+.vResTitleLink {
   color: inherit;
   text-decoration: none;
 }
 
 /* 标题悬停：变主色并加下划线 */
-.vRelTitleLink:hover {
+.vResTitleLink:hover {
   color: var(--bgm-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 /* 下载链接：胶囊按钮 */
-.vRelDl {
+.vResDl {
   flex: none;
   padding: 4px 12px;
   border-radius: 999px;
@@ -3565,6 +3565,6 @@ a.vCmtCardName:hover {
 }
 
 /* 下载链接悬停：加深 */
-.vRelDl:hover {
+.vResDl:hover {
   background: var(--bgm-primary-hover-fill);
 }

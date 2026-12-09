@@ -5,7 +5,7 @@
 `web/src/styles/` 是**跨页面通用**的样式与令牌层，手写 CSS（无 Tailwind、无 CSS-in-JS、无 CSS Modules、无预处理器）。分两块：
 
 - `web/src/styles/base/` 是**令牌层**，按族分七个目录（color / typography / motion / space / elevation / shape / interaction），只写 `:root` 变量与全局伪元素规则；
-- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签），`web/src/styles/views.css` 是**工具结果视图样式**（`v*` 前缀，与 `web/src/components/views/` 的组件一一对应）。
+- `web/src/styles/common.css` 是跨入口共用的**表面原语**（顶栏骨架、玻璃浮起层、可选中行、空态、微标签），`web/src/styles/views.css` 是**工具结果视图样式**（`v*` 前缀，按模板分族：`vCard*` / `vTile*` / `vChar*` / `vStaff*` / `vEpBlock*` / `vCal*` / `vColl*` / `vRes*` / `vCmt*` / `vDetail*` / `vDossier*` / `vEpSum*`；共享零件另有 `vPoster*` / `vScore*` / `vKv*` 等）。
 
 页面专有的样式在 `web/src/page/<页面>/styles/`。令牌是全局的，不属于任何页面。
 
@@ -32,8 +32,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、展示卡 `.appCard`（全站展示块的唯一材质来源）、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、卡片材质、空态、微标签等共享原语 |
-| `views.css` | 工具结果视图样式：`.v*` 前缀，与 `web/src/components/views/` 的组件一一对应；**外壳 `.viewBlock` 只留内边距，卡材质由 `.appCard` 提供**；放送表有周历与单日两种形态：单日卡片栅格是 `.vCalGrid[data-single="1"]` | `web/src/styles/views.css` | 改工具结果视图（条目墙、榜单表、日历、详情面板、评论卡…）的样式 |
-| `dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；主界面测试台与视觉测试台共用 | `web/src/styles/dock.css` | 改浮标与浮层的共用材质、尺寸 |
+| `views.css` | 工具结果视图样式：`.v*` 前缀，按 `web/src/components/views/template-cards/` 的 12 个模板分族（作品卡片 `vCard*`、头像砖 `vTile*`、角色分组 `vChar*`、名单分组 `vStaff*`、章节格 `vEpBlock*`、放送表 `vCal*`、收藏行 `vColl*`、资源行 `vRes*`、评论卡 `vCmt*`、详情面板 `vDetail*`、档案 `vDossier*`、单集摘要 `vEpSum*`），共享零件用跨模板前缀（`vPoster*`、`vScore*`、`vKv*`、`vMeta`、`vSrc*`）；**外壳 `.viewBlock` 只留内边距，卡材质由 `.appCard` 提供**；放送表有周历与单日两种形态：单日卡片栅格是 `.vCalGrid[data-single="1"]` | `web/src/styles/views.css` | 改工具结果视图（作品卡片、头像砖、角色分组、放送表、详情面板、评论卡…）的样式 |
+| `dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；浮标与面板给主界面测试台用，`.dockGhost` / `.dockPrimary` 按钮样式也被测试页复用 | `web/src/styles/dock.css` | 改浮标与浮层的共用材质、尺寸 |
 
 ### 样式引入链与页面皮肤
 
@@ -63,7 +63,7 @@
 
 **3. 类名按前缀分区。**
 
-- **规则**：共享原语用 `app*`（如 `.appNavRow`、`.appEmpty`、`.appFallbackPage`），浮标与浮层面板用 `dock*`（`.dockButton` / `.dockPanel`），工具结果视图用 `v*`，页面皮肤用该页前缀（`frame*` / `composer*` / `lab*` / `tools*`）。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
+- **规则**：共享原语用 `app*`（如 `.appNavRow`、`.appEmpty`、`.appFallbackPage`），浮标与浮层面板用 `dock*`（`.dockButton` / `.dockPanel`），工具结果视图用 `v*` 且按模板分族（`vCard*` / `vTile*` / `vChar*` / `vStaff*` / `vEpBlock*` / `vCal*` / `vColl*` / `vRes*` / `vCmt*` / `vDetail*` / `vDossier*` / `vEpSum*`），跨模板共用的零件用中性前缀（`vPoster*` / `vScore*` / `vKv*` / `vMeta` / `vSrc*`），页面皮肤用该页前缀（`frame*` / `composer*` / `lab*` / `tools*`）。令牌用 `--bgm-*`（品牌）与 `--app-*`（外观层）；唯一的例外是从上游继承的 `--dsw-corner-shape`（超椭圆曲率，见 `web/src/styles/base/shape/shape.css`）。
 - **为什么**：页面皮肤只应新增自己的类，不覆写既有组件的类——两个入口才能共用同一批组件而不互相污染。
 - **后果**：跨页覆写会导致「改工具管理页样式、主界面跟着变」，而且很难定位。
 

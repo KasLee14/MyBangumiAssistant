@@ -30,8 +30,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.ts` | 视图入口：交付 `ToolResultView`、数据池、预览与正文标记解析；外部只从这里进，`impl/`、`parts/` 与 `registry` 不再被外部按文件名引用 | `web/src/components/views/index.ts` | 加 / 改视图公共面 |
-| `registry.tsx` | `TOOL_VIEWS`：kind → 组件；18 种结果种类全部有映射，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个视图」 |
+| `index.ts` | 视图入口：交付 `ToolResultView`、数据池、预览与正文标记解析；外部只从这里进，`template-cards/`、`parts/` 与 `registry` 不再被外部按文件名引用 | `web/src/components/views/index.ts` | 加 / 改视图公共面 |
+| `registry.tsx` | `TOOL_VIEWS`：kind → 业务组件；18 种结果各挂一个业务组件，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个业务组件」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 18 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；实验室与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
 | `preview/samples/*.json` | 18 份真实载荷快照（实验室与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
 | `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并；`subjectQueries` 记作品来源搜索词，来源映射记来源作品或来源人物；放送表里的作品也按摘要进作品池），出口调 `auditPool` 校验引用完整性并告警一次，`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `staffSubjects`、`characterSubjects`、`characterPersons`、`episodeSubjects` 分别记源作品或源人物 | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
@@ -41,12 +41,34 @@
 | `ToolResultView.tsx` | 容器：失败显示「工具中文名 + 调用失败：原因」、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界；成功路径的 `.viewBlock` 挂 `.appCard`，正文、过程区、实验室、agent 页四个入口共用同一张展示卡 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
 | `parts/Poster.tsx` | 封面：八种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`/`portrait`，详情 `cover`，立绘 `figure`，档案相框 `frame`），`align="top"` 时裁切对齐顶部；加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、裁切对齐或加载/兜底状态 |
-| `parts/Card.tsx` | 卡片骨架与卡片网格：`Card` 统一 `vCard` 结构（封面叠层、名称、副行、事实插槽、补充行），`CardGrid` 出四列 `.vGrid`；条目列表专用，人物与角色搜索改用 `parts/Tile.tsx` | `web/src/components/views/parts/Card.tsx` | 改卡片结构、封面叠层或卡片共用面 |
-| `parts/Tile.tsx` | 头像砖与砖网格：`Tile` 统一竖版 2:3 封面（`cover` 顶部对齐）、名称与副行，`TileGrid` 出六列 `.vTileGrid`（窄屏四列）；人物与角色搜索共用 | `web/src/components/views/parts/Tile.tsx` | 改头像砖结构、列数或封面裁切 |
+| `parts/Card.tsx` | 卡片骨架与卡片网格：`Card` 统一 `vCard` 结构（封面叠层、名称、副行、事实插槽、补充行），`CardGrid` 出四列 `.vGrid`；作品卡片模板用 | `web/src/components/views/parts/Card.tsx` | 改卡片结构、封面叠层或卡片共用面 |
+| `parts/Tile.tsx` | 头像砖与砖网格：`Tile` 统一竖版 2:3 封面（`cover` 顶部对齐）、名称与副行，`TileGrid` 出六列 `.vTileGrid`（窄屏四列）；头像砖模板用 | `web/src/components/views/parts/Tile.tsx` | 改头像砖结构、列数或封面裁切 |
 | `parts/Badges.tsx` | 类型标签（完整文案，按作品类型配色）、类型文本、排名标签 `Rank N`、评分数字与评分条、五星评分 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分、排名或五星的形态 |
 | `parts/TextLink.tsx` | 资料值里的裸地址切成文本与外链片段，`资料` 与 `简介` 共用 | `web/src/components/views/parts/TextLink.tsx` | 改资料里地址的识别与渲染 |
+| `parts/KvRows.tsx` | 资料行：把资料键与原始值渲染成键值表，裸地址成链；详情面板与档案共用 | `web/src/components/views/parts/KvRows.tsx` | 改资料值的渲染 |
 | `parts/Meta.tsx` | 排版零件：`MetaRow` / `Section` / `Kv` / `Bar` / `Group` / `Empty` | `web/src/components/views/parts/Meta.tsx` | 改元信息行、区块、键值表、条形、分组与空态 |
-| `parts/SiteLink.tsx` | 底部唯一外链：按 `data.kind` 取 `@bgm/contract` 的 `RESULT_SPECS.site` 模板渲染（作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页）；契约没有可用模板时退回条目自身 `url` | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则 |
+| `parts/SiteLink.tsx` | 底部唯一外链：按 `data.kind` 取 `@bgm/contract` 的 `RESULT_SPECS.site` 模板渲染（作品 / 人物 / 角色列表有来源搜索词时跳对应搜索页）；契约没有可用模板时退回条目自身 `url`。`ViewFooter` 是模板页脚入参，`SiteFooter` 没传就不渲染 | `web/src/components/views/parts/SiteLink.tsx` | 改「在 Bangumi 打开」的地址规则或模板页脚 |
+
+#### 模板层与业务层
+
+**模板组件只认形态，业务组件只认结果种类。** 模板目录 `template-cards/<模板>/` 自包含：模板入口、类型、形态零件，以及使用它的业务组件（`cards/`）。业务组件只把一种载荷投影成模板参数（字段投影、分组键、排序、切片、文案），不传 JSX、不传渲染函数；模板负责结构、排版与降级，不认结果种类。路由表仍是 `kind → 业务组件` 的单层表，18 种结果各一个业务组件。
+
+| 模板（目录） | 业务组件 | 覆盖结果 | 定稿形态 |
+|---|---|---|---|
+| 作品卡片（`subject-cards/`） | `SubjectSearch` · `SubjectBrowse` · `SubjectRelations` · `PersonSubjects` | 作品搜索 · 分类浏览 · 关联作品 · 参与作品 | 不超过 4 条出四列卡片墙（`.vGrid`），超过出清单行（`.vRowCards`）；评分胶囊叠封面右上、排名角标叠左下，卡下只留名称与中文名；四个业务文件共用 `cards/items.ts` 的投影与排布选择 |
+| 头像砖（`tiles/`） | `PersonSearch` · `CharacterSearch` | 人物搜索 · 角色搜索 | 六列竖版 2:3 头像砖，副行为职业或类型 |
+| 角色分组（`character-groups/`） | `SubjectCharacters` · `PersonCharacters` | 角色与声优 · 配音角色 | 按定位分组，组序主角 → 配角 → 闲角 → 其他；主角出立绘卡，配音角色其余出名单行，作品角色的闲角与「其他」出胶囊；名单行的立绘另包 `.vMediaLink` |
+| 名单分组（`staff-groups/`） | `SubjectPersons` | 制作人员 | 按职位分组的人名行，人名用「、」连接，集数补「全 N 话」，组按人数降序 |
+| 章节格（`episode-grid/`） | `Episodes` | 章节列表 | 按类型分组，组头带「N 集」，方格内是编号加标题 |
+| 放送表（`airing/`） | `Calendar` | 每日放送 | 七列周历每列取前三，单日聚焦时整日铺开；封面取 `c` 档、评分做右下角胶囊、标题中文优先 |
+| 收藏行（`collection-rows/`） | `UserCollections` | 公开收藏 | 一行一部：封面 + 标题与中文名 + 五星/状态/相对时间 + 短评引语 |
+| 资源行（`release-rows/`） | `Releases` | 蜜柑资源 | 一行一条种子：字幕组/语言/画质标签 + 体积 + 时间 + 标题 + 下载；底部回蜜柑搜索页 |
+| 评论卡（`comment-cards/`） | `SubjectComments` | 作品评论 | 头像行 + 状态/五星/评分 + 三行折叠正文，截断时提示原文字数 |
+| 详情面板（`subject-detail/`） | `SubjectDetail` | 作品详情 | 主栏头部（评分 + 五星 + 人数·Rank）+ 简介 + 评分分布；侧栏资料与收藏构成 |
+| 档案（`dossier/`） | `PersonDetail` · `CharacterDetail` | 人物详情 · 角色详情 | 左相框 + 右栏：标题旁收藏数、事实行、资料行、简介 |
+| 单集摘要（`episode-summary/`） | `EpisodeDetail` | 单集详情 | 一行集号、标题与元信息，简介作正文 |
+
+**模板边界**：模板不认 `kind`、不读 store、不引业务组件；模板之间不互引；视觉零件（`parts/`）只给模板与容器用，业务组件不引；`format/` 是文本转换的叶子，业务与模板都能用。新增一种结果先找现有形态复用，只有出现新形态才建模板目录；新增形态只动该模板目录与它的业务组件，不碰别的模板。
 
 #### 实体池的入池口径
 
@@ -66,21 +88,7 @@
 
 `buildPool` 出口调 `auditPool`：收藏、声优作品、作品角色里的引用查不到目标实体时告警一次（`[pool] 引用断链…`）。这是「新增结果种类忘了写池」的红灯，也是写 `Writer` 时最容易漏的一步。
 
-十一个视图单元覆盖 18 种 kind，单元内部按 `kind` 分支：
 
-| 单元 | 覆盖的 kind | 定稿形态 |
-|---|---|---|
-| `impl/SubjectList/index.tsx` | `subject_search` · `subject_browse` · `subject_relations` · `person_subjects` | 四个分支走同一套作品卡片：不超过 4 条出卡片墙（`.vGrid`），超过 4 条出清单行（`.vRowCards`：无卡片壳、以底线分条，封面、标题与中文名在左，评分数字、评分条与排名在右，不显示类型、平台与日期）；分类浏览与作品搜索因此完全同形。作品卡片的评分胶囊叠封面右上、排名角标叠封面左下，卡下只留名称与中文名（不显示类型、日期与评分人数）；卡片都由 `parts/Card.tsx` 渲染 |
-| `impl/PersonList/index.tsx` | `person_search` · `subject_persons` | 来源是 Staff 时按职位分组的人名行（人名用「、」连）；`person_search` 出六列头像砖（2:3 竖版封面、`cover` 顶部对齐），副行是职业或人物类型 |
-| `impl/CharacterList/index.tsx` | `character_search` · `subject_characters` · `person_characters` | `character_search` 出六列头像砖（与人物搜索同形），副行是角色类型文本；作品角色按 `relation`、配音角色按 `staff` 分组，组序主角 → 配角 → 闲角 → 其他，组内保持接口顺序：主角组出弹性列立绘卡（立绘 3:4 不裁切，名下列声优或「作品名 + 类型标签」），配角组出名单行（26px 立绘 + 名 + 声优/作品），闲角与「其他」组出胶囊行（名 + 声优）；没有主角组时不放大图。立绘与名字都可点：主角卡整卡是链接，名单行的立绘另包 `.vMediaLink`，悬停时立绘描边变主色、图片微放大或变淡，名字变主色并加下划线 |
-| `impl/Calendar/index.tsx` | `calendar` | 七列紧凑，每列按评分取前三，列头「周X」；不显示更新时间、放送日期区间与「+N」；封面取 `c` 档并满列宽，标题两行且优先中文名（缺失回退原名），评分做封面右下角白底胶囊（缺失不显示）；卡片无边框、无阴影。`data.focus` 有值时只渲染那一天：单日卡片栅格（`.vCalGrid[data-single="1"]`），当天条目按评分全部铺开，头部同样只有标题 |
-| `impl/EpisodeList/index.tsx` | `episodes` | 按类型分组，「方格 + 标题」两行，不依赖悬停 |
-| `impl/SubjectDetail/index.tsx` | `subject_details` | 两栏：主栏头部（84px 封面、标题顶齐、类型与日期话数、评分加五星与「人数 · Rank」尾注，头部以一条细线收口）+ 摘要 + 评分分布（最长条占八成）；侧栏只有固定的七行资料与收藏构成（五档比例条 + 双列人数与占比） |
-| `impl/PersonDetail/index.tsx` | `person_details` · `character_details` | 人物与角色共用同一档案：左栏相框（白底内衬 + 发丝边 + 投影，图按原比例、最长 340、不裁切）、收藏数在标题旁、资料与简介在右栏 |
-| `impl/EpisodeDetail/index.tsx` | `episode_details` | 一行交代集号、可点标题、时长、评论数，简介作正文 |
-| `impl/CommentStream/index.tsx` | `subject_comments` | 评论卡，最多 3 条：36px 头像与作者名回个人主页，状态胶囊 + 五星 + 评分，相对时间靠右；正文超 3 行折叠，截断时提示原文字数；卡内不放出原帖链接，底部由 `SiteLink` 回作品评论页 |
-| `impl/CollectionList/index.tsx` | `user_collections` | 一行一部：56px 封面 + 标题与中文名，第二行合并「五星 · 收藏状态 · 相对时间」，短评两行并包成灰底引语块；无边框、白底细边分组、悬停细边加深 |
-| `impl/ReleaseList/index.tsx` | `releases` | 一行一条种子：字幕组 / 语言 / 画质标签 + 体积 + 相对时间，标题最多占主体区七成、单行省略，右侧「下载」直链 `.torrent`；底部用 `SiteLink` 回蜜柑搜索页 |
 
 ### conversation/ —— 会话、轮次与过程区
 
@@ -172,7 +180,7 @@
 
 ### 浮标能力（已迁出）
 
-浮标的几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` 与 `web/src/utils/dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`。`components/` 不再有 `dock/`；主界面测试台与视觉测试台直接引 `utils/`。
+浮标的几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` 与 `web/src/utils/dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`。`components/` 不再有 `dock/`；主界面测试台直接引 `utils/`。
 
 ## 规则
 
@@ -192,26 +200,26 @@
 - **为什么**：文本顺序、间距、入场行为只有一份实现，文本写完那一瞬才不会跳变；展示块与正文同属一条序列，才可能做到「每条判断紧跟自己的展示」。
 - **后果**：绕开它会立刻出现两条渲染路径，随后任何正文形态调整都要改两处并逐渐漂移。
 
-**3. 工具结果只由 `data.kind` 决定视图。**
+**3. 工具结果只由 `data.kind` 决定业务组件。**
 
-- **规则**：路由表 `TOOL_VIEWS` 是 `kind → 组件` 的单层表，18 种 kind 全覆盖，漏一个 `tsc` 就报；视图组件只读 `data`（`ToolResultOf<'kind'>`），不读 `text`、不自己拼 JSON。kind 归属哪个工具由 `@bgm/contract` 的 `RESULT_SPECS[kind].tool` 给，需要反查时不再遍历路由表。展示标记走的也是这条路：`show/resolve.ts` 先按意图合成出 `kind` 与载荷，再交给容器按 `kind` 路由；意图不是组件键，一个意图可以合成多种 kind（`airing` → `calendar`、`entities` → 三种搜索列表）。
+- **规则**：路由表 `TOOL_VIEWS` 是 `kind → 业务组件` 的单层表，18 种 kind 全覆盖，漏一个 `tsc` 就报；业务组件只读 `data`（`ToolResultOf<'kind'>`），不读 `text`、不自己拼 JSON，只把载荷投影成模板参数；模板只读业务组件给的展示字段。kind 归属哪个工具由 `@bgm/contract` 的 `RESULT_SPECS[kind].tool` 给，需要反查时不再遍历路由表。展示标记走的也是这条路：`show/resolve.ts` 先按意图合成出 `kind` 与载荷，再交给容器按 `kind` 路由；意图不是组件键，一个意图可以合成多种 kind（`airing` → `calendar`、`entities` → 三种搜索列表）。
 - **为什么**：kind 全局唯一，双键只多一层命名空间、不提供额外区分；结果是上游事实，展示是布局选择，按种类路由才允许同一个工具在不同参数下出不同形态，也才允许结果种类继续增加。
 - **后果**：把路由做成「工具名 → 一个组件」后，一个工具的多形态结果只能靠组件内部再分支，18 种结果会退化成 7 条互不相干的 if 链；把键降回工具名同样丢掉这个能力。
 
 ### 模块边界
 
-**4. 视图组件是纯展示（判定只回答「能不能渲染」）。**
+**4. 业务层只做投影，模板层只做形态。**
 
-- **规则**：`data` 由宿主给——组件不换算业务单位、不生成业务文案、不重排数据顺序；缺失字段整行/整段省略，不写「—」占位。格式换算集中在 `views/format/`，封面与评分集中在 `views/parts/`。
-- **为什么**：宿主已经算好并校验过；前端再算一次就是第二份真相。
-- **后果**：同一件事出现两个数，且不一致时无人知道该信哪个。
+- **规则**：业务组件只做「载荷 → 模板参数」：字段投影、分组键、排序、切片与文案，不传 JSX、不传渲染函数、不引 `parts/`；模板组件只吃展示字段，负责结构、排版与降级（同名副行、空值省略、图片兜底、链接协议），不认结果种类。视觉零件（封面、角标、排版、资料行、外链）只给模板与容器用，业务组件不引；`format/` 是文本转换的叶子，业务与模板都能用。
+- **为什么**：把「数据从哪来」和「长什么样」分开，一种形态才只有一处实现；业务文件只回答「这张卡传什么」，改形态不会牵动 18 个结果。
+- **后果**：一旦允许业务传 JSX 或渲染函数，布局就重新散回业务层，模板退化成配置壳，下一次改形态又要把 18 个文件翻一遍。
 
 ### 改动联动
 
-**5. 新增一种结果种类改六处。**
+**5. 新增一种结果种类改六处，不加模板。**
 
-- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、默认展示意图与回链模板 → `views/impl/<单元>/index.tsx` 加分支并在 `views/registry.tsx` 挂一行映射 → `views/preview/index.tsx` 的 `SEEDS` 加中文名、分组与示例（`satisfies Record<ToolResultKind, PreviewSeed>` 会强制覆盖）→ 若这种结果要能被正文标记取到，`views/show/resolve.ts` 还要补按意图取数的分支 → 若这种结果携带别的实体（作品、人物、角色），`views/pool.ts` 的 `Writer` 还要把实体写进对应实体表。
-- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着视图与宿主对齐），`RESULT_SPECS` 是路由键、默认意图与回链的唯一来源，路由表是运行期唯一入口；预览条目的工具名与组件名分别从 `RESULT_SPECS` 与 `TOOL_VIEWS` 派生，不再手写第二份；几处都改，`tsc` 才能保证「宿主有、前端也有」。
+- **规则**：`packages/contract/src/tool-results.ts` 的 `ToolResultMap` 加一种载荷 → `packages/contract/src/results.ts` 的 `RESULT_SPECS` 加归属工具、默认展示意图与回链模板 → 在对应模板目录的 `cards/` 下加业务组件，并在 `views/registry.tsx` 挂一行映射 → `views/preview/index.tsx` 的 `SEEDS` 加中文名、分组与示例（`satisfies Record<ToolResultKind, PreviewSeed>` 会强制覆盖）→ 若这种结果要能被正文标记取到，`views/show/resolve.ts` 还要补按意图取数的分支 → 若这种结果携带别的实体（作品、人物、角色），`views/pool.ts` 的 `Writer` 还要把实体写进对应实体表。
+- **为什么**：契约是编译期护栏（`ToolResultOf<K>` 逼着业务组件与宿主对齐），`RESULT_SPECS` 是路由键、默认意图与回链的唯一来源，路由表是运行期唯一入口；预览条目的工具名与组件名分别从 `RESULT_SPECS` 与 `TOOL_VIEWS` 派生，不再手写第二份；几处都改，`tsc` 才能保证「宿主有、前端也有」。只有出现新形态才建模板目录，新增结果一律先复用现有模板。
 - **后果**：只改契约不改路由表 → 该种类永远回落成 JSON 文本；只改路由表不改契约 → 字段名靠猜，运行期静默丢字段；漏了 `RESULT_SPECS` → 外链退回归属工具的第一条模板或条目 `url`，不会报错；漏了 preview 种子 → `satisfies` 直接报错，实验室与工具页不会静默少一项；漏了 `show/resolve.ts` → 标记取不到数，正文只剩一句「这轮没有取到…」；漏了实体入池 → 别的意图引用这些 id 时同样取不到，只有控制台的 `[pool] 引用断链…` 能看见。
 
 ### 失败与降级

@@ -79,3 +79,17 @@ export function SiteLink({ data, label }: SiteLinkProps): ReactNode {
     </p>
   );
 }
+
+/** 模板底部外链入参 */
+export interface ViewFooter {
+  /** 工具结果载荷 */
+  data: unknown;
+  /** 外链文案，缺省用站点默认 */
+  label?: string | null | undefined;
+}
+
+/** 模板底部外链：没传就不渲染 */
+export function SiteFooter({ footer }: { footer?: ViewFooter | undefined }): ReactNode {
+  if (footer === undefined) return null;
+  return <SiteLink data={footer.data} label={footer.label} />;
+}
