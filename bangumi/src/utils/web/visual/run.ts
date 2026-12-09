@@ -35,7 +35,9 @@ const DOM = {
   /** 预览容器 */
   preview: '[data-lab-preview]',
   /** 原始载荷文本框 */
-  raw: '[data-lab-raw]'
+  raw: '[data-lab-raw]',
+  /** 原始载荷展开钮 */
+  rawToggle: '[data-lab-raw-toggle]'
 } as const;
 
 /** 截图专用样式：关动画、隐光标、隐滚动条。 */
@@ -156,6 +158,10 @@ async function settleImages(page: Page): Promise<{ total: number; broken: number
 
 /** 把载荷写进实验室的原始载荷框，并等预览跟着变。 */
 async function applyPayload(page: Page, payload: string): Promise<void> {
+  const toggle = page.locator(DOM.rawToggle);
+  if ((await toggle.count()) > 0) {
+    await toggle.first().click();
+  }
   const box = page.locator(DOM.raw);
   await box.waitFor({ state: 'visible', timeout: 15_000 });
   await box.fill(payload);
