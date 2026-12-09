@@ -2,7 +2,7 @@
  * 实验室预览
  *
  * 职责：把示例载荷与边界状态装配成工具行交给视图容器。
- * 边界：只做状态装配，不改写载荷字段。
+ * 边界：只做状态装配，不解释载荷字段。
  */
 import type { ReactNode } from 'react';
 
@@ -13,10 +13,11 @@ import type { ToolItemView, ToolResultView as ToolResultData } from '../../../..
 import type { LabCase, LabView } from '../../types/lab';
 import { isRecord } from '../../utils/labPayload';
 
-/** 空结果：列表清空、日历每天清空 */
+/** 空结果：列表与资源清空、日历每天清空 */
 function emptyOf(payload: unknown): unknown {
   if (!isRecord(payload)) return payload;
   if (Array.isArray(payload.data)) return { ...payload, data: [] };
+  if (Array.isArray(payload.releases)) return { ...payload, releases: [] };
   if (Array.isArray(payload.days)) {
     const days = (payload.days as unknown[]).map(day =>
       isRecord(day) ? { ...day, subjects: [] } : day

@@ -2,11 +2,11 @@
  * 视图卡片
  *
  * 职责：渲染卡片骨架与卡片网格，供作品卡片模板排版。
- * 边界：只排版封面、名称、副行与事实插槽，不判断字段缺失。
+ * 边界：只排版封面、名称与副行，不判断字段缺失。
  */
 import type { ReactNode } from 'react';
 
-import { Poster, type PosterShape } from './Poster';
+import { Poster } from './Poster';
 
 /** 卡片入参 */
 export interface CardProps {
@@ -22,14 +22,6 @@ export interface CardProps {
   nameLines?: number | undefined;
   /** 封面叠层 */
   overlay?: ReactNode;
-  /** 事实行内容 */
-  facts?: ReactNode;
-  /** 补充信息行 */
-  meta?: ReactNode;
-  /** 封面形状 */
-  shape?: PosterShape | undefined;
-  /** 立绘不裁切 */
-  fit?: 'contain' | undefined;
 }
 
 /** 卡片网格入参 */
@@ -43,25 +35,14 @@ function sublineOf(value: string | null | undefined): string | null {
   return value === null || value === undefined || value === '' ? null : value;
 }
 
-/** 卡片：封面加名称、副行、事实行与补充信息 */
-export function Card({
-  url,
-  src,
-  name,
-  subline,
-  nameLines,
-  overlay,
-  facts,
-  meta,
-  shape,
-  fit
-}: CardProps): ReactNode {
+/** 卡片：封面加名称与副行 */
+export function Card({ url, src, name, subline, nameLines, overlay }: CardProps): ReactNode {
   const sub = sublineOf(subline);
   return (
     <li className="vCard">
       <a className="vCardLink" href={url ?? undefined} target="_blank" rel="noreferrer">
         <span className="vCardCover">
-          <Poster src={src} name={name} shape={shape} fit={fit} />
+          <Poster src={src} name={name} />
           {overlay}
         </span>
         <span className="vCardBody">
@@ -69,10 +50,6 @@ export function Card({
             {name}
           </span>
           {sub === null ? null : <span className="vCardCn">{sub}</span>}
-          {facts === undefined || facts === null ? null : (
-            <span className="vCardFacts">{facts}</span>
-          )}
-          {meta === undefined || meta === null ? null : <span className="vCardMeta">{meta}</span>}
         </span>
       </a>
     </li>

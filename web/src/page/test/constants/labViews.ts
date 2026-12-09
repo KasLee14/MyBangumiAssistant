@@ -16,5 +16,5 @@ export const LAB_CASES: readonly { key: LabCase; label: string }[] = [
   { key: 'unknownTool', label: '未登记工具' }
 ];
 
-/** 十七种可预览结果，按视图单元顺序 */
+/** 十八种可预览结果，按视图单元顺序 */
 export const LAB_VIEWS = PREVIEW_VIEWS;

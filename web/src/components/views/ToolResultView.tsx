@@ -46,6 +46,8 @@ function kindOf(data: unknown): string | null {
 function isEmpty(data: Record<string, unknown>): boolean {
   const inner = data.data;
   if (Array.isArray(inner)) return inner.length === 0;
+  const releases = data.releases;
+  if (Array.isArray(releases)) return releases.length === 0;
   const days = data.days;
   if (!Array.isArray(days)) return false;
   return days.every(
