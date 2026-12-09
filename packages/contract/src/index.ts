@@ -2,7 +2,7 @@
  * 跨端契约入口
  *
  * 职责：导出浏览器与宿主共用的视图类型、诊断类型与纯投影函数。
- * 边界：只导出类型与纯函数；content 生成物含 zod，走 `@bgm/contract/content`。
+ * 边界：只导出类型与纯函数。
  */
 export * from './api.js';
 export * from './error.js';

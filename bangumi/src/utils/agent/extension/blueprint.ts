@@ -18,9 +18,6 @@ export type ToolBlueprint = Omit<ToolDefinition, 'execute'>;
 /** 轮内查询缓存：key 为工具名与稳定序列化参数。 */
 export type ToolCache = Map<string, string>;
 
-/** 轮内已展示过的卡片工具名。 */
-export type ShownCards = Set<string>;
-
 /** 递归排序对象键后再序列化。 */
 function stableStringify(value: unknown): string {
   return JSON.stringify(sortedValue(value));
@@ -98,25 +95,17 @@ export function toolBlueprint(tool: BangumiTool): ToolBlueprint {
   };
 }
 
-/** 工具声明 → 可注册给 Pi 的定义：补上执行、校验、轮内缓存、展示去重与错误信封。 */
+/** 工具声明 → 可注册给 Pi 的定义：补上执行、校验、轮内缓存与错误信封。 */
 export function toolDefinition(
   tool: BangumiTool,
   client: BangumiClient,
   cache?: ToolCache,
-  shown?: ShownCards,
   deps?: ToolDeps
 ): ToolDefinition {
   return {
     ...toolBlueprint(tool),
     async execute(_toolCallId: string, rawArgs: unknown, signal?: AbortSignal) {
       try {
-        const isCard = tool.presentation.contentResult === true;
-        if (isCard && shown?.has(tool.name) === true) {
-          throw new BangumiError(
-            'INVALID_INPUT',
-            `本轮已经展示过「${tool.presentation.title}」，不要重复调用；补充内容请写进正文或留给下一条消息。`
-          );
-        }
         const args = parseArgs(tool.input, rawArgs);
         const key =
           cache !== undefined && cacheableOf(tool) ? `${tool.name}\n${stableStringify(args)}` : '';
@@ -130,7 +119,6 @@ export function toolDefinition(
         }
         const value = await tool.execute(client, args, signal, deps);
         if (key !== '') cache?.set(key, JSON.stringify(value));
-        if (isCard) shown?.add(tool.name);
         return toolResult({ value }, false, tool.terminate === true);
       } catch (error) {
         return toolResult(toErrorPayload(error), true);

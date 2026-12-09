@@ -444,8 +444,7 @@ function tscEntry() {
  * 用 node 直接跑一次 tsc；返回 `undefined` 表示成功，否则返回失败原因。
  *
  * 不走 `npm run build:host`：Windows 上那层 .cmd 会把 npm 的输出混进日志、
- * 进程树也多一层。代价是 `package.json` 的 build 脚本若加了前置步骤（例如
- * 生成 content 契约），这里不会跟着做——脚本一改就要同步本函数。
+ * 进程树也多一层。代价是 `package.json` 的 build 脚本若加了前置步骤，这里不会跟着做——脚本一改就要同步本函数。
  */
 function buildProject(project, tsc, progress) {
   progress.begin(`重建${project.name}产物（tsc）`);

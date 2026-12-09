@@ -1,20 +1,18 @@
 # utils：宿主底层入口
 
-> 覆盖 `bangumi/src/utils/` ｜ 核对 2026-11-30
-
 ## 功能介绍
 
-工具面以外的全部宿主实现都在这一层，按功能域分成 **10 个目录**：**每个域一个 `index.ts` 作为唯一的对外导出面**，跨域只认域入口。工具面在 `bangumi/src/tools/`，由 `src/launcherMain.ts` 注入；`utils/` 下任何文件都不得反向 import 它。
+工具面以外的全部宿主实现都在这一层，按功能域分成 **9 个目录**：**每个域一个 `index.ts` 作为唯一的对外导出面**，跨域只认域入口。工具面在 `bangumi/src/tools/`，由 `src/launcherMain.ts` 注入；`utils/` 下任何文件都不得反向 import 它。
 
-这一层只认识两样外部事实：**Pi 的装配接口**（agent 域）与 **`@bgm/contract` 跨端契约**（contract / generated / error 的纯类型来源）。对话循环、工具协议、会话落盘与前端渲染都不在这里。
+这一层只认识两样外部事实：**Pi 的装配接口**（agent 域）与 **`@bgm/contract` 跨端契约**（contract / error 的纯类型来源）。对话循环、工具协议、会话落盘与前端渲染都不在这里。
 
 ## 读法
 
-1. 先按「这是哪一类事」选域：启动参数 → launcher；模型与会话 → agent；HTTP 与 SSE → web；上游数据 → bangumi；AniBT 资源 → anibt；蜜柑搜索 → mikan；跨域形状 → contract；错误 → error；生成物 → generated；字符串脱敏 → text。
+1. 先按「这是哪一类事」选域：启动参数 → launcher；模型与会话 → agent；HTTP 与 SSE → web；上游数据 → bangumi；AniBT 资源 → anibt；蜜柑搜索 → mikan；跨域形状 → contract；错误 → error；字符串脱敏 → text。
 2. 进该域的 `index.md` 定位到文件；域内文件之间直接互相引用是允许的，跨域必须走 `index.ts`。
 3. 判断「这段代码该放哪」用两条硬判据：**它被谁消费**、**它持有什么状态**。不知道时先读 [agent](agent/index.md) 与 [launcher](launcher/index.md) 两篇的装配顺序。
 
-## 10 个域
+## 9 个域
 
 | 域 | 它是什么 | 什么时候进去 |
 |---|---|---|
@@ -24,7 +22,6 @@
 | [mikan](mikan/index.md) | 蜜柑计划只读搜索：抓取搜索页并解析资源 | 改蜜柑搜索、站点改版后修选择器 |
 | [contract](contract/index.md) | 跨域纯类型：工具声明、目录、呈现规格与注入契约 | 工具面与 Web 需要同一种形状时 |
 | [error](error/index.md) | 错误形状与结构化诊断 | 加错误码、改诊断字段、改对外错误文案 |
-| [generated](generated/index.md) | content 生成契约的宿主入口（再导出 `@bgm/contract/content`） | 查协议类型、排查展示工具参数过期 |
 | [launcher](launcher/index.md) | 宿主编排：参数、数据目录、入口分派与释放 | 改启动参数、子命令、装配顺序 |
 | [text](text/index.md) | 文本出口：凭据脱敏与会话展示名 | 加脱敏规则、改会话名显示 |
 | [web](web/index.md) | 浏览器服务端：命令表、帧下发、会话视图与静态托管 | 改 HTTP 命令、SSE、工具视图、历史重建 |
@@ -38,14 +35,14 @@
 
 **2. 依赖单向，叶子不反向。**
 
-- **规则**：`launcher` 可以依赖 `{agent, web, contract, generated, error, text}`；`agent` 不依赖 `launcher`；`web` 允许依赖 `agent/runtime` 与 `{bangumi, anibt, contract, generated, error, text}`，但不得进入 `agent/extension/` 内部；`bangumi` 只被工具面与 web 消费，自身不依赖 agent/web/launcher；`anibt` 只被 web 与工具面消费，不依赖 agent/web/launcher；`contract` 只放类型（`@bgm/contract` 与宿主内部纯类型），不含运行时值；`generated` 只转发 `@bgm/contract/content`（后者依赖 zod）；`error` 可依赖 `text`；`text` 不依赖任何业务域。
+- **规则**：`launcher` 可以依赖 `{agent, web, contract, error, text}`；`agent` 不依赖 `launcher`；`web` 允许依赖 `agent/runtime` 与 `{bangumi, anibt, contract, error, text}`，但不得进入 `agent/extension/` 内部；`bangumi` 只被工具面与 web 消费，自身不依赖 agent/web/launcher；`anibt` 只被 web 与工具面消费，不依赖 agent/web/launcher；`contract` 只放类型（`@bgm/contract` 与宿主内部纯类型），不含运行时值；`error` 可依赖 `text`；`text` 不依赖任何业务域。
 - **为什么**：这条链是装配顺序的镜像；反向即成环，而环上模块的初始化顺序不确定。
 - **后果**：症状随机、`tsc` 未必报错，排障要读初始化顺序。
 
 **3. 不在 `utils/` 根平铺文件；新域必须带 `index.ts`。**
 
 - **规则**：新功能要么进已有域，要么新开一个有明确一句话职责、带 `index.ts` 的域。
-- **为什么**：10 个域已经覆盖了宿主的全部职责，根目录再散文件就退化成杂物袋，「底层不认识工具」这条边界也就没人守了。
+- **为什么**：9 个域已经覆盖了宿主的全部职责，根目录再散文件就退化成杂物袋，「底层不认识工具」这条边界也就没人守了。
 
 **4. 工具面不得出现在这一层。**
 

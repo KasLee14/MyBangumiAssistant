@@ -105,8 +105,6 @@ export function bootstrap(argv = process.argv.slice(2)) {
   ];
   // 三个 workspace 共用根 node_modules 与一份 lockfile：一次 ci 装齐宿主、前端与桌面壳的依赖。
   run(process.execPath, [npmCli, ...installArgs], rootDir);
-  // 内容契约由前端组件 Props 生成；先跑生成，宿主的 typecheck/build 才有输入。
-  run(process.execPath, [join(rootDir, 'tools', 'gen-content.mjs')], rootDir);
   // 跨端契约包先出 dist：宿主与前端都按包名解析它的类型与运行时。
   run(process.execPath, [npmCli, 'run', 'build', '--workspace', '@bgm/contract'], rootDir);
   run(process.execPath, [npmCli, 'run', 'typecheck', '--workspace', 'bangumi'], rootDir);

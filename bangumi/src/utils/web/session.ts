@@ -58,14 +58,7 @@ import {
   type SuggestGenerator,
   type SuggestRequest
 } from './suggest.js';
-import {
-  contentResultOf,
-  toolArgsText,
-  toolFamily,
-  toolOutcome,
-  toolSummary,
-  toolTitle
-} from './tool-view.js';
+import { toolArgsText, toolFamily, toolOutcome, toolSummary, toolTitle } from './tool-view.js';
 
 /**
  * Pi 会话事件的类型标识，取自 `AgentSessionEvent` 的判别字段 `type`。
@@ -890,20 +883,6 @@ export class WebSession {
             result: this.sanitizeResult(outcome.result)
           });
         }
-        const blocks = contentResultOf(
-          message.toolName,
-          { details: message.details },
-          message.isError === true
-        );
-        if (blocks !== undefined) {
-          this.push({
-            id: this.nextItemId++,
-            kind: 'assistant',
-            content: blocks,
-            turn: this.currentTurn,
-            step: this.currentStep || 1
-          });
-        }
         continue;
       }
       // 其余 role（例如 Pi 的 `bashExecution`）在浏览器侧没有对应视图，明确忽略而不是猜形态。
@@ -1054,16 +1033,6 @@ export class WebSession {
           item.version += 1;
         }
         this.activities.delete(event.toolCallId);
-        const blocks = contentResultOf(event.toolName, event.result, event.isError);
-        if (blocks !== undefined) {
-          this.push({
-            id: this.nextItemId++,
-            kind: 'assistant',
-            content: blocks,
-            turn: this.currentTurn,
-            step: this.currentStep || 1
-          });
-        }
         break;
       }
       case AgentSessionEventType.AgentEnd:

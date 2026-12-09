@@ -6,7 +6,7 @@
  */
 import type { AgentToolResult } from '@earendil-works/pi-agent-core';
 
-import type { MessageBlock, ToolResultView } from '@bgm/contract';
+import type { ToolResultView } from '@bgm/contract';
 
 import type { ToolCatalog, ToolFamily, ToolPresentation } from '../contract/tool.js';
 
@@ -224,7 +224,7 @@ export function toolOutcome(result: unknown, isError: boolean): ToolOutcome {
   const { text, truncated } = resultText(envelope);
   /**
    * 结构化载荷：信封是 `{ value, cached? }`（`blueprint.ts` 的 `toolResult({ value }, …)`），
-   * 所以这里与 `contentResultOf` 用同一种解包——取 `record(...)['value']`，取不到才退回整份
+   * 所以这里按信封解包——取 `record(...)['value']`，取不到才退回整份
    * `details`。解包不是裁剪：`cached` 这类包装字段本来就不属于工具结果。
    *
    * 不做深度脱敏的前提：`data` 只承载 6 个只读查询工具的结果，这些工具不接触凭据；字符串级
@@ -249,24 +249,4 @@ export function toolOutcome(result: unknown, isError: boolean): ToolOutcome {
     ...(payload === undefined ? {} : { data: payload })
   };
   return { state: failed ? 'error' : 'ok', result: view };
-}
-
-/** 工具结果 → 正文内容块；非展示工具或结果不完整时返回 undefined */
-export function contentResultOf(
-  toolName: string,
-  result: unknown,
-  isError: boolean
-): MessageBlock[] | undefined {
-  const spec = toolSpec(toolName);
-  if (spec.contentResult !== true || spec.contentKind === undefined) return undefined;
-  if (isError) return undefined;
-
-  const envelope = envelopeOf(result);
-  if (envelope.isError === true) return undefined;
-
-  const value = record(envelope.details ?? envelope.structuredContent).value;
-  const props = record(value).props;
-  if (!isRecord(props) && !Array.isArray(props)) return undefined;
-
-  return [{ type: spec.contentKind, props } as unknown as MessageBlock];
 }

@@ -9,7 +9,6 @@ import type * as z from 'zod';
 import type { ToolApiView, ToolFamily, ToolResultKind } from '@bgm/contract';
 
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
-import type { ContentKind } from '../generated/index.js';
 import type { PromptNoteRule, PromptSection, ToolContract } from './prompt.js';
 
 /** 工具族词汇定义在跨端契约包（`@bgm/contract`），这里只转发给宿主内部。 */
@@ -22,10 +21,6 @@ export interface ToolPresentation {
   readonly family: ToolFamily;
   /** 参数摘要字段，按优先级取第一个可用值。 */
   readonly summaryKeys: readonly string[];
-  /** 结果投影成正文内容块 */
-  readonly contentResult?: boolean;
-  /** 该工具产出哪种内容卡片 */
-  readonly contentKind?: ContentKind;
   /** 目录分组；缺省为查询工具 */
   readonly group?: 'read' | 'display';
   /** 读写性质；缺省为只读 */
@@ -46,11 +41,11 @@ export interface BangumiTool {
   readonly presentation: ToolPresentation;
   /** zod 字段表：注册定义与目录页的 JSON Schema 都从它投影。 */
   readonly input: z.ZodRawShape;
-  /** 上游 API 事实；查询工具才有，展示工具省略。 */
+  /** 上游 API 事实；查询工具有，本地工具省略。 */
   readonly api?: ToolApiView;
-  /** 执行可能产出的结果种类；查询工具必填，展示工具省略。 */
+  /** 执行可能产出的结果种类；查询工具必填。 */
   readonly results?: readonly ToolResultKind[];
-  /** 执行后跳过自动追随的模型请求（展示类工具用） */
+  /** 执行后跳过自动追随的模型请求 */
   readonly terminate?: boolean;
   execute(
     client: BangumiClient,

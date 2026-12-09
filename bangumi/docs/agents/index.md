@@ -1,7 +1,5 @@
 # index：知识库入口
 
-> 覆盖 `bangumi/docs/agents/` ｜ 核对 2026-12-03
-
 ## 功能介绍
 
 这是 `bangumi/`（宿主侧）知识库的**入口文件**。知识库只做两件事：**把 AI 送到该读的文件**、**统一开发风格**；它不是代码的事实源。
@@ -14,7 +12,7 @@
 
 ## 质量门禁
 
-宿主与 web、contract、desktop 共用 `packages/eslint-config`：`npm run lint --workspace bangumi` 跑 TS 类型感知 + Node 全局规则，`npm run typecheck --workspace bangumi` 跑 `tsc`；格式化由根 `npm run format:check` 统一检查。改 `bangumi/src/**` 后至少跑这两条，提交前由 CI 跑全量 lint、format 与两端检查链。宿主侧没有 `check:docs`，文档断链与过期说法不会被脚本拦住。
+宿主与 web、contract、desktop 共用 `packages/eslint-config`：`npm run lint --workspace bangumi` 跑 TS 类型感知 + Node 全局规则，`npm run typecheck --workspace bangumi` 跑 `tsc`；格式化由根 `npm run format:check` 统一检查。改 `bangumi/src/**` 后至少跑这两条，提交前由 CI 跑全量 lint、format 与两端检查链。文档断链与过期说法不会被脚本拦住。
 
 ## 索引
 
@@ -26,7 +24,7 @@
 | [tools](tools/index.md) | 工具面：10 个查询工具与 2 个本地订阅工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
 | [utils](utils/index.md) | 宿主底层：10 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 
-### utils 的 10 个域
+### utils 的 9 个域
 
 **每域一个目录、一篇 `index.md`**，由 [utils 入口](utils/index.md) 索引；这里是速查，细节以各篇为准。
 
@@ -38,7 +36,6 @@
 | [mikan](utils/mikan/index.md) | 蜜柑计划只读搜索：搜索页抓取与解析 | 改蜜柑搜索、站点改版后修选择器 |
 | [contract](utils/contract/index.md) | 跨域纯类型：工具声明、目录与注入契约 | 工具面、装配与 Web 三方共用一种形状时 |
 | [error](utils/error/index.md) | 错误形状与结构化诊断 | 加错误码、改诊断字段 |
-| [generated](utils/generated/index.md) | content 生成契约的宿主入口（当前是空契约） | 查协议类型、排查生成物过期 |
 | [launcher](utils/launcher/index.md) | 宿主编排：参数、数据目录、入口分派与释放 | 改启动参数、子命令、装配顺序 |
 | [text](utils/text/index.md) | 文本出口：凭据脱敏与会话展示名 | 加脱敏规则、改会话名显示 |
 | [web](utils/web/index.md) | 浏览器服务端：命令、投影、SSE 与会话视图 | 改 HTTP 命令、帧下发、工具视图 |
@@ -57,7 +54,7 @@
 
 - **规则**：任何改动都在**同一次改动内**更新对应篇目——新增/删除/重命名 `bangumi/src/**` 下的文件、改工具清单或 schema、改 `package.json` 的 `scripts`、改分层边界与依赖方向都算。只有「文档写 A、源码是 B」这种事实分歧，才停下来问用户。
 - **为什么**：知识库一旦与源码脱节就不可信，比没有知识库更糟；同步本身就是开发的一部分，等确认只会把偏差留到下一次对话。
-- **后果**：下一次对话按过期文档改错地方，而宿主**没有** `check:docs` 这类门禁，断链与过期说法不会被任何脚本拦住。
+- **后果**：下一次对话按过期文档改错地方，断链与过期说法不会被任何脚本拦住。
 
 **3. 文档里的路径必须真实存在。**
 

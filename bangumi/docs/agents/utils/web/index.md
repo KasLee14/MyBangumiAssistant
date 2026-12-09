@@ -1,7 +1,5 @@
 # web：浏览器服务端
 
-> 覆盖 `bangumi/src/utils/web/` ｜ 核对 2026-12-05
-
 ## 功能介绍
 
 宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。31 个文件（根目录 15 个、`eval/` 子目录 9 个、`visual/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
@@ -36,7 +34,7 @@
 | `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `textList` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
-| `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`contentResultOf` 把展示工具结果投影成正文内容块；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data`；失败文案先取 `details.error.message`（带 `code`），取不到时取 `content` 文本首行（clamp 200 字），最后才回落「工具执行失败。」，`details` 是空容器（`{}` / `[]`）时不再被序列化成正文 | 改过程区显示、改失败文案或展示工具投影 |
+| `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data`；失败文案先取 `details.error.message`（带 `code`），取不到时取 `content` 文本首行（clamp 200 字），最后才回落「工具执行失败。」，`details` 是空容器（`{}` / `[]`）时不再被序列化成正文 | 改过程区显示、改失败文案 |
 | `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
 | `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts` 18 条直调 + 8 条冒烟；`prompts.ts` 15 条组件 + 26 条需求）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
 | `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 15 条 SubjectList：13 条视觉/行为 + 2 条自检）、浏览器定位与代理（`browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度（`store.ts`）、执行器（`run.ts`）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、改阈值、改执行步骤、排查截图差异 |
@@ -62,7 +60,7 @@
 
 **4. 工具视图不保存第二张工具名表。**
 
-- **规则**：中文标题、工具族、摘要字段与 `contentResult` / `contentKind` 来自 `installToolCatalog(catalog)` 注入的目录；`tool-view.ts` 只保留回退规格「工具调用」、`contentResultOf` 与结果裁剪。
+- **规则**：中文标题、工具族、摘要字段与分组来自 `installToolCatalog(catalog)` 注入的目录；`tool-view.ts` 只保留回退规格「工具调用」与结果裁剪。
 - **为什么**：工具名与呈现规格的唯一来源是 `src/tools/`，再抄一张表就是第二个来源；注入缺失时统一退化成「工具调用」是有意的可观察降级。
 
 **5. 帧不确定就发全量 `state`。**

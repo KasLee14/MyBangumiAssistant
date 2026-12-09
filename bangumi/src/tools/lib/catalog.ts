@@ -5,7 +5,6 @@
  * 边界：只建立顺序，不写任何工具内部逻辑、分组文案与注册动作。
  */
 import type { BangumiTool } from '../../utils/contract/tool.js';
-import { CONTENT_TOOLS } from '../impl/content/index.js';
 import { manageSubscriptionTool } from '../impl/local/manage/index.js';
 import { getSubscriptionsTool } from '../impl/local/subscriptions/index.js';
 import { browseSubjectsTool } from '../impl/read/browse-subjects/index.js';
@@ -32,6 +31,5 @@ export const BANGUMI_TOOLS: readonly BangumiTool[] = [
   commentsTool,
   collectionsTool,
   getSubscriptionsTool,
-  manageSubscriptionTool,
-  ...CONTENT_TOOLS
+  manageSubscriptionTool
 ];
