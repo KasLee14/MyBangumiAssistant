@@ -63,7 +63,7 @@ export function staleCount(
 }
 
 /** 行尾状态徽标 */
-function badgeOf(item: VisualCaseView, runs: readonly VisualRunView[]): ReactNode {
+export function badgeOf(item: VisualCaseView, runs: readonly VisualRunView[]): ReactNode {
   const status = statusOf(item, runs);
   if (item.expect === 'mismatch') {
     const ok = status === 'changed';

@@ -68,39 +68,6 @@
   color: var(--bgm-text-weak);
 }
 
-/* 中列预览区 */
-.labStage {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-/* 预览区顶栏 */
-.labTop {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-8);
-  height: 44px;
-  padding: 0 var(--app-space-16);
-  background: var(--bgm-surface);
-  border-bottom: 1px solid var(--bgm-border-soft);
-  font: var(--app-font-note);
-  color: var(--bgm-text-muted);
-}
-
-/* 顶栏面包屑 */
-.labTopCrumb {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 顶栏弹性占位 */
-.labSpacer {
-  flex: 1;
-}
-
 /* 顶栏次要按钮 */
 .labGhost {
   padding: 5px 10px;
@@ -123,68 +90,6 @@
   border-color: var(--bgm-border);
   background: color-mix(in srgb, var(--bgm-primary) 8%, #fff);
   color: var(--bgm-text-strong);
-}
-
-/* 预览聊天区 */
-.labChat {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--app-space-24);
-  background: var(--bgm-bg);
-}
-
-/* 预览内容列 */
-.labColumn {
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-/* 预览正文容器 */
-.labAssistant {
-  padding-left: 10px;
-  border-left: 1.5px solid var(--bgm-border-soft);
-}
-
-/* 预览失败提示 */
-.labProblem {
-  max-width: 560px;
-  padding: var(--app-space-12) var(--app-space-16);
-  border: 1px solid var(--bgm-danger-border);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-danger-soft);
-  font: var(--app-font-note);
-  line-height: 1.7;
-  color: var(--bgm-danger);
-}
-
-/* 右列配置区 */
-.labConfig {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--bgm-surface);
-  border-left: 1px solid var(--bgm-border-soft);
-}
-
-/* 配置区标题行 */
-.labConfigHead {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-6);
-  padding: var(--app-space-12) var(--app-space-16);
-  border-bottom: 1px solid var(--bgm-border-soft);
-  font: var(--app-font-md-h4);
-  color: var(--bgm-text-strong);
-}
-
-/* 配置区滚动体 */
-.labConfigBody {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--app-space-12) var(--app-space-16);
 }
 
 /* 边界状态下拉 */

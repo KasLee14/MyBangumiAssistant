@@ -1,8 +1,8 @@
 /**
  * 测试页
  *
- * 职责：装配组件实验室与视觉测试台两个视图，共用侧栏外壳与顶部切换。
- * 边界：组件实验室只在前端模拟；视觉测试台的判定与步骤由宿主回传。
+ * 职责：装配组件测试台与视觉实验室两个视图，共用侧栏外壳与顶部切换。
+ * 边界：组件测试台只在前端模拟；视觉实验室的判定与步骤由宿主回传。
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -21,8 +21,9 @@ import {
   runVisualRegression
 } from '../../utils/api';
 import { LabKindList } from './components/lab/LabKindList';
+import { LabParams } from './components/LabParams';
 import { LabWorkbench } from './components/LabWorkbench';
-import { TestCaseView, VIEWS, type ImageView } from './components/TestCaseView';
+import { TestCaseView } from './components/TestCaseView';
 import { TestSidebar } from './components/TestSidebar';
 import { LAB_CASES, LAB_VIEWS } from './constants/labViews';
 import type { LabCase, LabView } from './types/lab';
@@ -31,12 +32,9 @@ import { cloneSample } from './utils/labPayload';
 
 /** 两个视图 */
 const TABS = [
-  { value: 'lab', label: '组件实验室' },
-  { value: 'visual', label: '视觉测试台' }
+  { value: 'lab', label: '组件测试台' },
+  { value: 'visual', label: '视觉实验室' }
 ];
-
-/** 视图分段 */
-const VIEW_ITEMS = VIEWS.map(option => ({ value: option.value, label: option.label }));
 
 /** 首屏选中的种类 */
 const INITIAL_KIND: ToolResultKind = 'subject_search';
@@ -44,7 +42,7 @@ const INITIAL_KIND: ToolResultKind = 'subject_search';
 /** 进度轮询间隔 */
 const POLL_MS = 700;
 
-/** 取查询串里的视图，非法值回落组件实验室 */
+/** 取查询串里的视图，非法值回落组件测试台 */
 function tabOf(value: string | null): string {
   return value === 'visual' ? 'visual' : 'lab';
 }
@@ -79,9 +77,8 @@ export function TestPage(): ReactNode {
   /** 本次打开页面后的执行结果；不读历史，刷新后为空 */
   const [runs, setRuns] = useState<readonly VisualRunView[]>([]);
   const [running, setRunning] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(() => params.get('picked'));
   const [problem, setProblem] = useState<string | null>(null);
-  const [imageView, setImageView] = useState<ImageView>('actual');
   /** 展开的分组 */
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
@@ -129,6 +126,14 @@ export function TestPage(): ReactNode {
   const groups = useMemo(() => catalog?.groups ?? [], [catalog]);
   const sections = useMemo(() => sectionsOf(groups, runs), [groups, runs]);
   const stale = useMemo(() => staleCount(groups, runs), [groups, runs]);
+  /** 当前种类的视觉用例；自检用例不属于任何组件，不列进来 */
+  const kindCases = useMemo(
+    () =>
+      groups
+        .flatMap(group => group.cases)
+        .filter(item => item.kind === kind && item.component !== 'SelfCheck'),
+    [groups, kind]
+  );
   const current = useMemo(
     () =>
       picked === null
@@ -215,6 +220,14 @@ export function TestPage(): ReactNode {
     });
   };
 
+  const resetLab = (): void => {
+    if (labView === undefined) return;
+    setPayload(cloneSample(labView.sample));
+    update(p => {
+      p.delete('case');
+    });
+  };
+
   const runOne = current;
   return (
     <div className="appFrame testFrame" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
@@ -263,34 +276,49 @@ export function TestPage(): ReactNode {
           <Segment items={TABS} value={tab} onChange={switchTab} />
         </div>
         {tab === 'lab' && labView !== undefined ? (
-          <LabWorkbench
-            view={labView}
-            payload={payload}
-            state={labCase}
-            onPayload={setPayload}
-            onState={next => {
-              update(p => {
-                p.set('case', next);
-              });
-            }}
-            onReset={() => {
-              setPayload(cloneSample(labView.sample));
-              update(p => {
-                p.delete('case');
-              });
-            }}
-          />
+          <div className="testLabBody">
+            <LabWorkbench view={labView} payload={payload} state={labCase} />
+            <LabParams
+              view={labView}
+              payload={payload}
+              state={labCase}
+              cases={kindCases}
+              runs={runs}
+              busy={running}
+              onPayload={setPayload}
+              onState={next => {
+                update(p => {
+                  p.set('case', next);
+                });
+              }}
+              onReset={resetLab}
+              onRunCase={id => {
+                void start([id]);
+              }}
+              onRunAll={() => {
+                void start(kindCases.map(item => item.id));
+              }}
+              onRunFailed={() => {
+                const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
+                void start(failed);
+              }}
+              onInspect={id => {
+                setPicked(id);
+                update(p => {
+                  p.set('tab', 'visual');
+                  p.set('picked', id);
+                });
+              }}
+              onPreview={item => {
+                update(p => {
+                  p.set('kind', item.kind);
+                  p.set('case', item.case);
+                });
+              }}
+            />
+          </div>
         ) : (
           <div className="testContent">
-            <div className="testViewBar">
-              <Segment
-                items={VIEW_ITEMS}
-                value={imageView}
-                onChange={next => {
-                  setImageView(next as ImageView);
-                }}
-              />
-            </div>
             {problem === null ? null : <p className="testProblem">{problem}</p>}
             {catalog === null && problem === null ? (
               <p className="testEmpty">正在读取视觉用例…</p>
@@ -300,7 +328,6 @@ export function TestPage(): ReactNode {
               <TestCaseView
                 item={runOne}
                 run={runs.find(run => run.caseId === runOne.id)}
-                view={imageView}
                 busy={running}
                 onRun={() => {
                   void start([runOne.id]);

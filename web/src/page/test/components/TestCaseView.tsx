@@ -1,7 +1,7 @@
 /**
  * 视觉用例详情
  *
- * 职责：渲染一张大图（基准/本次/差异）与右侧判定、步骤和动作。
+ * 职责：同一页并排展示基准图、本次截图与差异图，附判定、步骤和动作。
  * 边界：不取数、不执行；结果与回调都由页面传入。
  */
 import { type ReactNode } from 'react';
@@ -23,17 +23,7 @@ const STATUS_TEXT: Readonly<Record<VisualStatus | 'idle', string>> = {
   error: '执行失败'
 };
 
-/** 大图视图 */
-export type ImageView = 'baseline' | 'actual' | 'diff';
-
-/** 视图标签 */
-export const VIEWS: readonly { value: ImageView; label: string }[] = [
-  { value: 'baseline', label: '基准图' },
-  { value: 'actual', label: '本次截图' },
-  { value: 'diff', label: '差异图' }
-];
-
-/** 取图片地址；没有执行记录时全为 null */
+/** 取图片地址；没有执行记录时返回 null */
 function sourceOf(run: VisualRunView | undefined, name: string | undefined): string | null {
   if (run === undefined || name === undefined) return null;
   return `./api/visual/image?run=${encodeURIComponent(run.runId)}&name=${encodeURIComponent(name)}`;
@@ -57,33 +47,38 @@ function sizeText(size: VisualSizeView | undefined, scale: number): string {
   return `${cssWidthOf(size, scale) ?? '—'}×${Math.round(size.height / (scale > 0 ? scale : 1))}`;
 }
 
-/** 大图 */
-function Hero({
+/** 一张截图 */
+function Shot({
   label,
   src,
   width,
+  size,
   empty
 }: {
   label: string;
   src: string | null;
   width: number | null;
+  size: string;
   empty: string;
 }): ReactNode {
-  if (src === null) {
-    return <p className="testEmpty">{`${label}：${empty}`}</p>;
-  }
   return (
-    <figure className="testHero">
-      <img
-        src={src}
-        alt={label}
-        style={width === null ? undefined : { width: `${width}px` }}
-        onLoad={event => {
-          const node = event.currentTarget;
-          if (width === null) node.style.width = `${Math.round(node.naturalWidth / 2)}px`;
-        }}
-      />
-      <span className="testHeroTag">{label}</span>
+    <figure className="testShot">
+      <figcaption className="testShotLabel">{label}</figcaption>
+      {src === null ? (
+        <p className="testShotEmpty">{empty}</p>
+      ) : (
+        <img
+          className="testShotImage"
+          src={src}
+          alt={label}
+          style={width === null ? undefined : { width: `${width}px` }}
+          onLoad={event => {
+            const node = event.currentTarget;
+            if (width === null) node.style.width = `${Math.round(node.naturalWidth / 2)}px`;
+          }}
+        />
+      )}
+      <span className="testShotSize">{`尺寸 ${size}`}</span>
     </figure>
   );
 }
@@ -94,8 +89,6 @@ export interface TestCaseViewProps {
   readonly item: VisualCaseView;
   /** 该用例本次结果 */
   readonly run: VisualRunView | undefined;
-  /** 当前大图视图 */
-  readonly view: ImageView;
   /** 是否有别的用例在跑 */
   readonly busy: boolean;
   /** 跑这一条 */
@@ -105,14 +98,7 @@ export interface TestCaseViewProps {
 }
 
 /** 视觉用例详情 */
-export function TestCaseView({
-  item,
-  run,
-  view,
-  busy,
-  onRun,
-  onApprove
-}: TestCaseViewProps): ReactNode {
+export function TestCaseView({ item, run, busy, onRun, onApprove }: TestCaseViewProps): ReactNode {
   const status: VisualStatus | 'idle' = run === undefined ? 'idle' : run.status;
   const statusText =
     item.expect === 'mismatch'
@@ -128,37 +114,43 @@ export function TestCaseView({
     actual: sourceOf(run, run?.actual),
     diff: sourceOf(run, run?.diff)
   };
-  /** 当前视图没有图时回退到基准图，再没有就保持 */
-  const activeView: ImageView =
-    sources[view] !== null ? view : sources.baseline !== null ? 'baseline' : view;
-  const widths: Record<ImageView, number | null> = {
+  const widths = {
     baseline: cssWidthOf(run?.baselineSize, scale),
-    actual: cssWidthOf(run?.actualSize, scale),
-    diff: cssWidthOf(run?.actualSize, scale)
+    actual: cssWidthOf(run?.actualSize, scale)
   };
 
   return (
     <div className="testWorkbench">
-      <section className="testStage">
-        <div className="testStageBar">
+      <div className="testGallery">
+        <Shot
+          label="基准图"
+          src={sources.baseline}
+          width={widths.baseline}
+          size={sizeText(run?.baselineSize, scale)}
+          empty="还没有基线"
+        />
+        <Shot
+          label="本次截图"
+          src={sources.actual}
+          width={widths.actual}
+          size={sizeText(run?.actualSize, scale)}
+          empty="执行后显示"
+        />
+        <Shot
+          label="差异图"
+          src={sources.diff}
+          width={widths.actual}
+          size={sizeText(run?.actualSize, scale)}
+          empty="执行后显示"
+        />
+      </div>
+      <aside className="testJudge">
+        <p className="testJudgeTitle">
+          判定
           <span className="testBadge" data-status={status}>
             {statusText}
           </span>
-          <span className="testStageHint">
-            {sizeText(activeView === 'baseline' ? run?.baselineSize : run?.actualSize, scale)}
-          </span>
-        </div>
-        <div className="testCanvas">
-          <Hero
-            label={VIEWS.find(option => option.value === activeView)?.label ?? ''}
-            src={sources[activeView]}
-            width={widths[activeView]}
-            empty={activeView === 'baseline' ? '还没有基线' : '执行后显示'}
-          />
-        </div>
-      </section>
-      <aside className="testJudge">
-        <p className="testJudgeTitle">判定</p>
+        </p>
         {run === undefined ? (
           <p className="testHint">执行后显示差异与尺寸。</p>
         ) : (
