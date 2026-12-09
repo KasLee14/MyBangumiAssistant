@@ -1,7 +1,5 @@
 # mikan：蜜柑搜索数据域
 
-> 覆盖 `bangumi/src/utils/mikan/` ｜ 核对 2026-12-06
-
 ## 功能介绍
 
 蜜柑计划（Mikan Project）的只读搜索：`client.ts` 发 HTTP 并处理代理与超时，`parse.ts` 从搜索结果页抽出番剧卡片与资源行，`types.ts` 是载荷形状。只做搜索，不登录、不下载、不读写站内数据。

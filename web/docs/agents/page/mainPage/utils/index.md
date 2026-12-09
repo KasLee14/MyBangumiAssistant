@@ -1,7 +1,5 @@
 # utils：主界面逻辑
 
-> 覆盖 `web/src/page/mainPage/utils/` ｜ 核对 2026-11-25
-
 ## 功能介绍
 
 `web/src/page/mainPage/utils/` 是主界面**页面专有**的逻辑，与 `web/src/utils/`（跨页面通用工具，见 [../../../utils/index.md](../../../utils/index.md)）的分工是「谁消费它」：只被主界面消费的放这里。

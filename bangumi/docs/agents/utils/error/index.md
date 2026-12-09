@@ -1,7 +1,5 @@
 # error：错误形状与诊断
 
-> 覆盖 `bangumi/src/utils/error/` ｜ 核对 2026-11-30
-
 ## 功能介绍
 
 宿主对外只交一种错误形状，也只在收口处做一次脱敏：`AppError`（`code` + 中文 `message` + 可选诊断）、`safeError()`（把任意异常收敛成 `SafeError`）、结构化诊断（`ErrorDiagnostic` 与它的 JSON Schema）。浏览器看到的错误条目、宿主日志与诊断上报都从这一层出。

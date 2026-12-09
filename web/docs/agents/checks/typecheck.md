@@ -1,7 +1,5 @@
 # typecheck：类型检查
 
-> 覆盖 `web/tsconfig.json` ｜ 核对 2026-11-26
-
 ## 功能介绍
 
 检查链第 2 步。用 TypeScript 编译器做一次全量类型检查，不产出文件（`noEmit: true`）。这一步与 `lint` 的分工是「语法 vs 类型」：ESLint 不建 Program，所以凡是需要看类型才能判的问题——联合收窄、可选性、索引访问、未使用导出——都落在这里。
@@ -20,7 +18,6 @@ npm run typecheck   # 在 web/ 下；实际执行 tsc --noEmit
 
 - 不含 `web/tools/*.mjs`、`web/vite.config.ts`、`web/eslint.config.js`。
 - 不含 `web/node_modules`（`skipLibCheck: true` 连声明文件内部的错误也不查）。
-- 生成的 `content-cards.generated.json` 通过 `resolveJsonModule` 参与类型推导（被 `content/` 下的代码 import 时）。
 
 ## 关键开关
 
@@ -45,4 +42,4 @@ npm run typecheck   # 在 web/ 下；实际执行 tsc --noEmit
 
 - 只覆盖类型层：类型对不等于运行对，渲染与交互没有任何测试兜底。
 - 不查 `.mjs`：`web/tools/` 三个脚本与仓库根的 `dev.mjs`、`bootstrap-pi.mjs` 都不在内。
-- 不查风格：注释、内联样式分别由第 5 步与第 1 步管。
+- 不查风格：注释、内联样式分别由第 3 步与第 1 步管。

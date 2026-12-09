@@ -1,10 +1,8 @@
 # format：Prettier 格式化
 
-> 覆盖 `prettier.config.mjs` ｜ 核对 2026-12-08
-
 ## 功能介绍
 
-检查链第 6 步，也是 `npm run format` 的执行体。Prettier 负责缩进、引号、分号、换行与 import 排序；语义检查仍归 ESLint 与 `tsc`，三类工具不互相替代。
+检查链第 4 步，也是 `npm run format` 的执行体。Prettier 负责缩进、引号、分号、换行与 import 排序；语义检查仍归 ESLint 与 `tsc`，三类工具不互相替代。
 
 ## 命令
 

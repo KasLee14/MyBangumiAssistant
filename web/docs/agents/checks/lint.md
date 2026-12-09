@@ -1,7 +1,5 @@
 # lint：ESLint 检查
 
-> 覆盖 `packages/eslint-config/` ｜ 核对 2026-12-08
-
 ## 功能介绍
 
 检查链第 1 步。配置集中在仓库根的 `packages/eslint-config/`，由 web、bangumi、contract、desktop 四个包共用；各包的 `eslint.config.*` 只做装配，不写规则。
@@ -70,6 +68,6 @@ node 端额外关掉三条，理由写在 `packages/eslint-config/node.mjs`：`r
 ## 边界
 
 - 类型感知依赖各包 tsconfig 覆盖 `src`；desktop 是纯 JS，不开类型感知。
-- 不查注释：注释位置与字数由第 5 步的 [check-comments](check-comments.md) 管。
+- 不查注释：注释位置与字数由第 3 步的 [check-comments](check-comments.md) 管。
 - 不查运行时与渲染：没有测试运行器。
 - 配置改动没有护栏：`packages/eslint-config/*.mjs` 自己不被 lint，也没有类型检查。

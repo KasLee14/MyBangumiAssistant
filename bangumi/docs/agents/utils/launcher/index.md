@@ -1,7 +1,5 @@
 # launcher：宿主编排
 
-> 覆盖 `bangumi/src/main.ts`、`bangumi/src/launcherMain.ts` 与 `bangumi/src/utils/launcher/` ｜ 核对 2026-11-30
-
 ## 功能介绍
 
 进程启动分成两层。`main.ts` 只做引导：先静态引入 `preparePiEnvironment` 定住 Pi 的模块级缓存目录，之后才动态 import 入口（不能提前，`setup/isolation.ts` 不得 import 任何 Pi 模块）。`launcherMain.ts` 是唯一注入点，把工具清单与整段系统提示词交给 `utils/launcher/index.ts` 的 `runHost`。

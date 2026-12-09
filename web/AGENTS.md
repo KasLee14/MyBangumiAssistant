@@ -22,8 +22,8 @@
 
 **1. 改完跑 `npm run check`。**
 
-- **规则**：改任何 `web/src/**` 或 `web/tools/**` 之后跑 `npm run check`（lint → typecheck → `check:docs` → `check:cards` → `check:comments` → `format:check` → build），全绿才算改完。仓库根执行 `npm run check` 会先跑宿主 typecheck 再跑这条链，最后补 bangumi / contract / desktop 的 lint 与根 `format:check`；`npm run check:web` 只跑本链。**评估用例不进门禁**：`npm run check:eval` 与浮窗里的对话用例都只手动跑。
-- **为什么**：`check:docs` 会把「知识库引用了不存在的文件、断链、覆盖目录没了」判成失败——这是唯一能拦住「删了文件忘了改文档」的机制。
+- **规则**：改任何 `web/src/**` 或 `web/tools/**` 之后跑 `npm run check`（lint → typecheck → `check:comments` → `format:check` → build），全绿才算改完。仓库根执行 `npm run check` 会先跑宿主 typecheck 再跑这条链，最后补 bangumi / contract / desktop 的 lint 与根 `format:check`；`npm run check:web` 只跑本链。**评估用例不进门禁**：`npm run check:eval` 与浮窗里的对话用例都只手动跑。
+- **为什么**：文档与源码的偏差没有任何自动检查兜底，只能靠同一次改动里同步；漏一次，下一个人就按过期文档找空。
 - **后果**：跳过它，文档与代码的偏差就没有任何红灯，下一个人按文档找空。
 
 **2. 注释只写三处，每处一行。**
@@ -35,7 +35,7 @@
 **3. 改完代码就把知识库一起改，不再单独征询确认。**
 
 - **规则**：任何改动都在**同一次改动里**更新对应的 `web/docs/agents/**` 篇目——删除或重命名 `web/src/**` 下的文件、改路由表或 `web/src/constants/paths.ts`、改 `npm run check` 的组成（脚本、顺序），以及改行为、改边界、改约束这类语义变化都算。只有「文档写 A、源码是 B」这种事实分歧，才停下来问人。
-- **为什么**：`check:docs` 只能发现「路径不存在」，发现不了「文件还在、说法已过期」；同步本身就是开发的一部分，等确认只会把偏差留到下一次对话。
-- **后果**：路径类偏差会被 `check:docs` 抓住，语义类（改了同名文件、改了行为）不会——漏一次同步，后来的人就得拿源码反推文档，知识库从此不可信。
+- **为什么**：文档会滞后、会与源码不符，同步本身就是开发的一部分，等确认只会把偏差留到下一次对话。
+- **后果**：漏一次同步，后来的人就得拿源码反推文档，知识库从此不可信。
 
 > 本文档与 `web/docs/agents/` 下的路径一律**仓库根相对**，以 `web/` 或 `bangumi/` 开头。改完代码要同步知识库，见 [入口的「铁律」](docs/agents/index.md)。

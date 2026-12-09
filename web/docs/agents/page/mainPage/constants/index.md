@@ -1,7 +1,5 @@
 # constants：主界面常量
 
-> 覆盖 `web/src/page/mainPage/constants/` ｜ 核对 2026-11-25
-
 ## 功能介绍
 
 `web/src/page/mainPage/constants/` 是主界面专有的常量层：**只放表，不放判定**——判定与派生属于 [utils](../utils/index.md)（与顶层 [../../../constants/index.md](../../../constants/index.md) 规则 2 同一判据）。

@@ -1,7 +1,5 @@
 # prompt：系统提示词与工具契约
 
-> 覆盖 `bangumi/src/prompt/` ｜ 核对 2026-12-02
-
 ## 功能介绍
 
 模型侧的文案分两层，统一由 `prompt/index.ts` 的 `PROMPT_CONFIG` 描述：

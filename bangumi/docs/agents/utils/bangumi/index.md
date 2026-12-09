@@ -1,7 +1,5 @@
 # bangumi：只读数据域
 
-> 覆盖 `bangumi/src/utils/bangumi/` ｜ 核对 2026-11-30
-
 ## 功能介绍
 
 宿主唯一的 Bangumi 数据实现：**匿名公开只读**。6 个文件，职责是死的——`client.ts` 只发 HTTP，`proxy.ts` 只做代理发现，`errors.ts` 只定义错误码与错误信封，`records.ts` 只做与实体无关的归一原语，`entities.ts` 只把上游响应投影成载荷字段，`index.ts` 是唯一导出面。

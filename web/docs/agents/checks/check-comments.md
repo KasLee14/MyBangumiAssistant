@@ -1,10 +1,8 @@
 # check-comments：注释风格门禁
 
-> 覆盖 `web/tools/check-comments.mjs` ｜ 核对 2026-11-26
-
 ## 功能介绍
 
-检查链第 5 步。注释规范本身写在 `web/AGENTS.md`「必须做的事」第 2 条，写法细则在 [code-style/comments](../code-style/comments.md)；本篇说的是**检查器怎么判**：扫哪些文件、认什么形状、哪些情况放行、报错怎么改。
+检查链第 3 步。注释规范本身写在 `web/AGENTS.md`「必须做的事」第 2 条，写法细则在 [code-style/comments](../code-style/comments.md)；本篇说的是**检查器怎么判**：扫哪些文件、认什么形状、哪些情况放行、报错怎么改。
 
 判定靠 TypeScript 编译器 API 解析**每个文件单独一张语法树**（`createSourceFile`，不建 Program），所以跨文件引用看不见——它只关心注释的形状与位置。
 
@@ -34,7 +32,7 @@ node tools/check-comments.mjs page/mainPage       # 只查 web/src 下的子路�
 
 - **指令不删**：`eslint-disable…`、`eslint-enable…`、`@ts-expect-error`、`@ts-ignore`、`@ts-nocheck` 所在行不报。
 - **不是注释**：`https://` 前有冒号、正则里的 `\/\/`，都不算行内注释。
-- **例值不限长**：字段注释里含 `（例：` 时跳过字数判定——这个标记由卡片生成器解析，见 [check-cards](check-cards.md)。
+- **例值不限长**：字段注释里含 `（例：` 时跳过字数判定。
 
 ## CSS：判什么
 

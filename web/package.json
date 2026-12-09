@@ -10,12 +10,9 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "check:docs": "node tools/check-docs.mjs",
-    "check:cards": "node ../tools/gen-content.mjs --check",
     "check:comments": "node tools/check-comments.mjs",
     "format:check": "prettier --check src tools index.html package.json tsconfig.json vite.config.ts eslint.config.js",
-    "gen:cards": "node ../tools/gen-content.mjs",
-    "check": "npm run lint && npm run typecheck && npm run check:docs && npm run check:cards && npm run check:comments && npm run format:check && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run check:comments && npm run format:check && npm run build"
   },
   "dependencies": {
     "@bgm/contract": "*",

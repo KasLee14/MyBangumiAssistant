@@ -31,7 +31,7 @@ npm run dev:app
 
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
-| `npm run setup` | 根 `npm ci` 装齐三端依赖 → 生成 content 契约 → 构建宿主与前端 → 下载 Electron 二进制，**不启动** | 否 | — |
+| `npm run setup` | 根 `npm ci` 装齐三端依赖 → 构建宿主与前端 → 下载 Electron 二进制，**不启动** | 否 | — |
 | `npm run dev` | 宿主 + Vite dev server + 浏览器 | 宿主 `bangumi/dist/src`（缺失或过期时启动前自动重建；前端不需要产物） | 是 |
 | `npm run dev:app` | 同上，页面装进 Electron 窗口 | 宿主产物 + Electron 二进制 | 是 |
 | `npm run build` | 全量构建：跨端契约 → 宿主 `bangumi/dist/src` → 前端 `web/dist` | 否 | — |
@@ -40,16 +40,14 @@ npm run dev:app
 | `npm run build:web` | 先构建契约，再构建前端 -> `web/dist` | 否 | — |
 | `npm run build:icon` | 从 `assets/icon` 的 SVG 生成多尺寸 ICO | 否 | — |
 | `npm run web` | 以产物形态起宿主 Web 终端（不开热更新） | 宿主产物 + `web/dist` | 否 |
-| `npm run gen:content` | 从组件 Props / meta 生成宿主 content 契约与实验室 JSON | — | — |
-| `npm run check:content` | 校验两份生成物是否与源码一致（不写盘） | — | — |
 | `npm run typecheck` | 宿主与前端依次 `tsc --noEmit` | — | — |
 | `npm run lint` | 前端 ESLint（`web/src`） | — | — |
 | `npm run check:host` | 构建契约 + 宿主 `tsc --noEmit` | 否 | — |
-| `npm run check:web` | 构建契约 + 前端六步检查链（lint → typecheck → docs → cards → comments → build） | 否 | — |
+| `npm run check:web` | 构建契约 + 前端五步检查链（lint → typecheck → comments → format → build） | 否 | — |
 | `npm run check:eval` | 手动：构建宿主后跑 18 条带回放的契约用例（不访问真实上游、不耗模型额度） | 否 | — |
 | `npm run check:visual` | 构建宿主后跑视觉回归（与基线比对） | 是（视觉基线） | — |
 | `npm run visual:approve` | 构建宿主后重跑视觉回归并重建基线 | 是（视觉基线） | — |
-| `npm run check` | 宿主 typecheck + 前端六步检查链（lint → typecheck → docs → cards → comments → build） | — | — |
+| `npm run check` | 宿主 typecheck + 前端五步检查链（lint → typecheck → comments → format → build） | — | — |
 
 **依赖只有一份**：根 `package-lock.json` 是唯一锁文件，`node_modules` 由根统一安装与提升。不要在各子目录单独 `npm install`，那会生成第二份锁文件并让版本各自漂移。
 
@@ -73,7 +71,7 @@ npm run dev:app
 | `npm run dev` | 只起 Vite（需另起宿主） | 宿主可选 | 是 |
 | `npm run build` | 只构建前端 -> `web/dist` | 否 | — |
 | `npm run preview` | 静态托管 `web/dist`，无 `/api` 代理 | `web/dist` | 否 |
-| `npm run check` | 前端六步检查链 | — | — |
+| `npm run check` | 前端五步检查链 | — | — |
 
 另有两个 `bin` 别名（`my-bangumi-assistant` / `bangumi-agent`），`npm link` 或全局安装后等价于 `node dist/src/main.js`。
 
@@ -83,7 +81,7 @@ npm run dev:app
 npm run setup
 ```
 
-按顺序做：根 `npm ci` 装齐四个 workspace 的依赖 → 跑 `tools/gen-content.mjs` 生成 content 契约 → 构建跨端契约包 → 宿主 `typecheck` → 宿主 `build` → 前端 `build` → 下载 Electron 二进制。任一失败即停。
+按顺序做：根 `npm ci` 装齐四个 workspace 的依赖 → 构建跨端契约包 → 宿主 `typecheck` → 宿主 `build` → 前端 `build` → 下载 Electron 二进制。任一失败即停。
 
 参数：
 

@@ -1,7 +1,5 @@
 # agent：Pi 会话装配
 
-> 覆盖 `bangumi/src/utils/agent/` ｜ 核对 2026-11-30
-
 ## 功能介绍
 
 宿主与 Pi 的交界面，分三个子域，每个子域都有自己的 `index.ts` 作为唯一导出面：

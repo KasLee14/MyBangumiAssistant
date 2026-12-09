@@ -1,7 +1,5 @@
 # utils：通用工具函数层
 
-> 覆盖 `web/src/utils/` ｜ 核对 2026-12-01
-
 ## 功能介绍
 
 `web/src/utils/` 是**跨页面通用**的工具层，以纯函数为主。它是唯一与宿主通信的地方（`web/src/utils/api.ts`），也承担「宿主下发的条目 → 界面结构」的派生（`web/src/utils/turns.ts` / `web/src/utils/process.ts` / `web/src/utils/toolViews.ts`）、运行期文案（`runBanner.ts` / `clock.ts`）与少量本地持久化（`web/src/utils/pinnedStorage.ts` / `web/src/utils/suggestPref.ts` / `web/src/utils/evalStorage.ts` / `web/src/utils/meCache.ts`）。

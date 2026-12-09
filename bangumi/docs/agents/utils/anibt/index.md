@@ -1,7 +1,5 @@
 # anibt：AniBT 只读资源
 
-> 覆盖 `bangumi/src/utils/anibt/` ｜ 核对 2026-12-06
-
 ## 功能介绍
 
 按 Bangumi 条目 ID 查 AniBT 的字幕组与最近资源。这是本地订阅的**唯一外部供源**：订阅只存 bgmId 与上次快照，刷新时才来这里取最新发布。
