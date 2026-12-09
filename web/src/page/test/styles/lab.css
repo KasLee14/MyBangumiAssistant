@@ -128,221 +128,6 @@
   cursor: default;
 }
 
-/* 一个字段 */
-.labField {
-  margin-bottom: var(--app-space-16);
-}
-
-/* 字段标题行 */
-.labFieldHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-8);
-  margin-bottom: var(--app-space-6);
-}
-
-/* 字段名 */
-.labFieldKey {
-  font: var(--app-font-note);
-  font-weight: 500;
-  color: var(--bgm-text);
-}
-
-/* 必填标记 */
-.labFieldKey[data-required='true']::after {
-  content: '必填';
-  margin-left: 4px;
-  font: var(--app-font-tiny);
-  color: var(--bgm-text-weak);
-}
-
-/* 可选勾选 */
-.labOptional {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  font: var(--app-font-tiny);
-  color: var(--bgm-text-muted);
-}
-
-/* 字段控件 */
-.labFieldInput,
-.labFieldSelect,
-.labFieldArea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 6px 9px;
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-control);
-  background: var(--bgm-surface);
-  color: var(--bgm-text);
-  font: var(--app-font-body);
-}
-
-/* 多行文本域 */
-.labFieldArea {
-  min-height: 64px;
-  resize: vertical;
-  font-family: var(--bgm-mono);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-/* 控件焦点态 */
-.labFieldInput:focus,
-.labFieldSelect:focus,
-.labFieldArea:focus,
-.labCaseSelect:focus {
-  outline: 2px solid color-mix(in srgb, var(--bgm-interactive) 40%, transparent);
-  outline-offset: 1px;
-}
-
-.labFieldInput[data-invalid='true'],
-/* 语法错误态 */
-.labFieldArea[data-invalid='true'] {
-  border-color: var(--bgm-danger-border);
-}
-
-/* 字段说明 */
-.labFieldHint {
-  display: block;
-  margin-top: 4px;
-  font: var(--app-font-tiny);
-  color: var(--bgm-text-weak);
-}
-/* 字段错误 */
-.labFieldError {
-  display: block;
-  margin-top: 4px;
-  font: var(--app-font-tiny);
-  color: var(--bgm-danger);
-}
-
-/* 列表字段子卡组 */
-.labGroup {
-  padding: var(--app-space-10);
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-surface-alt);
-}
-
-/* 子卡 */
-.labItem {
-  padding: var(--app-space-8);
-  margin-bottom: var(--app-space-8);
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-surface);
-}
-
-/* 子卡标题行 */
-.labItemHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--app-space-6);
-  font: var(--app-font-tiny);
-  color: var(--bgm-text-muted);
-}
-
-/* 子字段栅格 */
-.labItemGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--app-space-8);
-}
-/* 子字段格 */
-.labItemCell {
-  display: block;
-  min-width: 0;
-}
-
-/* 子字段名 */
-.labItemLabel {
-  display: block;
-  margin-bottom: 3px;
-  font: var(--app-font-tiny);
-  color: var(--bgm-text-muted);
-}
-
-/* 子字段必填标记 */
-.labItemLabel em {
-  margin-left: 3px;
-  font-style: normal;
-  color: var(--bgm-text-weak);
-}
-
-/* 删除一项 */
-.labDelete {
-  padding: 2px 8px;
-  cursor: pointer;
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--bgm-r-sm);
-  background: var(--bgm-surface);
-  color: var(--bgm-text-muted);
-  font: var(--app-font-tiny);
-}
-
-/* 删除按钮悬停 */
-.labDelete:hover {
-  border-color: var(--bgm-danger-border);
-  color: var(--bgm-danger);
-}
-
-/* 添加一项 */
-.labAdd {
-  width: 100%;
-  padding: 6px;
-  cursor: pointer;
-  border: 1px dashed var(--bgm-border);
-  border-radius: var(--app-radius-cell);
-  background: transparent;
-  color: var(--bgm-text);
-  font: var(--app-font-note);
-}
-
-/* 添加按钮悬停 */
-.labAdd:hover {
-  border-color: var(--bgm-primary);
-}
-
-/* 数组为空提示 */
-.labGroupEmpty {
-  margin: 0 0 var(--app-space-8);
-  font: var(--app-font-tiny);
-  color: var(--bgm-text-weak);
-}
-
-/* 底部按钮区 */
-.labFooter {
-  padding: var(--app-space-12) var(--app-space-16);
-  border-top: 1px solid var(--bgm-border-soft);
-}
-
-/* 底部主按钮 */
-.labPrimary {
-  width: 100%;
-  padding: 9px 12px;
-  cursor: pointer;
-  border: 1px solid var(--bgm-primary);
-  border-radius: var(--app-radius-control);
-  background: var(--bgm-primary);
-  color: #fff;
-  font: var(--app-font-md-h4);
-}
-
-/* 主按钮悬停 */
-.labPrimary:hover:not(:disabled) {
-  filter: brightness(1.05);
-}
-/* 主按钮禁用 */
-.labPrimary:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 /* 左列分组标题 */
 .labUnit {
   padding: 10px 10px 4px;
@@ -351,22 +136,358 @@
   letter-spacing: 0.02em;
 }
 
-/* 字段名行 */
-.labFieldName {
-  display: block;
-  margin-bottom: 4px;
-  font: var(--app-font-tiny);
-  color: var(--bgm-text-muted);
-}
-
-/* 原始载荷多行框 */
-.labRawArea {
-  min-height: 220px;
-}
-
-/* 原始载荷按钮行 */
-.labRawActions {
+/* 参数表单 */
+.paramForm {
   display: flex;
-  gap: var(--app-space-6);
-  margin-top: var(--app-space-6);
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 参数网格 */
+.paramGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 9px 10px;
+}
+
+/* 复杂参数占两列 */
+.paramCell[data-span='2'] {
+  grid-column: 1 / -1;
+}
+
+/* 参数字段 */
+.paramField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 字段标题行 */
+.paramFieldHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 字段名 */
+.paramLabel {
+  overflow: hidden;
+  color: var(--bgm-text-muted);
+  font: 11px/1.3 var(--bgm-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 接口字段名 */
+.paramLabelRaw {
+  font-family: var(--bgm-mono);
+  color: var(--bgm-text-weak);
+}
+
+/* 参数输入框 */
+.paramInput {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-strong);
+  font: var(--app-font-note);
+  outline: none;
+}
+
+/* 参数输入框聚焦 */
+.paramInput:focus {
+  border-color: var(--bgm-input-border);
+  box-shadow: 0 0 0 3px var(--app-primary-veil);
+}
+
+/* 多行参数框 */
+.paramTextarea {
+  height: auto;
+  min-height: 72px;
+  padding: 7px 9px;
+  font: 11px/1.5 var(--bgm-font);
+  resize: vertical;
+}
+
+/* 参数错误 */
+.paramError {
+  color: var(--bgm-danger);
+  font: var(--app-font-tiny);
+}
+
+/* 参数空态 */
+.paramEmpty {
+  margin: 0;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 嵌套对象 */
+.paramObject {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-md);
+  background: color-mix(in srgb, var(--bgm-surface-alt) 55%, var(--bgm-surface));
+}
+
+/* 嵌套对象标题 */
+.paramObjectHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 数组块 */
+.paramArray {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* 数组头 */
+.paramArrayHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 数组计数 */
+.paramCount {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 添加数组条目 */
+.paramAdd {
+  height: 26px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  cursor: pointer;
+}
+
+/* 添加数组条目悬停 */
+.paramAdd:hover {
+  border-color: var(--bgm-border);
+  color: var(--bgm-text-strong);
+}
+
+/* 标量数组行 */
+.schemaRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+/* 标量数组字段 */
+.schemaRow .paramField {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 数组条目 */
+.paramItem {
+  overflow: hidden;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-md);
+  background: var(--bgm-surface);
+}
+
+/* 数组条目摘要 */
+.paramItemHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  list-style: none;
+  cursor: pointer;
+}
+
+/* 数组条目摘要去默认箭头 */
+.paramItemHead::-webkit-details-marker {
+  display: none;
+}
+
+/* 数组条目摘要悬停 */
+.paramItemHead:hover {
+  background: var(--bgm-surface-alt);
+}
+
+/* 条目标题 */
+.paramItemTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font: 500 13px/1.4 var(--bgm-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 条目箭头 */
+.paramChevron {
+  flex: none;
+  color: var(--bgm-text-weak);
+  font: 14px/1 var(--bgm-font);
+  transition: transform 0.15s var(--app-ease-out);
+}
+
+/* 展开条目箭头 */
+.paramItem[open] .paramChevron {
+  transform: rotate(90deg);
+}
+
+/* 条目正文 */
+.paramItemBody {
+  padding: 10px;
+  border-top: 1px solid var(--app-hairline);
+}
+
+/* 条目脚注 */
+.paramItemFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 条目脚注序号 */
+.paramItemId {
+  font-family: var(--bgm-mono);
+}
+
+/* 删除条目 */
+.paramRemove {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 删除条目悬停 */
+.paramRemove:hover {
+  color: var(--bgm-danger);
+}
+
+/* 原始值展开按钮 */
+.paramRawOpen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px dashed var(--app-hairline);
+  border-radius: var(--bgm-r-sm);
+  background: transparent;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  cursor: pointer;
+}
+
+/* 原始值展开按钮悬停 */
+.paramRawOpen:hover {
+  border-color: var(--bgm-border);
+  color: var(--bgm-text-strong);
+}
+
+/* 原始值展开提示 */
+.paramRawHint {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 原始值块 */
+.paramRaw {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface-alt);
+}
+
+/* 原始值头 */
+.paramRawHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+}
+
+/* 原始值收起 */
+.paramRawClose {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 原始值文本框 */
+.paramRawArea {
+  min-height: 150px;
+  padding: 8px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: 10px/1.55 var(--bgm-mono);
+  resize: vertical;
+}
+
+/* 原始值动作行 */
+.paramRawActions {
+  display: flex;
+  gap: 6px;
+}
+
+/* 原始值次要按钮 */
+.paramGhost {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 重置示例 */
+.paramReset {
+  height: 30px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  cursor: pointer;
+}
+
+/* 重置示例悬停 */
+.paramReset:hover {
+  border-color: var(--bgm-border);
+  color: var(--bgm-text-strong);
 }

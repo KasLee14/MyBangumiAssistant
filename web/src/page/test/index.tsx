@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import resultSchemas from 'virtual:result-schemas';
+import templateSchemas from 'virtual:template-schemas';
 
 import type { ToolResultKind } from '@bgm/contract';
 
@@ -79,9 +81,11 @@ export function TestPage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const tab = tabOf(params.get('tab'));
   const kind = kindOf(params.get('kind'));
+  const resultSchema = resultSchemas[kind];
   const labCase = caseOf(params.get('case'));
   const labView: LabView | undefined = LAB_VIEWS.find(item => item.kind === kind) ?? LAB_VIEWS[0];
   const template = templateOf(params.get('template'));
+  const templateSchema = templateSchemas[template.id];
   const [payload, setPayload] = useState<unknown>(() =>
     labView === undefined ? null : cloneSample(labView.sample)
   );
@@ -337,45 +341,52 @@ export function TestPage(): ReactNode {
           <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <LabWorkbench view={labView} payload={payload} state={labCase} />
             {panelOpen ? (
-              <LabParams
-                payload={payload}
-                state={labCase}
-                cases={kindCases}
-                runs={runs}
-                busy={running}
-                onPayload={setPayload}
-                onState={next => {
-                  update(p => {
-                    p.set('case', next);
-                  });
-                }}
-                onReset={resetLab}
-                onRunCase={id => {
-                  void start([id]);
-                }}
-                onRunAll={() => {
-                  void start(kindCases.map(item => item.id));
-                }}
-                onRunFailed={() => {
-                  const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
-                  void start(failed);
-                }}
-                onInspect={id => {
-                  setPicked(id);
-                  update(p => {
-                    p.set('tab', 'visual');
-                    p.set('picked', id);
-                    p.delete('template');
-                  });
-                }}
-                onPreview={item => {
-                  update(p => {
-                    p.set('kind', item.kind);
-                    p.set('case', item.case);
-                  });
-                }}
-                onCollapse={collapsePanel}
-              />
+              resultSchema === undefined ? (
+                <aside className="testLabSide">
+                  <div className="testLabSideBody">结果接口未解析。</div>
+                </aside>
+              ) : (
+                <LabParams
+                  schema={resultSchema}
+                  payload={payload}
+                  state={labCase}
+                  cases={kindCases}
+                  runs={runs}
+                  busy={running}
+                  onPayload={setPayload}
+                  onState={next => {
+                    update(p => {
+                      p.set('case', next);
+                    });
+                  }}
+                  onReset={resetLab}
+                  onRunCase={id => {
+                    void start([id]);
+                  }}
+                  onRunAll={() => {
+                    void start(kindCases.map(item => item.id));
+                  }}
+                  onRunFailed={() => {
+                    const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
+                    void start(failed);
+                  }}
+                  onInspect={id => {
+                    setPicked(id);
+                    update(p => {
+                      p.set('tab', 'visual');
+                      p.set('picked', id);
+                      p.delete('template');
+                    });
+                  }}
+                  onPreview={item => {
+                    update(p => {
+                      p.set('kind', item.kind);
+                      p.set('case', item.case);
+                    });
+                  }}
+                  onCollapse={collapsePanel}
+                />
+              )
             ) : (
               <button
                 type="button"
@@ -391,43 +402,50 @@ export function TestPage(): ReactNode {
           <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <TemplateWorkbench template={template} props={templateProps} />
             {panelOpen ? (
-              <TemplateParams
-                props={templateProps}
-                cases={templateCases}
-                runs={runs}
-                busy={running}
-                onProps={changeTemplateProps}
-                onReset={resetTemplate}
-                onRunCase={id => {
-                  void start([id]);
-                }}
-                onRunAll={() => {
-                  void start(templateCases.map(item => item.id));
-                }}
-                onRunFailed={() => {
-                  const failed = templateCases
-                    .filter(item => isBad(item, runs))
-                    .map(item => item.id);
-                  void start(failed);
-                }}
-                onInspect={id => {
-                  setPicked(id);
-                  update(p => {
-                    p.set('tab', 'visual');
-                    p.set('picked', id);
-                    p.delete('template');
-                  });
-                }}
-                onPreview={item => {
-                  update(p => {
-                    p.set('tab', 'lab');
-                    p.set('kind', item.kind);
-                    p.set('case', item.case);
-                    p.delete('template');
-                  });
-                }}
-                onCollapse={collapsePanel}
-              />
+              templateSchema === undefined ? (
+                <aside className="testLabSide">
+                  <div className="testLabSideBody">模板接口未解析。</div>
+                </aside>
+              ) : (
+                <TemplateParams
+                  schema={templateSchema}
+                  props={templateProps}
+                  cases={templateCases}
+                  runs={runs}
+                  busy={running}
+                  onProps={changeTemplateProps}
+                  onReset={resetTemplate}
+                  onRunCase={id => {
+                    void start([id]);
+                  }}
+                  onRunAll={() => {
+                    void start(templateCases.map(item => item.id));
+                  }}
+                  onRunFailed={() => {
+                    const failed = templateCases
+                      .filter(item => isBad(item, runs))
+                      .map(item => item.id);
+                    void start(failed);
+                  }}
+                  onInspect={id => {
+                    setPicked(id);
+                    update(p => {
+                      p.set('tab', 'visual');
+                      p.set('picked', id);
+                      p.delete('template');
+                    });
+                  }}
+                  onPreview={item => {
+                    update(p => {
+                      p.set('tab', 'lab');
+                      p.set('kind', item.kind);
+                      p.set('case', item.case);
+                      p.delete('template');
+                    });
+                  }}
+                  onCollapse={collapsePanel}
+                />
+              )
             ) : (
               <button
                 type="button"

@@ -1,7 +1,7 @@
 /**
  * 组件工作台右侧面板
  *
- * 职责：分「参数 / 视觉用例」两页，参数页编辑载荷，用例页跑并查看该组件的用例。
+ * 职责：分「参数 / 视觉用例」两页，参数页按结果接口生成载荷，用例页跑并查看该组件的用例。
  * 边界：只读目录，不写文件；载荷与用例结果由页面持有。
  */
 import { useState, type ReactNode } from 'react';
@@ -9,13 +9,15 @@ import { useState, type ReactNode } from 'react';
 import type { VisualCaseView, VisualRunView } from '../../../types/protocol';
 import { LAB_CASES } from '../constants/labViews';
 import type { LabCase } from '../types/lab';
+import type { ParamSchema } from '../types/paramSchema';
 import { LabCaseList } from './lab/LabCaseList';
 import { LabPanelTabs, type LabPanelTab } from './lab/LabPanelTabs';
-import { LabPayloadForm } from './lab/LabPayloadForm';
-import { LabRawPayload } from './lab/LabRawPayload';
+import { SchemaForm } from './lab/SchemaForm';
 
 /** 右侧面板入参 */
 export interface LabParamsProps {
+  /** 结果接口 schema */
+  readonly schema: ParamSchema;
   /** 当前载荷 */
   readonly payload: unknown;
   /** 边界状态 */
@@ -48,6 +50,7 @@ export interface LabParamsProps {
 
 /** 组件工作台右侧面板 */
 export function LabParams({
+  schema,
   payload,
   state,
   cases,
@@ -90,11 +93,14 @@ export function LabParams({
               ))}
             </select>
           </label>
-          <LabPayloadForm payload={payload} onChange={onPayload} />
-          <LabRawPayload payload={payload} onChange={onPayload} onReset={onReset} />
-          <button type="button" className="testLabReset" onClick={onReset}>
-            重置示例
-          </button>
+          <SchemaForm
+            schema={schema}
+            value={payload}
+            onChange={onPayload}
+            onReset={onReset}
+            rawLabel="原始载荷"
+            rawHook
+          />
         </div>
       ) : (
         <LabCaseList

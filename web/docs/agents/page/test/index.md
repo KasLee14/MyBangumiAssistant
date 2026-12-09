@@ -4,8 +4,8 @@
 
 `/test` 是**开发期的测试页**，三个视图用顶部分段切换，共用同一套外壳（左侧栏 + 主区）：
 
-- **模板工作台**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧是**模板参数**面板（「参数 / 视觉用例」两页，可收起）。参数页编辑的是模板 props（展示字段），不是结果载荷；用例页列出**使用该模板的结果用例**（按 `kind` 前缀），点条目跳到组件工作台看该用例，点「对比」到视觉实验室看三图。示例参数在 `web/src/components/views/preview/template-samples.ts`，渲染入口在 `preview/templates.tsx`。
-- **组件工作台**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧是该种类的**载荷参数**面板（「参数 / 视觉用例」两页，可收起）。参数页含边界状态、字段表单、原始 JSON、重置；用例页列出该种类（按 `kind` 归类，自检用例不计入）的视觉用例，可跑单条、跑全部、只跑未通过；点条目把主区预览切到该用例的边界状态，点「对比」跳到视觉实验室看三图。`?tab=lab&kind=subject_search&case=empty` 可直接落到某个种类与边界状态。
+- **模板工作台**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧是**模板参数**面板（「参数 / 视觉用例」两页，可收起）。参数页由 `*TemplateProps` 接口解析出的 schema 生成：字段名取 prop 名，枚举取字面量，数组/对象/可空/JSON 各自用对应控件；不维护中文名、分组标题或说明。示例值仍来自 `template-samples.ts`，只作为初始值。用例页列出**使用该模板的结果用例**（按 `kind` 前缀），点条目跳到组件工作台看该用例，点「对比」到视觉实验室看三图。
+- **组件工作台**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧是该种类的**载荷参数**面板（「参数 / 视觉用例」两页，可收起）。参数页含边界状态与按 `ToolResultMap[kind]` 接口生成的载荷表单（字段名、枚举、数组、对象与 JSON 控件都从类型解析），原始 JSON 收进底部；用例页列出该种类（按 `kind` 归类，自检用例不计入）的视觉用例，可跑单条、跑全部、只跑未通过；点条目把主区预览切到该用例的边界状态，点「对比」跳到视觉实验室看三图。`?tab=lab&kind=subject_search&case=empty` 可直接落到某个种类与边界状态。
 - **视觉实验室**（`?tab=visual`）：左侧按场景类别列出视觉用例（`BranchMenu`，行尾是状态徽标），主区**同一页并排展示基准图、本次截图与差异图**（每张图下方标尺寸），下方是判定（差异像素、占比、尺寸、阈值、可折叠步骤）与执行/批准动作。只显示本次打开后的结果，刷新即清空。
 
 两个工作台都只在前端模拟，不请求宿主、不读会话；视觉实验室的判定与步骤由宿主回传。
@@ -23,17 +23,19 @@
 | `index.tsx` | 页面装配：三个 tab、模板状态、组件状态、视觉实验室状态与轮询；外壳复用 `.appFrame` / `.appConversation` | `web/src/page/test/index.tsx` | 改页面骨架、tab 切换或执行流程 |
 | `components/LabStream.tsx` | 两个工作台共用的聊天流外壳：预览区与底部输入卡；组件工作台挂 `data-lab-preview`，模板工作台挂 `data-template-preview`；不再渲染标题与种类行 | `web/src/page/test/components/LabStream.tsx` | 改聊天流布局或输入卡 |
 | `components/LabWorkbench.tsx` | 组件工作台主区：把当前种类与载荷交给 `LabPreview` | `web/src/page/test/components/LabWorkbench.tsx` | 改组件工作台的预览入口 |
-| `components/LabParams.tsx` | 组件工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；参数页编辑载荷，用例页跑该组件的用例 | `web/src/page/test/components/LabParams.tsx` | 改组件工作台的页签、字段或用例交互 |
+| `components/LabParams.tsx` | 组件工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；参数页按结果接口 schema 生成载荷 | `web/src/page/test/components/LabParams.tsx` | 改组件工作台的页签或用例交互 |
 | `components/TemplateWorkbench.tsx` | 模板工作台主区：把当前模板与参数交给 `TemplateStage`，并包 `ContentErrorBoundary` | `web/src/page/test/components/TemplateWorkbench.tsx` | 改模板工作台的预览入口或兜底 |
-| `components/TemplateParams.tsx` | 模板工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；用例页列出使用该模板的结果用例 | `web/src/page/test/components/TemplateParams.tsx` | 改模板参数面板或用例展示 |
+| `components/TemplateParams.tsx` | 模板工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；参数页按接口 schema 生成字段 | `web/src/page/test/components/TemplateParams.tsx` | 改模板参数面板或用例展示 |
 | `components/lab/LabPanelTabs.tsx` | 两个右侧面板共用的页签行：「参数 / 视觉用例」与最右的收起钮 | `web/src/page/test/components/lab/LabPanelTabs.tsx` | 改参数面板页签或收起钮 |
 | `components/lab/LabCaseList.tsx` | 用例列表：状态徽标、跑单条/全部/未通过与「对比」；`showKind` 时标题带结果种类 | `web/src/page/test/components/lab/LabCaseList.tsx` | 改用例列表的展示与动作 |
 | `components/lab/LabList.tsx` | 共用导航列表：按分组列出条目、高亮当前项；种类挂 `data-lab-kind`，模板挂 `data-lab-template` | `web/src/page/test/components/lab/LabList.tsx` | 改左侧列表的分组与选中 |
 | `components/lab/LabKindList.tsx` | 组件工作台侧栏：把 18 种结果交给 `LabList` | `web/src/page/test/components/lab/LabKindList.tsx` | 改种类列表 |
 | `components/lab/LabTemplateList.tsx` | 模板工作台侧栏：把 12 个模板交给 `LabList` | `web/src/page/test/components/lab/LabTemplateList.tsx` | 改模板列表 |
 | `components/lab/LabPreview.tsx` | 把载荷与边界状态装配成假 `ToolItemView`，交给 `ToolResultView`（`data-lab-preview` 钩子） | `web/src/page/test/components/lab/LabPreview.tsx` | 改组件预览的装配方式或失败文案 |
-| `components/lab/LabPayloadForm.tsx` | 对象字段表单：文本 / 数字 / 布尔 / JSON 控件；对象展开成子字段，对象数组按项编辑；组件工作台编辑载荷，模板工作台编辑 props | `web/src/page/test/components/lab/LabPayloadForm.tsx` | 改字段控件或数组编辑 |
-| `components/lab/LabRawPayload.tsx` | 整段 JSON 编辑（语法错时保留上一份内容）与重置示例；`label` 决定标题，`showHook` 决定是否挂 `data-lab-raw` | `web/src/page/test/components/lab/LabRawPayload.tsx` | 改原始值编辑 |
+| `components/lab/SchemaForm.tsx` | 两个工作台共用的参数表单：按 schema 生成字段、枚举、数组、对象与 JSON 控件，字段名直接用接口属性名 | `web/src/page/test/components/lab/SchemaForm.tsx` | 改类型映射或控件 |
+| `types/paramSchema.ts` | 参数 schema 形状：字段、类型节点、枚举、数组项与对象字段 | `web/src/page/test/types/paramSchema.ts` | 改解析器与表单之间的契约 |
+| `virtual.d.ts` | `virtual:template-schemas` 与 `virtual:result-schemas` 的虚拟模块声明 | `web/src/page/test/virtual.d.ts` | 改虚拟模块类型 |
+| `web/tools/parse-view-schemas.mjs` | 构建期解析器：扫描模板 `types.ts` 与 contract `ToolResultMap`，用 TypeScript checker 生成 schema；由 Vite 插件以虚拟模块注入 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增接口 |
 | `constants/labViews.ts` | 引用共享 `PREVIEW_VIEWS`，并列出 5 种边界状态 | `web/src/page/test/constants/labViews.ts` | 改边界状态选项 |
 | `types/lab.ts` | 转发共享 `PreviewView` 为 `LabView`，并定义 `LabCase` | `web/src/page/test/types/lab.ts` | 改工作台的数据形状 |
 | `utils/labPayload.ts` | `isRecord` 与 `cloneSample`（示例深拷贝，避免表单改到模块常量） | `web/src/page/test/utils/labPayload.ts` | 改示例拷贝或对象收窄 |
@@ -67,17 +69,23 @@
 
 **4. 执行器契约：`tab=lab` 与 `data-lab-*` 保持不变。**
 
-- **规则**：视觉回归执行器（`bangumi/src/utils/web/visual/run.ts`）打开 `/test?tab=lab&kind=<kind>&case=<case>`；参数面板默认在右侧展开（页签行可收起），执行器靠 `data-lab-raw` 写载荷、`data-lab-preview` 截图；种类列表上的 `data-lab-kind` 供人工定位。执行器每次新开页面，面板展开态不落盘，所以默认值必须保持展开。模板工作台不参与执行器契约：`data-template-preview` 只是页面钩子，`data-lab-template` 也不被执行器读取。前端改 URL 参数名或上述 `data-lab-*` 属性时，执行器同一次改动里同步。
+- **规则**：视觉回归执行器（`bangumi/src/utils/web/visual/run.ts`）打开 `/test?tab=lab&kind=<kind>&case=<case>`；参数面板默认在右侧展开（页签行可收起），执行器靠 `data-lab-raw` 写载荷、`data-lab-preview` 截图；原始载荷框默认折叠，执行器先用 `data-lab-raw-toggle` 展开，再填 `data-lab-raw`。种类列表上的 `data-lab-kind` 供人工定位。执行器每次新开页面，面板展开态不落盘，所以默认值必须保持展开。模板工作台不参与执行器契约：`data-template-preview` 只是页面钩子，`data-lab-template` 也不被执行器读取。前端改 URL 参数名或上述 `data-lab-*` 属性时，执行器同一次改动里同步。
 - **为什么**：选择器与 URL 是跨端契约——前端一改名，执行器只会「等不到元素」然后超时，而快照与构建都不会报错。
 - **后果**：超时 60 秒后整批用例报 `error`，排查时看不出是选择器断了还是页面崩了。
 
 **5. 模板工作台编辑模板 props，不从载荷取数。**
 
-- **规则**：新增模板时在 `preview/templates.tsx` 登记 `id / name / unit / kinds / sample / 渲染器`，并在 `template-samples.ts` 写一份带模板 props 类型的示例；模板工作台只把这份示例交给模板。模板的「视觉用例」页按 `kinds` 反查使用它的结果用例，点条目跳到组件工作台看载荷与预览，不在模板工作台渲染载荷。不要让模板工作台按 `result.kind` 取载荷，也不要让模板组件读载荷。
+- **规则**：新增模板时在 `preview/templates.tsx` 登记 `id / name / unit / kinds / sample / 渲染器`，并在 `template-samples.ts` 写一份带模板 props 类型的示例；模板工作台只把这份示例交给模板。参数表单的 schema 由 `web/tools/parse-view-schemas.mjs` 在构建期从 `*TemplateProps` 解析，字段名直接取 prop 名，不维护模板中文名、提示或分组；复杂联合、元组、`Record` 与 `unknown` 回落 JSON，不手工补映射。示例必须是业务层可能发出的合法组合：例如作品卡片的 `layout` 由 `subjectLayout(count)` 决定（≤4 卡片、>4 列表），6 条示例应写 `rows`。模板的「视觉用例」页按 `kinds` 反查使用它的结果用例，点条目跳到组件工作台看载荷与预览，不在模板工作台渲染载荷。不要让模板工作台按 `result.kind` 取载荷，也不要让模板组件读载荷。
 - **为什么**：模板的接口是 props；从载荷取数会把业务映射带回工作台，模板工作台就测不到模板本身。模板没有独立截图用例，复用使用它的组件用例只有一份真相，也避免为模板再造一套基线。
 - **后果**：一旦从载荷取数，新增一种结果会牵动模板工作台，模板与业务组件的边界重新糊在一起；给模板另造一套基线则会和组件用例重复维护。
 
-**6. 页面懒加载。**
+**6. 两个工作台共用 schema 表单。**
+
+- **规则**：`web/tools/parse-view-schemas.mjs` 同时解析模板 `*TemplateProps` 与 contract `ToolResultMap`；`SchemaForm` 只按 schema 渲染，字段名直接取接口属性名。字面量联合出枚举，对象数组出可折叠条目，字符串数组出行编辑，元组/联合/`Record`/`unknown` 回落 JSON。示例值只作初始值（模板 `template-samples.ts`、结果 `preview/samples`），不参与类型判断。
+- **为什么**：两个工作台面对的都是接口，字段/控件不应各维护一份词表；类型映射只写一次，新增字段自动出现。
+- **后果**：一旦把字段名、提示、枚举写回工作台，接口新增字段就要同时改表单；两边开始漂移。
+
+**7. 页面懒加载。**
 
 - **规则**：`web/src/router/routes.tsx` 用 `lazy(import('../page/test'))`；示例载荷、模板示例与视觉用例不进主包。
 

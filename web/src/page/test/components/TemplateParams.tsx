@@ -1,19 +1,21 @@
 /**
  * 模板工作台右侧面板
  *
- * 职责：分「参数 / 视觉用例」两页，参数页编辑模板参数，用例页看使用该模板的结果用例。
+ * 职责：分「参数 / 视觉用例」两页，参数页按接口 schema 生成，用例页看结果用例。
  * 边界：只改模板参数，不解释结果载荷。
  */
 import { useState, type ReactNode } from 'react';
 
 import type { VisualCaseView, VisualRunView } from '../../../types/protocol';
+import type { ParamSchema } from '../types/paramSchema';
 import { LabCaseList } from './lab/LabCaseList';
 import { LabPanelTabs, type LabPanelTab } from './lab/LabPanelTabs';
-import { LabPayloadForm } from './lab/LabPayloadForm';
-import { LabRawPayload } from './lab/LabRawPayload';
+import { SchemaForm } from './lab/SchemaForm';
 
 /** 模板参数面板入参 */
 export interface TemplateParamsProps {
+  /** 接口 schema */
+  readonly schema: ParamSchema;
   /** 当前模板参数 */
   readonly props: unknown;
   /** 使用该模板的结果用例 */
@@ -42,6 +44,7 @@ export interface TemplateParamsProps {
 
 /** 模板工作台右侧面板 */
 export function TemplateParams({
+  schema,
   props,
   cases,
   runs,
@@ -66,17 +69,7 @@ export function TemplateParams({
       />
       {tab === 'params' ? (
         <div className="testLabSideBody">
-          <LabPayloadForm payload={props} onChange={onProps} />
-          <LabRawPayload
-            payload={props}
-            onChange={onProps}
-            onReset={onReset}
-            label="原始参数"
-            showHook={false}
-          />
-          <button type="button" className="testLabReset" onClick={onReset}>
-            重置示例
-          </button>
+          <SchemaForm schema={schema} value={props} onChange={onProps} onReset={onReset} />
         </div>
       ) : (
         <LabCaseList

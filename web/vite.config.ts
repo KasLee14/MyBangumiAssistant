@@ -1,7 +1,9 @@
 import { resolve } from 'node:path';
 
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+import { parseResultSchemas, parseTemplateSchemas } from './tools/parse-view-schemas.mjs';
 
 /**
  * 前端构建配置。
@@ -18,8 +20,52 @@ const hostToken = process.env.BGM_WEB_TOKEN;
 /** dev server 自己的端口；仓库根的 `dev.mjs` 会按可用性选好后经环境变量传进来。 */
 const webPort = Number(process.env.BGM_DEV_PORT ?? 5173);
 
+/** 把接口解析成 schema 虚拟模块 */
+function schemaPlugin(
+  name: string,
+  id: string,
+  parse: () => unknown,
+  matches: (file: string) => boolean
+): Plugin {
+  const resolved = `\0${id}`;
+  let cached: string | null = null;
+  return {
+    name,
+    resolveId(candidate) {
+      return candidate === id ? resolved : null;
+    },
+    load(candidate) {
+      if (candidate !== resolved) return null;
+      cached ??= `export default ${JSON.stringify(parse())}`;
+      return cached;
+    },
+    handleHotUpdate(context) {
+      if (!matches(context.file)) return;
+      cached = null;
+      const module = context.server.moduleGraph.getModuleById(resolved);
+      if (module !== undefined) context.server.moduleGraph.invalidateModule(module);
+      context.server.ws.send({ type: 'full-reload' });
+      return [];
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    schemaPlugin(
+      'template-schemas',
+      'virtual:template-schemas',
+      parseTemplateSchemas,
+      file => file.endsWith('types.ts') && file.includes('template-cards')
+    ),
+    schemaPlugin(
+      'result-schemas',
+      'virtual:result-schemas',
+      parseResultSchemas,
+      file => file.endsWith('.ts') && file.replaceAll('\\', '/').includes('packages/contract')
+    )
+  ],
   /** 必须是绝对路径：相对资源在 History 路由的非根地址下会解析成 /lab/assets 而 404。 */
   base: '/',
   server: {
