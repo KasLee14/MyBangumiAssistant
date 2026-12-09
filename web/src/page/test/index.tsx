@@ -99,6 +99,8 @@ export function TestPage(): ReactNode {
   const [problem, setProblem] = useState<string | null>(null);
   /** 展开的分组 */
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  /** 右侧参数面板是否展开 */
+  const [panelOpen, setPanelOpen] = useState(true);
 
   useEffect(() => {
     if (labView === undefined) return;
@@ -151,6 +153,14 @@ export function TestPage(): ReactNode {
         .flatMap(group => group.cases)
         .filter(item => item.kind === kind && item.component !== 'SelfCheck'),
     [groups, kind]
+  );
+  /** 使用当前模板的结果用例；自检用例不计入 */
+  const templateCases = useMemo(
+    () =>
+      groups
+        .flatMap(group => group.cases)
+        .filter(item => template.kinds.includes(item.kind) && item.component !== 'SelfCheck'),
+    [groups, template]
   );
   const current = useMemo(
     () =>
@@ -262,6 +272,14 @@ export function TestPage(): ReactNode {
     setTemplateEdit({ id: template.id, value: next });
   };
 
+  const collapsePanel = (): void => {
+    setPanelOpen(false);
+  };
+
+  const expandPanel = (): void => {
+    setPanelOpen(true);
+  };
+
   const runOne = current;
   return (
     <div className="appFrame testFrame" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
@@ -316,56 +334,110 @@ export function TestPage(): ReactNode {
           <Segment items={TABS} value={tab} onChange={switchTab} />
         </div>
         {tab === 'lab' && labView !== undefined ? (
-          <div className="testLabBody">
+          <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <LabWorkbench view={labView} payload={payload} state={labCase} />
-            <LabParams
-              view={labView}
-              payload={payload}
-              state={labCase}
-              cases={kindCases}
-              runs={runs}
-              busy={running}
-              onPayload={setPayload}
-              onState={next => {
-                update(p => {
-                  p.set('case', next);
-                });
-              }}
-              onReset={resetLab}
-              onRunCase={id => {
-                void start([id]);
-              }}
-              onRunAll={() => {
-                void start(kindCases.map(item => item.id));
-              }}
-              onRunFailed={() => {
-                const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
-                void start(failed);
-              }}
-              onInspect={id => {
-                setPicked(id);
-                update(p => {
-                  p.set('tab', 'visual');
-                  p.set('picked', id);
-                });
-              }}
-              onPreview={item => {
-                update(p => {
-                  p.set('kind', item.kind);
-                  p.set('case', item.case);
-                });
-              }}
-            />
+            {panelOpen ? (
+              <LabParams
+                payload={payload}
+                state={labCase}
+                cases={kindCases}
+                runs={runs}
+                busy={running}
+                onPayload={setPayload}
+                onState={next => {
+                  update(p => {
+                    p.set('case', next);
+                  });
+                }}
+                onReset={resetLab}
+                onRunCase={id => {
+                  void start([id]);
+                }}
+                onRunAll={() => {
+                  void start(kindCases.map(item => item.id));
+                }}
+                onRunFailed={() => {
+                  const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
+                  void start(failed);
+                }}
+                onInspect={id => {
+                  setPicked(id);
+                  update(p => {
+                    p.set('tab', 'visual');
+                    p.set('picked', id);
+                    p.delete('template');
+                  });
+                }}
+                onPreview={item => {
+                  update(p => {
+                    p.set('kind', item.kind);
+                    p.set('case', item.case);
+                  });
+                }}
+                onCollapse={collapsePanel}
+              />
+            ) : (
+              <button
+                type="button"
+                className="testLabRail"
+                onClick={expandPanel}
+                title="展开参数面板"
+              >
+                <span>参数</span>
+              </button>
+            )}
           </div>
         ) : tab === 'template' ? (
-          <div className="testLabBody">
+          <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <TemplateWorkbench template={template} props={templateProps} />
-            <TemplateParams
-              template={template}
-              props={templateProps}
-              onProps={changeTemplateProps}
-              onReset={resetTemplate}
-            />
+            {panelOpen ? (
+              <TemplateParams
+                props={templateProps}
+                cases={templateCases}
+                runs={runs}
+                busy={running}
+                onProps={changeTemplateProps}
+                onReset={resetTemplate}
+                onRunCase={id => {
+                  void start([id]);
+                }}
+                onRunAll={() => {
+                  void start(templateCases.map(item => item.id));
+                }}
+                onRunFailed={() => {
+                  const failed = templateCases
+                    .filter(item => isBad(item, runs))
+                    .map(item => item.id);
+                  void start(failed);
+                }}
+                onInspect={id => {
+                  setPicked(id);
+                  update(p => {
+                    p.set('tab', 'visual');
+                    p.set('picked', id);
+                    p.delete('template');
+                  });
+                }}
+                onPreview={item => {
+                  update(p => {
+                    p.set('tab', 'lab');
+                    p.set('kind', item.kind);
+                    p.set('case', item.case);
+                    p.delete('template');
+                  });
+                }}
+                onCollapse={collapsePanel}
+              />
+            ) : (
+              <button
+                type="button"
+                className="testLabRail"
+                onClick={expandPanel}
+                title="展开参数面板"
+              >
+                <span>参数</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className="testContent">

@@ -4,11 +4,13 @@
 
 `/test` 是**开发期的测试页**，三个视图用顶部分段切换，共用同一套外壳（左侧栏 + 主区）：
 
-- **模板工作台**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧是**模板参数**面板（字段表单、原始 JSON、重置）。这里编辑的是模板 props（展示字段），不是结果载荷。示例参数在 `web/src/components/views/preview/template-samples.ts`，渲染入口在 `preview/templates.tsx`。
-- **组件工作台**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧是该种类的**载荷参数**面板（边界状态、字段表单、原始 JSON、重置），面板顶部可在「参数 / 视觉用例」两页间切换——用例页列出该种类（按 `kind` 归类，自检用例不计入）的视觉用例，可跑单条、跑全部、只跑未通过；点条目把主区预览切到该用例的边界状态，点「对比」跳到视觉实验室看三图。`?tab=lab&kind=subject_search&case=empty` 可直接落到某个种类与边界状态。
+- **模板工作台**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧是**模板参数**面板（「参数 / 视觉用例」两页，可收起）。参数页编辑的是模板 props（展示字段），不是结果载荷；用例页列出**使用该模板的结果用例**（按 `kind` 前缀），点条目跳到组件工作台看该用例，点「对比」到视觉实验室看三图。示例参数在 `web/src/components/views/preview/template-samples.ts`，渲染入口在 `preview/templates.tsx`。
+- **组件工作台**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧是该种类的**载荷参数**面板（「参数 / 视觉用例」两页，可收起）。参数页含边界状态、字段表单、原始 JSON、重置；用例页列出该种类（按 `kind` 归类，自检用例不计入）的视觉用例，可跑单条、跑全部、只跑未通过；点条目把主区预览切到该用例的边界状态，点「对比」跳到视觉实验室看三图。`?tab=lab&kind=subject_search&case=empty` 可直接落到某个种类与边界状态。
 - **视觉实验室**（`?tab=visual`）：左侧按场景类别列出视觉用例（`BranchMenu`，行尾是状态徽标），主区**同一页并排展示基准图、本次截图与差异图**（每张图下方标尺寸），下方是判定（差异像素、占比、尺寸、阈值、可折叠步骤）与执行/批准动作。只显示本次打开后的结果，刷新即清空。
 
 两个工作台都只在前端模拟，不请求宿主、不读会话；视觉实验室的判定与步骤由宿主回传。
+
+两个工作台的右侧面板都能在页签行最右收起；收起后右侧留一条「参数」竖条，点它展开。主区不再渲染标题、种类与状态行，当前条目靠左侧列表高亮识别。
 
 侧栏内容随 tab 切换：模板工作台是模板列表，组件工作台是种类列表，视觉实验室是用例菜单；外壳（白底、边缘投影、可收起）与 agent 页同款。
 
@@ -19,11 +21,13 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.tsx` | 页面装配：三个 tab、模板状态、组件状态、视觉实验室状态与轮询；外壳复用 `.appFrame` / `.appConversation` | `web/src/page/test/index.tsx` | 改页面骨架、tab 切换或执行流程 |
-| `components/LabStream.tsx` | 两个工作台共用的聊天流外壳：消息头、预览区、底部输入卡；组件工作台挂 `data-lab-preview`，模板工作台挂 `data-template-preview` | `web/src/page/test/components/LabStream.tsx` | 改聊天流布局、消息头或输入卡 |
+| `components/LabStream.tsx` | 两个工作台共用的聊天流外壳：预览区与底部输入卡；组件工作台挂 `data-lab-preview`，模板工作台挂 `data-template-preview`；不再渲染标题与种类行 | `web/src/page/test/components/LabStream.tsx` | 改聊天流布局或输入卡 |
 | `components/LabWorkbench.tsx` | 组件工作台主区：把当前种类与载荷交给 `LabPreview` | `web/src/page/test/components/LabWorkbench.tsx` | 改组件工作台的预览入口 |
-| `components/LabParams.tsx` | 组件工作台右侧面板：顶部「参数 / 视觉用例」两页；参数页编辑载荷，用例页跑该组件的用例（点条目预览、点「对比」跳视觉实验室） | `web/src/page/test/components/LabParams.tsx` | 改组件工作台的页签、字段或用例交互 |
+| `components/LabParams.tsx` | 组件工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；参数页编辑载荷，用例页跑该组件的用例 | `web/src/page/test/components/LabParams.tsx` | 改组件工作台的页签、字段或用例交互 |
 | `components/TemplateWorkbench.tsx` | 模板工作台主区：把当前模板与参数交给 `TemplateStage`，并包 `ContentErrorBoundary` | `web/src/page/test/components/TemplateWorkbench.tsx` | 改模板工作台的预览入口或兜底 |
-| `components/TemplateParams.tsx` | 模板工作台右侧面板：模板参数表单、原始参数 JSON 与重置 | `web/src/page/test/components/TemplateParams.tsx` | 改模板参数面板 |
+| `components/TemplateParams.tsx` | 模板工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；用例页列出使用该模板的结果用例 | `web/src/page/test/components/TemplateParams.tsx` | 改模板参数面板或用例展示 |
+| `components/lab/LabPanelTabs.tsx` | 两个右侧面板共用的页签行：「参数 / 视觉用例」与最右的收起钮 | `web/src/page/test/components/lab/LabPanelTabs.tsx` | 改参数面板页签或收起钮 |
+| `components/lab/LabCaseList.tsx` | 用例列表：状态徽标、跑单条/全部/未通过与「对比」；`showKind` 时标题带结果种类 | `web/src/page/test/components/lab/LabCaseList.tsx` | 改用例列表的展示与动作 |
 | `components/lab/LabList.tsx` | 共用导航列表：按分组列出条目、高亮当前项；种类挂 `data-lab-kind`，模板挂 `data-lab-template` | `web/src/page/test/components/lab/LabList.tsx` | 改左侧列表的分组与选中 |
 | `components/lab/LabKindList.tsx` | 组件工作台侧栏：把 18 种结果交给 `LabList` | `web/src/page/test/components/lab/LabKindList.tsx` | 改种类列表 |
 | `components/lab/LabTemplateList.tsx` | 模板工作台侧栏：把 12 个模板交给 `LabList` | `web/src/page/test/components/lab/LabTemplateList.tsx` | 改模板列表 |
@@ -63,15 +67,15 @@
 
 **4. 执行器契约：`tab=lab` 与 `data-lab-*` 保持不变。**
 
-- **规则**：视觉回归执行器（`bangumi/src/utils/web/visual/run.ts`）打开 `/test?tab=lab&kind=<kind>&case=<case>`；参数面板固定在右侧，执行器靠 `data-lab-raw` 写载荷、`data-lab-preview` 截图；种类列表上的 `data-lab-kind` 供人工定位。模板工作台不参与执行器契约：`data-template-preview` 只是页面钩子，`data-lab-template` 也不被执行器读取。前端改 URL 参数名或上述 `data-lab-*` 属性时，执行器同一次改动里同步。
+- **规则**：视觉回归执行器（`bangumi/src/utils/web/visual/run.ts`）打开 `/test?tab=lab&kind=<kind>&case=<case>`；参数面板默认在右侧展开（页签行可收起），执行器靠 `data-lab-raw` 写载荷、`data-lab-preview` 截图；种类列表上的 `data-lab-kind` 供人工定位。执行器每次新开页面，面板展开态不落盘，所以默认值必须保持展开。模板工作台不参与执行器契约：`data-template-preview` 只是页面钩子，`data-lab-template` 也不被执行器读取。前端改 URL 参数名或上述 `data-lab-*` 属性时，执行器同一次改动里同步。
 - **为什么**：选择器与 URL 是跨端契约——前端一改名，执行器只会「等不到元素」然后超时，而快照与构建都不会报错。
 - **后果**：超时 60 秒后整批用例报 `error`，排查时看不出是选择器断了还是页面崩了。
 
 **5. 模板工作台编辑模板 props，不从载荷取数。**
 
-- **规则**：新增模板时在 `preview/templates.tsx` 登记 `id / name / unit / sample / 渲染器`，并在 `template-samples.ts` 写一份带模板 props 类型的示例；模板工作台只把这份示例交给模板。不要让模板工作台按 `result.kind` 取载荷，也不要让模板组件读载荷。
-- **为什么**：模板的接口是 props；从载荷取数会把业务映射带回工作台，模板工作台就测不到模板本身。
-- **后果**：一旦从载荷取数，新增一种结果会牵动模板工作台，模板与业务组件的边界重新糊在一起。
+- **规则**：新增模板时在 `preview/templates.tsx` 登记 `id / name / unit / kinds / sample / 渲染器`，并在 `template-samples.ts` 写一份带模板 props 类型的示例；模板工作台只把这份示例交给模板。模板的「视觉用例」页按 `kinds` 反查使用它的结果用例，点条目跳到组件工作台看载荷与预览，不在模板工作台渲染载荷。不要让模板工作台按 `result.kind` 取载荷，也不要让模板组件读载荷。
+- **为什么**：模板的接口是 props；从载荷取数会把业务映射带回工作台，模板工作台就测不到模板本身。模板没有独立截图用例，复用使用它的组件用例只有一份真相，也避免为模板再造一套基线。
+- **后果**：一旦从载荷取数，新增一种结果会牵动模板工作台，模板与业务组件的边界重新糊在一起；给模板另造一套基线则会和组件用例重复维护。
 
 **6. 页面懒加载。**
 

@@ -22,7 +22,7 @@ export interface TemplateWorkbenchProps {
 /** 模板工作台预览 */
 export function TemplateWorkbench({ template, props }: TemplateWorkbenchProps): ReactNode {
   return (
-    <LabStream title={template.name} id={template.id} note="模板参数" hook="template">
+    <LabStream hook="template">
       <ContentErrorBoundary kind={`template:${template.id}`} data={props}>
         <TemplateStage template={template} props={props} />
       </ContentErrorBoundary>

@@ -8,18 +8,14 @@ import { useState, type ReactNode } from 'react';
 
 import type { VisualCaseView, VisualRunView } from '../../../types/protocol';
 import { LAB_CASES } from '../constants/labViews';
-import type { LabCase, LabView } from '../types/lab';
-import { badgeOf } from '../utils/cases';
+import type { LabCase } from '../types/lab';
+import { LabCaseList } from './lab/LabCaseList';
+import { LabPanelTabs, type LabPanelTab } from './lab/LabPanelTabs';
 import { LabPayloadForm } from './lab/LabPayloadForm';
 import { LabRawPayload } from './lab/LabRawPayload';
 
-/** 右侧面板的两页 */
-type PanelTab = 'params' | 'cases';
-
 /** 右侧面板入参 */
 export interface LabParamsProps {
-  /** 当前条目 */
-  readonly view: LabView;
   /** 当前载荷 */
   readonly payload: unknown;
   /** 边界状态 */
@@ -46,11 +42,12 @@ export interface LabParamsProps {
   onInspect(id: string): void;
   /** 主区预览切到该用例 */
   onPreview(item: VisualCaseView): void;
+  /** 收起面板 */
+  onCollapse(): void;
 }
 
 /** 组件工作台右侧面板 */
 export function LabParams({
-  view,
   payload,
   state,
   cases,
@@ -63,41 +60,18 @@ export function LabParams({
   onRunAll,
   onRunFailed,
   onInspect,
-  onPreview
+  onPreview,
+  onCollapse
 }: LabParamsProps): ReactNode {
-  const [tab, setTab] = useState<PanelTab>('params');
+  const [tab, setTab] = useState<LabPanelTab>('params');
   return (
     <aside className="testLabSide">
-      <div className="testLabSideHead">
-        <span className="testLabSideName">{view.name}</span>
-        <span className="testLabSideKind">{view.kind}</span>
-      </div>
-      <div className="testLabTabs" role="tablist" aria-label="右侧面板">
-        <button
-          type="button"
-          className="testLabTab"
-          role="tab"
-          aria-selected={tab === 'params'}
-          data-on={tab === 'params' ? 'true' : 'false'}
-          onClick={() => {
-            setTab('params');
-          }}
-        >
-          参数
-        </button>
-        <button
-          type="button"
-          className="testLabTab"
-          role="tab"
-          aria-selected={tab === 'cases'}
-          data-on={tab === 'cases' ? 'true' : 'false'}
-          onClick={() => {
-            setTab('cases');
-          }}
-        >
-          {`视觉用例 ${cases.length}`}
-        </button>
-      </div>
+      <LabPanelTabs
+        active={tab}
+        caseCount={cases.length}
+        onChange={setTab}
+        onCollapse={onCollapse}
+      />
       {tab === 'params' ? (
         <div className="testLabSideBody">
           <label className="testLabCase">
@@ -123,65 +97,17 @@ export function LabParams({
           </button>
         </div>
       ) : (
-        <div className="testLabSideBody">
-          <div className="testLabCaseActions">
-            <button
-              type="button"
-              className="testLabCaseAction"
-              disabled={busy || cases.length === 0}
-              onClick={onRunAll}
-            >
-              跑全部
-            </button>
-            <button
-              type="button"
-              className="testLabCaseAction"
-              disabled={busy}
-              onClick={onRunFailed}
-            >
-              只跑未通过
-            </button>
-          </div>
-          {cases.length === 0 ? (
-            <p className="testLabCaseEmpty">这个组件还没有视觉用例。</p>
-          ) : (
-            <ul className="testLabCaseList">
-              {cases.map(item => (
-                <li className="testLabCaseRow" key={item.id}>
-                  <button
-                    type="button"
-                    className="testLabCaseMain"
-                    onClick={() => {
-                      onPreview(item);
-                    }}
-                  >
-                    <span className="testLabCaseTitle">{item.label}</span>
-                    {badgeOf(item, runs)}
-                  </button>
-                  <button
-                    type="button"
-                    className="testLabCaseRun"
-                    disabled={busy}
-                    onClick={() => {
-                      onRunCase(item.id);
-                    }}
-                  >
-                    跑
-                  </button>
-                  <button
-                    type="button"
-                    className="testLabCaseRun"
-                    onClick={() => {
-                      onInspect(item.id);
-                    }}
-                  >
-                    对比
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <LabCaseList
+          cases={cases}
+          runs={runs}
+          busy={busy}
+          emptyText="这个组件还没有视觉用例。"
+          onRunCase={onRunCase}
+          onRunAll={onRunAll}
+          onRunFailed={onRunFailed}
+          onInspect={onInspect}
+          onPreview={onPreview}
+        />
       )}
     </aside>
   );

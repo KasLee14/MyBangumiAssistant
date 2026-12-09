@@ -138,36 +138,6 @@
   gap: 10px;
 }
 
-/* 消息头 */
-.testChatMeta {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--bgm-text-weak);
-  font: var(--app-font-note);
-}
-
-/* 消息标题 */
-.testChatTitle {
-  color: var(--bgm-text-strong);
-  font-weight: 500;
-}
-
-/* 消息种类 */
-.testChatKind {
-  font-family: var(--bgm-mono);
-  font-size: 11.5px;
-}
-
-/* 边界状态 */
-.testChatState {
-  padding: 1px 7px;
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--bgm-r-pill);
-  color: var(--bgm-text-muted);
-  font: var(--app-font-tiny);
-}
-
 /* 预览正文 */
 .testChatBody {
   padding-left: 10px;
@@ -188,6 +158,31 @@
   min-height: 0;
 }
 
+/* 参数面板收起后的展开条 */
+.testLabBody[data-panel='closed'] {
+  grid-template-columns: minmax(0, 1fr) 30px;
+}
+
+/* 参数面板收起后的竖条 */
+.testLabRail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-left: 1px solid var(--app-hairline);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-note);
+  letter-spacing: 0.18em;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+
+/* 悬停展开条 */
+.testLabRail:hover {
+  color: var(--bgm-primary);
+}
+
 /* 右侧参数列：白底 + 向左边缘投影 */
 .testLabSide {
   position: relative;
@@ -200,27 +195,6 @@
   box-shadow: var(--app-shadow-edge-left);
 }
 
-/* 参数头 */
-.testLabSideHead {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px 12px;
-  border-bottom: 1px solid var(--app-hairline);
-}
-
-/* 参数头名称 */
-.testLabSideName {
-  color: var(--bgm-text-strong);
-  font: 600 14px/1.3 var(--bgm-font);
-}
-
-/* 参数头种类 */
-.testLabSideKind {
-  color: var(--bgm-text-weak);
-  font: 11px/1.4 var(--bgm-mono);
-}
-
 /* 参数滚动体 */
 .testLabSideBody {
   flex: 1;
@@ -229,19 +203,39 @@
   padding: 14px 16px;
 }
 
-/* 模板参数说明 */
-.testLabSideHint {
-  margin: 0 0 10px;
-  color: var(--bgm-text-muted);
-  font: var(--app-font-note);
-}
-
 /* 面板页签行 */
 .testLabTabs {
   display: flex;
+  align-items: center;
   gap: 4px;
-  padding: 8px 16px 0;
+  padding: 8px 10px 0 16px;
   border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 面板收起钮 */
+.testLabCollapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--bgm-r-sm);
+  background: transparent;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+}
+
+/* 悬停面板收起钮 */
+.testLabCollapse:hover {
+  color: var(--bgm-primary);
+}
+
+/* 面板收起钮图标 */
+.testLabCollapse svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* 面板页签 */

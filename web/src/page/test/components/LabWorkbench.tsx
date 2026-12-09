@@ -6,7 +6,6 @@
  */
 import type { ReactNode } from 'react';
 
-import { LAB_CASES } from '../constants/labViews';
 import type { LabCase, LabView } from '../types/lab';
 import { LabPreview } from './lab/LabPreview';
 import { LabStream } from './LabStream';
@@ -23,9 +22,8 @@ export interface LabWorkbenchProps {
 
 /** 组件工作台预览 */
 export function LabWorkbench({ view, payload, state }: LabWorkbenchProps): ReactNode {
-  const stateLabel = LAB_CASES.find(option => option.key === state)?.label ?? '正常';
   return (
-    <LabStream title={view.name} id={view.kind} note={stateLabel} hook="lab">
+    <LabStream hook="lab">
       <LabPreview view={view} payload={payload} state={state} />
     </LabStream>
   );

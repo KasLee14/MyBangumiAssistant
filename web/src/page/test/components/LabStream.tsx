@@ -1,7 +1,7 @@
 /**
  * 实验室聊天流外壳
  *
- * 职责：渲染标题、预览区与底部输入卡的共用外壳。
+ * 职责：渲染预览区与底部输入卡的共用外壳。
  * 边界：只做布局与预览占位，不解释预览内容。
  */
 import { useState, type ReactNode } from 'react';
@@ -20,12 +20,6 @@ export type LabStreamHook = 'none' | 'lab' | 'template';
 
 /** 聊天流外壳入参 */
 export interface LabStreamProps {
-  /** 标题 */
-  readonly title: string;
-  /** 标识 */
-  readonly id: string;
-  /** 状态或说明 */
-  readonly note?: string | null | undefined;
   /** 预览钩子 */
   readonly hook?: LabStreamHook | undefined;
   /** 预览内容 */
@@ -33,7 +27,7 @@ export interface LabStreamProps {
 }
 
 /** 实验室聊天流外壳 */
-export function LabStream({ title, id, note, hook = 'none', children }: LabStreamProps): ReactNode {
+export function LabStream({ hook = 'none', children }: LabStreamProps): ReactNode {
   const [draft, setDraft] = useState('');
   return (
     <div className="appStage testChat">
@@ -41,13 +35,6 @@ export function LabStream({ title, id, note, hook = 'none', children }: LabStrea
         <div className="appStageFlow">
           <div className="appStageColumn">
             <div className="testChatTurn">
-              <div className="testChatMeta">
-                <span className="testChatTitle">{title}</span>
-                <span className="testChatKind">{id}</span>
-                {note === null || note === undefined ? null : (
-                  <span className="testChatState">{note}</span>
-                )}
-              </div>
               <div
                 className="testChatBody"
                 data-lab-preview={hook === 'lab' ? '' : undefined}
