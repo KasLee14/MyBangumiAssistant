@@ -1,8 +1,7 @@
 /** Web 入口：多会话登记 + 回环 HTTP/SSE。 */
 import type { AgentSessionRuntime, SessionManager } from '@earendil-works/pi-coding-agent';
 
-import { startWebTerminal } from '../../web/server.js';
-import { WebSessionManager } from '../../web/session-manager.js';
+import { startWebTerminal, WebSessionManager } from '../../web/index.js';
 import type { HostContext, LauncherHost } from '../host.js';
 import { promptCatalogView } from '../prompt-catalog.js';
 import { toolCatalogView } from '../tool-catalog.js';

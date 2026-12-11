@@ -5,7 +5,7 @@
  * 边界：只做编排与选择；运行时构造在 agent/runtime，循环驱动在 Pi。
  */
 import type { HostCapability } from '../contract/tool.js';
-import { installToolCatalog } from '../web/tool-view.js';
+import { installToolCatalog } from '../web/index.js';
 import { parseLauncherArgs } from './args/index.js';
 import { reportInfo } from './entry.js';
 import { assembleHost } from './host.js';

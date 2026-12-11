@@ -3,7 +3,7 @@ import type { AgentSessionRuntime, Args, SessionManager } from '@earendil-works/
 
 import type { createPiTransport } from '../agent/index.js';
 import type { HostCapability, ToolCatalog } from '../contract/tool.js';
-import type { WebSessionManager } from '../web/session-manager.js';
+import type { WebSessionManager } from '../web/index.js';
 import { resolveEntry } from './entry.js';
 import { ensureDirs, openSession, openTransport, sessionPaths } from './setup/index.js';
 import type { LauncherOptions, WebOptions } from './types.js';

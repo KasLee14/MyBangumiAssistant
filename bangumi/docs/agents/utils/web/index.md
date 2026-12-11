@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。31 个文件（根目录 15 个、`eval/` 子目录 9 个、`visual/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。39 个文件（根目录 19 个、`eval/` 子目录 9 个、`visual/` 子目录 6 个、`interaction/` 子目录 5 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关；`/api/profile` 存的是用户自己填的公开 username，只用于第一人称查公开收藏，同样不碰登录与私有数据。
 
@@ -16,11 +16,13 @@
 4. 改「多个会话怎么登记与切换」→ `session-manager.ts`。
 5. 改过程区工具卡片的标题与结果 → `tool-view.ts`；呈现规格不在这里，由 `installToolCatalog` 注入。
 6. 改静态资源托管与安全头 → `static-assets.ts` / `http-response.ts`。
+7. 外部（`launcher/`、`tools/impl/local/`）要用本目录的能力 → 只从 `index.ts` 引，不按内部文件路径引。
 
 ## 索引
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
+| `bangumi/src/utils/web/index.ts` | **目录唯一出口**：`startWebTerminal`、`WebSessionManager`、`installToolCatalog`、`readProfile` 与订阅读写；外部不按内部文件路径引 | 宿主装配、本地订阅工具 |
 | `packages/contract/src/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView` | 改协议 |
 | `packages/contract/src/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent` / `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
 | `bangumi/src/utils/web/server.ts` | 连接、鉴权、帧下发与只读 GET（`/api/state`、`/api/models`、`/api/providers`、`/api/profile`、`/api/collections`、`/api/sessions`、`/api/commands`、`/api/tools`、`/api/prompts`、`/api/events`）；`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` | 改 SSE、鉴权与只读目录接口 |

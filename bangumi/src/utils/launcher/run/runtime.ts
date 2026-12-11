@@ -6,7 +6,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 
 import { createBangumiExtension, createBangumiRuntime } from '../../agent/index.js';
-import { readProfile } from '../../web/profile.js';
+import { readProfile } from '../../web/index.js';
 import type { HostContext, LauncherHost } from '../host.js';
 import { proxyManager } from '../setup/index.js';
 

@@ -8,7 +8,7 @@ import type * as z from 'zod';
 
 import type { JsonRecord } from '../../../../utils/bangumi/index.js';
 import type { ToolDeps } from '../../../../utils/contract/tool.js';
-import { addSubscription, removeSubscription } from '../../../../utils/web/subscriptions.js';
+import { addSubscription, removeSubscription } from '../../../../utils/web/index.js';
 import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
