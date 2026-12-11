@@ -13,7 +13,7 @@ export const detailsTool = defineTool({
   name: 'get_details',
   description:
     '按实体类型和明确 ID 读取详细资料：支持作品（subject）、人物/公司（person）、角色（character）与单章节（episode）。',
-  presentation: { title: '读取详情', family: 'detail', summaryKeys: ['entity'] },
+  presentation: { title: '读取详情', summaryKeys: ['entity'] },
   input: schema,
   api: detailsApi,
   results: ['subject_details', 'person_details', 'character_details', 'episode_details'],

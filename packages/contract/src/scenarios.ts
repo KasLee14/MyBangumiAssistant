@@ -4,7 +4,7 @@
  * 职责：七个查询工具各自“什么时候用”的一句话，提示词路由与工具页共用。
  * 边界：只放场景文案；工具名与参数在工具声明里。
  */
-import type { QueryToolName } from './tool-results.js';
+import type { QueryToolName } from './tool-family.js';
 
 /** 工具名 → 场景（顺序即提示词路由顺序） */
 export const TOOL_SCENARIOS: Readonly<Record<QueryToolName, string>> = {

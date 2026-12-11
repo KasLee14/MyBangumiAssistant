@@ -15,5 +15,5 @@ export type * from './eval.js';
 export type * from './visual.js';
 export type * from './interaction.js';
 export type * from './protocol.js';
-export type * from './tool-family.js';
-export type * from './tool-results.js';
+export * from './tool-family.js';
+export * from './tool-results.js';

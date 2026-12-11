@@ -14,7 +14,6 @@ export const getSubscriptionsTool = defineTool({
     '读取本机保存的动漫订阅与 AniBT 最新资源；refresh=true 时先刷新一部分（默认 10 条）。只读本地与 AniBT，不改 Bangumi 账户。',
   presentation: {
     title: '查询订阅',
-    family: 'list',
     summaryKeys: [],
     group: 'read',
     effect: 'read'

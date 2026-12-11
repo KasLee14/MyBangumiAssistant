@@ -30,13 +30,6 @@ const PATHS: Readonly<Record<ToolFamily, ReactNode>> = {
       <circle cx="2.9" cy="10" r=".7" />
     </>
   ),
-  image: (
-    <>
-      <rect x="2.5" y="3" width="9" height="8" rx="1.4" />
-      <circle cx="5.4" cy="5.9" r=".9" />
-      <path d="M2.9 9.6l2.6-2.2 2.4 1.7 1.6-1.2 1.9 1.5" />
-    </>
-  ),
   calendar: (
     <>
       <rect x="2.5" y="3.2" width="9" height="7.8" rx="1.4" />
@@ -47,19 +40,6 @@ const PATHS: Readonly<Record<ToolFamily, ReactNode>> = {
     <>
       <path d="M3 11l.7-2.4 5.2-5.2 1.7 1.7-5.2 5.2z" />
       <path d="M8.4 3.9l1.7 1.7" />
-    </>
-  ),
-  batch: (
-    <>
-      <path d="M2.5 4h6.5M2.5 7h6.5M2.5 10h3.5" />
-      <path d="M8.6 10.2l1.3 1.3 2.4-2.9" />
-    </>
-  ),
-  candidate: <path d="M2.5 3h9l-3.4 4.2v3.4l-2.2 1.3V7.2z" />,
-  single: (
-    <>
-      <circle cx="7" cy="7" r="4.2" />
-      <circle cx="7" cy="7" r="1.1" />
     </>
   ),
   tools: (

@@ -14,7 +14,6 @@ export const manageSubscriptionTool = defineTool({
     '新增或移除本机动漫订阅：action="add" 会按 Bangumi 条目 ID 拉一次 AniBT 最新资源并存快照；action="remove" 只删本地记录。不写 Bangumi 账户。',
   presentation: {
     title: '管理订阅',
-    family: 'write',
     summaryKeys: ['bgmId'],
     group: 'read',
     effect: 'write'

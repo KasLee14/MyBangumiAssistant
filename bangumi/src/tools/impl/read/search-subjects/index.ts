@@ -13,7 +13,7 @@ export const searchSubjectsTool = defineTool({
   name: 'search_subjects',
   description:
     '按关键词搜索 Bangumi 作品，可叠加类型、标签、评分、排名与放送日期筛选。匿名公开模式不包含 NSFW（R18）条目。',
-  presentation: { title: '作品搜索', family: 'search', summaryKeys: ['keyword'] },
+  presentation: { title: '作品搜索', summaryKeys: ['keyword'] },
   input: schema,
   api: searchSubjectsApi,
   results: ['subject_search'],

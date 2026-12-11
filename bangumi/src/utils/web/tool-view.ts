@@ -18,7 +18,10 @@ const ARGS_LIMIT = 4096;
 const TEXT_LIMIT = 8192;
 const TEXT_LINE_LIMIT = 200;
 
-const FALLBACK: ToolPresentation = { title: '工具调用', family: 'tools', summaryKeys: [] };
+/** 呈现规格与工具族：族由工具目录按名字给出 */
+type ToolSpec = ToolPresentation & { readonly family: ToolFamily };
+
+const FALLBACK: ToolSpec = { title: '工具调用', family: 'tools', summaryKeys: [] };
 
 /**
  * 工具名 → 呈现规格。
@@ -26,18 +29,19 @@ const FALLBACK: ToolPresentation = { title: '工具调用', family: 'tools', sum
  * 唯一来源是工具面的目录：装配期注入一次，之后只读。未知工具回落为通用「工具调用」，
  * 保证目录与注册表短暂不一致时过程区仍可渲染。
  */
-let lookup: (name: string) => ToolPresentation = () => FALLBACK;
+let lookup: (name: string) => ToolSpec = () => FALLBACK;
 
 /** 装配期注入：用工具目录建立名字到呈现规格的映射。 */
 export function installToolCatalog(catalog: ToolCatalog): void {
-  const byName = new Map<string, ToolPresentation>();
+  const byName = new Map<string, ToolSpec>();
   for (const group of catalog)
-    for (const tool of group.tools) byName.set(tool.name, tool.presentation);
+    for (const tool of group.tools)
+      byName.set(tool.name, { ...tool.presentation, family: tool.family });
   lookup = name => byName.get(name) ?? FALLBACK;
 }
 
 /** 找一个工具对应的呈现规格。 */
-export function toolSpec(name: string): ToolPresentation {
+export function toolSpec(name: string): ToolSpec {
   return lookup(name);
 }
 

@@ -14,11 +14,10 @@ import type { PromptNoteRule, PromptSection, ToolContract } from './prompt.js';
 /** 工具族词汇定义在跨端契约包（`@bgm/contract`），这里只转发给宿主内部。 */
 export type { ToolFamily };
 
-/** 一个工具的呈现规格：中文标题、工具族与参数摘要字段。 */
+/** 一个工具的呈现规格：中文标题与参数摘要字段。 */
 export interface ToolPresentation {
   /** 中文标题；浏览器直接显示，不做映射。 */
   readonly title: string;
-  readonly family: ToolFamily;
   /** 参数摘要字段，按优先级取第一个可用值。 */
   readonly summaryKeys: readonly string[];
   /** 目录分组；缺省为查询工具 */
@@ -65,6 +64,8 @@ export interface ToolCatalogEntry {
   readonly exposure: string;
   readonly defaultActive: boolean;
   readonly executionMode: string;
+  /** 工具族；唯一出处是 `@bgm/contract` 的 `TOOL_FAMILY`。 */
+  readonly family: ToolFamily;
   readonly presentation: ToolPresentation;
   /** 上游 API 事实；没有外部请求的工具省略。 */
   readonly api?: ToolApiView;

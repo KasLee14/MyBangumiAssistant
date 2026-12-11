@@ -34,13 +34,9 @@ export function summarizeProcess(items: readonly ProcessItem[]): ProcessSummary 
 const RUNNING: Readonly<Record<ProcessKind, string>> = {
   calendar: '正在读取放送日历',
   search: '正在搜索',
-  candidate: '正在筛选候选作品',
   detail: '正在读取资料',
-  image: '正在获取图片',
   list: '正在读取列表',
-  single: '正在查询',
   write: '正在修改收藏',
-  batch: '正在执行修改计划',
   tools: '正在调用工具',
   reasoning: '正在思考'
 };
@@ -49,13 +45,9 @@ const RUNNING: Readonly<Record<ProcessKind, string>> = {
 const DONE: Readonly<Record<ProcessKind, string>> = {
   calendar: '读取放送日历',
   search: '搜索作品',
-  candidate: '筛选候选作品',
   detail: '读取资料',
-  image: '获取图片',
   list: '读取列表',
-  single: '查询状态',
   write: '修改收藏',
-  batch: '执行修改计划',
   tools: '调用工具',
   reasoning: '思考'
 };

@@ -6,7 +6,7 @@
 
 这一层存在的理由是打断类型环：`src/tools/` 要声明工具、`utils/agent/` 要把它投影进 Pi、`utils/web/` 要按它渲染过程区——三方若各自定义一份「看起来一样」的类型，编译不报错、运行时字段落空。放在这里，谁都能引，谁也不依赖谁。
 
-工具族词汇（`ToolFamily`）定义在跨端契约包 `@bgm/contract`，这里只转发给宿主内部；改词汇要去 `packages/contract/src/tool-family.ts`，不在这里加值。
+工具族词汇（`ToolFamily`）与「工具名 → 族」的映射（`TOOL_FAMILY`）定义在跨端契约包 `@bgm/contract`，这里只转发给宿主内部；改词汇或换族去 `packages/contract/src/tool-family.ts`，不在这里加值。
 
 ## 读法
 
@@ -20,8 +20,8 @@
 
 | 类型 / 接口 | 它是什么 | 谁消费 |
 |---|---|---|
-| `ToolFamily` | 工具族词汇，转发自 `@bgm/contract`，只服务呈现 | 工具声明、Web 工具视图 |
-| `ToolPresentation` | 呈现规格：`title`、`family`、`summaryKeys`、`group`、`effect` | 工具声明、目录投影、过程区标题 |
+| `ToolFamily` / `TOOL_FAMILY` | 工具族词汇与工具名到族的唯一映射，转发自 `@bgm/contract`，只服务呈现 | 工具目录组装、Web 工具视图、前端预览 |
+| `ToolPresentation` | 呈现规格：`title`、`summaryKeys`、`group`、`effect`（工具族不在这里，见 `TOOL_FAMILY`） | 工具声明、目录投影、过程区标题 |
 | `BangumiTool` | 一个工具的全部声明事实：`name`、`description`、`presentation`、`input`（`z.ZodRawShape`）、可选 `api`、可选 `results`（执行可能产出的结果种类）、可选 `terminate`、`execute` | `src/tools/` 声明、`utils/agent` 注册、`utils/web` 呈现 |
 | `ToolCatalogEntry` | 目录页里一个工具的注册事实：JSON Schema、`exposure`、`defaultActive`、`executionMode` 与呈现规格 | 工具目录、`/api/tools` |
 | `ToolCatalogGroup` / `ToolCatalog` | 一组工具的标题、说明、性质与成员；整张目录是只读数组 | 目录页、过程区分组 |
@@ -43,10 +43,10 @@
 - **规则**：工具的声明形状写在这里，`src/tools/lib/contract.ts` 的 `defineTool` 按它返回，`utils/agent/extension/blueprint.ts` 按它投影；任何一侧都不得再定义第二份同名字段。
 - **为什么**：两端各写一份时，改协议不会让另一端报错，只会在运行时丢字段。
 
-**3. 工具族词汇归跨端契约包。**
+**3. 工具族词汇与映射归跨端契约包。**
 
-- **规则**：`ToolFamily` 只在 `packages/contract/src/tool-family.ts` 加值；本文件只转出类型。
-- **为什么**：前端也按同一组族名渲染图标与配色，词汇分裂会让同一工具在两端归到不同族。
+- **规则**：`ToolFamily` 与 `TOOL_FAMILY` 只在 `packages/contract/src/tool-family.ts` 维护；工具声明不写族，目录组装时按工具名取，未登记即启动失败。
+- **为什么**：前端也按同一组族名渲染图标与配色，宿主与前端各写一份必然漂移，且两边都不报错。
 
 **4. 注入项只加「入口能提供的事实」。**
 

@@ -13,7 +13,7 @@ export const collectionsTool = defineTool({
   name: 'get_user_collections',
   description:
     '查询指定 Bangumi 用户名的公开作品收藏列表（无需登录，仅返回该用户公开可见的收藏）。用户说“动画”时传 subject_type=2。',
-  presentation: { title: '读取收藏', family: 'list', summaryKeys: ['username'] },
+  presentation: { title: '读取收藏', summaryKeys: ['username'] },
   input: schema,
   api: collectionsApi,
   results: ['user_collections'],

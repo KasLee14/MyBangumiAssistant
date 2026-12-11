@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from 'react';
 
-import { RESULT_SPECS } from '@bgm/contract';
-import type { QueryToolName, ToolFamily, ToolResultKind } from '@bgm/contract';
+import { RESULT_SPECS, TOOL_FAMILY } from '@bgm/contract';
+import type { ToolFamily, ToolResultKind } from '@bgm/contract';
 
 import type { ToolItemView, ToolResultView as ToolResultData } from '../../../types/protocol';
 import { ToolResultView } from '../ToolResultView';
@@ -46,20 +46,6 @@ export interface PreviewView extends PreviewSeed {
   readonly kind: ToolResultKind;
 }
 
-/** 工具名到过程区图标族 */
-const FAMILY: Readonly<Record<QueryToolName, ToolFamily>> = {
-  search_subjects: 'search',
-  search_persons: 'search',
-  search_characters: 'search',
-  search_releases: 'search',
-  get_calendar: 'calendar',
-  browse_subjects: 'list',
-  get_details: 'detail',
-  get_relations: 'list',
-  get_subject_comments: 'tools',
-  get_user_collections: 'list'
-};
-
 /** 十八种结果：逐种给中文名、分组与示例；漏一种 tsc 就报 */
 const SEEDS = {
   subject_search: { name: '作品搜索', unit: '条目', sample: subjectSearch },
@@ -94,7 +80,7 @@ export function previewViewOf(kind: ToolResultKind): PreviewView | undefined {
 
 /** 取结果种类对应的过程区图标族 */
 export function toolFamilyOf(kind: ToolResultKind): ToolFamily {
-  return FAMILY[RESULT_SPECS[kind].tool];
+  return TOOL_FAMILY[RESULT_SPECS[kind].tool];
 }
 
 /** 组装一条工具行：名字、标题与族都取自结果种类 */
@@ -110,7 +96,7 @@ function itemOf(view: PreviewView, payload: unknown): ToolItemView {
     callId: 'preview',
     name: tool,
     title: view.name,
-    family: FAMILY[tool],
+    family: TOOL_FAMILY[tool],
     summary: '',
     state: 'ok',
     access: 'read',

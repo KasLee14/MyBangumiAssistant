@@ -4,7 +4,13 @@
  * 职责：把注入的工具清单投影成目录与浏览器可展示的视图。
  * 边界：只读声明事实，不执行工具，不持有运行时；清单本身由入口注入。
  */
-import type { ToolCatalogEntryView, ToolCatalogGroupView, ToolCatalogView } from '@bgm/contract';
+import type {
+  ToolCatalogEntryView,
+  ToolCatalogGroupView,
+  ToolCatalogView,
+  ToolFamily
+} from '@bgm/contract';
+import { TOOL_FAMILY } from '@bgm/contract';
 
 import { toolBlueprint } from '../agent/index.js';
 import type {
@@ -30,7 +36,14 @@ const WRITE_GROUP = {
   effect: 'write'
 } as const;
 
-/** 一个工具声明 → 目录项：注册形状取自 blueprint，呈现规格取自声明 */
+/** 工具名到工具族：契约里没登记就启动失败 */
+function familyOf(name: string): ToolFamily {
+  const family = (TOOL_FAMILY as Readonly<Record<string, ToolFamily | undefined>>)[name];
+  if (family === undefined) throw new Error(`工具没有登记工具族：${name}。`);
+  return family;
+}
+
+/** 一个工具声明 → 目录项：注册形状取自 blueprint，呈现规格与族取自声明与契约 */
 function catalogEntry(tool: BangumiTool): ToolCatalogEntry {
   const blueprint = toolBlueprint(tool);
   return {
@@ -40,6 +53,7 @@ function catalogEntry(tool: BangumiTool): ToolCatalogEntry {
     exposure: blueprint.exposure ?? 'direct',
     defaultActive: blueprint.defaultActive ?? true,
     executionMode: blueprint.executionMode ?? 'default',
+    family: familyOf(tool.name),
     presentation: tool.presentation,
     ...(tool.api === undefined ? {} : { api: tool.api })
   };
@@ -50,7 +64,7 @@ function entryView(tool: ToolCatalogEntry, effect: 'read' | 'write'): ToolCatalo
   return {
     name: tool.name,
     title: tool.presentation.title,
-    family: tool.presentation.family,
+    family: tool.family,
     summaryKeys: [...tool.presentation.summaryKeys],
     description: tool.description,
     parameters: tool.parameters as ToolCatalogEntryView['parameters'],

@@ -5,7 +5,8 @@
  * 边界：只描述结果；请求、执行与组件实现不在这里。
  */
 import type { ShowIntent } from './show.js';
-import type { QueryToolName, ToolResultKind } from './tool-results.js';
+import type { QueryToolName } from './tool-family.js';
+import type { ToolResultKind } from './tool-results.js';
 
 /** 站点回链规则 */
 export interface SiteSpec {

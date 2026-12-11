@@ -13,7 +13,7 @@ export const getCalendarTool = defineTool({
   name: 'get_calendar',
   description:
     '取 Bangumi 当季每日放送表，可按星期聚焦到某一天。匿名公开模式不包含 NSFW（R18）条目。',
-  presentation: { title: '每日放送', family: 'calendar', summaryKeys: ['weekday'] },
+  presentation: { title: '每日放送', summaryKeys: ['weekday'] },
   input: schema,
   api: getCalendarApi,
   results: ['calendar'],

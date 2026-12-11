@@ -366,16 +366,3 @@ export type ToolResultKind = keyof ToolResultMap;
 
 /** 带 kind 的完整结果 */
 export type ToolResultOf<K extends ToolResultKind> = ToolResultMap[K] & { kind: K };
-
-/** 查询工具名（用于路由表的第一层键） */
-export type QueryToolName =
-  | 'search_subjects'
-  | 'search_persons'
-  | 'search_characters'
-  | 'search_releases'
-  | 'get_calendar'
-  | 'browse_subjects'
-  | 'get_details'
-  | 'get_relations'
-  | 'get_subject_comments'
-  | 'get_user_collections';

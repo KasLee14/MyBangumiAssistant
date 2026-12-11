@@ -13,7 +13,7 @@ export const commentsTool = defineTool({
   name: 'get_subject_comments',
   description:
     '获取 Bangumi 作品的公开用户吐槽/短评（来自 next.bgm.tv/p1 社区接口，已清洗 BBCode，用于了解大众评价与口碑）。',
-  presentation: { title: '读取评论', family: 'tools', summaryKeys: ['subject_id'] },
+  presentation: { title: '读取评论', summaryKeys: ['subject_id'] },
   input: schema,
   api: commentsApi,
   results: ['subject_comments'],

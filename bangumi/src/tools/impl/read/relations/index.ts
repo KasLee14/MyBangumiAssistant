@@ -13,7 +13,7 @@ export const relationsTool = defineTool({
   name: 'get_relations',
   description:
     '沿作品或人物查询关联列表。source_type="subject" 时 kind 可选 relations(关联作品)/characters(角色与声优)/persons(制作人员Staff)/episodes(章节列表)；source_type="person" 时 kind 可选 subjects(参与制作作品)/characters(配音/出演角色)。',
-  presentation: { title: '读取关联', family: 'list', summaryKeys: ['kind'] },
+  presentation: { title: '读取关联', summaryKeys: ['kind'] },
   input: schema,
   api: relationsApi,
   results: [

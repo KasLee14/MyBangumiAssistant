@@ -12,7 +12,7 @@ import { schema } from './schema.js';
 export const searchPersonsTool = defineTool({
   name: 'search_persons',
   description: '按关键词搜索 Bangumi 现实人物与公司，可按职业筛选。匿名公开模式不包含 NSFW 条目。',
-  presentation: { title: '人物搜索', family: 'search', summaryKeys: ['keyword'] },
+  presentation: { title: '人物搜索', summaryKeys: ['keyword'] },
   input: schema,
   api: searchPersonsApi,
   results: ['person_search'],

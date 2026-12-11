@@ -12,7 +12,7 @@ import { schema } from './schema.js';
 export const searchCharactersTool = defineTool({
   name: 'search_characters',
   description: '按关键词搜索 Bangumi 虚构角色。匿名公开模式不包含 NSFW 角色。',
-  presentation: { title: '角色搜索', family: 'search', summaryKeys: ['keyword'] },
+  presentation: { title: '角色搜索', summaryKeys: ['keyword'] },
   input: schema,
   api: searchCharactersApi,
   results: ['character_search'],
