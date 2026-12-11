@@ -35,6 +35,7 @@ import './page/tools/styles/tools.css';
 import './page/agent/styles/agent.css';
 import './page/test/styles/lab.css';
 import './page/test/styles/test.css';
+import './page/test/styles/records.css';
 
 /** 挂载容器 */
 const container = document.getElementById('root');
