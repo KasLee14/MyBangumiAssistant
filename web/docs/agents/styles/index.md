@@ -33,7 +33,7 @@
 |---|---|---|---|
 | `common.css` | 跨入口共用的表面原语：品牌组合、玻璃浮起层、展示卡 `.appCard`（全站展示块的唯一材质来源）、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改品牌组合、卡片材质、空态、微标签等共享原语 |
 | `views.css` | 工具结果视图样式：`.v*` 前缀，按 `web/src/components/views/template-cards/` 的 12 个模板分族（作品卡片 `vCard*`、头像砖 `vTile*`、角色分组 `vChar*`、名单分组 `vStaff*`、章节格 `vEpBlock*`、放送表 `vCal*`、收藏行 `vColl*`、资源行 `vRes*`、评论卡 `vCmt*`、详情面板 `vDetail*`、档案 `vDossier*`、单集摘要 `vEpSum*`），共享零件用跨模板前缀（`vPoster*`、`vScore*`、`vKv*`、`vMeta`、`vSrc*`）；**外壳 `.viewBlock` 只留内边距，卡材质由 `.appCard` 提供**；放送表有周历与单日两种形态：单日卡片栅格是 `.vCalGrid[data-single="1"]` | `web/src/styles/views.css` | 改工具结果视图（作品卡片、头像砖、角色分组、放送表、详情面板、评论卡…）的样式 |
-| `dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；浮标与面板给主界面测试台用，`.dockGhost` / `.dockPrimary` 按钮样式也被测试页复用 | `web/src/styles/dock.css` | 改浮标与浮层的共用材质、尺寸 |
+| `dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；浮标与面板给主界面测试台用 | `web/src/styles/dock.css` | 改浮标与浮层的共用材质、尺寸 |
 
 ### 样式引入链与页面皮肤
 

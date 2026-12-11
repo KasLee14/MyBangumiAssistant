@@ -22,10 +22,12 @@ export interface SegmentProps {
   readonly value: string;
   /** 切换回调 */
   readonly onChange: (value: string) => void;
+  /** 尺寸档；侧栏里用 sm */
+  readonly size?: 'md' | 'sm';
 }
 
 /** 橡皮分段 */
-export function Segment({ items, value, onChange }: SegmentProps): ReactNode {
+export function Segment({ items, value, onChange, size = 'md' }: SegmentProps): ReactNode {
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const thumb = useRef<HTMLSpanElement>(null);
   const timer = useRef<number | null>(null);
@@ -85,7 +87,12 @@ export function Segment({ items, value, onChange }: SegmentProps): ReactNode {
   };
 
   return (
-    <div className="rs" role="radiogroup" aria-label="配置视图">
+    <div
+      className="rs"
+      role="radiogroup"
+      aria-label="配置视图"
+      data-size={size === 'sm' ? 'sm' : undefined}
+    >
       {items.map(item => (
         <button
           key={item.value}

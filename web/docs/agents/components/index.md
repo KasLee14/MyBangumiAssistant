@@ -34,8 +34,9 @@
 | `registry.tsx` | `TOOL_VIEWS`：kind → 业务组件；18 种结果各挂一个业务组件，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个业务组件」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 18 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；组件工作台与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
 | `preview/samples/*.json` | 18 份真实载荷快照（组件工作台与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
-| `preview/templates.tsx` | 模板工作台登记：`TemplatePreview`（含 `kinds`：使用该模板的结果种类）、`TEMPLATE_PREVIEWS` 与 `TemplateStage`，负责 12 个模板的示例与渲染入口；通过 `views/index.ts` 暴露给测试页 | `web/src/components/views/preview/templates.tsx` | 加 / 改模板工作台的模板表、示例或渲染入口 |
+| `preview/templates.tsx` | 模板工作台登记：`TemplatePreview`、`TEMPLATE_PREVIEWS` 与 `TemplateStage`，负责 12 个模板的示例与渲染入口；通过 `views/index.ts` 暴露给测试页 | `web/src/components/views/preview/templates.tsx` | 加 / 改模板工作台的模板表、示例或渲染入口 |
 | `preview/template-samples.ts` | 12 份模板示例 props（按各模板 props 类型注解） | `web/src/components/views/preview/template-samples.ts` | 改模板示例参数 |
+| `preview/template-cases.ts` | 模板视觉用例表：按模板 id 给参数变体、标题与说明，`TemplateCase` 与 `TEMPLATE_CASES` 是模板层唯一的用例数据；执行器按 `template-<模板 id>@<key>` 认领 | `web/src/components/views/preview/template-cases.ts` | 加 / 改模板用例参数 |
 | `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并；`subjectQueries` 记作品来源搜索词，来源映射记来源作品或来源人物；放送表里的作品也按摘要进作品池），出口调 `auditPool` 校验引用完整性并告警一次，`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `staffSubjects`、`characterSubjects`、`characterPersons`、`episodeSubjects` 分别记源作品或源人物 | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
 | `show/parse.ts` | 展示标记解析：`splitShowLine` 认整行与行内标记（意图 + `key=value` 参数，允许列表前缀），按 `@bgm/contract` 的 `SHOW_SPECS` 校验意图与参数白名单，非法标记整段丢弃并告警一次 | `web/src/components/views/show/parse.ts` | 改标记语法、参数校验或降级 |
 | `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload, dropped? }` 或 `{ missing }`（缺什么数据），`dropped` 是标记里请求了但没取到的条数；`comments` 与 `collections` 都能按标记里的 `ids` 挑（`comments` 最多 3 条）；`entities` 与 `ranked` 在作品同源时把来源搜索词带进载荷，供卡底回链使用；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用 | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
@@ -158,9 +159,9 @@
 
 ### segment/ —— 橡皮分段
 
-`web/src/components/segment/` 是**橡皮分段**：胶囊底 + 白色滑块，切换时滑块先横向拉长跨过两槽、再收缩到目标。agent 页的「提示词 / 工具」与 test 页的「基准图 / 本次截图 / 差异图」共用。
+`web/src/components/segment/` 是**橡皮分段**：胶囊底 + 白色滑块，切换时滑块先横向拉长跨过两槽、再收缩到目标。agent 页的「提示词 / 工具」与 test 页的「模板 / 组件 / 记录」共用，都放在侧栏顶部。
 
-分段值由调用方传入，组件只负责播放过渡；滑块尺寸全部由 DOM 实测（`offsetLeft` / `offsetWidth`），不做百分比换算。
+`size="sm"` 是侧栏尺寸（高 26、圆角全圆、按钮更窄），三个两字视图能在 248 宽的侧栏里排成一行；默认档留给将来更宽的场合。分段值由调用方传入，组件只负责播放过渡；滑块尺寸全部由 DOM 实测（`offsetLeft` / `offsetWidth`），不做百分比换算。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|

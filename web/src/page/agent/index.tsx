@@ -188,6 +188,9 @@ export function AgentPage(): ReactNode {
             <PanelIcon />
           </button>
         </div>
+        <div className="agentSideViews">
+          <Segment items={TABS} value={tab} onChange={switchTab} size="sm" />
+        </div>
         <div className="agentSideScroll" key={tab}>
           <div className="agentSideLabel">
             {tab === 'prompt' ? 'Prompt Stack' : 'Tool Pipeline'}
@@ -207,9 +210,6 @@ export function AgentPage(): ReactNode {
         <div className="agentSideFoot">{error ?? stats}</div>
       </aside>
       <main className="appConversation agentMain">
-        <div className="agentTopbar">
-          <Segment items={TABS} value={tab} onChange={switchTab} />
-        </div>
         <div className="agentContent">
           {error !== null ? (
             <p className="agentEmpty">{error}</p>

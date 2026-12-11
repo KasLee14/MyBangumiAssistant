@@ -15,7 +15,7 @@
 | [mainPage](mainPage/index.md) | 主界面：会话流 + 外壳 + 输入区 + 弹窗 | `web/docs/agents/page/mainPage/index.md` | 改主界面（会话流、侧栏、输入区、弹窗、首屏） |
 | [tools](tools/index.md) | 工具管理：宿主注册工具的说明、参数与配置 | `web/docs/agents/page/tools/index.md` | 改工具管理页（列表、详情、参数投影） |
 | [agent](agent/index.md) | Agent 配置：提示词分段与工具/API/产出/回链 | `web/docs/agents/page/agent/index.md` | 改配置页（提示词详情、工具总览、API 预览） |
-| [test](test/index.md) | 测试页：模板工作台（模板 props）与组件工作台（载荷）、视觉实验室（用例、三图并排、判定） | `web/docs/agents/page/test/index.md` | 改测试页（模板工作台、组件工作台、视觉实验室、执行器契约） |
+| [test](test/index.md) | 测试页：模板（模板 props）、组件（载荷）与记录（全量执行的历史）三个视图，加用例弹窗（视觉与断言两块判定） | `web/docs/agents/page/test/index.md` | 改测试页（模板、组件、记录、用例弹窗、执行器契约） |
 
 ## 规则
 
