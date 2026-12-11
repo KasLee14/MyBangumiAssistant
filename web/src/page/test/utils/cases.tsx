@@ -1,12 +1,9 @@
 /**
  * 视觉用例派生
  *
- * 职责：把宿主用例按场景分组，算状态词与状态徽标。
+ * 职责：算状态词、圆点用色、分组与未通过数量。
  * 边界：只读用例与结果，不执行、不取数。
  */
-import type { ReactNode } from 'react';
-
-import type { BranchSection } from '../../../components/branchMenu';
 import type {
   VisualCaseView,
   VisualGroupView,
@@ -14,29 +11,26 @@ import type {
   VisualStatus
 } from '../../../types/protocol';
 
-/** 徽标文案与状态词 */
-const BADGE: Readonly<Record<VisualStatus | 'idle', { mark: string; text: string }>> = {
-  idle: { mark: '·', text: '未跑' },
-  pass: { mark: '✓', text: '通过' },
-  changed: { mark: '⚠', text: '有变化' },
-  missing: { mark: '＋', text: '缺基线' },
-  orphan: { mark: '−', text: '基线多余' },
-  error: { mark: '✕', text: '执行失败' }
-};
-
-/** 种类中文名；自检组不带前缀 */
-const KIND_LABEL: Readonly<Record<string, string>> = {
-  subject_search: '作品搜索',
-  subject_browse: '分类浏览',
-  subject_relations: '关联作品',
-  person_subjects: '参与作品'
+/** 状态文案 */
+export const STATUS_TEXT: Readonly<Record<VisualStatus | 'idle', string>> = {
+  idle: '未跑',
+  pass: '通过',
+  changed: '有变化',
+  missing: '缺基线',
+  orphan: '基线多余',
+  error: '执行失败'
 };
 
 /** 分组顺序 */
-const GROUP_ORDER = ['正常', '边界与字段', '容器状态', '分组结构', '行为', '自检'] as const;
-
-/** 默认展开的分组 */
-export const DEFAULT_OPEN = new Set(['正常', '边界与字段', '自检']);
+const GROUP_ORDER = [
+  '正常',
+  '边界与字段',
+  '容器状态',
+  '分组结构',
+  '行为',
+  '模板形态',
+  '自检'
+] as const;
 
 /** 一条用例的状态：没跑过就是 idle */
 export function statusOf(
@@ -62,62 +56,45 @@ export function staleCount(
   return groups.flatMap(group => group.cases).filter(item => isBad(item, runs)).length;
 }
 
-/** 行尾状态徽标 */
-export function badgeOf(item: VisualCaseView, runs: readonly VisualRunView[]): ReactNode {
-  const status = statusOf(item, runs);
-  if (item.expect === 'mismatch') {
-    const ok = status === 'changed';
-    const idle = status === 'idle';
-    return (
-      <span className="testBadge" data-status={idle ? 'idle' : ok ? 'pass' : 'error'}>
-        <span className="testBadgeMark">{idle ? '·' : ok ? '✓' : '✕'}</span>
-        {idle ? '未跑' : ok ? '自检通过' : '自检失败'}
-      </span>
-    );
+/** 状态文案；自检用例按「自检通过 / 自检失败」说 */
+export function statusTextOf(item: VisualCaseView, status: VisualStatus | 'idle'): string {
+  if (item.expect === 'mismatch' && status !== 'idle') {
+    return status === 'changed' ? '自检通过' : '自检失败';
   }
-  const badge = BADGE[status] ?? BADGE.idle;
-  return (
-    <span className="testBadge" data-status={status}>
-      <span className="testBadgeMark">{badge.mark}</span>
-      {badge.text}
-    </span>
-  );
+  return STATUS_TEXT[status] ?? STATUS_TEXT.idle;
 }
 
-/** 叶子文案：自检不带 kind 前缀 */
-function leafLabel(item: VisualCaseView): string {
-  if (item.group === '自检') return item.label;
-  return `${KIND_LABEL[item.kind] ?? item.kind} · ${item.label}`;
-}
-
-/** 按场景类别分组 */
-export function sectionsOf(
-  groups: readonly VisualGroupView[],
+/** 圆点用色：自检用例反向判定 */
+export function dotStatusOf(
+  item: VisualCaseView,
   runs: readonly VisualRunView[]
-): BranchSection[] {
+): VisualStatus | 'idle' {
+  return toneOfStatus(item, statusOf(item, runs));
+}
+
+/** 状态色：自检用例通过时按通过算 */
+export function toneOfStatus(
+  item: VisualCaseView,
+  status: VisualStatus | 'idle'
+): VisualStatus | 'idle' {
+  if (item.expect !== 'mismatch' || status === 'idle') return status;
+  return status === 'changed' ? 'pass' : 'error';
+}
+
+/** 按场景分组，空组不出现 */
+export function groupedOf(
+  cases: readonly VisualCaseView[]
+): { group: string; items: VisualCaseView[] }[] {
   const buckets = new Map<string, VisualCaseView[]>();
-  for (const group of groups) {
-    for (const item of group.cases) {
-      const key = item.group === '' ? '其他' : item.group;
-      const list = buckets.get(key) ?? [];
-      list.push(item);
-      buckets.set(key, list);
-    }
+  for (const item of cases) {
+    const key = item.group === '' ? '其他' : item.group;
+    const list = buckets.get(key) ?? [];
+    list.push(item);
+    buckets.set(key, list);
   }
   const ordered = [
     ...GROUP_ORDER.filter(key => buckets.has(key)),
     ...[...buckets.keys()].filter(key => !GROUP_ORDER.includes(key as (typeof GROUP_ORDER)[number]))
   ];
-  return ordered.map(key => {
-    const items = buckets.get(key) ?? [];
-    return {
-      value: key,
-      label: `${key} · ${items.length}`,
-      children: items.map(item => ({
-        value: item.id,
-        label: leafLabel(item),
-        trailing: badgeOf(item, runs)
-      }))
-    };
-  });
+  return ordered.map(group => ({ group, items: buckets.get(group) ?? [] }));
 }
