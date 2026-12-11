@@ -453,3 +453,6 @@ export const TEMPLATE_SAMPLES = {
   dossier,
   'episode-summary': episodeSummary
 } as const;
+
+/** 模板 id */
+export type TemplateId = keyof typeof TEMPLATE_SAMPLES;

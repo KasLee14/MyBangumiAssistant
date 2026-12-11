@@ -11,6 +11,8 @@ export { previewViewOf, PreviewStage, PREVIEW_VIEWS, toolFamilyOf } from './prev
 export type { PreviewView } from './preview';
 export { TEMPLATE_PREVIEWS, TemplateStage } from './preview/templates';
 export type { TemplateId, TemplatePreview } from './preview/templates';
+export { TEMPLATE_CASES } from './preview/template-cases';
+export type { TemplateCase } from './preview/template-cases';
 export { splitShowLine } from './show/parse';
 export type { ShowBlock } from './show/parse';
 export { entityNamesOf, isMissing, resolveShow } from './show/resolve';

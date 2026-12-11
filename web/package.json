@@ -10,9 +10,10 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "check:comments": "node tools/check-comments.mjs",
-    "format:check": "prettier --check src tools index.html package.json tsconfig.json vite.config.ts eslint.config.js",
-    "check": "npm run lint && npm run typecheck && npm run check:comments && npm run format:check && npm run build"
+    "format:check": "prettier --check src tools index.html package.json tsconfig.json vite.config.ts vitest.config.ts eslint.config.js",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run check:comments && npm run format:check && npm run build"
   },
   "dependencies": {
     "@bgm/contract": "*",
@@ -29,6 +30,7 @@
     "@types/react-dom": "19.2.0",
     "@vitejs/plugin-react": "6.1.1",
     "eslint": "^9.0.0",
-    "vite": "8.3.2"
+    "vite": "8.3.2",
+    "vitest": "^5.1.2"
   }
 }
