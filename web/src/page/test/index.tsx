@@ -1,8 +1,8 @@
 /**
  * 测试页
  *
- * 职责：装配模板工作台、组件工作台与视觉实验室三个视图。
- * 边界：两个工作台只在前端模拟；视觉实验室的判定与步骤由宿主回传。
+ * 职责：装配模板工作台、组件工作台与用例弹窗。
+ * 边界：两个工作台只在前端模拟；弹窗的判定与步骤由宿主回传。
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -13,35 +13,47 @@ import type { ToolResultKind } from '@bgm/contract';
 
 import { PanelIcon } from '../../components/icons/PanelIcon';
 import { Segment } from '../../components/segment';
-import { TEMPLATE_PREVIEWS } from '../../components/views';
+import { TEMPLATE_CASES, TEMPLATE_PREVIEWS } from '../../components/views';
 import type { TemplatePreview } from '../../components/views';
 import { useActions, useAppSelector, useResponsiveCollapse } from '../../store';
-import type { VisualCaseView, VisualCatalogView, VisualRunView } from '../../types/protocol';
+import type {
+  VisualCaseView,
+  VisualCatalogView,
+  VisualRecordSummaryView,
+  VisualRecordView,
+  VisualRunView
+} from '../../types/protocol';
 import {
   approveVisualBaseline,
   fetchVisualCases,
   fetchVisualProgress,
+  fetchVisualRecord,
+  fetchVisualRecords,
   forgetVisualCases,
   runVisualRegression
 } from '../../utils/api';
+import { CaseDialog } from './components/CaseDialog';
+import { InteractionWorkbench } from './components/InteractionWorkbench';
 import { LabKindList } from './components/lab/LabKindList';
 import { LabTemplateList } from './components/lab/LabTemplateList';
 import { LabParams } from './components/LabParams';
 import { LabWorkbench } from './components/LabWorkbench';
+import { RecordDetail } from './components/records/RecordDetail';
+import { RecordList } from './components/records/RecordList';
+import { RecordOverview } from './components/records/RecordOverview';
 import { TemplateParams } from './components/TemplateParams';
 import { TemplateWorkbench } from './components/TemplateWorkbench';
-import { TestCaseView } from './components/TestCaseView';
-import { TestSidebar } from './components/TestSidebar';
 import { LAB_CASES, LAB_VIEWS } from './constants/labViews';
 import type { LabCase, LabView } from './types/lab';
-import { DEFAULT_OPEN, isBad, sectionsOf, staleCount } from './utils/cases';
+import { isBad, staleCount } from './utils/cases';
 import { cloneSample } from './utils/labPayload';
 
-/** 三个视图 */
+/** 四个视图 */
 const TABS = [
-  { value: 'template', label: '模板工作台' },
-  { value: 'lab', label: '组件工作台' },
-  { value: 'visual', label: '视觉实验室' }
+  { value: 'template', label: '模板' },
+  { value: 'interaction', label: '交互' },
+  { value: 'lab', label: '组件' },
+  { value: 'records', label: '记录' }
 ];
 
 /** 首屏选中的种类 */
@@ -52,8 +64,8 @@ const POLL_MS = 700;
 
 /** 取查询串里的视图，非法值回落组件工作台 */
 function tabOf(value: string | null): string {
-  if (value === 'template') return 'template';
-  return value === 'visual' ? 'visual' : 'lab';
+  if (value === 'template' || value === 'interaction' || value === 'records') return value;
+  return 'lab';
 }
 
 /** 取查询串里的种类，未登记时回落首屏 */
@@ -86,25 +98,39 @@ export function TestPage(): ReactNode {
   const labView: LabView | undefined = LAB_VIEWS.find(item => item.kind === kind) ?? LAB_VIEWS[0];
   const template = templateOf(params.get('template'));
   const templateSchema = templateSchemas[template.id];
+  const templateCaseKey = params.get('templateCase');
+  const templateCase = useMemo(
+    () =>
+      templateCaseKey === null
+        ? undefined
+        : TEMPLATE_CASES[template.id]?.find(item => item.key === templateCaseKey),
+    [template.id, templateCaseKey]
+  );
+  const templateSample = templateCase?.props ?? template.sample;
+  const editKey = `${template.id}:${templateCaseKey ?? ''}`;
   const [payload, setPayload] = useState<unknown>(() =>
     labView === undefined ? null : cloneSample(labView.sample)
   );
   const [templateEdit, setTemplateEdit] = useState<{ id: string; value: unknown }>(() => ({
-    id: template.id,
-    value: cloneSample(template.sample)
+    id: editKey,
+    value: cloneSample(templateSample)
   }));
-  const templateProps = templateEdit.id === template.id ? templateEdit.value : template.sample;
+  const templateProps = templateEdit.id === editKey ? templateEdit.value : templateSample;
 
   const [catalog, setCatalog] = useState<VisualCatalogView | null>(null);
   /** 本次打开页面后的执行结果；不读历史，刷新后为空 */
   const [runs, setRuns] = useState<readonly VisualRunView[]>([]);
   const [running, setRunning] = useState(false);
-  const [picked, setPicked] = useState<string | null>(() => params.get('picked'));
+  const [dialogId, setDialogId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  /** 展开的分组 */
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   /** 右侧参数面板是否展开 */
   const [panelOpen, setPanelOpen] = useState(true);
+  /** 测试记录清单；只在记录页用 */
+  const [recordList, setRecordList] = useState<readonly VisualRecordSummaryView[]>([]);
+  /** 当前打开的记录详情 */
+  const [record, setRecord] = useState<VisualRecordView | null>(null);
+  const recordId = params.get('record');
+  const groupKey = params.get('group');
 
   useEffect(() => {
     if (labView === undefined) return;
@@ -124,6 +150,45 @@ export function TestPage(): ReactNode {
       alive = false;
     };
   }, []);
+
+  /** 重新读记录清单：进记录页与跑完全量时各读一次 */
+  const refreshRecords = useCallback(async (): Promise<void> => {
+    const next = await fetchVisualRecords().catch(() => null);
+    if (next !== null) setRecordList(next.records);
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'records') void refreshRecords();
+  }, [tab, refreshRecords]);
+
+  useEffect(() => {
+    if (recordId === null) {
+      setRecord(null);
+      return;
+    }
+    let alive = true;
+    void fetchVisualRecord(recordId)
+      .then(next => {
+        if (alive) setRecord(next);
+      })
+      .catch(() => {
+        if (alive) setRecord(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [recordId]);
+
+  useEffect(() => {
+    if (tab !== 'records' || recordId !== null) return;
+    const first = recordList[0];
+    if (first === undefined) return;
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      next.set('record', first.id);
+      return next;
+    });
+  }, [tab, recordId, recordList, setParams]);
 
   useEffect(() => {
     if (!running) return;
@@ -148,7 +213,7 @@ export function TestPage(): ReactNode {
   }, [running]);
 
   const groups = useMemo(() => catalog?.groups ?? [], [catalog]);
-  const sections = useMemo(() => sectionsOf(groups, runs), [groups, runs]);
+  /** 全部用例里没通过的条数，给「跑全部用例」用 */
   const stale = useMemo(() => staleCount(groups, runs), [groups, runs]);
   /** 当前种类的视觉用例；自检用例不属于任何组件，不列进来 */
   const kindCases = useMemo(
@@ -158,26 +223,42 @@ export function TestPage(): ReactNode {
         .filter(item => item.kind === kind && item.component !== 'SelfCheck'),
     [groups, kind]
   );
-  /** 使用当前模板的结果用例；自检用例不计入 */
+  /** 当前模板自己的视觉用例；按 id 前缀认领，宿主那边登记 */
   const templateCases = useMemo(
     () =>
       groups
         .flatMap(group => group.cases)
-        .filter(item => template.kinds.includes(item.kind) && item.component !== 'SelfCheck'),
+        .filter(item => item.id.startsWith(`template-${template.id}@`)),
     [groups, template]
   );
-  const current = useMemo(
+  /** 弹窗要展示的用例 */
+  const dialogCase = useMemo(
     () =>
-      picked === null
+      dialogId === null
         ? undefined
-        : groups.flatMap(group => group.cases).find(item => item.id === picked),
-    [groups, picked]
+        : groups.flatMap(group => group.cases).find(item => item.id === dialogId),
+    [groups, dialogId]
   );
-
-  useEffect(() => {
-    const keys = [...new Set(groups.flatMap(group => group.cases.map(item => item.group)))];
-    setOpen(new Set(keys.filter(key => DEFAULT_OPEN.has(key))));
-  }, [groups]);
+  /** 记录页当前打开的分组；URL 里的键不在记录里时回落总览 */
+  const activeGroup = useMemo(
+    () => record?.summary.groups.find(item => item.key === groupKey) ?? null,
+    [record, groupKey]
+  );
+  /** 用例 ID 到清单项的索引，记录页的「详情」按钮用它判断还能不能开 */
+  const caseIndex = useMemo(
+    () => new Map(groups.flatMap(group => group.cases).map(item => [item.id, item])),
+    [groups]
+  );
+  /** 清单里还能找到这条用例吗 */
+  const findCase = (caseId: string): VisualCaseView | undefined => caseIndex.get(caseId);
+  /** 弹窗要展示的结果：优先本次执行，其次记录里的那次 */
+  const dialogRun = useMemo(() => {
+    if (dialogCase === undefined) return undefined;
+    return (
+      runs.find(run => run.caseId === dialogCase.id) ??
+      record?.cases.find(item => item.caseId === dialogCase.id)?.run
+    );
+  }, [dialogCase, runs, record]);
 
   const refreshCatalog = useCallback(async (): Promise<void> => {
     forgetVisualCases();
@@ -202,9 +283,10 @@ export function TestPage(): ReactNode {
       } finally {
         setRunning(false);
         await refreshCatalog();
+        if (caseIds === undefined) await refreshRecords();
       }
     },
-    [running, refreshCatalog]
+    [running, refreshCatalog, refreshRecords]
   );
 
   const approve = useCallback(
@@ -222,15 +304,6 @@ export function TestPage(): ReactNode {
     [refreshCatalog]
   );
 
-  const toggle = (value: string): void => {
-    setOpen(currentOpen => {
-      const next = new Set(currentOpen);
-      if (next.has(value)) next.delete(value);
-      else next.add(value);
-      return next;
-    });
-  };
-
   const update = (mutate: (next: URLSearchParams) => void): void => {
     setParams(currentParams => {
       const next = new URLSearchParams(currentParams);
@@ -242,7 +315,7 @@ export function TestPage(): ReactNode {
   const switchTab = (next: string): void => {
     update(p => {
       p.set('tab', next);
-      if (next === 'template') p.set('template', template.id);
+      if (next === 'template' || next === 'interaction') p.set('template', template.id);
       else p.delete('template');
     });
   };
@@ -257,6 +330,35 @@ export function TestPage(): ReactNode {
   const selectTemplate = (id: string): void => {
     update(p => {
       p.set('template', id);
+      p.delete('templateCase');
+    });
+  };
+
+  const selectTemplateCase = (key: string): void => {
+    update(p => {
+      p.set('tab', 'template');
+      p.set('template', template.id);
+      p.set('templateCase', key);
+    });
+  };
+
+  const selectRecord = (id: string): void => {
+    update(p => {
+      p.set('tab', 'records');
+      p.set('record', id);
+      p.delete('group');
+    });
+  };
+
+  const selectGroup = (key: string): void => {
+    update(p => {
+      p.set('group', key);
+    });
+  };
+
+  const backToOverview = (): void => {
+    update(p => {
+      p.delete('group');
     });
   };
 
@@ -269,11 +371,11 @@ export function TestPage(): ReactNode {
   };
 
   const resetTemplate = (): void => {
-    setTemplateEdit({ id: template.id, value: cloneSample(template.sample) });
+    setTemplateEdit({ id: editKey, value: cloneSample(templateSample) });
   };
 
   const changeTemplateProps = (next: unknown): void => {
-    setTemplateEdit({ id: template.id, value: next });
+    setTemplateEdit({ id: editKey, value: next });
   };
 
   const collapsePanel = (): void => {
@@ -284,7 +386,6 @@ export function TestPage(): ReactNode {
     setPanelOpen(true);
   };
 
-  const runOne = current;
   return (
     <div className="appFrame testFrame" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
       <aside className="testSide">
@@ -300,187 +401,169 @@ export function TestPage(): ReactNode {
             <PanelIcon />
           </button>
         </div>
+        <div className="testSideViews">
+          <Segment items={TABS} value={tab} onChange={switchTab} size="sm" />
+        </div>
         {tab === 'lab' ? (
           <LabKindList views={LAB_VIEWS} current={kind} onSelect={selectKind} />
-        ) : tab === 'template' ? (
+        ) : tab === 'records' ? (
+          <RecordList records={recordList} current={recordId} onSelect={selectRecord} />
+        ) : (
           <LabTemplateList
             templates={TEMPLATE_PREVIEWS}
             current={template.id}
             onSelect={selectTemplate}
           />
-        ) : (
-          <TestSidebar
-            groups={groups}
-            sections={sections}
-            picked={picked}
-            open={open}
-            onToggle={toggle}
-            onPick={item => {
-              setPicked(item.id);
-            }}
-            running={running}
-            stale={stale}
-            onRunAll={() => {
-              void start();
-            }}
-            onRunFailed={() => {
-              const failed = groups
-                .flatMap(group => group.cases)
-                .filter(item => isBad(item, runs))
-                .map(item => item.id);
-              void start(failed);
-            }}
-          />
         )}
       </aside>
       <main className="appConversation testMain">
-        <div className="testTopbar">
-          <Segment items={TABS} value={tab} onChange={switchTab} />
-        </div>
-        {tab === 'lab' && labView !== undefined ? (
+        {problem === null ? null : (
+          <div className="testNotice">
+            <p className="testProblem">{problem}</p>
+          </div>
+        )}
+        {tab === 'records' ? (
+          <div className="testRecordsBody">
+            {record === null ? (
+              recordList.length === 0 ? (
+                <p className="testRecordsEmpty">
+                  还没有测试记录。回到「模板工作台」或「组件工作台」，点「跑全部用例」，跑完就会在这里留一份。
+                </p>
+              ) : (
+                <p className="testRecordsEmpty">正在读记录…</p>
+              )
+            ) : activeGroup === null ? (
+              <RecordOverview record={record} onOpenGroup={selectGroup} />
+            ) : (
+              <RecordDetail
+                record={record}
+                group={activeGroup}
+                findCase={findCase}
+                onBack={backToOverview}
+                onOpen={setDialogId}
+              />
+            )}
+          </div>
+        ) : tab === 'lab' && labView !== undefined ? (
           <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <LabWorkbench view={labView} payload={payload} state={labCase} />
-            {panelOpen ? (
-              resultSchema === undefined ? (
-                <aside className="testLabSide">
-                  <div className="testLabSideBody">结果接口未解析。</div>
-                </aside>
-              ) : (
-                <LabParams
-                  schema={resultSchema}
-                  payload={payload}
-                  state={labCase}
-                  cases={kindCases}
-                  runs={runs}
-                  busy={running}
-                  onPayload={setPayload}
-                  onState={next => {
-                    update(p => {
-                      p.set('case', next);
-                    });
-                  }}
-                  onReset={resetLab}
-                  onRunCase={id => {
-                    void start([id]);
-                  }}
-                  onRunAll={() => {
-                    void start(kindCases.map(item => item.id));
-                  }}
-                  onRunFailed={() => {
-                    const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
-                    void start(failed);
-                  }}
-                  onInspect={id => {
-                    setPicked(id);
-                    update(p => {
-                      p.set('tab', 'visual');
-                      p.set('picked', id);
-                      p.delete('template');
-                    });
-                  }}
-                  onPreview={item => {
-                    update(p => {
-                      p.set('kind', item.kind);
-                      p.set('case', item.case);
-                    });
-                  }}
-                  onCollapse={collapsePanel}
-                />
-              )
+            {resultSchema === undefined ? (
+              <aside className="testLabSide">
+                <div className="testLabSideBody">结果接口未解析。</div>
+              </aside>
             ) : (
-              <button
-                type="button"
-                className="testLabRail"
-                onClick={expandPanel}
-                title="展开参数面板"
-              >
-                <span>参数</span>
-              </button>
+              <LabParams
+                schema={resultSchema}
+                payload={payload}
+                state={labCase}
+                cases={kindCases}
+                runs={runs}
+                busy={running}
+                onPayload={setPayload}
+                onState={next => {
+                  update(p => {
+                    p.set('case', next);
+                  });
+                }}
+                onReset={resetLab}
+                onRunCase={id => {
+                  void start([id]);
+                }}
+                onRunAll={() => {
+                  void start(kindCases.map(item => item.id));
+                }}
+                onRunFailed={() => {
+                  const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
+                  void start(failed);
+                }}
+                onRunAllCases={() => {
+                  void start();
+                }}
+                allStale={stale}
+                onInspect={setDialogId}
+                onPreview={item => {
+                  update(p => {
+                    p.set('kind', item.kind);
+                    p.set('case', item.case);
+                  });
+                }}
+                onCollapse={collapsePanel}
+              />
             )}
           </div>
-        ) : tab === 'template' ? (
+        ) : tab === 'interaction' ? (
+          <InteractionWorkbench template={template.id} />
+        ) : (
           <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <TemplateWorkbench template={template} props={templateProps} />
-            {panelOpen ? (
-              templateSchema === undefined ? (
-                <aside className="testLabSide">
-                  <div className="testLabSideBody">模板接口未解析。</div>
-                </aside>
-              ) : (
-                <TemplateParams
-                  schema={templateSchema}
-                  props={templateProps}
-                  cases={templateCases}
-                  runs={runs}
-                  busy={running}
-                  onProps={changeTemplateProps}
-                  onReset={resetTemplate}
-                  onRunCase={id => {
-                    void start([id]);
-                  }}
-                  onRunAll={() => {
-                    void start(templateCases.map(item => item.id));
-                  }}
-                  onRunFailed={() => {
-                    const failed = templateCases
-                      .filter(item => isBad(item, runs))
-                      .map(item => item.id);
-                    void start(failed);
-                  }}
-                  onInspect={id => {
-                    setPicked(id);
-                    update(p => {
-                      p.set('tab', 'visual');
-                      p.set('picked', id);
-                      p.delete('template');
-                    });
-                  }}
-                  onPreview={item => {
-                    update(p => {
-                      p.set('tab', 'lab');
-                      p.set('kind', item.kind);
-                      p.set('case', item.case);
-                      p.delete('template');
-                    });
-                  }}
-                  onCollapse={collapsePanel}
-                />
-              )
+            {templateSchema === undefined ? (
+              <aside className="testLabSide">
+                <div className="testLabSideBody">模板接口未解析。</div>
+              </aside>
             ) : (
-              <button
-                type="button"
-                className="testLabRail"
-                onClick={expandPanel}
-                title="展开参数面板"
-              >
-                <span>参数</span>
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="testContent">
-            {problem === null ? null : <p className="testProblem">{problem}</p>}
-            {catalog === null && problem === null ? (
-              <p className="testEmpty">正在读取视觉用例…</p>
-            ) : runOne === undefined ? (
-              <p className="testEmpty">从左侧菜单选一条用例。</p>
-            ) : (
-              <TestCaseView
-                item={runOne}
-                run={runs.find(run => run.caseId === runOne.id)}
+              <TemplateParams
+                schema={templateSchema}
+                props={templateProps}
+                cases={templateCases}
+                runs={runs}
                 busy={running}
-                onRun={() => {
-                  void start([runOne.id]);
+                onProps={changeTemplateProps}
+                onReset={resetTemplate}
+                onRunCase={id => {
+                  void start([id]);
                 }}
-                onApprove={() => {
-                  const run = runs.find(candidate => candidate.caseId === runOne.id);
-                  if (run !== undefined) void approve(runOne, run.runId);
+                onRunAll={() => {
+                  void start(templateCases.map(item => item.id));
                 }}
+                onRunFailed={() => {
+                  const failed = templateCases
+                    .filter(item => isBad(item, runs))
+                    .map(item => item.id);
+                  void start(failed);
+                }}
+                onRunAllCases={() => {
+                  void start();
+                }}
+                allStale={stale}
+                onInspect={setDialogId}
+                onPreview={item => {
+                  selectTemplateCase(item.case);
+                }}
+                onCollapse={collapsePanel}
               />
             )}
           </div>
         )}
+        {tab !== 'records' && !panelOpen ? (
+          <div className="testPanelBubbles">
+            <button
+              type="button"
+              className="appCollapseBubble"
+              title="展开参数面板"
+              onClick={expandPanel}
+            >
+              <PanelIcon />
+              <span className="appCollapseText">参数</span>
+            </button>
+          </div>
+        ) : null}
       </main>
+      {dialogCase === undefined ? null : (
+        <CaseDialog
+          item={dialogCase}
+          run={dialogRun}
+          busy={running}
+          onClose={() => {
+            setDialogId(null);
+          }}
+          onRun={() => {
+            void start([dialogCase.id]);
+          }}
+          onApprove={() => {
+            if (dialogRun !== undefined) void approve(dialogCase, dialogRun.runId);
+          }}
+        />
+      )}
       <div className="appCollapseBubbles">
         <button
           type="button"

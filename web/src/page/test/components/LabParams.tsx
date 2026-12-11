@@ -40,7 +40,11 @@ export interface LabParamsProps {
   onRunAll(): void;
   /** 只跑未通过 */
   onRunFailed(): void;
-  /** 跳到视觉实验室看三图 */
+  /** 跑全部用例（跨种类、跨模板） */
+  onRunAllCases(): void;
+  /** 全部用例里未通过的条数 */
+  readonly allStale: number;
+  /** 打开用例弹窗看三图 */
   onInspect(id: string): void;
   /** 主区预览切到该用例 */
   onPreview(item: VisualCaseView): void;
@@ -62,6 +66,8 @@ export function LabParams({
   onRunCase,
   onRunAll,
   onRunFailed,
+  onRunAllCases,
+  allStale,
   onInspect,
   onPreview,
   onCollapse
@@ -77,8 +83,8 @@ export function LabParams({
       />
       {tab === 'params' ? (
         <div className="testLabSideBody">
-          <label className="testLabCase">
-            <span className="testLabCaseLabel">边界状态</span>
+          <label className="testLabState">
+            <span className="testLabStateLabel">边界状态</span>
             <select
               className="labCaseSelect"
               value={state}
@@ -108,6 +114,8 @@ export function LabParams({
           runs={runs}
           busy={busy}
           emptyText="这个组件还没有视觉用例。"
+          allStale={allStale}
+          onRunAllCases={onRunAllCases}
           onRunCase={onRunCase}
           onRunAll={onRunAll}
           onRunFailed={onRunFailed}

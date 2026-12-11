@@ -1,7 +1,7 @@
 /**
  * 模板工作台右侧面板
  *
- * 职责：分「参数 / 视觉用例」两页，参数页按接口 schema 生成，用例页看结果用例。
+ * 职责：分「参数 / 视觉用例」两页，参数页按接口 schema 生成，用例页看模板用例。
  * 边界：只改模板参数，不解释结果载荷。
  */
 import { useState, type ReactNode } from 'react';
@@ -18,7 +18,7 @@ export interface TemplateParamsProps {
   readonly schema: ParamSchema;
   /** 当前模板参数 */
   readonly props: unknown;
-  /** 使用该模板的结果用例 */
+  /** 该模板自己的视觉用例 */
   readonly cases: readonly VisualCaseView[];
   /** 本次执行结果 */
   readonly runs: readonly VisualRunView[];
@@ -34,7 +34,11 @@ export interface TemplateParamsProps {
   onRunAll(): void;
   /** 只跑未通过 */
   onRunFailed(): void;
-  /** 跳到视觉实验室看三图 */
+  /** 跑全部用例（跨种类、跨模板） */
+  onRunAllCases(): void;
+  /** 全部用例里未通过的条数 */
+  readonly allStale: number;
+  /** 打开用例弹窗看三图 */
   onInspect(id: string): void;
   /** 主区预览切到该用例 */
   onPreview(item: VisualCaseView): void;
@@ -54,6 +58,8 @@ export function TemplateParams({
   onRunCase,
   onRunAll,
   onRunFailed,
+  onRunAllCases,
+  allStale,
   onInspect,
   onPreview,
   onCollapse
@@ -77,7 +83,8 @@ export function TemplateParams({
           runs={runs}
           busy={busy}
           emptyText="这个模板还没有视觉用例。"
-          showKind
+          allStale={allStale}
+          onRunAllCases={onRunAllCases}
           onRunCase={onRunCase}
           onRunAll={onRunAll}
           onRunFailed={onRunFailed}

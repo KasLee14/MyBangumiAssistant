@@ -6,6 +6,8 @@
  */
 import type { ReactNode } from 'react';
 
+import { PanelIcon } from '../../../../components/icons/PanelIcon';
+
 /** 面板页 */
 export type LabPanelTab = 'params' | 'cases';
 
@@ -52,7 +54,8 @@ export function LabPanelTabs({
           onChange('cases');
         }}
       >
-        {`视觉用例 ${caseCount}`}
+        视觉用例
+        <span className="testLabTabCount">{caseCount}</span>
       </button>
       <button
         type="button"
@@ -61,16 +64,7 @@ export function LabPanelTabs({
         title="收起参数面板"
         aria-label="收起参数面板"
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="M6 3l5 5-5 5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <PanelIcon />
       </button>
     </div>
   );

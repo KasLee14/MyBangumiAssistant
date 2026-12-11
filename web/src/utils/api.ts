@@ -19,6 +19,8 @@ import type {
   EvalCatalogView,
   EvalProgressView,
   EvalRunView,
+  InteractionCatalogView,
+  InteractionRunView,
   ModelPayload,
   ModelsView,
   MyCollectionsView,
@@ -39,6 +41,8 @@ import type {
   ToolCatalogView,
   VisualCatalogView,
   VisualProgressView,
+  VisualRecordListView,
+  VisualRecordView,
   VisualRunView
 } from '../types/protocol';
 
@@ -266,6 +270,21 @@ export function runVisualRegression(payload: VisualRunPayload): Promise<{ runs: 
   return post<VisualRunPayload, { runs: VisualRunView[] }>(API_PATHS.visualRun, payload);
 }
 
+/** 读某个模板的交互用例清单 */
+export function fetchInteractionCases(template: string): Promise<InteractionCatalogView> {
+  return get<InteractionCatalogView>(
+    `${API_PATHS.interactionCases}?template=${encodeURIComponent(template)}`
+  );
+}
+
+/** 执行交互用例；结果直接返回，不写记录 */
+export function runInteraction(payload: {
+  caseIds?: readonly string[];
+  origin?: string;
+}): Promise<{ runs: InteractionRunView[] }> {
+  return post<typeof payload, { runs: InteractionRunView[] }>(API_PATHS.interactionRun, payload);
+}
+
 /** 读视觉进度；session 时只返回本次结果 */
 export function fetchVisualProgress(session = false): Promise<VisualProgressView> {
   return get<VisualProgressView>(`${API_PATHS.visualProgress}${session ? '?session=1' : ''}`);
@@ -280,6 +299,16 @@ export function approveVisualBaseline(
     API_PATHS.visualApprove,
     { caseId, runId }
   );
+}
+
+/** 读测试记录清单：按时间倒序 */
+export function fetchVisualRecords(): Promise<VisualRecordListView> {
+  return get<VisualRecordListView>(API_PATHS.visualRecords);
+}
+
+/** 读一份测试记录 */
+export function fetchVisualRecord(id: string): Promise<VisualRecordView> {
+  return get<VisualRecordView>(`${API_PATHS.visualRecords}?id=${encodeURIComponent(id)}`);
 }
 
 /** 打开事件流，返回关闭函数 */
