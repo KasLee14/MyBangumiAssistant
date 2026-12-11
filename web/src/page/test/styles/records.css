@@ -1,0 +1,349 @@
+/* 测试记录：侧栏清单与主区总览 */
+.testRecordList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 0 8px 10px;
+  overflow-y: auto;
+}
+
+/* 清单标题行 */
+.testRecordListHead {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 6px 8px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  letter-spacing: 0.08em;
+}
+
+/* 清单标题里条数 */
+.testRecordListHead span {
+  color: var(--bgm-text-muted);
+  letter-spacing: 0;
+}
+
+/* 一份记录 */
+.testRecordItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--bgm-r-md);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 悬停与选中 */
+.testRecordItem:hover,
+.testRecordItem[data-active='true'] {
+  background: var(--bgm-surface-alt);
+}
+
+/* 记录时间 */
+.testRecordTime {
+  color: var(--bgm-text-strong);
+  font: var(--app-font-note);
+}
+
+/* 记录统计行 */
+.testRecordMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 通过数 */
+.testRecordPass {
+  color: var(--bgm-success);
+}
+
+/* 失败数 */
+.testRecordFail {
+  color: var(--bgm-danger);
+}
+
+/* 清单空态 */
+.testRecordEmpty {
+  margin: 0;
+  padding: 10px 6px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 主区容器 */
+.testRecordsBody {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 20px 20px;
+  overflow-y: auto;
+}
+
+/* 主区空态 */
+.testRecordsEmpty {
+  margin: 0;
+  padding: 40px 8px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+  line-height: 1.8;
+}
+
+/* 记录内容 */
+.testRecordBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* 记录头 */
+.testRecordHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 2px 6px;
+}
+
+/* 记录头标题 */
+.testRecordHead h3 {
+  margin: 0;
+  color: var(--bgm-text-strong);
+  font: 600 15px/1.3 var(--bgm-font);
+}
+
+/* 记录头的数字行 */
+.testRecordFacts {
+  display: flex;
+  gap: 16px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 数字行里的值 */
+.testRecordFacts b {
+  color: var(--bgm-text-muted);
+  font-weight: 500;
+}
+
+/* 一个模板或组件的小计卡 */
+.testRecordGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-card);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 小计卡有失败时描红 */
+.testRecordGroup[data-bad='true'] {
+  border-color: var(--bgm-danger-border);
+}
+
+/* 悬停小计卡 */
+.testRecordGroup:hover {
+  border-color: var(--bgm-primary);
+}
+
+/* 分组名与副标题 */
+.testRecordGroupName {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 分组名 */
+.testRecordGroupName strong {
+  color: var(--bgm-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 分组副标题 */
+.testRecordGroupName span {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 每条用例一个小色块 */
+.testRecordBars {
+  display: flex;
+  gap: 3px;
+  margin-left: 8px;
+}
+
+/* 单个色块 */
+.testRecordBars i {
+  width: 14px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bgm-success);
+}
+
+/* 没达标的色块 */
+.testRecordBars i[data-bad='true'] {
+  background: var(--bgm-danger);
+}
+
+/* 分组计数 */
+.testRecordGroupCounts {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 进入分组的提示 */
+.testRecordGo {
+  margin-left: 14px;
+  color: var(--bgm-primary);
+  font: var(--app-font-tiny);
+}
+
+/* 分组详情的面包屑 */
+.testRecordCrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 12px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 面包屑里的当前分组 */
+.testRecordCrumbs b {
+  color: var(--bgm-text-strong);
+  font-size: 13px;
+}
+
+/* 返回按钮 */
+.testRecordBack {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bgm-text-muted);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 返回按钮悬停 */
+.testRecordBack:hover {
+  color: var(--bgm-primary);
+}
+
+/* 面包屑右侧的计数 */
+.testRecordCrumbFacts {
+  margin-left: auto;
+}
+
+/* 用例行列表 */
+.testRecordRows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 用例状态点 */
+.testRecordDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bgm-text-disabled);
+}
+
+/* 通过的状态点 */
+.testRecordDot[data-status='pass'] {
+  background: var(--bgm-success);
+}
+
+/* 失败的状态点 */
+.testRecordDot[data-status='error'] {
+  background: var(--bgm-danger);
+}
+
+/* 一条用例 */
+.testRecordRow {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 420px) 84px 72px 64px 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 最后一行不画线 */
+.testRecordRow:last-child {
+  border-bottom: 0;
+}
+
+/* 用例标题 */
+.testRecordRowTitle {
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font: var(--app-font-note);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 用例所属场景 */
+.testRecordRowGroup {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 用例状态 */
+.testRecordRowState {
+  color: var(--bgm-success);
+  font: var(--app-font-tiny);
+}
+
+/* 没达标的状态 */
+.testRecordRowState[data-bad='true'] {
+  color: var(--bgm-danger);
+}
+
+/* 用例耗时 */
+.testRecordRowMs {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  text-align: right;
+}
+
+/* 打开用例详情 */
+.testRecordRowOpen {
+  width: 46px;
+  padding: 2px 6px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-muted);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 打开按钮悬停 */
+.testRecordRowOpen:hover:not(:disabled) {
+  border-color: var(--bgm-primary);
+  color: var(--bgm-primary);
+}
+
+/* 用例已不在清单时的禁用态 */
+.testRecordRowOpen:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
