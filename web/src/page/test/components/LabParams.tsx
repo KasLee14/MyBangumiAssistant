@@ -83,22 +83,6 @@ export function LabParams({
       />
       {tab === 'params' ? (
         <div className="testLabSideBody">
-          <label className="testLabState">
-            <span className="testLabStateLabel">边界状态</span>
-            <select
-              className="labCaseSelect"
-              value={state}
-              onChange={event => {
-                onState(event.target.value as LabCase);
-              }}
-            >
-              {LAB_CASES.map(option => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
           <SchemaForm
             schema={schema}
             value={payload}
@@ -106,6 +90,26 @@ export function LabParams({
             onReset={onReset}
             rawLabel="原始载荷"
             rawHook
+            leading={
+              <label className="param">
+                <span className="paramHead">
+                  <span className="paramName">边界状态</span>
+                </span>
+                <select
+                  className="paramInput"
+                  value={state}
+                  onChange={event => {
+                    onState(event.target.value as LabCase);
+                  }}
+                >
+                  {LAB_CASES.map(option => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            }
           />
         </div>
       ) : (

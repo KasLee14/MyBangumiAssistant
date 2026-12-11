@@ -4,9 +4,9 @@
 
 `/test` 是**开发期的测试页**，四个视图用侧栏顶部的胶囊切换，共用同一套外壳（左侧栏 + 主区）：
 
-- **模板**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧是**模板参数**面板（「参数 / 视觉用例」两页，可收起）。参数页由 `*TemplateProps` 接口解析出的 schema 生成：**一条记录一张卡**，卡头是序号、标题（`name`/`title`/`label` 里第一个字符串字段）、枚举标签与 `id`，正文一条字段一行（键 84px + 值）；顶层对象是一张只有卡头的卡，顶层标量直接成行。值本身就是输入框：静息不画框、悬停出浅底、聚焦才显框，空值是虚线胶囊「未设置」；枚举是胶囊下拉，布尔是开关，长文本与 JSON 用多行框。字段名取 prop 名，不维护中文名、分组标题或说明。示例值取自 `template-samples.ts`，只作为初始值；`?templateCase=<key>` 时改用该用例的参数。用例页列出**模板自己的视觉用例**（`template-cases.ts` 登记，宿主按 `template-<模板 id>@<key>` 认领）：顶部一条概览（通过 / 失败 / 待跑与进度），下面按场景分组、每组一张无表头的展示卡，组名是卡内一行小字，组内行用浅底与间距区分；点条目把主区切到该用例，点行尾方框打开用例弹窗。
+- **模板**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧是**模板参数**面板（「参数 / 视觉用例」两页，可收起）。参数页由 `*TemplateProps` 接口解析出的 schema 生成，按**配置项**排：一个字段一段，标签在上、控件通栏；必填标红，可选字段带勾选框，取消勾选即从载荷里删掉这个键；数组一项一张卡（「第 N 项」+「删除」，卡内两列字段），底部虚线「+ 添加一项」；嵌套对象进浅灰块，同样两列排。枚举是下拉，布尔是 true/false 下拉，长文本与 JSON 用多行框；URL/图片这类长值占两列。字段名取 prop 名，不维护中文名或说明。面板底部固定「重置示例 / 原始参数」，原始参数把表单换成 JSON 编辑框，改完失焦或点「应用」写回。示例值取自 `template-samples.ts`，只作为初始值；`?templateCase=<key>` 时改用该用例的参数。用例页列出**模板自己的视觉用例**（`template-cases.ts` 登记，宿主按 `template-<模板 id>@<key>` 认领）：顶部一条概览（通过 / 失败 / 待跑与进度），下面按场景分组、每组一张无表头的展示卡，组名是卡内一行小字，组内行用浅底与间距区分；点条目把主区切到该用例，点行尾方框打开用例弹窗。
 - **交互**（`?tab=interaction`）：左侧仍是模板列表；主区按当前模板列出宿主登记的交互用例（点哪里、期望什么），可整批或单条运行，逐动作显示通过/失败与地址；不截图、不比基线、不写记录。外部链接会真打开 `bgm.tv`，需要代理。
-- **组件**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧是该种类的**载荷参数**面板（「参数 / 视觉用例」两页，可收起）。参数页含边界状态行与按 `ToolResultMap[kind]` 接口生成的载荷表单（同样一条记录一张卡、字段名与各类控件都从类型解析），原始 JSON 收进底部；用例页列出该种类（按 `kind` 归类，自检用例不计入）的视觉用例，同样是概览 + 场景分组卡，底部固定「跑全部用例 / 跑全部 / 只跑未通过」动作条；点条目把主区预览切到该用例的边界状态，点行尾方框打开用例弹窗。`?tab=lab&kind=subject_search&case=empty` 可直接落到某个种类与边界状态。
+- **组件**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧是该种类的**载荷参数**面板（「参数 / 视觉用例」两页，可收起）。参数页把边界状态当第一段配置项，下面按 `ToolResultMap[kind]` 接口生成载荷表单（与模板参数同一套配置项排版，可选字段勾选框删键）；用例页列出该种类（按 `kind` 归类，自检用例不计入）的视觉用例，同样是概览 + 场景分组卡，底部固定「跑全部用例 / 跑全部 / 只跑未通过」动作条；点条目把主区预览切到该用例的边界状态，点行尾方框打开用例弹窗。`?tab=lab&kind=subject_search&case=empty` 可直接落到某个种类与边界状态。
 - **用例弹窗**：从任一工作台用例页的「对比」打开，**一张审计式用例卡**。头部是等宽用例 ID 与结论圆点、大标题、`场景：用例` chip 与结论徽标；视觉回归面板并排展示基准图、本次截图与差异图（每张图白框居中、下方标尺寸、点击看原图；差异图有变化处标红、底色压暗，一处差异都没有时是原亮度的灰度基准图），下面一行差异像素、占比与阈值 chip；断言面板逐条给圆形勾 / 叉徽与「说明、选择器 → 期望、实测」，失败行淡红底、整块描红，末尾是可折叠步骤。底部动作条：复制用例 ID、批准说明、批准为基线、再跑一次。点遮罩、按 Esc 或点右上角关闭。只显示本次打开后的结果，刷新即清空。
 - **记录**（`?tab=records`）：每次「跑全部用例」结束后宿主落一份记录，左侧栏按时间倒序列出记录（条数、通过与失败数、耗时），主区按模板与组件给每个分组一行小计（名称、每条用例一个色块、条数与失败数），点小计进该组的用例列表（状态、标题、场景、状态词、耗时），点行尾「详情」打开同一个用例弹窗。`?tab=records&record=<id>&group=<key>` 可直接落到某份记录的某个分组；不传记录时自动选最新一份。
 
@@ -35,7 +35,7 @@
 | `components/lab/LabKindList.tsx` | 组件工作台侧栏：把 18 种结果交给 `LabList` | `web/src/page/test/components/lab/LabKindList.tsx` | 改种类列表 |
 | `components/lab/LabTemplateList.tsx` | 模板工作台侧栏：把 12 个模板交给 `LabList` | `web/src/page/test/components/lab/LabTemplateList.tsx` | 改模板列表 |
 | `components/lab/LabPreview.tsx` | 把载荷与边界状态装配成假 `ToolItemView`，交给 `ToolResultView`（`data-lab-preview` 钩子） | `web/src/page/test/components/lab/LabPreview.tsx` | 改组件预览的装配方式或失败文案 |
-| `components/lab/SchemaForm.tsx` | 两个工作台共用的参数表单：按 schema 分出记录卡、对象卡与字段行；卡头合并标题与编号，正文一条字段一行（键 84px + 值），值本身是输入框（静息不画框、聚焦出框），空值显示虚线胶囊；数组可增删、记录卡可折叠，字段名直接用接口属性名 | `web/src/page/test/components/lab/SchemaForm.tsx` | 改类型映射、记录卡或控件 |
+| `components/lab/SchemaForm.tsx` | 两个工作台共用的参数表单：按 schema 生成配置项——字段一段、标签在上、控件通栏；可选字段勾选框（取消即删键），数组项成卡（第 N 项 + 删除 + 虚线添加），嵌套对象进灰块；底部固定重置 / 原始参数 | `web/src/page/test/components/lab/SchemaForm.tsx` | 改类型映射、配置项或控件 |
 | `types/paramSchema.ts` | 参数 schema 形状：字段、类型节点、枚举、数组项与对象字段 | `web/src/page/test/types/paramSchema.ts` | 改解析器与表单之间的契约 |
 | `virtual.d.ts` | `virtual:template-schemas` 与 `virtual:result-schemas` 的虚拟模块声明 | `web/src/page/test/virtual.d.ts` | 改虚拟模块类型 |
 | `web/tools/parse-view-schemas.mjs` | 构建期解析器：扫描模板 `types.ts` 与 contract `ToolResultMap`，用 TypeScript checker 生成 schema；由 Vite 插件以虚拟模块注入 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增接口 |
@@ -49,7 +49,7 @@
 | `utils/records.ts` | 记录派生：时间、耗时与状态词的文案，自检用例失败单独说 | `web/src/page/test/utils/records.ts` | 改记录的显示文案 |
 | `styles/records.css` | 测试记录皮肤：侧栏清单、记录头、小计卡、色块条、用例行 | `web/src/page/test/styles/records.css` | 改记录页皮肤 |
 | `utils/cases.tsx` | 用例派生：状态词、圆点用色（自检反向）、分组与未通过计数 | `web/src/page/test/utils/cases.tsx` | 改状态文案、圆点或分组 |
-| `styles/lab.css` | 测试页侧栏与参数面板皮肤：种类/模板列表、记录卡与卡头、字段行与值状态、数组行与原始值编辑 | `web/src/page/test/styles/lab.css` | 改测试页侧栏与参数面板皮肤 |
+| `styles/lab.css` | 测试页侧栏与参数面板皮肤：种类/模板列表、配置项与标签行、数组卡与添加按钮、嵌套灰块与底部动作条 | `web/src/page/test/styles/lab.css` | 改测试页侧栏与参数面板皮肤 |
 | `styles/test.css` | 测试页框架：侧栏视图胶囊、参数面板（白底、左边缘投影、下划线页签、收起滑出）、两个工作台的聊天流与用例弹窗（遮罩、卡面、断言卡行） | `web/src/page/test/styles/test.css` | 改测试页皮肤 |
 | `web/src/components/views/preview/templates.tsx` | 模板工作台登记：`TemplatePreview`、`TEMPLATE_PREVIEWS` 与 `TemplateStage`，负责 12 个模板的渲染入口 | `web/src/components/views/preview/templates.tsx` | 加 / 改模板工作台的模板表或渲染入口 |
 | `web/src/components/views/preview/template-cases.ts` | 模板用例表：按模板 id 给出视觉回归用的参数变体、标题与说明（当前覆盖全部 12 个模板） | `web/src/components/views/preview/template-cases.ts` | 加 / 改模板用例参数 |
@@ -89,7 +89,7 @@
 
 **6. 两个工作台共用 schema 表单。**
 
-- **规则**：`web/tools/parse-view-schemas.mjs` 同时解析模板 `*TemplateProps` 与 contract `ToolResultMap`；`SchemaForm` 只按 schema 渲染，字段名直接取接口属性名。**一条记录一张卡**：卡头合并序号、标题字段、枚举标签与 `id`，正文把其余字段逐行排（键 84px + 值）；记录卡可折叠，默认只展开第一条。顶层对象是一张只有卡头的卡，顶层标量直接成行，没有卡也照样有键。值本身就是控件：静息不画框、悬停出浅底、聚焦才画框；空值是虚线胶囊「未设置」，枚举是胶囊下拉，布尔是开关，字符串数组出行编辑，元组/联合/`Record`/`unknown` 回落 JSON。示例值只作初始值（模板 `template-samples.ts`、结果 `preview/samples`），不参与类型判断。
+- **规则**：`web/tools/parse-view-schemas.mjs` 同时解析模板 `*TemplateProps` 与 contract `ToolResultMap`；`SchemaForm` 只按 schema 渲染，字段名直接取接口属性名。**一个字段一段配置项**：标签在上、控件通栏；`required` 决定标红「必填」还是给勾选框——取消勾选调 `removeAt` 把这个键从载荷里删掉，勾上回填该类型的默认值，所以「字段不存在」与「传空串」是两条可分辨的路径。数组对象一项一张卡（第 N 项 + 删除 + 虚线「+ 添加一项」），卡内两列字段；嵌套对象进浅灰块，同样两列。枚举与布尔都是下拉，URL/图片这类长值占两列，元组/联合/`Record`/`unknown` 回落 JSON。示例值只作初始值（模板 `template-samples.ts`、结果 `preview/samples`），不参与类型判断。
 - **为什么**：两个工作台面对的都是接口，字段/控件不应各维护一份词表；类型映射只写一次，新增字段自动出现。
 - **后果**：一旦把字段名、提示、枚举写回工作台，接口新增字段就要同时改表单；两边开始漂移。
 
