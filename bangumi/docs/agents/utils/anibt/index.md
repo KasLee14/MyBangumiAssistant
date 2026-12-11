@@ -41,4 +41,4 @@
 
 ## 边界
 
-不覆盖：订阅存储与状态合并（[web](web/index.md) 的 `subscriptions.ts`）；工具声明（[tools](../../tools/index.md)）；限流与上游契约细节（AniBT 官方 wiki）。
+不覆盖：订阅存储与状态合并（[web](../web/index.md) 的 `subscriptions.ts`）；工具声明（[tools](../../tools/index.md)）；限流与上游契约细节（AniBT 官方 wiki）。

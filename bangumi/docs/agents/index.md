@@ -22,7 +22,7 @@
 |---|---|---|---|
 | [prompt](prompt/index.md) | 系统提示词七段与十二个工具契约（调用后才披露），含十种展示意图清单 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
 | [tools](tools/index.md) | 工具面：10 个查询工具与 2 个本地订阅工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
-| [utils](utils/index.md) | 宿主底层：10 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
+| [utils](utils/index.md) | 宿主底层：9 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 
 ### utils 的 9 个域
 

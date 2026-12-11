@@ -55,4 +55,4 @@
 
 ## 边界
 
-不覆盖：跨端协议类型、诊断类型与消息块投影（在 `packages/contract/src/`，见 [generated](../generated/index.md) 与 [error](../error/index.md)）；工具实现（[tools](../../tools/index.md)）；注册投影（[agent](../agent/index.md)）。
+不覆盖：跨端协议类型、诊断类型与消息块投影（在 `packages/contract/src/`，见 [error](../error/index.md)）；工具实现（[tools](../../tools/index.md)）；注册投影（[agent](../agent/index.md)）。

@@ -22,7 +22,7 @@
 
 **1. 改完跑 `npm run check`。**
 
-- **规则**：改任何 `web/src/**` 或 `web/tools/**` 之后跑 `npm run check`（lint → typecheck → `check:comments` → `format:check` → build），全绿才算改完。仓库根执行 `npm run check` 会先跑宿主 typecheck 再跑这条链，最后补 bangumi / contract / desktop 的 lint 与根 `format:check`；`npm run check:web` 只跑本链。**评估用例不进门禁**：`npm run check:eval` 与浮窗里的对话用例都只手动跑。
+- **规则**：改任何 `web/src/**` 或 `web/tools/**` 之后跑 `npm run check`（lint → typecheck → test → `check:comments` → `format:check` → build），全绿才算改完。仓库根执行 `npm run check` 会先跑宿主 typecheck 再跑这条链，最后补 bangumi / contract / desktop 的 lint 与根 `format:check`；`npm run check:web` 只跑本链。**评估用例不进门禁**：`npm run check:eval` 与浮窗里的对话用例都只手动跑。
 - **为什么**：文档与源码的偏差没有任何自动检查兜底，只能靠同一次改动里同步；漏一次，下一个人就按过期文档找空。
 - **后果**：跳过它，文档与代码的偏差就没有任何红灯，下一个人按文档找空。
 
