@@ -1,3 +1,22 @@
+/* 测试页暖色变量：弹窗与右侧面板共用同一套中性色 */
+.testFrame {
+  --test-line: var(--app-hairline);
+  --test-line-soft: color-mix(in srgb, var(--app-hairline) 55%, transparent);
+  --test-panel: var(--bgm-surface-alt);
+  --test-canvas: #fff;
+  --test-well: color-mix(in srgb, var(--bgm-primary) 4%, #fff);
+  --test-chip: color-mix(in srgb, var(--bgm-primary) 6%, #fff);
+  --test-ok: color-mix(in srgb, var(--bgm-success) 70%, #2f2f33);
+  --test-ok-soft: color-mix(in srgb, var(--bgm-success) 12%, #fff);
+  --test-ok-line: var(--bgm-success-border);
+  --test-shadow-card:
+    0 2px 3px color-mix(in srgb, var(--bgm-primary-text) 6%, transparent),
+    0 10px 22px -12px color-mix(in srgb, var(--bgm-primary-text) 26%, transparent);
+  --test-shadow-panel:
+    0 3px 6px color-mix(in srgb, var(--bgm-primary-text) 8%, transparent),
+    0 18px 36px -22px color-mix(in srgb, var(--bgm-primary-text) 32%, transparent);
+}
+
 /* 左侧侧栏：白底 + 边缘投影，可收起 */
 .testSide {
   grid-area: side;
@@ -83,23 +102,6 @@
   box-shadow: var(--bgm-focus);
 }
 
-/* 菜单滚动区 */
-.testSideScroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--app-space-4) 0 var(--app-space-8);
-}
-
-/* 侧栏底部动作行 */
-.testSideFoot {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-8);
-  padding: var(--app-space-10) 2px 2px;
-  border-top: 1px solid var(--app-hairline);
-}
-
 /* 主区：白底 */
 .testMain {
   position: relative;
@@ -108,22 +110,18 @@
   background: var(--app-surface);
 }
 
-/* 顶部视图分段：占位一行，不盖内容 */
-.testTopbar {
+/* 侧栏顶部的一排视图胶囊 */
+.testSideViews {
   flex: none;
-  display: flex;
-  justify-content: center;
-  padding: 10px 0;
+  padding: 0 2px 10px;
   border-bottom: 1px solid var(--app-hairline);
-  background: var(--bgm-surface);
+  margin-bottom: 10px;
 }
 
-/* 主内容滚动区 */
-.testContent {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 24px 52px 90px;
+/* 页面级错误条 */
+.testNotice {
+  flex: none;
+  padding: 8px 16px 0;
 }
 
 /* 组件测试台：主界面同款聊天流 */
@@ -152,47 +150,60 @@
 
 /* 组件测试台：聊天流 + 右侧参数两列 */
 .testLabBody {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 424px;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+  transition: grid-template-columns var(--app-dur-base) var(--app-ease-out);
 }
 
-/* 参数面板收起后的展开条 */
+/* 预览列下移一点，右侧面板贴顶 */
+.testLabBody > :first-child {
+  margin-top: 14px;
+}
+
+/* 参数面板收起：列宽归零，面板跟着滑出 */
 .testLabBody[data-panel='closed'] {
-  grid-template-columns: minmax(0, 1fr) 30px;
+  grid-template-columns: minmax(0, 1fr) 0px;
 }
 
-/* 参数面板收起后的竖条 */
-.testLabRail {
+/* 参数面板收起后的展开气泡：与左侧侧栏同款，落在右上角 */
+.testPanelBubbles {
+  position: absolute;
+  top: var(--app-space-12);
+  right: var(--app-space-12);
+  z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: center;
-  border: 0;
-  border-left: 1px solid var(--app-hairline);
-  background: var(--bgm-surface);
-  color: var(--bgm-text-muted);
-  font: var(--app-font-note);
-  letter-spacing: 0.18em;
-  writing-mode: vertical-rl;
-  cursor: pointer;
+  gap: var(--app-space-6);
 }
 
-/* 悬停展开条 */
-.testLabRail:hover {
-  color: var(--bgm-primary);
-}
-
-/* 右侧参数列：粉调底 + 向左边缘投影 */
+/* 右侧参数列：白底 + 向左边缘投影，靠阴影分出层次 */
 .testLabSide {
+  --side-line: var(--test-line);
+  --side-line-soft: var(--test-line-soft);
+  --side-panel: var(--test-canvas);
+  --side-ink: var(--bgm-text-strong);
+  --side-muted: var(--bgm-text-muted);
+  --side-weak: var(--bgm-text-weak);
+  --side-ok: var(--test-ok);
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
+  min-width: 424px;
   min-height: 0;
-  border-left: 1px solid var(--app-hairline);
-  background: var(--bgm-bg);
+  border-left: 1px solid var(--side-line);
+  background: var(--side-panel);
   box-shadow: var(--app-shadow-edge-left);
+  transition: transform var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 参数面板收起时整体右移出列 */
+.testLabBody[data-panel='closed'] .testLabSide {
+  transform: translateX(100%);
 }
 
 /* 参数滚动体 */
@@ -200,131 +211,262 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 16px;
+  padding: 14px 16px 16px;
 }
 
-/* 面板页签行 */
+/* 面板页签行：白底，只留一条底线 */
 .testLabTabs {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px 10px 0 16px;
-  border-bottom: 1px solid var(--app-hairline);
+  gap: 18px;
+  height: 50px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--side-line);
+  background: #fff;
 }
 
-/* 面板收起钮 */
+/* 面板收起钮：与左侧侧栏的折叠钮同款 */
 .testLabCollapse {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   margin-left: auto;
-  border: 0;
-  border-radius: var(--bgm-r-sm);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
   background: transparent;
-  color: var(--bgm-text-muted);
+  color: var(--side-muted);
   cursor: pointer;
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
 }
 
 /* 悬停面板收起钮 */
 .testLabCollapse:hover {
-  color: var(--bgm-primary);
+  background: var(--test-panel);
+  border-color: var(--side-line);
+  color: var(--side-ink);
 }
 
 /* 面板收起钮图标 */
 .testLabCollapse svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* 面板页签 */
 .testLabTab {
-  padding: 6px 10px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 50px;
+  padding: 0;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--bgm-text-muted);
-  font: var(--app-font-note);
+  color: var(--side-weak);
+  font: 12.5px/1.5 var(--bgm-font);
   cursor: pointer;
 }
 
 /* 面板页签选中 */
 .testLabTab[data-on='true'] {
   color: var(--bgm-text-strong);
-  border-bottom-color: var(--bgm-primary);
+  font-weight: 600;
 }
 
-/* 用例批量动作行 */
-.testLabCaseActions {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
+/* 选中页签的下划线 */
+.testLabTab[data-on='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--bgm-primary);
 }
 
-/* 用例批量动作按钮 */
-.testLabCaseAction {
-  flex: 1;
-  padding: 5px 8px;
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-control);
-  background: var(--bgm-surface);
-  color: var(--bgm-text);
-  font: var(--app-font-note);
-  cursor: pointer;
-}
-
-/* 动作禁用 */
-.testLabCaseAction:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* 无用例提示 */
-.testLabCaseEmpty {
-  margin: 0;
-  padding: 16px 0;
-  color: var(--bgm-text-weak);
-  font: var(--app-font-note);
-  text-align: center;
-}
-
-/* 用例列表 */
-.testLabCaseList {
-  list-style: none;
-  margin: 0;
+/* 页签上的用例条数 */
+.testLabTabCount {
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--side-weak);
+  font: 11px/1.6 var(--bgm-mono);
 }
 
-/* 用例行 */
-.testLabCaseRow {
+/* 用例概览条：通过 / 失败 / 待跑与进度 */
+.testCaseOverview {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--test-line-soft);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--test-shadow-card);
+  color: var(--side-muted);
+  font: 12px/1.5 var(--bgm-font);
+}
+
+/* 概览里的一项 */
+.testCaseStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* 概览项的圆点 */
+.testCaseStat i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bgm-text-disabled);
+}
+
+/* 通过项 */
+.testCaseStat[data-tone='pass'] i {
+  background: var(--side-ok);
+}
+
+/* 失败项 */
+.testCaseStat[data-tone='fail'] i {
+  background: var(--bgm-danger);
+}
+
+/* 概览里的数字 */
+.testCaseStat b {
+  color: var(--side-ink);
+  font-weight: 600;
+}
+
+/* 概览进度条 */
+.testCaseBar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--test-well);
+  overflow: hidden;
+}
+
+/* 进度条里的通过比例 */
+.testCaseBar i {
+  display: block;
+  width: var(--test-progress, 0%);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--side-ok);
+}
+
+/* 用例分组卡：展示卡外壳，没有表头 */
+.testCaseGroup {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #f4e0e1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--test-shadow-card);
+}
+
+/* 分组卡内第一行：组名与条数 */
+.testCaseGroupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--side-muted);
+  font: 600 11px var(--bgm-mono);
+  letter-spacing: 0.01em;
+}
+
+/* 分组卡头右侧条数 */
+.testCaseGroupHead span:last-child {
+  color: var(--side-weak);
+  font: 10.5px var(--bgm-font);
+  letter-spacing: 0;
+}
+
+/* 分组内的行列表 */
+.testCaseRows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 一行用例：没有横线，靠浅底区分 */
+.testCaseRow {
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 8px;
+  transition: background var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 悬停整行 */
+.testCaseRow:hover {
+  background: #fdf8f8;
 }
 
 /* 用例主按钮 */
-.testLabCaseMain {
+.testCaseMain {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-surface);
-  color: var(--bgm-text);
-  font: var(--app-font-note);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--side-ink);
+  font: 12.5px/1.5 var(--bgm-font);
   text-align: left;
   cursor: pointer;
 }
 
+/* 状态点 */
+.testCaseDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bgm-text-disabled);
+}
+
+/* 通过 */
+.testCaseDot[data-status='pass'] {
+  background: var(--side-ok);
+}
+
+/* 有变化 */
+.testCaseDot[data-status='changed'] {
+  background: var(--bgm-warn);
+}
+
+/* 执行失败 */
+.testCaseDot[data-status='error'] {
+  background: var(--bgm-danger);
+}
+
+/* 缺基线与基线多余 */
+.testCaseDot[data-status='missing'],
+.testCaseDot[data-status='orphan'] {
+  background: var(--bgm-interactive);
+}
+
 /* 用例标题 */
-.testLabCaseTitle {
+.testCaseTitle {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -332,81 +474,453 @@
   white-space: nowrap;
 }
 
-/* 用例小按钮 */
-.testLabCaseRun {
+/* 行尾动作：默认弱化，悬停变实 */
+.testCaseActs {
   flex: none;
-  padding: 5px 8px;
-  border: 1px solid var(--bgm-border-soft);
-  border-radius: var(--app-radius-cell);
-  background: var(--bgm-surface);
-  color: var(--bgm-text-muted);
-  font: var(--app-font-tiny);
+  display: flex;
+  gap: 1px;
+  padding-right: 6px;
+  opacity: 0.35;
+  transition: opacity var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 悬停行时动作变实 */
+.testCaseRow:hover .testCaseActs {
+  opacity: 1;
+}
+
+/* 行尾图标按钮 */
+.testCaseIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--side-muted);
   cursor: pointer;
 }
 
-/* 用例小按钮禁用 */
-.testLabCaseRun:disabled {
+/* 悬停图标按钮 */
+.testCaseIcon:hover {
+  background: var(--test-chip);
+  color: var(--side-ink);
+}
+
+/* 图标按钮禁用 */
+.testCaseIcon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 图标尺寸 */
+.testCaseIcon svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* 底部动作条：白底 + 上投影 */
+.testCaseDock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--test-line);
+  background: #fff;
+  box-shadow: 0 -14px 26px -22px color-mix(in srgb, var(--bgm-primary-text) 40%, transparent);
+}
+
+/* 底栏主按钮 */
+.testCaseDockPrimary {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--bgm-primary);
+  border-radius: 8px;
+  background: var(--bgm-primary);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--bgm-primary) 55%, transparent);
+  color: var(--bgm-on-accent);
+  font: 600 12.5px/1.5 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 主按钮禁用 */
+.testCaseDockPrimary:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
+/* 底栏次按钮 */
+.testCaseDockAction {
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid var(--test-line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--app-shadow-raised);
+  color: var(--side-muted);
+  font: 12px/1.5 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 底栏次按钮禁用 */
+.testCaseDockAction:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 无用例提示 */
+.testLabCaseEmpty {
+  margin: 0;
+  padding: 22px 12px;
+  border: 1px dashed var(--test-line);
+  border-radius: 10px;
+  background: var(--test-well);
+  color: var(--side-weak);
+  font: 12px/1.6 var(--bgm-font);
+  text-align: center;
+}
 /* 边界状态行 */
-.testLabCase {
-  display: flex;
+.testLabState {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
 /* 边界状态标签 */
-.testLabCaseLabel {
-  color: var(--bgm-text-muted);
-  font: var(--app-font-note);
+.testLabStateLabel {
+  color: #b0a6a7;
+  font: 11px/1.6 var(--bgm-font);
 }
 
-/* 视觉实验室：三图同页 + 判定 */
-.testWorkbench {
+/* 用例弹窗遮罩 */
+.testDialogOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, #2b2325 44%, transparent);
+}
+
+/* 用例弹窗面板：审计页的卡面语言，颜色跟着应用暖色令牌 */
+.testDialog {
+  --dlg-line: var(--test-line);
+  --dlg-line-soft: var(--test-line-soft);
+  --dlg-panel: var(--test-panel);
+  --dlg-ink: var(--bgm-text-strong);
+  --dlg-muted: var(--bgm-text-muted);
+  --dlg-weak: var(--bgm-text-weak);
+  --dlg-ok: var(--test-ok);
+  --dlg-ok-soft: var(--test-ok-soft);
+  --dlg-ok-line: var(--test-ok-line);
   display: flex;
   flex-direction: column;
+  width: min(1180px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--dlg-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    0 30px 80px -44px rgba(70, 35, 40, 0.45),
+    0 2px 8px rgba(70, 35, 40, 0.06);
+}
+
+/* 弹窗滚动体：两张面板，动作区固定在底部 */
+.testDialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px 20px;
+}
+
+/* 弹窗头行 */
+.testDialogHead {
+  display: flex;
+  align-items: flex-start;
   gap: 16px;
-  max-width: 1440px;
-  margin: 0 auto;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--dlg-line);
+}
+
+/* 头部文字区 */
+.testDialogHeading {
+  min-width: 0;
+}
+
+/* 等宽用例 ID 行 */
+.testDialogId {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--dlg-muted);
+  font:
+    12px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+/* ID 前的状态圆点 */
+.testDialogDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dlg-weak);
+}
+
+/* ID 文本超出时省略 */
+.testDialogIdText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 圆点按结论着色 */
+.testDialogDot[data-status='pass'] {
+  background: var(--dlg-ok);
+}
+
+/* 有变化的圆点 */
+.testDialogDot[data-status='changed'] {
+  background: var(--bgm-warn);
+}
+
+/* 失败的圆点 */
+.testDialogDot[data-status='error'] {
+  background: var(--bgm-danger);
+}
+
+/* 缺基线或基线多余的圆点 */
+.testDialogDot[data-status='missing'],
+.testDialogDot[data-status='orphan'] {
+  background: var(--bgm-interactive);
+}
+
+/* 弹窗标题 */
+.testDialogTitle {
+  margin: 6px 0 0;
+  color: var(--dlg-ink);
+  font: 600 19px/1.3 var(--bgm-font);
+  letter-spacing: -0.01em;
+}
+
+/* 字段：值式 chip，跟审计页的赋值条同形 */
+.testDialogAssign {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 3px 10px;
+  overflow: hidden;
+  border: 1px solid var(--dlg-line);
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: var(--app-shadow-raised);
+  font:
+    12.5px/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* chip 的键 */
+.testDialogAssignKey {
+  color: var(--bgm-primary-text);
+  font-weight: 600;
+}
+
+/* chip 的冒号 */
+.testDialogAssignColon {
+  color: var(--dlg-muted);
+}
+
+/* chip 的值 */
+.testDialogAssignValue {
+  color: var(--dlg-ink);
+}
+
+/* 头部右侧：结论与关闭 */
+.testDialogSide {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* 弹窗头部徽标 */
+.testDialog .testBadge {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* 弹窗关闭钮 */
+.testDialogClose {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--dlg-line);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--app-shadow-raised);
+  color: var(--dlg-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 悬停关闭钮 */
+.testDialogClose:hover {
+  border-color: var(--test-line);
+  color: var(--bgm-primary);
+}
+
+/* 一张面板：视觉回归与断言各一张，浮在白底上 */
+.testPanel {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--dlg-line-soft);
+  border-radius: 14px;
+  background: var(--dlg-panel);
+  box-shadow: var(--test-shadow-panel);
+}
+
+/* 断言有失败时整块描红 */
+.testPanel[data-state='bad'] {
+  border-color: var(--bgm-danger-border);
+}
+
+/* 面板头：标题与右侧说明 */
+.testPanelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+/* 面板标题 */
+.testPanelHead h3 {
+  margin: 0;
+  color: var(--dlg-muted);
+  font: 11px/1.4 var(--bgm-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* 面板头右侧的补充说明 */
+.testPanelNote {
+  margin-left: auto;
+  color: var(--dlg-weak);
+  font: 11.5px/1.4 var(--bgm-font);
+}
+
+/* 面板空态：不截图、不设断言 */
+.testPanelEmpty {
+  margin: 0;
+  padding: 6px 0 2px;
+  color: var(--dlg-weak);
+  font: var(--app-font-note);
 }
 
 /* 三张截图并排 */
 .testGallery {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
-/* 一张截图卡 */
+/* 一张截图：白框在上、说明在下 */
 .testShot {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-panel);
-  background: var(--bgm-surface-alt);
+  margin: 0;
 }
 
-/* 截图标题 */
+/* 截图的白色画框 */
+.testShotFrame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 128px;
+  padding: 10px;
+  border: 1px solid var(--dlg-line-soft);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--test-shadow-card);
+}
+
+/* 截图标题行 */
 .testShotLabel {
-  color: var(--bgm-text-muted);
-  font: var(--app-font-note);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 2px 2px;
+  color: var(--dlg-muted);
+  font: 12px/1.4 var(--bgm-font);
   font-weight: 500;
+}
+
+/* 截图标题右侧的尺寸 */
+.testShotSize {
+  margin-left: auto;
+  color: var(--dlg-weak);
+  font: 11px/1.4 var(--bgm-font);
+  font-weight: 400;
 }
 
 /* 截图空态 */
 .testShotEmpty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 128px;
   margin: 0;
-  padding: 24px 0;
-  color: var(--bgm-text-weak);
-  font-size: 12px;
-  text-align: center;
+  border: 1px dashed var(--dlg-line);
+  border-radius: 12px;
+  background: var(--test-well);
+  color: var(--dlg-weak);
+  font: 12px/1.4 var(--bgm-font);
+}
+
+/* 截图原图链接 */
+.testShotLink {
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  line-height: 0;
+  cursor: zoom-in;
+}
+
+/* 截图悬停轻抬 */
+.testShotLink:hover .testShotImage {
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 34px -22px rgba(17, 24, 39, 0.42),
+    0 3px 8px -4px rgba(17, 24, 39, 0.1);
 }
 
 /* 截图图片 */
@@ -414,64 +928,161 @@
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: var(--bgm-r-md);
-  box-shadow: var(--app-shadow-card);
+  border: 1px solid var(--dlg-line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 26px -22px rgba(70, 35, 40, 0.4);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
-/* 截图尺寸 */
-.testShotSize {
-  color: var(--bgm-text-weak);
-  font: var(--app-font-tiny);
-  text-align: right;
-}
-
-/* 空态 */
-.testEmpty {
-  margin: 0;
-  padding: 20px 0;
-  color: var(--bgm-text-weak);
-  font-size: 12px;
-  text-align: center;
-}
-
-/* 判定栏 */
-.testJudge {
-  padding: 16px;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-panel);
-  background: var(--bgm-surface);
-  box-shadow: var(--app-shadow-lift);
-}
-
-/* 判定标题 */
-.testJudgeTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  color: var(--bgm-text-weak);
-  font: var(--app-font-tiny);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-/* 判定行 */
+/* 数值行：差异与阈值各一枚 chip */
 .testFacts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--bgm-text);
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* 提示 */
-.testHint {
-  margin: 0;
-  color: var(--bgm-text-weak);
-  font: var(--app-font-note);
+/* 一枚数值 chip */
+.testFacts li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--dlg-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: var(--app-shadow-raised);
+  color: var(--dlg-muted);
+  font: 11.5px/1.6 var(--bgm-font);
+}
+
+/* chip 里的数值 */
+.testFacts b {
+  color: var(--dlg-ink);
+  font:
+    600 12px/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+/* 断言列表 */
+.testAssertList {
+  display: grid;
+  gap: 8px;
+}
+
+/* 一条断言：圆徽 + 说明 + 选择器与实测 */
+.testAssertRow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--dlg-line-soft);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--test-shadow-card);
+}
+
+/* 失败行淡红底 */
+.testAssertRow[data-ok='false'] {
+  border-color: var(--bgm-danger-border);
+  background: var(--bgm-danger-soft);
+}
+
+/* 断言前的圆徽 */
+.testAssertMark {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--dlg-line);
+  border-radius: 50%;
+  background: var(--test-well);
+  color: var(--dlg-weak);
+  font:
+    700 11px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+/* 通过的绿勾 */
+.testAssertMark[data-ok='true'] {
+  border-color: var(--dlg-ok-line);
+  background: var(--dlg-ok-soft);
+  color: var(--dlg-ok);
+}
+
+/* 失败的叉 */
+.testAssertMark[data-ok='false'] {
+  border-color: var(--bgm-danger-border);
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+}
+
+/* 断言说明 */
+.testAssertLabel {
+  color: var(--dlg-ink);
+  font: 13px/1.45 var(--bgm-font);
+}
+
+/* 选择器、期望与实测一行 */
+.testAssertCheck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 3px;
+  color: var(--dlg-muted);
+  font: 12px/1.5 var(--bgm-font);
+}
+
+/* 选择器用等宽 chip */
+.testAssertCheck code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--test-well);
+  color: var(--bgm-text-muted);
+  font:
+    11.5px/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+/* 选择器到期望的箭头 */
+.testAssertArrow {
+  color: var(--dlg-weak);
+}
+
+/* 期望值 */
+.testAssertExpect {
+  color: var(--dlg-muted);
+}
+
+/* 实测值 */
+.testAssertActual {
+  color: var(--dlg-weak);
+}
+
+/* 实测通过 */
+.testAssertActual[data-ok='true'] {
+  color: var(--dlg-ok);
+}
+
+/* 实测失败 */
+.testAssertActual[data-ok='false'] {
+  color: var(--bgm-danger);
 }
 
 /* 失败信息 */
@@ -488,6 +1099,15 @@
 /* 步骤折叠 */
 .testStepsFold {
   margin-top: 12px;
+  border-top: 1px dashed var(--dlg-line);
+  padding-top: 10px;
+}
+
+/* 步骤折叠标题 */
+.testStepsFold > summary {
+  color: var(--dlg-muted);
+  font: 11.5px/1.6 var(--bgm-font);
+  cursor: pointer;
 }
 
 /* 步骤列表 */
@@ -518,18 +1138,65 @@
   color: var(--bgm-text-weak);
 }
 
-/* 动作行 */
+/* 动作行：浅灰底，与弹窗体隔开 */
 .testActions {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-top: 4px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--dlg-line);
+  background: var(--test-panel);
+  box-shadow: 0 -14px 26px -22px color-mix(in srgb, var(--bgm-primary-text) 40%, transparent);
+}
+
+/* 动作行左侧的批准说明 */
+.testActionHint {
+  color: var(--dlg-weak);
+  font: 12px/1.4 var(--bgm-font);
 }
 
 /* 动作行占位 */
 .testSpacer {
   flex: 1;
+}
+
+/* 弹窗按钮 */
+.testDialogButton {
+  padding: 6px 14px;
+  border: 1px solid var(--dlg-line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--app-shadow-raised);
+  color: var(--dlg-ink);
+  font: 13px/1.5 var(--bgm-font);
+  cursor: pointer;
+}
+
+/* 按钮悬停 */
+.testDialogButton:hover:not(:disabled) {
+  border-color: var(--app-hairline-strong);
+  box-shadow: var(--app-shadow-lift);
+}
+
+/* 按钮禁用 */
+.testDialogButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 主按钮：仍是应用红 */
+.testDialogButton[data-tone='primary'] {
+  border-color: var(--bgm-primary);
+  background: var(--bgm-primary);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--bgm-primary) 55%, transparent);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 主按钮悬停 */
+.testDialogButton[data-tone='primary']:hover:not(:disabled) {
+  border-color: var(--bgm-primary-deep);
+  background: var(--bgm-primary-deep);
 }
 
 /* 状态徽标 */
@@ -585,9 +1252,155 @@
   color: var(--bgm-text-weak);
 }
 
-@media (max-width: 1100px) {
-  /* 窄屏：三图改单列 */
+/* 交互面板：整块滚动 */
+.testInteraction {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 20px 24px;
+  overflow: auto;
+}
+
+/* 交互面板头部 */
+.testInteractionHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 交互面板标题 */
+.testInteractionTitle {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* 交互用例计数 */
+.testInteractionCount {
+  color: var(--bgm-text-weak);
+  font-size: 12px;
+}
+
+/* 交互执行说明 */
+.testInteractionHint {
+  margin: 0;
+  color: var(--bgm-text-weak);
+  font-size: 12px;
+}
+
+/* 交互空态与读取中 */
+.testInteractionEmpty {
+  margin: 0;
+  color: var(--bgm-text-weak);
+  font-size: 13px;
+}
+
+/* 交互用例列表 */
+.testInteractionList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 单条交互用例 */
+.testInteractionCase {
+  padding: 12px 14px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--bgm-r-md);
+  background: var(--bgm-surface);
+}
+
+/* 单条用例头部 */
+.testInteractionCaseHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 用例标题 */
+.testInteractionCaseLabel {
+  font-weight: 600;
+}
+
+/* 用例说明 */
+.testInteractionCaseNote {
+  margin: 4px 0 6px;
+  color: var(--bgm-text-weak);
+  font-size: 12px;
+}
+
+/* 步骤清单 */
+.testInteractionSteps {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* 单个步骤 */
+.testInteractionStep {
+  line-height: 1.7;
+}
+
+/* 执行结果 */
+.testInteractionResult {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--bgm-r-sm);
+  background: var(--bgm-surface-alt);
+}
+
+/* 结果头部 */
+.testInteractionResultHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+/* 单步结果 */
+.testInteractionStepResult {
+  margin: 2px 0 0;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* 失败结果底色 */
+.testInteractionResult[data-ok='false'] {
+  background: var(--bgm-danger-soft);
+}
+
+/* 失败步骤文字 */
+.testInteractionStepResult[data-ok='false'] {
+  color: var(--bgm-danger);
+}
+
+@media (max-width: 900px) {
+  /* 窄屏头部换行 */
+  .testDialogHead {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+
+  /* 窄屏收紧内边距 */
+  .testDialogBody {
+    padding: 14px 16px 16px;
+  }
+
+  /* 窄屏三图改单列 */
   .testGallery {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 窄屏动作行换行 */
+  .testActions {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  /* 窄屏说明独占一行 */
+  .testActionHint {
+    order: 3;
+    width: 100%;
   }
 }
