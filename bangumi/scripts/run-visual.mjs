@@ -1,11 +1,11 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * 视觉回归的 CLI 入口：跑用例、比对基线、重建基线。
  *
  * 用法：node scripts/run-visual.mjs <test|reference|approve> [选项] [用例 ID…]
  * 需要宿主已经在跑（`npm run dev` 或 `npm run web`）；先构建宿主产物（见 check:visual）。
  */
-import { chromiumNote } from '../dist/src/utils/web/visual/browser.js';
+import { chromiumNote } from '../dist/src/utils/web/browser.js';
 import {
   approveLatest,
   pickCases,

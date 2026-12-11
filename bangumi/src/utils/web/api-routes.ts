@@ -18,6 +18,12 @@ import {
 import { AppError } from '../error/index.js';
 import { evalCatalog, type EvalToolRef } from './eval/index.js';
 import { booleanValue, integerValue, objectValue, textList, textValue } from './http-input.js';
+import {
+  INTERACTION_CASES,
+  interactionCatalog,
+  runInteractionCases,
+  toInteractionRun
+} from './interaction/index.js';
 import type { WebSessionManager } from './session-manager.js';
 import type { WebSession } from './session.js';
 import {
@@ -27,7 +33,9 @@ import {
   runVisualCases,
   VISUAL_TIMEOUT_MS,
   visualCatalog,
-  visualProgress
+  visualProgress,
+  visualRecord,
+  visualRecords
 } from './visual/index.js';
 import { readBaseline, readRunFile } from './visual/store.js';
 
@@ -82,7 +90,8 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.subscriptionRefresh, handleSubscriptionRefresh],
   [API_PATHS.evalRun, handleEvalRun],
   [API_PATHS.visualRun, handleVisualRun],
-  [API_PATHS.visualApprove, handleVisualApprove]
+  [API_PATHS.visualApprove, handleVisualApprove],
+  [API_PATHS.interactionRun, handleInteractionRun]
 ]);
 
 /**
@@ -331,6 +340,7 @@ async function handleVisualRun({ origin, token }: ApiContext, body: unknown): Pr
     origin: target,
     timeoutMs: VISUAL_TIMEOUT_MS,
     reset,
+    record: only === undefined,
     token
   });
   return { runs };
@@ -343,6 +353,29 @@ async function handleVisualApprove(_context: ApiContext, body: unknown): Promise
     textValue(payload.caseId, '用例 ID', 120),
     textValue(payload.runId, '执行 ID', 120)
   );
+}
+
+/**
+ * 执行交互回归。
+ *
+ * 与视觉执行一样只接受回环地址；把宿主令牌交给浏览器，受保护的测试页才打得开。
+ */
+async function handleInteractionRun(
+  { origin, token }: ApiContext,
+  body: unknown
+): Promise<unknown> {
+  const payload = objectValue(body, '交互执行');
+  const target = payload.origin === undefined ? origin : textValue(payload.origin, '页面地址', 200);
+  if (!isLoopbackOrigin(target)) {
+    throw new AppError('INVALID_INPUT', '交互回归只允许打开本机回环页面。');
+  }
+  const only = caseIdsOf(payload.caseIds);
+  const selected =
+    only === undefined
+      ? INTERACTION_CASES
+      : INTERACTION_CASES.filter(item => only.includes(item.id));
+  const runs = await runInteractionCases({ origin: target, timeoutMs: 60_000, token }, selected);
+  return { runs: runs.map(toInteractionRun) };
 }
 
 /** GET 响应：由 HTTP 层按类型写回。 */
@@ -414,6 +447,13 @@ const GET_TABLE: [string, GetHandler][] = [
   ],
   [API_PATHS.visualCases, () => ({ kind: 'json', body: visualCatalog() })],
   [
+    API_PATHS.interactionCases,
+    ({ url }) => ({
+      kind: 'json',
+      body: interactionCatalog(url.searchParams.get('template') ?? '')
+    })
+  ],
+  [
     API_PATHS.visualProgress,
     ({ url }) => ({
       kind: 'json',
@@ -432,6 +472,17 @@ const GET_TABLE: [string, GetHandler][] = [
       return bytes === undefined
         ? { kind: 'text', status: 404, body: '还没有基线图。' }
         : { kind: 'png', bytes };
+    }
+  ],
+  [
+    API_PATHS.visualRecords,
+    ({ url }) => {
+      const id = url.searchParams.get('id');
+      if (id === null || id === '') return { kind: 'json', body: visualRecords() };
+      const found = visualRecord(id);
+      return found === undefined
+        ? { kind: 'text', status: 404, body: '找不到这份测试记录。' }
+        : { kind: 'json', body: found };
     }
   ],
   [

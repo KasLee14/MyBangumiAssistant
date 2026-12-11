@@ -5,12 +5,12 @@
  * 边界：不注册路由、不写基线；基线读取与产物落盘都经 store。
  */
 import type { Browser, BrowserContext, Page } from 'playwright-core';
-import { chromium } from 'playwright-core';
 
 import type { VisualAssertResult, VisualRunView, VisualStepView } from '@bgm/contract';
 
-import { findChromium, findProxy } from './browser.js';
-import type { VisualAssert, VisualCaseDef } from './cases.js';
+import { createBrowser } from '../browser.js';
+import { DOM } from '../dom.js';
+import { describeAssert, type VisualAssert, type VisualCaseDef } from './cases.js';
 import { diffBitmaps } from './diff.js';
 import { decodePng, encodePng, type Bitmap } from './png.js';
 import { newRunDir, readBaseline, writeRunFile, writeRunMeta } from './store.js';
@@ -29,16 +29,6 @@ const STABLE_ROUNDS = 4;
 
 /** 稳定检测的间隔。 */
 const STABLE_GAP_MS = 120;
-
-/** 页面上的稳定选择器；改前端时两边一起改。 */
-const DOM = {
-  /** 预览容器 */
-  preview: '[data-lab-preview]',
-  /** 原始载荷文本框 */
-  raw: '[data-lab-raw]',
-  /** 原始载荷展开钮 */
-  rawToggle: '[data-lab-raw-toggle]'
-} as const;
 
 /** 截图专用样式：关动画、隐光标、隐滚动条。 */
 const SHOT_CSS = `
@@ -87,12 +77,13 @@ function step(
 /** 按目标截一张图。 */
 async function capture(
   page: Page,
-  target: Exclude<VisualCaseDef['shot'], 'none'>
+  target: Exclude<VisualCaseDef['shot'], 'none'>,
+  selector: string
 ): Promise<Buffer> {
   const options = { animations: 'disabled', caret: 'hide', scale: 'device' } as const;
   if (target === 'viewport') return await page.screenshot({ ...options, fullPage: false });
   if (target === 'document') return await page.screenshot({ ...options, fullPage: true });
-  const element = page.locator(DOM.preview);
+  const element = page.locator(selector);
   await element.waitFor({ state: 'visible', timeout: 15_000 });
   return await element.screenshot(options);
 }
@@ -100,42 +91,17 @@ async function capture(
 /** 截到连续两张一致才算稳定；返回最后一张。 */
 async function captureStable(
   page: Page,
-  target: Exclude<VisualCaseDef['shot'], 'none'>
+  target: Exclude<VisualCaseDef['shot'], 'none'>,
+  selector: string
 ): Promise<{ bytes: Buffer; rounds: number }> {
-  let previous = await capture(page, target);
+  let previous = await capture(page, target, selector);
   for (let round = 1; round <= STABLE_ROUNDS; round += 1) {
     await page.waitForTimeout(STABLE_GAP_MS);
-    const next = await capture(page, target);
+    const next = await capture(page, target, selector);
     if (next.equals(previous)) return { bytes: next, rounds: round };
     previous = next;
   }
   return { bytes: previous, rounds: STABLE_ROUNDS };
-}
-
-/** 起浏览器；找不到本机 Chromium 时让 Playwright 按自己的默认路径试一次。 */
-async function launch(proxy: string | undefined): Promise<Browser> {
-  const executablePath = findChromium();
-  return await chromium.launch({
-    headless: false,
-    ...(executablePath === undefined ? {} : { executablePath }),
-    ...(proxy === undefined
-      ? {}
-      : { proxy: { server: proxy, bypass: '127.0.0.1,localhost,[::1]' } }),
-    // 关掉子像素抗锯齿与 GPU 合成：基线与人工看到的窗口尽量一致。
-    args: [
-      '--force-device-scale-factor=1',
-      '--hide-scrollbars',
-      '--disable-gpu',
-      '--disable-lcd-text',
-      '--disable-font-subpixel-positioning',
-      '--force-color-profile=srgb'
-    ]
-  });
-}
-
-/** 起一个可复用的浏览器；批量执行由调用方负责关闭。 */
-export async function createBrowser(): Promise<Browser> {
-  return await launch(await findProxy());
 }
 
 /** 等页面上的图片全部有了结果（成功或失败）；超时也放行。 */
@@ -169,7 +135,7 @@ async function applyPayload(page: Page, payload: string): Promise<void> {
   await page.waitForTimeout(180);
 }
 
-/** 逐条执行行为断言；第一条失败就停。 */
+/** 逐条执行行为断言；全部跑完，失败的记下来。 */
 async function runAsserts(
   page: Page,
   asserts: readonly VisualAssert[] | undefined
@@ -178,51 +144,65 @@ async function runAsserts(
   for (const item of asserts ?? []) {
     const locator = page.locator(item.selector);
     const count = await locator.count();
+    const expected = describeAssert(item);
     if (item.count !== undefined) {
-      const result: VisualAssertResult = {
+      results.push({
         selector: item.selector,
         ok: count === item.count,
-        expected: `${item.count} 个`,
+        expected,
         actual: `${count} 个`
-      };
-      results.push(result);
-      if (!result.ok) return { results, failed: true };
+      });
       continue;
     }
     if (item.text !== undefined) {
       const text = count === 0 ? null : await locator.first().textContent();
-      const result: VisualAssertResult = {
+      results.push({
         selector: item.selector,
         ok: text === item.text,
-        expected: item.text,
+        expected,
         actual: text ?? '<不存在>'
-      };
-      results.push(result);
-      if (!result.ok) return { results, failed: true };
+      });
       continue;
     }
     if (item.attribute !== undefined) {
       const value = count === 0 ? null : await locator.first().getAttribute(item.attribute.name);
-      const result: VisualAssertResult = {
+      results.push({
         selector: item.selector,
         ok: value === item.attribute.value,
-        expected: item.attribute.value,
+        expected,
         actual: value ?? '<不存在>'
-      };
-      results.push(result);
-      if (!result.ok) return { results, failed: true };
+      });
       continue;
     }
-    const result: VisualAssertResult = {
+    results.push({
       selector: item.selector,
       ok: count > 0,
-      expected: '至少 1 个',
+      expected,
       actual: `${count} 个`
-    };
-    results.push(result);
-    if (!result.ok) return { results, failed: true };
+    });
   }
-  return { results, failed: false };
+  return { results, failed: results.some(result => !result.ok) };
+}
+
+/** 断言这一步的记录；没有断言时返回 null */
+function assertStep(
+  run: { results: readonly VisualAssertResult[]; failed: boolean },
+  startedAt: number
+): VisualStepView | null {
+  if (run.results.length === 0) return null;
+  return step(
+    '断言',
+    `${run.results.length} 条，${run.failed ? '失败' : '通过'}`,
+    startedAt,
+    run.failed ? 'error' : 'ok'
+  );
+}
+
+/** 断言失败那一句：选择器 + 期望 + 实际 */
+function failNote(results: readonly VisualAssertResult[]): string {
+  const first = results.find(item => !item.ok);
+  if (first === undefined) return '行为断言未通过。';
+  return `行为断言未通过：${first.selector} 期望 ${first.expected}，实际 ${first.actual}`;
 }
 
 /** 按尺寸与阈值判定；尺寸不同且要求同尺寸时直接判有变化。 */
@@ -295,17 +275,30 @@ export async function executeVisualCase(
     const page = await context.newPage();
 
     const markOpen = Date.now();
-    const url = `${options.origin}/test?tab=lab&kind=${encodeURIComponent(def.kind)}&case=${encodeURIComponent(def.case)}`;
+    const isTemplate = def.template !== undefined;
+    const url = isTemplate
+      ? `${options.origin}/test?tab=template&template=${encodeURIComponent(def.template ?? '')}&templateCase=${encodeURIComponent(def.case)}`
+      : `${options.origin}/test?tab=lab&kind=${encodeURIComponent(def.kind)}&case=${encodeURIComponent(def.case)}`;
+    const selector = isTemplate ? DOM.templatePreview : DOM.preview;
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await page.locator(DOM.preview).waitFor({ state: 'visible', timeout: options.timeoutMs });
+    await page.locator(selector).waitFor({
+      state: def.shot === 'none' ? 'attached' : 'visible',
+      timeout: options.timeoutMs
+    });
     await page.addStyleTag({ content: SHOT_CSS });
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    steps.push(step('打开组件实验室', `${def.kind} · ${def.case}`, markOpen));
+    steps.push(
+      step(
+        isTemplate ? '打开模板工作台' : '打开组件实验室',
+        isTemplate ? `${def.template ?? ''} · ${def.case}` : `${def.kind} · ${def.case}`,
+        markOpen
+      )
+    );
 
     const payload = phase === 'reference' ? (def.baselinePayload ?? def.payload) : def.payload;
-    if (payload !== undefined) {
+    if (!isTemplate && payload !== undefined) {
       const markPayload = Date.now();
       await applyPayload(page, payload);
       steps.push(step('写入载荷', `${payload.length} 字符`, markPayload));
@@ -322,48 +315,26 @@ export async function executeVisualCase(
       )
     );
 
-    const markAssert = Date.now();
-    const asserts = await runAsserts(page, def.assert);
-    if (asserts.results.length > 0) {
-      steps.push(
-        step(
-          '断言',
-          `${asserts.results.length} 条，${asserts.failed ? '失败' : '通过'}`,
-          markAssert,
-          asserts.failed ? 'error' : 'ok'
-        )
-      );
-    }
-    if (asserts.failed) {
-      const first = asserts.results.find(item => !item.ok);
+    if (def.shot === 'none') {
+      const markAssert = Date.now();
+      const asserts = await runAsserts(page, def.assert);
+      const view = assertStep(asserts, markAssert);
+      if (view !== null) steps.push(view);
       return {
         caseId: def.id,
         runId,
-        status: 'error',
+        status: asserts.failed ? 'error' : 'pass',
         durationMs: Date.now() - startedAt,
         scale: SCALE,
         expected,
         assertions: asserts.results,
         steps,
-        message: `行为断言未通过：${first?.selector ?? ''} 期望 ${first?.expected ?? ''}，实际 ${first?.actual ?? ''}`
-      };
-    }
-
-    if (def.shot === 'none') {
-      return {
-        caseId: def.id,
-        runId,
-        status: 'pass',
-        durationMs: Date.now() - startedAt,
-        scale: SCALE,
-        expected,
-        assertions: asserts.results,
-        steps
+        ...(asserts.failed ? { message: failNote(asserts.results) } : {})
       };
     }
 
     const markShot = Date.now();
-    const stable = await captureStable(page, def.shot);
+    const stable = await captureStable(page, def.shot, selector);
     const actualBytes = stable.bytes;
     writeRunFile(runId, 'actual.png', actualBytes);
     steps.push(
@@ -375,6 +346,7 @@ export async function executeVisualCase(
         caseId: def.id,
         runId,
         status: 'error',
+        visualStatus: 'error',
         durationMs: Date.now() - startedAt,
         scale: SCALE,
         expected,
@@ -384,19 +356,28 @@ export async function executeVisualCase(
       };
     }
 
+    const markAssert = Date.now();
+    const asserts = await runAsserts(page, def.assert);
+    const assertView = assertStep(asserts, markAssert);
+    if (assertView !== null) steps.push(assertView);
+
     const baseBytes = readBaseline(def.component, def.id);
     if (baseBytes === undefined) {
       steps.push(step('比对基线', '还没有基线，先跑 visual:approve', Date.now()));
       return {
         caseId: def.id,
         runId,
-        status: 'missing',
+        status: asserts.failed ? 'error' : 'missing',
+        visualStatus: 'missing',
         durationMs: Date.now() - startedAt,
         scale: SCALE,
         expected,
         actual: 'actual.png',
+        assertions: asserts.results,
         steps,
-        message: '还没有基线图；批准后才会参与比对。'
+        message: asserts.failed
+          ? `${failNote(asserts.results)}；也还没有基线图。`
+          : '还没有基线图；批准后才会参与比对。'
       };
     }
 
@@ -405,7 +386,7 @@ export async function executeVisualCase(
     const actual = decodePng(actualBytes);
     const verdict = judge(baseline, actual, def);
     writeRunFile(runId, 'baseline.png', baseBytes);
-    if (verdict.status === 'changed') writeRunFile(runId, 'diff.png', encodePng(verdict.image));
+    writeRunFile(runId, 'diff.png', encodePng(verdict.image));
     steps.push(
       step(
         '比对基线',
@@ -418,19 +399,25 @@ export async function executeVisualCase(
     return {
       caseId: def.id,
       runId,
-      status: verdict.status,
+      status: asserts.failed ? 'error' : verdict.status,
+      visualStatus: verdict.status,
       durationMs: Date.now() - startedAt,
       scale: SCALE,
       expected,
+      assertions: asserts.results,
       baseline: 'baseline.png',
       actual: 'actual.png',
-      ...(verdict.status === 'changed' ? { diff: 'diff.png' } : {}),
+      diff: 'diff.png',
       diffPixels: verdict.diffPixels,
       diffRatio: verdict.diffRatio,
       baselineSize: { width: baseline.width, height: baseline.height },
       actualSize: { width: actual.width, height: actual.height },
       steps,
-      ...(verdict.note === '' ? {} : { message: verdict.note })
+      ...(asserts.failed
+        ? { message: failNote(asserts.results) }
+        : verdict.note === ''
+          ? {}
+          : { message: verdict.note })
     };
   } catch (error) {
     steps.push(

@@ -37,7 +37,8 @@
 | `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data`；失败文案先取 `details.error.message`（带 `code`），取不到时取 `content` 文本首行（clamp 200 字），最后才回落「工具执行失败。」，`details` 是空容器（`{}` / `[]`）时不再被序列化成正文 | 改过程区显示、改失败文案 |
 | `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
 | `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts` 18 条直调 + 8 条冒烟；`prompts.ts` 15 条组件 + 26 条需求）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
-| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 15 条 SubjectList：13 条视觉/行为 + 2 条自检）、浏览器定位与代理（`browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度（`store.ts`）、执行器（`run.ts`）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、改阈值、改执行步骤、排查截图差异 |
+| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 103 条：9 条 SubjectList 容器与行为 + 11 条 SubjectCards 模板形态 + 9 条 Tiles 模板形态 + 11 条 CharacterGroups 模板形态 + 61 条其余模板形态 + 2 条自检；每条断言带一句说明，期望值由 `describeAssert` 统一拼）、浏览器定位、代理与启动（`utils/web/browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度/测试记录（`store.ts`：全量执行落一份记录，保留最近 20 份）、执行器（`run.ts`：先截图再跑断言、断言全跑不早停、视觉与断言两个结论分开回传）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/records`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、加模板用例、加断言、改阈值、改执行步骤、改记录保留、排查截图差异 |
+| `bangumi/src/utils/web/interaction/` | **交互回归**：点击、当前地址与新标签页断言；四条用例（模板切换、两条头像砖外链、作品卡外链），测试页「交互」页签按模板列出，CLI 是 `check:interaction`，不进门禁 | 改点击流程、加跳转断言 |
 | `bangumi/src/utils/web/error-view.ts` | `exceptionErrorView`：异常 → 脱敏文本 + 结构化诊断 | 改错误呈现 |
 | `bangumi/src/utils/web/suggest.ts` | **追问推荐**：系统提示词按「能做到的事 / 做不到的事（连提都不要提）+ 合格示例」写、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；排除词分两层——`WRITE_OR_PRIVATE`（我的收藏 / 我的评分 / 打分 / 标记 / 想看 / 看过 / 登录 / 账号 / 密码 / 私密 / 私有）与 `OFF_SITE`（官网 / 官方网站 / 前导页 / PV / 预告 / 配信 / 播放 / 下载 / 种子 / 磁力 / bilibili / B站 / 弹幕 / 销量 / 访谈 / 字幕组）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
 
@@ -99,9 +100,196 @@
 
 **11. 视觉基线按平台分开，且必须让浏览器走系统代理。**
 
-- **规则**：基线落在 `web/visual/baselines/<平台>/<组件>/<用例>.png`；执行器固定有头运行，不再区分无头模式，截图按 `deviceScaleFactor: 2` 输出，详情按 CSS 尺寸显示。执行器用 `AutoProxyManager` 取系统代理交给 Playwright（它默认不读系统代理），并在截图前等全部 `<img>` 有结果；有封面没加载出来就把这次执行判成 `error`，不允许当基线。浮窗的进度查询用 `?session=1`，只返回本次进程内的结果，不读磁盘历史。参数面板的原始载荷框默认折叠，执行器先点 `data-lab-raw-toggle` 展开，再填 `data-lab-raw`。
+- **规则**：基线落在 `web/visual/baselines/<平台>/<组件>/<用例>.png`；执行器固定有头运行，不再区分无头模式，截图按 `deviceScaleFactor: 2` 输出，详情按 CSS 尺寸显示。执行器用 `AutoProxyManager` 取系统代理交给 Playwright（它默认不读系统代理），并在截图前等全部 `<img>` 有结果；有封面没加载出来就把这次执行判成 `error`，不允许当基线。浮窗的进度查询用 `?session=1`，只返回本次进程内的结果，不读磁盘历史。参数面板的原始载荷框默认折叠，执行器先点 `data-lab-raw-toggle` 展开，再填 `data-lab-raw`。**两条打开路径**：组件用例走 `?tab=lab&kind=&case=`，写载荷后截 `data-lab-preview`；模板用例走 `?tab=template&template=&templateCase=`，不写参数（props 在前端模板用例表），截 `data-template-preview`；`shot: 'none'` 的用例只等元素 `attached`，空模板高度为 0 等不到可见。
 - **为什么**：视觉回归的全部价值在「同条件可复现」——让图片依赖裸网络，红灯就只是环境噪音；而封面图床在需要代理的机器上直连不通，不交代理就永远截到裂图。
 - **后果**：不交代理则基线里全是裂图，看着「通过」而线上封面早坏了；跨平台混用同目录基线也会因字体差异整片变红。
+
+**12. 断言与截图是两个独立结论，各给一次。**
+
+- **规则**：执行顺序固定为「等图 → 截图 → 断言 → 比对基线」；断言只读 DOM，失败也照常截图。一条用例的断言全部跑完再汇总，不早停，失败的逐条标出。结果里 `status` 是整体判定（断言失败即 `error`），`visualStatus` 单独说截图那一块，断言结论由前端按 `assertions` 逐条数出，弹窗两块各用一个徽标。清单投影带 `asserts`（说明、选择器、期望值），前端只按顺序对齐，不拼文案、不重算通过与否。
+- **为什么**：断言失败挡掉截图后，弹窗里「行为错了」和「界面长什么样」只剩一半信息；早停则让后面几条永远没有结论，改一条跑一次才能看全。
+- **后果**：把两块合成一个状态，视觉通过而断言失败时弹窗会说「执行失败」，看的人分不清是哪儿坏了。
+
+**13. 测试记录只在全量执行时落，且跟着产物一起清。**
+
+- **规则**：记录由全量执行结束时的执行器写，内容是「每条用例的完整结论 + 它属于哪个模板/组件」，不只存执行 ID；只保留最近 20 份，写新记录时把被裁掉的那几份独占的产物目录一起删掉，仍被保留记录引用的不动。单条与部分执行不落记录，CLI 也不落。
+- **为什么**：记录要能独立回看，把结论寄存在会被清掉的产物上等于没记录；不清理则 `runtime/visual` 会无限涨（本机已经几百份）。
+- **后果**：只存索引时产物一清历史就成了空壳；只追加不清理时磁盘只增不减，删记录也不回收截图。
+
+## 用例矩阵
+
+视觉层按「模板」计量形态，业务投影按「单测」计量字段；本轮只给作品搜索、作品卡片、头像砖与角色分组出了用例，其余模板与种类没有。
+
+作品搜索（`subject_search`，基线分组 `SubjectList`）：
+
+| 场景 | 用例 | 判定 |
+|---|---|---|
+| 正常：八条结果走清单行 | `subject-search@baseline` | 截图 + 5 条断言 |
+| 正常：三条结果走卡片墙 | `subject-search@cards-3` | 截图 + 5 条断言 |
+| 空结果 | `subject-search@empty` | 截图 + 2 条断言 |
+| 非法数据类型 | `subject-search@wrong-type` | 截图 + 2 条断言 |
+| 调用失败 | `subject-search@error` | 截图 + 1 条断言 |
+| 未登记种类 | `subject-search@unknown-kind` | 截图 + 2 条断言 |
+| 空结果 + 未登记工具 | `subject-search@empty-unknown-tool` | 截图 + 1 条断言 |
+| 链接地址 | `subject-search@link` | 3 条断言，不截图 |
+
+作品卡片（模板 `subject-cards`，基线分组 `SubjectCards`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 卡片墙：单条 | `cards-1` | 截图 |
+| 卡片墙：满四列 | `cards-4` | 截图 |
+| 卡片墙：可选字段全缺 | `cards-empty-fields` | 截图 |
+| 卡片墙：0 分与 0 名次 | `cards-zero-values` | 截图 + 3 条断言 |
+| 卡片墙：五条照排 | `cards-5` | 截图 |
+| 清单行：单条 | `rows-1` | 截图 |
+| 清单行：五条 | `rows-5` | 截图 |
+| 清单行：超长标题 | `rows-long-text` | 截图 |
+| 清单行：中文名与原名相同 | `rows-same-name` | 截图 |
+| 空数组 | `empty` | 不截图，2 条断言 |
+| 底部外链 | `footer` | 截图 + 1 条断言 |
+
+头像砖（模板 `tiles`，基线分组 `Tiles`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 六块：示例形态 | `default` | 截图 + 4 条断言 |
+| 空数组 | `empty` | 不截图，2 条断言 |
+| 单块 | `single` | 截图 + 1 条断言 |
+| 十二块：换行 | `many` | 截图 + 1 条断言 |
+| 副行全空 | `meta-blank` | 截图 + 2 条断言 |
+| 封面全缺 | `image-blank` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 2 条断言 |
+| 超长名称 | `name-long` | 截图 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+角色分组（模板 `character-groups`，基线分组 `CharacterGroups`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 四组：示例形态 | `default` | 截图 + 7 条断言 |
+| 空数组 | `empty` | 不截图，2 条断言 |
+| 单条：一个主角 | `single` | 截图 + 2 条断言 |
+| 十二角色：三组 | `many` | 截图 + 4 条断言 |
+| 定位全缺 | `group-null` | 截图 + 3 条断言 |
+| 说明全为作品 | `note-work` | 截图 + 4 条断言 |
+| 说明全缺 | `note-null` | 截图 + 3 条断言 |
+| 链接全缺 | `url-null` | 截图 + 2 条断言 |
+| 超长角色名 | `name-long` | 截图 |
+| 主角组换配角 | `lead-switch` | 截图 + 4 条断言 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+演职员分组（模板 `staff-groups`，基线分组 `StaffGroups`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 4 条断言 |
+| 空数组 | `empty` | 不截图，2 条断言 |
+| 职位全缺 | `group-null` | 截图 + 2 条断言 |
+| 集数全缺 | `eps-missing` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 2 条断言 |
+| 超长人名 | `name-long` | 截图 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+章节网格（模板 `episode-grid`，基线分组 `EpisodeGrid`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 4 条断言 |
+| 空数组 | `empty` | 不截图，1 条断言 |
+| 类型全缺 | `group-null` | 截图 + 2 条断言 |
+| 中文名全缺 | `name-cn-missing` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 2 条断言 |
+| 超长标题 | `name-long` | 截图 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+收藏行（模板 `collection-rows`，基线分组 `CollectionRows`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 4 条断言 |
+| 空数组 | `empty` | 不截图，1 条断言 |
+| 短评全缺 | `comment-missing` | 截图 + 2 条断言 |
+| 状态全缺 | `status-null` | 截图 + 3 条断言 |
+| 评分全缺 | `rating-null` | 截图 + 2 条断言 |
+| 超长标题 | `name-long` | 截图 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+资源行（模板 `release-rows`，基线分组 `ReleaseRows`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 5 条断言 |
+| 空数组 | `empty` | 不截图，1 条断言 |
+| 语言全缺 | `language-null` | 截图 + 2 条断言 |
+| 分辨率全缺 | `resolution-null` | 截图 + 2 条断言 |
+| 时间全缺 | `time-null` | 截图 + 3 条断言 |
+| 超长标题 | `title-long` | 截图 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+评论卡（模板 `comment-cards`，基线分组 `CommentCards`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 4 条断言 |
+| 空数组 | `empty` | 不截图，1 条断言 |
+| 主页全缺 | `home-null` | 截图 + 3 条断言 |
+| 状态全缺 | `status-null` | 截图 + 2 条断言 |
+| 评分全缺 | `rating-null` | 截图 + 2 条断言 |
+| 截断提示全缺 | `cutnote-null` | 截图 + 2 条断言 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+人物档案（模板 `dossier`，基线分组 `Dossier`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 6 条断言 |
+| 资料行全空 | `empty-rows` | 截图 + 2 条断言 |
+| 简介全缺 | `summary-null` | 截图 + 2 条断言 |
+| 收藏数全缺 | `collects-null` | 截图 + 2 条断言 |
+| 定位全缺 | `facts-null` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 2 条断言 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+作品详情（模板 `subject-detail`，基线分组 `SubjectDetail`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 8 条断言 |
+| 主栏区块全空 | `empty-sections` | 截图 + 3 条断言 |
+| 简介为空串 | `summary-empty` | 截图 + 2 条断言 |
+| 评分全缺 | `score-null` | 截图 + 2 条断言 |
+| 类型标签全缺 | `tag-null` | 截图 + 2 条断言 |
+| 侧栏全缺 | `aside-missing` | 截图 + 2 条断言 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+章节摘要（模板 `episode-summary`，基线分组 `EpisodeSummary`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 7 条断言 |
+| 集号全缺 | `number-null` | 截图 + 2 条断言 |
+| 中文名全缺 | `name-cn-missing` | 截图 + 2 条断言 |
+| 元信息全空 | `meta-empty` | 截图 + 2 条断言 |
+| 简介全缺 | `summary-null` | 截图 + 2 条断言 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+放送表（模板 `airing`，基线分组 `Airing`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 5 条断言 |
+| 单日模式 | `single-mode` | 截图 + 3 条断言 |
+| 每列只留一条 | `cap-1` | 截图 + 2 条断言 |
+| 评分全缺 | `score-null` | 截图 + 2 条断言 |
+| 空数组 | `empty-days` | 截图 + 3 条断言 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+
+至此 12 个模板都有形态用例；更细的窄屏、hover、加载态仍留白。
+
+0 分、0 名次、空串中文名的投影透传另由 `SubjectSearch.test.ts` 断言，视觉层只量形态。
+
+未覆盖，显式留白：hover 与键盘焦点、窄屏（640 / 900 断点）、深色主题、加载中与流式、封面加载失败态、无障碍角色与可访问名。
 
 ## 边界
 
@@ -110,3 +298,5 @@
 评估用例的执行入口还有一条不进 HTTP 的路径：`bangumi/scripts/run-eval.mjs` 直接 import `dist` 里的执行器，供 `npm run check:eval` 手动跑；它只跑带回放的 `tool` 用例。评估**不进门禁**——对话用例要模型与真实上游，只在主界面的测试台浮窗里手动触发。对话脚本单条上限 300s，避免慢上游把整轮指标判成空。
 
 视觉回归同理：`bangumi/scripts/run-visual.mjs` 有三个子命令（`test` / `reference` / `approve`），对应根脚本 `check:visual` 与 `visual:approve`；它需要宿主已在跑（默认 `http://127.0.0.1:8787`），访问令牌用 `--token` 或 `BGM_VISUAL_TOKEN` 传。执行器固定有头运行，不再有无头模式。视觉回归也**不进门禁**。
+
+交互回归走 `bangumi/scripts/run-interaction.mjs`（根脚本 `npm run check:interaction`）：用同一套 Chromium 与出口代理，执行点击、地址变化与新标签页断言。四条用例是模板切换、两条头像砖外链、作品卡外链；测试页的「交互」页签按当前模板列出用例，可整批或单条运行，结果只在本页展示、不写记录。外链会真打开 `bgm.tv`，没有代理时只能过站内那条。它同样手动跑、不进门禁。

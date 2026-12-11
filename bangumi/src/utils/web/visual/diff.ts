@@ -9,6 +9,9 @@ import type { Bitmap } from './png.js';
 /** YIQ 感知差的最大平方和；pixelmatch 用同一个常数。 */
 const MAX_DELTA = 35215;
 
+/** 相同处的暗化系数：压暗底色，让红点跳出来。 */
+const DIM = 0.45;
+
 /** 感知差超过这个亮度差才算「不同」，用于避免把抗锯齿抖动判成变化。 */
 function deltaOf(left: Bitmap, right: Bitmap, leftAt: number, rightAt: number): number {
   const r1 = left.data[leftAt] ?? 0;
@@ -46,7 +49,7 @@ export interface DiffResult {
   readonly width: number;
   /** 参与比较的区域高 */
   readonly height: number;
-  /** 差异图：相同处为基线图的暗化灰度，不同处为红色 */
+  /** 差异图：相同处为基线图的灰度，不同处为红色 */
   readonly image: Bitmap;
 }
 
@@ -72,17 +75,17 @@ export function diffBitmaps(baseline: Bitmap, actual: Bitmap, pixel: number): Di
         continue;
       }
       const gray =
-        ((baseline.data[leftAt] ?? 0) * 0.299 +
-          (baseline.data[leftAt + 1] ?? 0) * 0.587 +
-          (baseline.data[leftAt + 2] ?? 0) * 0.114) *
-        0.45;
-      data[out] = gray;
-      data[out + 1] = gray;
-      data[out + 2] = gray;
+        (baseline.data[leftAt] ?? 0) * 0.299 +
+        (baseline.data[leftAt + 1] ?? 0) * 0.587 +
+        (baseline.data[leftAt + 2] ?? 0) * 0.114;
+      data[out] = Math.min(0xff, Math.round(gray * DIM));
+      data[out + 1] = data[out] ?? 0;
+      data[out + 2] = data[out] ?? 0;
       data[out + 3] = 0xff;
     }
   }
   const total = width * height;
+  if (diffPixels === 0) brighten(data);
   return {
     diffPixels,
     diffRatio: total === 0 ? 0 : diffPixels / total,
@@ -90,4 +93,14 @@ export function diffBitmaps(baseline: Bitmap, actual: Bitmap, pixel: number): Di
     height,
     image: { width, height, data }
   };
+}
+
+/** 没有差异时把灰色提回原亮度：这张图要能当基准图看 */
+function brighten(data: Uint8Array): void {
+  for (let at = 0; at < data.length; at += 4) {
+    const light = Math.min(0xff, Math.round((data[at] ?? 0) / DIM));
+    data[at] = light;
+    data[at + 1] = light;
+    data[at + 2] = light;
+  }
 }

@@ -10,12 +10,17 @@ import type {
   VisualCaseView,
   VisualCatalogView,
   VisualProgressView,
+  VisualRecordCaseView,
+  VisualRecordGroupView,
+  VisualRecordListView,
+  VisualRecordSummaryView,
+  VisualRecordView,
   VisualRunView
 } from '@bgm/contract';
 
-import { caseOf, VISUAL_CASES, type VisualCaseDef } from './cases.js';
+import { createBrowser } from '../browser.js';
+import { caseOf, describeAssert, VISUAL_CASES, type VisualCaseDef } from './cases.js';
 import {
-  createBrowser,
   isLoopbackOrigin,
   runVisualCase,
   VISUAL_TIMEOUT_MS,
@@ -25,11 +30,15 @@ import {
   begin,
   hasBaseline,
   latestRunOf,
+  listRecords,
+  newRecordId,
   progress,
+  readRecord,
   readRunFile,
   record,
   settle,
-  writeBaseline
+  writeBaseline,
+  writeRecord
 } from './store.js';
 
 /** 用例清单：按组件分组，并标出基线有没有建过。 */
@@ -48,6 +57,11 @@ export function visualCatalog(): VisualCatalogView {
       threshold: def.threshold,
       hasBaseline: hasBaseline(def.component, def.id),
       expect: def.expect ?? 'match',
+      asserts: (def.assert ?? []).map(item => ({
+        label: item.label,
+        selector: item.selector,
+        expected: describeAssert(item)
+      })),
       note: def.note
     };
     const list = groups.get(def.component);
@@ -63,6 +77,61 @@ export interface VisualBatchOptions extends VisualRunOptions {
   readonly reset: boolean;
   /** 只跑这些 ID；省略表示全部 */
   readonly only?: readonly string[];
+  /** 是否落一份测试记录；全量执行才需要 */
+  readonly record?: boolean;
+}
+
+/** 一条用例是否达标：自检用例要求判有差异 */
+function isPassed(def: VisualCaseDef, run: VisualRunView): boolean {
+  return def.expect === 'mismatch' ? run.status === 'changed' : run.status === 'pass';
+}
+
+/** 把一次全量执行拼成一份记录 */
+function recordOf(
+  defs: readonly VisualCaseDef[],
+  runs: readonly VisualRunView[],
+  startedAt: number
+): VisualRecordView {
+  const cases: VisualRecordCaseView[] = [];
+  for (const run of runs) {
+    const def = defs.find(item => item.id === run.caseId);
+    if (def === undefined) continue;
+    cases.push({
+      caseId: def.id,
+      title: def.title,
+      group: def.group,
+      component: def.component,
+      ...(def.template === undefined ? {} : { template: def.template }),
+      passed: isPassed(def, run),
+      run
+    });
+  }
+  const groups = new Map<string, VisualRecordGroupView>();
+  for (const item of cases) {
+    const key = item.template ?? item.component;
+    const bucket = groups.get(key) ?? {
+      key,
+      kind: item.template === undefined ? 'component' : 'template',
+      total: 0,
+      passed: 0,
+      failed: 0
+    };
+    bucket.total += 1;
+    if (item.passed) bucket.passed += 1;
+    else bucket.failed += 1;
+    groups.set(key, bucket);
+  }
+  const passed = cases.filter(item => item.passed).length;
+  const summary: VisualRecordSummaryView = {
+    id: newRecordId(),
+    at: new Date(startedAt).toISOString(),
+    durationMs: Date.now() - startedAt,
+    total: cases.length,
+    passed,
+    failed: cases.length - passed,
+    groups: [...groups.values()]
+  };
+  return { summary, cases };
 }
 
 /** 筛出要跑的用例；未知 ID 直接报错，别静默少跑。 */
@@ -88,6 +157,7 @@ export async function runVisualCases(
   if (defs.length === 0) return [];
   if (!begin(defs[0]?.id ?? '', options.reset))
     throw new Error('已有视觉回归正在执行，等它结束再试。');
+  const startedAt = Date.now();
   const runs: VisualRunView[] = [];
   let browser: Browser | undefined;
   try {
@@ -103,6 +173,7 @@ export async function runVisualCases(
     });
     settle();
   }
+  if (options.record === true) writeRecord(recordOf(defs, runs, startedAt));
   return runs;
 }
 
@@ -141,6 +212,16 @@ export function approveVisual(
     return { ok: false, message: `找不到这次执行的截图：${runId}/actual.png。` };
   writeBaseline(def.component, def.id, bytes);
   return { ok: true };
+}
+
+/** 记录清单：按时间倒序的摘要 */
+export function visualRecords(): VisualRecordListView {
+  return { records: listRecords() };
+}
+
+/** 读一份记录；ID 不存在时返回 undefined */
+export function visualRecord(id: string): VisualRecordView | undefined {
+  return readRecord(id);
 }
 
 /** 用某条用例最近一次执行的结果重建基线；CLI 的 approve 走它。 */

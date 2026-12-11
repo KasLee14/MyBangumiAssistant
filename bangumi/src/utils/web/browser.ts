@@ -1,14 +1,17 @@
 /**
- * 浏览器定位
+ * 浏览器定位与启动
  *
- * 职责：优先用环境变量指定的 Chromium，其次扫本机 Playwright 缓存里版本最高的。
- * 边界：不下载、不安装；找不到就交给 Playwright 自己报错。
+ * 职责：找本机 Chromium 与出口代理，起一个可复用的受控浏览器。
+ * 边界：不下载、不安装；找不到可执行文件就交给 Playwright 报错。
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { AutoProxyManager } from '../../bangumi/proxy.js';
+import type { Browser } from 'playwright-core';
+import { chromium } from 'playwright-core';
+
+import { AutoProxyManager } from '../bangumi/proxy.js';
 
 /** 各平台 Playwright 缓存里 Chromium 的相对路径。 */
 function binaryIn(dir: string): string | undefined {
@@ -77,4 +80,30 @@ const proxyManager = new AutoProxyManager();
 export async function findProxy(): Promise<string | undefined> {
   const policy = await proxyManager.resolvePolicy();
   return policy.https ?? policy.http ?? undefined;
+}
+
+/** 起浏览器；找不到本机 Chromium 时让 Playwright 按自己的默认路径试一次。 */
+async function launch(proxy: string | undefined): Promise<Browser> {
+  const executablePath = findChromium();
+  return await chromium.launch({
+    headless: false,
+    ...(executablePath === undefined ? {} : { executablePath }),
+    ...(proxy === undefined
+      ? {}
+      : { proxy: { server: proxy, bypass: '127.0.0.1,localhost,[::1]' } }),
+    // 关掉子像素抗锯齿与 GPU 合成：基线与人工看到的窗口尽量一致。
+    args: [
+      '--force-device-scale-factor=1',
+      '--hide-scrollbars',
+      '--disable-gpu',
+      '--disable-lcd-text',
+      '--disable-font-subpixel-positioning',
+      '--force-color-profile=srgb'
+    ]
+  });
+}
+
+/** 起一个可复用的浏览器；批量执行由调用方负责关闭。 */
+export async function createBrowser(): Promise<Browser> {
+  return await launch(await findProxy());
 }
