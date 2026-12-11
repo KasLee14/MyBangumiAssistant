@@ -11,6 +11,16 @@ export type VisualShotTarget = 'preview' | 'viewport' | 'document' | 'none';
 /** 用例期望：正常要求与基线一致，自检要求有差异 */
 export type VisualExpectation = 'match' | 'mismatch';
 
+/** 一条行为断言的公开事实：查什么、查谁、要什么结果。 */
+export interface VisualAssertView {
+  /** 一句话说明这条断言查什么 */
+  label: string;
+  /** 选择器 */
+  selector: string;
+  /** 期望值的可读形式 */
+  expected: string;
+}
+
 /**
  * 一条用例的判定状态。
  *
@@ -60,6 +70,8 @@ export interface VisualCaseView {
   hasBaseline: boolean;
   /** 期望：正常用例要求一致，自检用例要求有差异 */
   expect: VisualExpectation;
+  /** 行为断言；不设断言时为空数组 */
+  asserts: VisualAssertView[];
   /** 用例说明 */
   note?: string;
 }
@@ -112,6 +124,8 @@ export interface VisualRunView {
   runId: string;
   /** 判定状态 */
   status: VisualStatus;
+  /** 视觉结论；断言失败不影响它 */
+  visualStatus?: VisualStatus;
   /** 执行耗时 */
   durationMs: number;
   /** 截图时的设备像素比；详情按它折算 CSS 尺寸 */
@@ -148,4 +162,68 @@ export interface VisualProgressView {
   running: boolean;
   /** 已完成的结果 */
   runs: VisualRunView[];
+}
+
+/** 一份记录里的一条用例。 */
+export interface VisualRecordCaseView {
+  /** 用例 ID */
+  caseId: string;
+  /** 中文标题 */
+  title: string;
+  /** 场景分组 */
+  group: string;
+  /** 所属组件 */
+  component: string;
+  /** 模板 id；组件用例省略 */
+  template?: string;
+  /** 是否达标：自检用例要求判有差异 */
+  passed: boolean;
+  /** 这条用例的完整结论 */
+  run: VisualRunView;
+}
+
+/** 记录里一个模板或组件的小计。 */
+export interface VisualRecordGroupView {
+  /** 分组键：模板 id 或组件名 */
+  key: string;
+  /** 归到模板还是组件 */
+  kind: 'template' | 'component';
+  /** 组内条数 */
+  total: number;
+  /** 达标条数 */
+  passed: number;
+  /** 没达标条数 */
+  failed: number;
+}
+
+/** 一份记录的摘要：列表用，不含逐条结论。 */
+export interface VisualRecordSummaryView {
+  /** 记录 ID */
+  id: string;
+  /** 开始时间，ISO 字符串 */
+  at: string;
+  /** 整批耗时 */
+  durationMs: number;
+  /** 用例总数 */
+  total: number;
+  /** 达标条数 */
+  passed: number;
+  /** 没达标条数 */
+  failed: number;
+  /** 按模板与组件分的小计 */
+  groups: VisualRecordGroupView[];
+}
+
+/** 一份完整记录：摘要加逐条结论。 */
+export interface VisualRecordView {
+  /** 摘要 */
+  summary: VisualRecordSummaryView;
+  /** 逐条结论，与执行顺序一致 */
+  cases: VisualRecordCaseView[];
+}
+
+/** 记录清单。 */
+export interface VisualRecordListView {
+  /** 按时间倒序的记录 */
+  records: VisualRecordSummaryView[];
 }

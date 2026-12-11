@@ -13,6 +13,7 @@ export * from './scenarios.js';
 export * from './show.js';
 export type * from './eval.js';
 export type * from './visual.js';
+export type * from './interaction.js';
 export type * from './protocol.js';
 export type * from './tool-family.js';
 export type * from './tool-results.js';

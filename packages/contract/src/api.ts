@@ -41,5 +41,8 @@ export const API_PATHS = {
   visualProgress: '/api/visual/progress',
   visualApprove: '/api/visual/approve',
   visualBaseline: '/api/visual/baseline',
-  visualImage: '/api/visual/image'
+  visualImage: '/api/visual/image',
+  visualRecords: '/api/visual/records',
+  interactionCases: '/api/interaction/cases',
+  interactionRun: '/api/interaction/run'
 } as const;
