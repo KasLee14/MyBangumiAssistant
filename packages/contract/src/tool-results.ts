@@ -1,8 +1,8 @@
 /**
  * 工具结果载荷契约
  *
- * 职责：把 18 种 result.kind 的形状写成跨端类型，宿主 execute 与前端视图共用。
- * 边界：只是类型；不含校验、默认值与投影逻辑。
+ * 职责：把 18 种 result.kind 的形状写成跨端类型，并提供合成视图的分页构造。
+ * 边界：不含校验与投影逻辑。
  *
  * 落地位置：`packages/contract/src/tool-results.ts`，并从 `packages/contract/src/index.ts` 导出。
  * 依据：`bangumi/src/utils/bangumi/entities.ts` 的投影 + 2026-11-30 的真实抓取样本。
@@ -27,6 +27,25 @@ export interface PageMeta {
   hasMore: boolean;
   complete: boolean;
   totalKind?: TotalKind;
+}
+
+/**
+ * 合成视图用的分页：成员数精确、只展示不续页。
+ *
+ * 正文标记按 id 选子集，原载荷的 page 不再成立，所以重建一份；
+ * `total` 只表示这批成员的数量，不代表上游总数。
+ */
+export function syntheticPage(count: number): PageMeta {
+  return {
+    total: count,
+    limit: count,
+    offset: 0,
+    returnedCount: count,
+    nextOffset: null,
+    hasMore: false,
+    complete: true,
+    totalKind: 'exact'
+  };
 }
 
 /** 作品类型数字：1 书籍 / 2 动画 / 3 音乐 / 4 游戏 / 6 三次元 */
