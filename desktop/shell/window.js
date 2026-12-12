@@ -6,10 +6,7 @@
  */
 import { join } from 'node:path';
 
-/**
- * 窗口图标：Windows 用多尺寸 ICO（16/24/32/48/256），由 `npm run build:icon` 从
- * assets/icon/app-icon-solid.svg 生成。放在仓库根而不是 desktop/ 下，是为了和 web favicon 共用一套图形。
- */
+/** Windows 窗口图标与 Web 标签页图标共用 assets/icon/app-icon.png 母版。 */
 const ICON_PATH = join(import.meta.dirname, '..', '..', 'assets', 'icon', 'app-icon.ico');
 
 /** 窗口尺寸与底色；底色取前端首屏预涂色，避免加载前白闪。 */

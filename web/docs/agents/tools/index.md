@@ -16,6 +16,10 @@
 | `parse-view-schemas.mjs` | 构建期解析器：用 TypeScript checker 扫描模板 `types.ts` 的 `*TemplateProps` 与 contract 的 `ToolResultMap`，供 Vite 插件生成虚拟模块 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增模板 |
 | `template-case-candidates.mjs` | 模板用例候选枚举：按字段名生成合法候选值并打印，供人工挑选用例 | `web/tools/template-case-candidates.mjs` | 补模板用例、批量看候选值 |
 
+## 应用图标
+
+浏览器标签页图标由仓库根的 `tools/build-icon.mjs` 生成。替换方形母版 `assets/icon/app-icon.png` 后，在仓库根运行 `npm run build:icon`，同步更新 `web/index.html` 引用的 `web/public/favicon.png`、开屏与标题共用的 256px `web/public/app-icon.png` 和桌面端的 `assets/icon/app-icon.ico`。圆角由构建脚本统一裁切。
+
 ## 检查链
 
 `npm run check` 的六步串行、每步覆盖什么、失败怎么修，逐篇写在 [checks](../checks/index.md)——本目录不重复那份清单，只说明脚本自身的职责。

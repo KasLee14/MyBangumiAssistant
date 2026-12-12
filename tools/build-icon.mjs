@@ -1,76 +1,63 @@
 /**
  * 应用图标构建
  *
- * 职责：把两份 SVG 母版分别渲染成 ICO 与 web favicon。
- * 边界：只读母版、只写产物；不改源码、不碰窗口配置。
- *
- * 白底母版 app-icon-solid.svg → 多尺寸 ICO（桌面窗口与 electron-builder 打包图标）；
- * 透明母版 app-icon.svg → web/public/favicon.svg（浏览器标签页）。
- * ICO 内部是 PNG-in-ICO；需要单张 PNG 素材时再按 ICON_SIZES 补生成。
- * 用 Electron 自身渲染而不是引入图像依赖：Chromium 的渲染结果与最终显示一致，
- * 且项目里已有 electron.exe。用法：npm run build:icon
+ * 职责：从方形 PNG 生成 Windows ICO、开屏图标和 favicon。
+ * 边界：只读取母版并写入图标产物，无需启动桌面窗口。
  */
-import { spawnSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const require = createRequire(import.meta.url);
-
-/**
- * 不是 Electron 主进程时，转交给 electron.exe 重跑自己。
- * 宿主环境（如 DSH）会带 ELECTRON_RUN_AS_NODE，Electron 见到它就退化成纯 Node，
- * `electron` 模块只剩路径字符串；同时在命令行关沙箱，本机这类 Windows 环境会在 ready 前崩。
- */
-if (!process.versions.electron) {
-  const electronPath = require('electron');
-  const env = { ...process.env };
-  delete env.ELECTRON_RUN_AS_NODE;
-  const result = spawnSync(electronPath, [import.meta.filename, '--no-sandbox'], {
-    stdio: 'inherit',
-    env
-  });
-  process.exit(result.status ?? 1);
-}
-
-const { app, BrowserWindow } = await import('electron');
+import { decodePng, encodePng } from '../bangumi/src/utils/web/visual/png.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const ICON_DIR = join(ROOT, 'assets', 'icon');
-/** 透明母版：浏览器标签页用，原样复制成 favicon。 */
-const SVG_PATH = join(ICON_DIR, 'app-icon.svg');
-/** 白底母版：桌面窗口与打包用，渲染成多尺寸 ICO。 */
-const SOLID_SVG_PATH = join(ICON_DIR, 'app-icon-solid.svg');
 const WEB_PUBLIC = join(ROOT, 'web', 'public');
+const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
+const WEB_ICONS = new Map([
+  [64, 'favicon.png'],
+  [256, 'app-icon.png']
+]);
 
-// 同桌面壳：默认 userData 目录在本机对 Chromium 的沙箱文件访问会拒绝，缓存建不起来
-// 会让进程在 ready 之前以 0xC0000005 退出。挪到仓库内被忽略的 runtime/ 下。
-app.setPath('userData', join(ROOT, 'runtime', 'icon-build'));
-// 离屏渲染用软件光栅化就够；开着 GPU 会让这台的 GPU 进程在建 ShaderCache 时崩掉主进程。
-app.disableHardwareAcceleration();
-// 离屏窗口在渲染后立刻销毁，默认行为是「窗口全关就退出应用」，会把后面的写文件全掐掉。
-app.on('window-all-closed', () => {
-  /* 由 main 完成后再 quit */
-});
-
-/** Electron 在 Windows 下 stdout 常常丢失，过程日志同时落一份文件，便于定位卡在哪一步。 */
-const LOG_FILE = join(ROOT, 'runtime', 'icon-build.log');
-const log = message => {
-  const line = `${new Date().toISOString()} ${message}`;
-  try {
-    appendFileSync(LOG_FILE, line + '\n');
-  } catch {
-    /* 日志失败不影响构建 */
+/** 在母版上裁圆角，再按每个输出像素覆盖的面积采样，透明部分不参与混色。 */
+function renderIcon({ width, data }, size) {
+  const scale = width / size;
+  const radius = width * 0.23;
+  const pixels = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const top = y * scale;
+    const bottom = (y + 1) * scale;
+    for (let x = 0; x < size; x++) {
+      const left = x * scale;
+      const right = (x + 1) * scale;
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let alpha = 0;
+      for (let sy = Math.floor(top); sy < bottom; sy++) {
+        const dy = Math.max(0, radius - Math.min(sy + 0.5, width - sy - 0.5));
+        const overlapY = Math.min(sy + 1, bottom) - Math.max(sy, top);
+        for (let sx = Math.floor(left); sx < right; sx++) {
+          const dx = Math.max(0, radius - Math.min(sx + 0.5, width - sx - 0.5));
+          if (dx * dx + dy * dy > radius * radius) continue;
+          const src = (sy * width + sx) * 4;
+          const overlapX = Math.min(sx + 1, right) - Math.max(sx, left);
+          const weight = overlapX * overlapY * data[src + 3];
+          alpha += weight;
+          red += weight * data[src];
+          green += weight * data[src + 1];
+          blue += weight * data[src + 2];
+        }
+      }
+      if (!alpha) continue;
+      const dest = (y * size + x) * 4;
+      pixels[dest] = red / alpha;
+      pixels[dest + 1] = green / alpha;
+      pixels[dest + 2] = blue / alpha;
+      pixels[dest + 3] = alpha / (scale * scale);
+    }
   }
-  console.log(line);
-};
-
-/** ICO 内含的尺寸；Windows 10/11 会按 DPI 自动挑最合适的一档。 */
-const ICO_SIZES = [16, 24, 32, 48, 256];
-
-/** 渲染画布边长，与母版 viewBox 一致。 */
-const CANVAS = 512;
+  return encodePng({ width: size, height: size, data: pixels });
+}
 
 /**
  * 打包 ICO（PNG-in-ICO）。
@@ -103,75 +90,18 @@ function buildIco(images) {
   return Buffer.concat([header, ...entries, ...bodies]);
 }
 
-/** 离屏渲染指定母版，返回 512 见方的 NativeImage。 */
-async function renderMaster(svgPath) {
-  const svg = await readFile(svgPath, 'utf8');
-  const html = `<!doctype html><html><head><meta charset="utf-8">
-    <style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}
-    svg{display:block;width:${CANVAS}px;height:${CANVAS}px}</style></head>
-    <body>${svg}</body></html>`;
-
-  const window = new BrowserWindow({
-    width: CANVAS,
-    height: CANVAS,
-    useContentSize: true,
-    show: false,
-    frame: false,
-    transparent: true,
-    backgroundColor: '#00000000',
-    webPreferences: { backgroundThrottling: false }
-  });
-
-  try {
-    await window.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
-    // 等滤镜与渐变完成首帧绘制，否则 capturePage 可能拿到空白
-    await new Promise(resolve => setTimeout(resolve, 350));
-    const shot = await window.webContents.capturePage();
-    // 高 DPI 下截图可能大于 512，统一缩放回母版尺寸再降采样
-    const { width } = shot.getSize();
-    return width === CANVAS
-      ? shot
-      : shot.resize({ width: CANVAS, height: CANVAS, quality: 'best' });
-  } finally {
-    window.destroy();
-  }
+const master = decodePng(await readFile(join(ICON_DIR, 'app-icon.png')));
+if (master.width !== master.height || master.width < Math.max(...ICO_SIZES)) {
+  throw new Error('图标母版必须是边长至少 256 像素的正方形 PNG。');
 }
 
-async function main() {
-  log('start');
-  await app.whenReady();
-  log('ready');
-  await mkdir(ICON_DIR, { recursive: true });
-  await mkdir(WEB_PUBLIC, { recursive: true });
-
-  const master = await renderMaster(SOLID_SVG_PATH);
-  log(`rendered ${JSON.stringify(master.getSize())}`);
-  const pngBySize = new Map();
-
-  for (const size of ICO_SIZES) {
-    const image =
-      size === CANVAS ? master : master.resize({ width: size, height: size, quality: 'best' });
-    pngBySize.set(size, image.toPNG());
-  }
-
-  const ico = buildIco(ICO_SIZES.map(size => ({ size, data: pngBySize.get(size) })));
-  await writeFile(join(ICON_DIR, 'app-icon.ico'), ico);
-  log(`ico ${ico.length}`);
-
-  await copyFile(SVG_PATH, join(WEB_PUBLIC, 'favicon.svg'));
-  log('favicon copied');
-
-  log(
-    `完成：${join(ICON_DIR, 'app-icon.ico')}（${ICO_SIZES.map(s => `${s}px`).join('/')}，${ico.length} 字节）`
-  );
-  log(`完成：${join(WEB_PUBLIC, 'favicon.svg')}`);
+const images = ICO_SIZES.map(size => ({ size, data: renderIcon(master, size) }));
+await mkdir(WEB_PUBLIC, { recursive: true });
+await writeFile(join(ICON_DIR, 'app-icon.ico'), buildIco(images));
+for (const { size, data } of images) {
+  const name = WEB_ICONS.get(size);
+  if (name) await writeFile(join(WEB_PUBLIC, name), data);
 }
-
-main()
-  .then(() => app.quit())
-  .catch(error => {
-    const detail = error instanceof Error ? error.stack : String(error);
-    log(`FAILED ${detail}`);
-    console.error(detail);
-    app.exit(1);
-  });
+console.log(
+  `已生成 app-icon.ico（${ICO_SIZES.join('/')} px）和 ${[...WEB_ICONS.values()].join('、')}。`
+);

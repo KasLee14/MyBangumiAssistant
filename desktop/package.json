@@ -22,7 +22,13 @@
       "preload.cjs",
       "shell/**/*"
     ],
-    "electronDist": "node_modules/electron/dist",
+    "electronDist": "../node_modules/electron/dist",
+    "extraResources": [
+      {
+        "from": "../assets/icon/app-icon.ico",
+        "to": "assets/icon/app-icon.ico"
+      }
+    ],
     "win": {
       "target": [
         "dir"

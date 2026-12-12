@@ -38,7 +38,7 @@ npm run dev:app
 | `npm run build:contract` | 只构建跨端契约 `packages/contract/dist`（改 `packages/contract/src/**` 后必须先跑） | 否 | — |
 | `npm run build:host` | 先构建契约，再构建宿主 -> `bangumi/dist/src` | 否 | — |
 | `npm run build:web` | 先构建契约，再构建前端 -> `web/dist` | 否 | — |
-| `npm run build:icon` | 从 `assets/icon` 的 SVG 生成多尺寸 ICO | 否 | — |
+| `npm run build:icon` | 从 `assets/icon/app-icon.png` 生成 Windows 多尺寸 ICO 、Web 标签页图标及开屏和标题图标 | 否 | — |
 | `npm run web` | 以产物形态起宿主 Web 终端（不开热更新） | 宿主产物 + `web/dist` | 否 |
 | `npm run typecheck` | 契约、宿主与前端依次 `tsc --noEmit` | — | — |
 | `npm run lint` | 四包 ESLint（bangumi / web / contract / desktop） | — | — |
