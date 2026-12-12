@@ -20,7 +20,7 @@
 | `components/PromptPanel.tsx` | 提示词详情：注入时机两行 + 正文大卡 | `web/src/page/agent/components/PromptPanel.tsx` | 改提示词详情的展示 |
 | `components/ToolPanel.tsx` | 工具总览与 API 详情：信息块、API 大块、预览、说明与回链 | `web/src/page/agent/components/ToolPanel.tsx` | 改工具页布局 |
 | `styles/agent.css` | 页面配色变量、白底、侧栏 `.agentSide`（白底 + 边缘投影 + 收起位移 + 顶部视图胶囊）、卡片内排版；栅格与列宽过渡由共享 `.appFrame` 提供 | `web/src/page/agent/styles/agent.css` | 改页面皮肤 |
-| `web/src/components/icons/PanelIcon.tsx` | 折叠图标（共享）：三横线 16px，主界面侧栏与配置页折叠钮、收起气泡共用 | `web/src/components/icons/PanelIcon.tsx` | 改折叠图标形状 |
+| `web/src/components/icons/PanelIcon.tsx` | 折叠图标（共享）：默认三横线 16px，主界面用分栏 18px，主界面侧栏与配置页折叠钮、收起气泡共用 | `web/src/components/icons/PanelIcon.tsx` | 改折叠图标形状 |
 | `web/src/components/branchMenu/index.tsx` | **分支菜单（共享）**：分组展开、活动项沿分支高亮、左侧滑块；选中项只高亮文字，不加底色 | `web/src/components/branchMenu/index.tsx` | 改树形导航、分支动画或选中态 |
 | `web/src/components/branchMenu/branchMenu.css` | 分支菜单样式：主干、分支线、选中分支的描边动画 | `web/src/components/branchMenu/branchMenu.css` | 改分支菜单外观 |
 
