@@ -6,12 +6,15 @@
  */
 import type { ServerEvent } from './protocol';
 
+/** 事件流连接阶段 */
+export type ConnectionState = 'connecting' | 'online' | 'retrying' | 'offline';
+
 /** 会话状态事件流回调 */
 export interface StreamHandlers {
   /** 收到一帧事件 */
   onFrame(frame: ServerEvent): void;
   /** 连接开合状态变化 */
-  onStatus(connected: boolean): void;
+  onStatus(connection: ConnectionState): void;
 }
 
 /** 视觉回归的执行请求 */

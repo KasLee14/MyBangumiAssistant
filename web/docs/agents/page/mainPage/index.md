@@ -34,7 +34,7 @@
 |---|---|---|---|
 | [components](components/index.md) | 本页可视组件：外壳、输入区、弹窗、浮层挂载、首屏、主页 | `web/docs/agents/page/mainPage/components/index.md` | 改界面（含组件目录下的规则） |
 | [utils](utils/index.md) | 本页逻辑（相对时间、凭据措辞） | `web/docs/agents/page/mainPage/utils/index.md` | 改时间文案或凭据来源说法 |
-| [styles](styles/index.md) | 本页六件皮肤 | `web/docs/agents/page/mainPage/styles/index.md` | 改本页样式 |
+| [styles](styles/index.md) | 本页七件皮肤（含开屏） | `web/docs/agents/page/mainPage/styles/index.md` | 改本页样式 |
 | [constants](constants/index.md) | 本页常量（会话分组顺序） | `web/docs/agents/page/mainPage/constants/index.md` | 改会话分组顺序 |
 
 ## 规则

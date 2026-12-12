@@ -314,8 +314,10 @@ export function fetchVisualRecord(id: string): Promise<VisualRecordView> {
 /** 打开事件流，返回关闭函数 */
 export function openStream(handlers: StreamHandlers): () => void {
   const source = new EventSource(`.${API_PATHS.events}?clientId=${encodeURIComponent(clientId)}`);
-  source.onopen = () => handlers.onStatus(true);
-  source.onerror = () => handlers.onStatus(false);
+  handlers.onStatus('connecting');
+  source.onopen = () => handlers.onStatus('online');
+  source.onerror = () =>
+    handlers.onStatus(source.readyState === EventSource.CONNECTING ? 'retrying' : 'offline');
   source.onmessage = event => {
     try {
       handlers.onFrame(JSON.parse(event.data as string) as ServerEvent);

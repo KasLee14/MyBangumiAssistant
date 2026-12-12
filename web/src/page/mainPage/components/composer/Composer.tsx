@@ -44,7 +44,7 @@ export function Composer(): ReactNode {
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const switching = useAppSelector(state => state.ui.switching);
   const unavailable = useAppSelector(
-    state => state.ui.switching || !state.stream.ready || !state.stream.connected
+    state => state.ui.switching || !state.stream.ready || state.stream.connection !== 'online'
   );
   const busy = useAppSelector(state => state.stream.busy);
   const cancelling = useAppSelector(state => state.stream.cancelling);

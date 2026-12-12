@@ -1007,48 +1007,126 @@ body {
   transform: translateX(calc(-1 * var(--app-sidebar-full)));
 }
 
-/* 侧栏顶部行 */
+/* 主界面品牌与折叠入口 */
 .appSidebarTop {
   display: flex;
   align-items: center;
-  gap: var(--app-space-6);
-  padding: 0 2px var(--app-space-10);
+  gap: 10px;
+  padding: 7px 5px 16px 8px;
 }
 
-/* 品牌 */
+/* 双击进入测试页的品牌按钮 */
 .appSidebarBrand {
+  display: flex;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 10px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   white-space: nowrap;
-  font: 700 15px/1.2 var(--bgm-font);
-  letter-spacing: var(--app-tracking-title);
-  color: var(--bgm-text-strong);
+  color: #242330;
 }
 
-/* 连接状态点 */
-.appSidebarStatus {
+/* 展开与收起态的图标 */
+.appBrandIcon {
+  display: block;
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--bgm-r-pill);
+  width: 36px;
+  height: 36px;
+  border-radius: 23%;
   corner-shape: round;
-  transition:
-    background var(--app-dur-base) var(--app-ease-out),
-    box-shadow var(--app-dur-base) var(--app-ease-out);
+  box-shadow: 0 1px 3px #1413201a;
+}
+
+/* 标题与连接状态双行排列 */
+.appSidebarIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 开屏和侧栏共用字标 */
+.appBrandName {
+  font:
+    700 16px/19px Montserrat,
+    var(--bgm-font);
+  letter-spacing: -0.047em;
+}
+
+/* 中文标题字距 */
+.appBrandName span {
+  font-family: var(--bgm-font);
+  font-size: 0.93em;
+  line-height: 1;
+  letter-spacing: 0.012em;
+}
+
+/* 连接阶段文字 */
+.appSidebarStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 11px/13px var(--bgm-font);
+  color: #74747f;
+  letter-spacing: 0.02em;
+  --status-dot: #e69940;
+}
+
+/* 连接指示灯 */
+.appSidebarStatus::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: 1px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--status-dot);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--status-dot) 10%, transparent);
 }
 
 /* 已连接 */
-.appSidebarStatus[data-state='on'] {
-  background: var(--bgm-success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bgm-success) 18%, transparent);
+.appSidebarStatus[data-state='online'] {
+  --status-dot: #28b384;
 }
 
 /* 连接中断 */
-.appSidebarStatus[data-state='off'] {
-  background: var(--bgm-danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bgm-danger) 16%, transparent);
+.appSidebarStatus[data-state='offline'] {
+  --status-dot: #e35358;
+}
+
+/* 初次连接与自动重连 */
+.appSidebarStatus:is([data-state='connecting'], [data-state='retrying'])::before {
+  animation: runBreathe 2.4s var(--app-ease-in-out) infinite;
+}
+
+/* 主界面收起时保留品牌落点 */
+.appCollapseBubbles.appHomeBubbles {
+  left: 16px;
+  top: 15px;
+  gap: 9px;
+}
+
+/* 收起态的展开与新会话按钮 */
+.appHomeBubbles .appCollapseBubble {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-control);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bgm-text-muted);
+  -webkit-app-region: no-drag;
+}
+
+/* 收起态按钮悬停反馈 */
+.appHomeBubbles .appCollapseBubble:hover {
+  background: var(--bgm-surface-alt);
 }
 
 /* 开启新对话 */

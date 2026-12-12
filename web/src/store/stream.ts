@@ -26,8 +26,8 @@ export function useStreamSubscription(): void {
           if (frame.type === 'state' || frame.type === 'stream')
             rememberSession(store.getState().stream.sessionId);
         },
-        onStatus: connected => {
-          dispatch(connectionChanged(connected));
+        onStatus: connection => {
+          dispatch(connectionChanged(connection));
         }
       }),
     [dispatch, store]

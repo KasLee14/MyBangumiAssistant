@@ -40,7 +40,7 @@
 |---|---|---|---|
 | `reducers/index.ts` | `rootReducer`（手写，不用 `combineReducers`）+ `RootState` + `AppAction` + `INITIAL_ROOT_STATE` | `web/src/store/reducers/index.ts` | 改根状态形状或 action 联合 |
 | `reducers/me.ts` | 主页切片：是否显示主页（`open`）、收藏拉取中（`loading`）、最近一次 `MyCollectionsView`（`view`）与失败原因（`error`） | `web/src/store/reducers/me.ts` | 加 / 改主页字段或加载状态 |
-| `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、连接状态；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义 |
+| `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、连接状态 `stream.connection`；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义 |
 | `reducers/catalog.ts` | 目录切片：模型、历史会话、提供方、能否保存凭据、**已与本地合并**的命令表；四个字段各由一个局部 action 更新（`catalog/models`、`catalog/providers`、`catalog/sessions` 与 `catalog/sessionsLoaded`、`catalog/commands`） | `web/src/store/reducers/catalog.ts` | 改目录字段或局部更新语义 |
 | `reducers/ui.ts` | 界面切片：切换标记、**正在打开的会话 id**（`pendingSessionId`，侧栏据此当场高亮）、按会话 id 的草稿、设置弹窗的「目标屏 / 已渲染屏」、评估用例弹窗（`evalCaseId`）、会话弹窗、侧栏收起、置顶、归档（归档时移出置顶，置顶时移出归档）、过程展开计数、追问开关、瞬时提示 | `web/src/store/reducers/ui.ts` | 改界面状态（弹窗屏、评估弹窗、按会话草稿、侧栏、置顶与归档、过程展开计数、追问开关） |
 

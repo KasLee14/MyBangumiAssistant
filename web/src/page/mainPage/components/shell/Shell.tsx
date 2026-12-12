@@ -24,6 +24,7 @@ import { MeView } from '../me/MeView';
 import { DialogStage } from '../overlays/DialogStage';
 import { Toast } from '../overlays/Toast';
 import { CollapseBubbles } from './CollapseBubbles';
+import { LaunchFrame } from './LaunchFrame';
 import { Sidebar } from './Sidebar';
 
 /** 主界面外壳 */
@@ -78,7 +79,7 @@ export function Shell(): ReactNode {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="appFrame" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
+      <LaunchFrame collapsed={collapsed}>
         <Sidebar />
         <main className="appConversation">
           {meOpen ? (
@@ -124,7 +125,7 @@ export function Shell(): ReactNode {
         <DialogStage />
         <EvalDock />
         <Toast />
-      </div>
+      </LaunchFrame>
     </MotionConfig>
   );
 }

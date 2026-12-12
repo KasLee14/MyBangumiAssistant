@@ -14,7 +14,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自带重连） | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、评估用例与进度）；改事件流（SSE）订阅 |
+| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线） | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、评估用例与进度）；改事件流（SSE）订阅 |
 
 ### 命令候选
 

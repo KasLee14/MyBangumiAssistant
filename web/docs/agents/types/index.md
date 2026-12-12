@@ -31,7 +31,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `commands.ts` | `CommandHint`（`value` / `label` / `hint` / `action?`）；`action` 是浏览器侧要处理的动作，后端命令没有它 | `web/src/types/commands.ts` | 改命令候选条目的形状 |
-| `api.ts` | `StreamHandlers`（`onFrame` / `onStatus`）：事件流的两个回调，`onStatus` 只在连接开合时触发 | `web/src/types/api.ts` | 改事件流的回调签名 |
+| `api.ts` | `StreamHandlers`（`onFrame` / `onStatus`）：事件流的两个回调，`onStatus` 报告 connecting、online、retrying、offline 四种连接状态 | `web/src/types/api.ts` | 改事件流的回调签名 |
 
 ## 规则
 

@@ -25,6 +25,7 @@ import './components/branchMenu/branchMenu.css';
 import './components/segment/segment.css';
 import './styles/dock.css';
 import './page/mainPage/styles/frame.css';
+import './page/mainPage/styles/launch.css';
 import './page/mainPage/styles/me.css';
 import './page/mainPage/styles/composer.css';
 import './page/mainPage/styles/cards.css';

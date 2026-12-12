@@ -4,6 +4,7 @@
  * 职责：给出会话流、目录、界面与主页四组动作的构造器。
  * 边界：不含副作用，副作用在操作层。
  */
+import type { ConnectionState } from '../types/api';
 import type {
   CommandOptionView,
   EvalRunView,
@@ -45,9 +46,9 @@ export const streamFatal = (message: string): StreamAction => ({
   message
 });
 /** 连接状态变化 */
-export const connectionChanged = (connected: boolean): StreamAction => ({
-  type: 'stream/connected',
-  connected
+export const connectionChanged = (connection: ConnectionState): StreamAction => ({
+  type: 'stream/connection',
+  connection
 });
 /** 设置乐观回显 */
 export const pendingEchoSet = (echo: PendingEcho): StreamAction => ({

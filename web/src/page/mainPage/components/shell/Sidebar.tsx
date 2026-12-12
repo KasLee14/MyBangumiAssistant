@@ -15,6 +15,7 @@ import type { SessionOptionView } from '../../../../types/protocol';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { orderSessions } from '../../utils/orderSessions';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
+import { BrandIcon, BrandName } from './Brand';
 import { ArchiveIcon, EditIcon, GearIcon, MeIcon, WrenchIcon } from './icons';
 import { SessionMenu } from './SessionMenu';
 import { SessionRow } from './SessionRow';
@@ -22,13 +23,21 @@ import { SessionRow } from './SessionRow';
 /** 更多菜单的开合目标 */
 type OpenMenu = { session: SessionOptionView; anchor: HTMLElement } | null;
 
+/** 事件流连接状态文案 */
+const CONNECTION_LABEL = {
+  connecting: '正在连接',
+  online: '已连接',
+  retrying: '正在重连',
+  offline: '连接中断'
+};
+
 /** 侧栏 */
 export function Sidebar(): ReactNode {
   const actions = useActions();
   const navigate = useNavigate();
   const sessions = useAppSelector(state => state.catalog.sessions);
   const sessionId = useAppSelector(state => state.stream.sessionId);
-  const connected = useAppSelector(state => state.stream.connected);
+  const connection = useAppSelector(state => state.stream.connection);
   const collapsed = useAppSelector(state => state.ui.collapsed);
   const switching = useAppSelector(state => state.ui.switching);
   const pendingSessionId = useAppSelector(state => state.ui.pendingSessionId);
@@ -130,12 +139,11 @@ export function Sidebar(): ReactNode {
   const hintTime = hint.payload === null ? '' : relativeTimeLabel(hint.payload.modified, now);
 
   return (
-    <aside className="appSidebar">
+    <aside className="appSidebar" inert={collapsed}>
       <div className="appSidebarTop">
-        <span
+        <button
+          type="button"
           className="appBrandAction appSidebarBrand"
-          role="button"
-          tabIndex={0}
           title="双击进入测试页"
           onDoubleClick={() => {
             void navigate(PATH.test);
@@ -144,15 +152,14 @@ export function Sidebar(): ReactNode {
             if (event.key === 'Enter' || event.key === ' ') void navigate(PATH.test);
           }}
         >
-          Bangumi 助手
-        </span>
-        <span
-          className="appSidebarStatus"
-          data-state={connected ? 'on' : 'off'}
-          title={connected ? '已连接' : '连接中断'}
-          aria-label={connected ? '已连接' : '连接中断'}
-          role="img"
-        />
+          <BrandIcon />
+          <span className="appSidebarIdentity">
+            <BrandName />
+            <span className="appSidebarStatus" data-state={connection} role="status">
+              {CONNECTION_LABEL[connection]}
+            </span>
+          </span>
+        </button>
         <button
           type="button"
           className="appIconButton"
@@ -160,7 +167,7 @@ export function Sidebar(): ReactNode {
           title={collapsed ? '展开侧栏' : '收起侧栏'}
           aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
         >
-          <PanelIcon />
+          <PanelIcon variant="sidebar" />
         </button>
       </div>
 

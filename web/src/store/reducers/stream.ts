@@ -4,6 +4,7 @@
  * 职责：处理状态帧与增量帧，维护条目与摊平显示。
  * 边界：不生成帧，帧由宿主下发。
  */
+import type { ConnectionState } from '../../types/api';
 import type {
   ChatScalarsView,
   MessageBlock,
@@ -45,8 +46,8 @@ export interface StreamState extends ChatScalarsView {
   revision: number;
   /** 全部条目 */
   items: TranscriptItemView[];
-  /** 事件流是否连通 */
-  connected: boolean;
+  /** 事件流连接阶段 */
+  connection: ConnectionState;
   /** 乐观回显条目 */
   pendingEcho: PendingEcho | null;
   /** 屏幕上的流式正文 */
@@ -61,7 +62,7 @@ export const INITIAL_STREAM_STATE: StreamState = {
   instanceId: '',
   revision: -1,
   items: [],
-  connected: false,
+  connection: 'connecting',
   pendingEcho: null,
   displayedContent: [],
   pacedTarget: []
@@ -112,7 +113,7 @@ export type StreamAction =
   | { type: 'stream/paced'; content: MessageBlock[] }
   | { type: 'stream/pacedDone' }
   | { type: 'stream/fatal'; message: string }
-  | { type: 'stream/connected'; connected: boolean }
+  | { type: 'stream/connection'; connection: ConnectionState }
   | { type: 'stream/pendingEchoSet'; echo: PendingEcho };
 
 /** 会话流 reducer */
@@ -151,7 +152,7 @@ export function streamReducer(
         instanceId: frame.instanceId,
         revision: frame.revision,
         items,
-        connected: true,
+        connection: 'online',
         pendingEcho,
         pacedTarget: tail ? state.pacedTarget : live,
         displayedContent: tail ? state.displayedContent : live
@@ -178,7 +179,7 @@ export function streamReducer(
         pacedTarget: liveContent,
         liveThinking: state.liveThinking + frame.delta.thinking,
         revision: frame.revision,
-        connected: true
+        connection: 'online'
       };
     }
     case 'stream/paced':
@@ -202,15 +203,15 @@ export function streamReducer(
         ...state,
         items,
         status: action.message,
-        connected: false,
+        connection: 'offline',
         busy: false,
         cancelling: false
       };
     }
-    case 'stream/connected':
-      return state.connected === action.connected
+    case 'stream/connection':
+      return state.connection === action.connection
         ? state
-        : { ...state, connected: action.connected };
+        : { ...state, connection: action.connection };
     case 'stream/pendingEchoSet':
       return { ...state, pendingEcho: action.echo };
     default:

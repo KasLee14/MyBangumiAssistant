@@ -151,11 +151,11 @@
 
 ### icons/ —— 共享图标
 
-`web/src/components/icons/` 放**被两个及以上页面消费**的图标。当前只有侧栏折叠钮与收起态气泡用的三横线 `PanelIcon`：主界面侧栏与 Agent 配置页共用，规格同外壳图标（16×16、`currentColor`、描边 1.4px）。
+`web/src/components/icons/` 放**被两个及以上页面消费**的图标。当前只有侧栏折叠钮与收起态气泡用的`PanelIcon`：主界面侧栏与 Agent 配置页共用，主界面使用 18px 分栏，默认使用 16px 三横线。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `PanelIcon.tsx` | 折叠/展开侧栏图标：三横线，只画形状；主界面折叠钮、收起态气泡与 agent 页折叠钮共用 | `web/src/components/icons/PanelIcon.tsx` | 改折叠图标形状 |
+| `PanelIcon.tsx` | 折叠/展开侧栏图标：分栏或三横线，只画形状；主界面折叠钮、收起态气泡与 agent 页折叠钮共用 | `web/src/components/icons/PanelIcon.tsx` | 改折叠图标形状 |
 
 ### segment/ —— 橡皮分段
 
