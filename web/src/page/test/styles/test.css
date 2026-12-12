@@ -182,13 +182,15 @@
 
 /* 右侧参数列：白底 + 向左边缘投影，靠阴影分出层次 */
 .testLabSide {
-  --side-line: var(--test-line);
-  --side-line-soft: var(--test-line-soft);
-  --side-panel: var(--test-canvas);
-  --side-ink: var(--bgm-text-strong);
-  --side-muted: var(--bgm-text-muted);
-  --side-weak: var(--bgm-text-weak);
-  --side-ok: var(--test-ok);
+  --side-line: #e7e8ed;
+  --side-ink: #292c36;
+  --side-muted: #707684;
+  --side-soft: #f3f4f7;
+  --side-tint: #fff0f3;
+  --side-accent: #bf4561;
+  --side-ok: #359d79;
+  color: var(--side-ink);
+
   position: relative;
   z-index: 2;
   display: flex;
@@ -196,7 +198,7 @@
   min-width: 424px;
   min-height: 0;
   border-left: 1px solid var(--side-line);
-  background: var(--side-panel);
+  background: #fff;
   box-shadow: var(--app-shadow-edge-left);
   transition: transform var(--app-dur-base) var(--app-ease-out);
 }
@@ -206,23 +208,38 @@
   transform: translateX(100%);
 }
 
-/* 参数滚动体 */
+/* 用例滚动体 */
 .testLabSideBody {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  padding: 12px 16px 0;
+  overflow: auto;
+  padding: 20px 21px;
+  scrollbar-width: thin;
+  scrollbar-color: #d6d8de transparent;
 }
 
-/* 面板页签行：白底，只留一条底线 */
+/* 参数表单自行滚动 */
+.testLabSideBody:has(> .paramShell) {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* 参数与用例页签 */
 .testLabTabs {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 18px;
-  height: 50px;
-  padding: 0 16px;
+  gap: 24px;
+  height: 56px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--side-line);
-  background: #fff;
+}
+
+@media (max-height: 800px) {
+  /* 短屏页签 */
+  .testLabTabs {
+    height: 46px;
+  }
 }
 
 /* 面板收起钮：与左侧侧栏的折叠钮同款 */
@@ -263,135 +280,81 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 50px;
+  gap: 7px;
+  height: 100%;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--side-weak);
-  font: 12.5px/1.5 var(--bgm-font);
+  color: var(--side-muted);
+  font: 500 13px/1.5 var(--bgm-font);
   cursor: pointer;
 }
 
-/* 面板页签选中 */
+/* 选中与悬停 */
+.testLabTab:hover,
 .testLabTab[data-on='true'] {
-  color: var(--bgm-text-strong);
+  color: var(--side-accent);
+}
+
+/* 活动页签 */
+.testLabTab[data-on='true'] {
   font-weight: 600;
 }
 
-/* 选中页签的下划线 */
+/* 选中下划线 */
 .testLabTab[data-on='true']::after {
   content: '';
   position: absolute;
+  bottom: -1px;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--bgm-primary);
+  height: 3px;
+  background: var(--side-accent);
+  border-radius: 4px 4px 0 0;
 }
 
-/* 页签上的用例条数 */
-.testLabTabCount {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--side-weak);
-  font: 11px/1.6 var(--bgm-mono);
-}
-
-/* 用例概览条：通过 / 失败 / 待跑与进度 */
+/* 概览与筛选 */
 .testCaseOverview {
-  display: flex;
-  align-items: center;
+  display: grid;
   gap: 12px;
-  padding: 9px 12px;
-  margin-bottom: 10px;
-  border: 1px solid var(--test-line-soft);
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: var(--test-shadow-card);
-  color: var(--side-muted);
-  font: 12px/1.5 var(--bgm-font);
+  margin-bottom: 20px;
 }
 
-/* 概览里的一项 */
-.testCaseStat {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+/* 逐条状态条 */
+.testCaseBar,
+.testCaseFilters {
+  display: flex;
+  gap: 4px;
+}
+
+/* 用例状态段 */
+.testCaseBar i {
+  height: 6px;
+  flex: 1;
+  border-radius: 3px;
+  background: #d7dae1;
+}
+
+/* 通过状态段 */
+.testCaseBar i[data-status='pass'] {
+  background: var(--side-ok);
+}
+
+/* 未通过状态段 */
+.testCaseBar i:not([data-status='pass'], [data-status='idle']) {
+  background: #e96a77;
+}
+
+/* 筛选项 */
+.testCaseFilters .paramBtn {
+  flex: 1;
+  font-size: 12px;
   white-space: nowrap;
 }
 
-/* 概览项的圆点 */
-.testCaseStat i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--bgm-text-disabled);
-}
-
-/* 通过项 */
-.testCaseStat[data-tone='pass'] i {
-  background: var(--side-ok);
-}
-
-/* 失败项 */
-.testCaseStat[data-tone='fail'] i {
-  background: var(--bgm-danger);
-}
-
-/* 概览里的数字 */
-.testCaseStat b {
-  color: var(--side-ink);
-  font-weight: 600;
-}
-
-/* 概览进度条 */
-.testCaseBar {
-  flex: 1;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--test-well);
-  overflow: hidden;
-}
-
-/* 进度条里的通过比例 */
-.testCaseBar i {
-  display: block;
-  width: var(--test-progress, 0%);
-  height: 100%;
-  border-radius: 999px;
-  background: var(--side-ok);
-}
-
-/* 用例分组卡：展示卡外壳，没有表头 */
+/* 场景分组 */
 .testCaseGroup {
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  border: 1px solid #f4e0e1;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: var(--test-shadow-card);
-}
-
-/* 分组卡内第一行：组名与条数 */
-.testCaseGroupHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 0 0 8px;
-  border: 0;
-  background: transparent;
-  color: var(--side-muted);
-  font: 600 11px var(--bgm-mono);
-  letter-spacing: 0.01em;
-}
-
-/* 分组卡头右侧条数 */
-.testCaseGroupHead span:last-child {
-  color: var(--side-weak);
-  font: 10.5px var(--bgm-font);
-  letter-spacing: 0;
+  margin-bottom: 20px;
 }
 
 /* 分组内的行列表 */

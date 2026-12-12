@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
+import { LabIcon } from './LabIcon';
 
 /** 面板页 */
 export type LabPanelTab = 'params' | 'cases';
@@ -42,7 +43,7 @@ export function LabPanelTabs({
           onChange('params');
         }}
       >
-        参数
+        <LabIcon name="tuning" /> 参数
       </button>
       <button
         type="button"
@@ -54,7 +55,7 @@ export function LabPanelTabs({
           onChange('cases');
         }}
       >
-        视觉用例
+        <LabIcon name="play" /> 视觉用例
         <span className="testLabTabCount">{caseCount}</span>
       </button>
       <button

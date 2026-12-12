@@ -1,16 +1,15 @@
 /**
  * 参数表单
  *
- * 职责：按接口 schema 生成配置项行、数组卡与底部动作条。
- * 边界：不读组件实现，不维护字段词表。
+ * 职责：按接口 schema 平铺字段，标量与复杂值各给控件。
+ * 边界：不读业务组件，不决定示例值。
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { ParamField, ParamSchema, ParamType } from '../../types/paramSchema';
 import { isRecord } from '../../utils/labPayload';
-
-/** 路径：对象键与数组下标 */
-type ParamPath = readonly (string | number)[];
+import { FoldSection } from './FoldSection';
+import { LabIcon } from './LabIcon';
 
 /** 模板参数表单入参 */
 export interface SchemaFormProps {
@@ -30,62 +29,9 @@ export interface SchemaFormProps {
   readonly leading?: ReactNode | undefined;
 }
 
-/** 写回路径上的值 */
-function updateAt(root: unknown, path: ParamPath, next: unknown): unknown {
-  if (path.length === 0) return next;
-  const [head, ...rest] = path;
-  if (head === undefined) return next;
-  if (typeof head === 'number') {
-    const list: unknown[] = Array.isArray(root) ? [...(root as unknown[])] : [];
-    list[head] = updateAt(list[head], rest, next);
-    return list;
-  }
-  const record = isRecord(root) ? { ...root } : {};
-  record[head] = updateAt(record[head], rest, next);
-  return record;
-}
-
-/** 删除路径上的键 */
-function removeAt(root: unknown, path: ParamPath): unknown {
-  const head = path[0];
-  if (head === undefined) return root;
-  const rest = path.slice(1);
-  if (typeof head === 'number') {
-    if (!Array.isArray(root)) return root;
-    const list: unknown[] = [...(root as unknown[])];
-    if (rest.length === 0) list.splice(head, 1);
-    else list[head] = removeAt(list[head], rest);
-    return list;
-  }
-  if (!isRecord(root)) return root;
-  const record = { ...root };
-  if (rest.length === 0) delete record[head];
-  else record[head] = removeAt(record[head], rest);
-  return record;
-}
-
-/** 读路径上的值 */
-function readAt(root: unknown, path: ParamPath): unknown {
-  let current = root;
-  for (const part of path) {
-    if (typeof part === 'number') {
-      if (!Array.isArray(current)) return undefined;
-      current = current[part];
-    } else {
-      if (!isRecord(current)) return undefined;
-      current = current[part];
-    }
-  }
-  return current;
-}
-
-/** 路径上的键是否存在 */
-function hasAt(root: unknown, path: ParamPath): boolean {
-  const head = path[path.length - 1];
-  if (path.length === 0 || head === undefined || typeof head === 'number') return true;
-  const parent = readAt(root, path.slice(0, -1));
-  return isRecord(parent) && Object.prototype.hasOwnProperty.call(parent, head);
-}
+/** 草稿解析结果 */
+type ParsedDraft =
+  { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: string };
 
 /** 类型的默认值 */
 function defaultValue(type: ParamType): unknown {
@@ -112,37 +58,71 @@ function defaultValue(type: ParamType): unknown {
   }
 }
 
-/** 追加一条默认条目 */
-function appendAt(
-  path: ParamPath,
-  list: readonly unknown[],
-  item: ParamType,
-  onChangeAt: (path: ParamPath, next: unknown) => void
-): void {
-  onChangeAt(path, [...list, defaultValue(item)]);
+/** 是否用 JSON 框编辑 */
+function isStructured(type: ParamType): boolean {
+  return type.kind === 'object' || type.kind === 'array' || type.kind === 'json';
+}
+
+/** JSON 框的形状提示 */
+function shapeLabel(type: ParamType): string {
+  if (type.kind === 'object') return '对象 · JSON';
+  if (type.kind === 'array') return '数组 · JSON';
+  return 'JSON';
+}
+
+/** 序列化成两空格缩进 */
+function pretty(value: unknown): string {
+  return JSON.stringify(value, null, 2) ?? 'null';
+}
+
+/** 解析 JSON 并核对顶层形状 */
+function parseDraft(text: string, type: ParamType): ParsedDraft {
+  let value: unknown;
+  try {
+    value = JSON.parse(text) as unknown;
+  } catch {
+    return { ok: false, error: 'JSON 格式有误，预览保留上次有效值' };
+  }
+  if (value === null && (type.nullable === true || type.kind === 'json'))
+    return { ok: true, value };
+  if (type.kind === 'array') {
+    return Array.isArray(value)
+      ? { ok: true, value }
+      : { ok: false, error: '这里是数组，请填 [ ]，预览保留上次有效值' };
+  }
+  if (type.kind === 'object') {
+    return isRecord(value)
+      ? { ok: true, value }
+      : { ok: false, error: '这里是对象，请填 { }，预览保留上次有效值' };
+  }
+  return { ok: true, value };
+}
+
+/** JSON 框行数：按内容自适应，夹在 5 到 16 行 */
+function rowCount(text: string): number {
+  return Math.min(16, Math.max(5, text.split('\n').length));
+}
+
+/** 单个字段的编辑入参 */
+interface FieldProps {
+  /** 字段定义 */
+  readonly field: ParamField;
+  /** 当前值 */
+  readonly value: unknown;
+  /** 写回值或移除键 */
+  onChange(next: unknown): void;
 }
 
 /** 标量控件 */
-function ValueControl({
-  field,
-  value,
-  disabled,
-  onChange
-}: {
-  field: ParamField;
-  value: unknown;
-  disabled: boolean;
-  onChange(next: unknown): void;
-}): ReactNode {
-  const type = field.type;
+function ScalarControl({ field, value, onChange }: FieldProps): ReactNode {
+  const { name, type } = field;
   if (type.kind === 'enum') {
     const values = type.values ?? [];
     const current = values.find(item => String(item) === String(value));
     return (
       <select
         className="paramInput"
-        aria-label={field.name}
-        disabled={disabled}
+        aria-label={name}
         value={current === undefined ? '' : String(current)}
         onChange={event => {
           const picked = values.find(item => String(item) === event.target.value);
@@ -162,8 +142,7 @@ function ValueControl({
     return (
       <select
         className="paramInput"
-        aria-label={field.name}
-        disabled={disabled}
+        aria-label={name}
         value={typeof value === 'boolean' ? String(value) : ''}
         onChange={event => {
           onChange(event.target.value === '' ? null : event.target.value === 'true');
@@ -181,8 +160,7 @@ function ValueControl({
         className="paramInput paramMono"
         type="number"
         step="any"
-        aria-label={field.name}
-        disabled={disabled}
+        aria-label={name}
         placeholder="未设置"
         value={typeof value === 'number' ? String(value) : ''}
         onChange={event => {
@@ -192,29 +170,12 @@ function ValueControl({
       />
     );
   }
-  const text = typeof value === 'string' ? value : '';
-  if (text.length > 60) {
-    return (
-      <textarea
-        className="paramInput paramArea"
-        aria-label={field.name}
-        disabled={disabled}
-        placeholder="未设置"
-        rows={3}
-        value={text}
-        onChange={event => {
-          onChange(event.target.value);
-        }}
-      />
-    );
-  }
   return (
     <input
       className="paramInput"
-      aria-label={field.name}
-      disabled={disabled}
+      aria-label={name}
       placeholder="未设置"
-      value={text}
+      value={typeof value === 'string' ? value : ''}
       onChange={event => {
         onChange(event.target.value);
       }}
@@ -222,403 +183,156 @@ function ValueControl({
   );
 }
 
-/** JSON 编辑框 */
-function JsonArea({
-  field,
-  value,
-  disabled,
-  onChange
-}: {
-  field: ParamField;
-  value: unknown;
-  disabled: boolean;
-  onChange(next: unknown): void;
-}): ReactNode {
-  const serialized = JSON.stringify(value, null, 1) ?? 'null';
-  const [text, setText] = useState(serialized);
+/** JSON 草稿、校验与格式化 */
+function useJsonDraft(type: ParamType, value: unknown, onChange: (next: unknown) => void) {
+  const [text, setText] = useState(() => pretty(value));
   const [error, setError] = useState<string | null>(null);
+  const emitted = useRef<unknown>(value);
   useEffect(() => {
-    setText(serialized);
+    if (value === emitted.current) return;
+    emitted.current = value;
+    setText(pretty(value));
     setError(null);
-  }, [serialized]);
-  const apply = (): void => {
-    try {
-      onChange(JSON.parse(text) as unknown);
-      setError(null);
-    } catch {
-      setError('JSON 语法有误');
+  }, [value]);
+  const sync = (next: unknown): void => {
+    emitted.current = next;
+    setText(pretty(next));
+    setError(null);
+  };
+  const apply = (next: string): void => {
+    setText(next);
+    const parsed = parseDraft(next, type);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
     }
+    setError(null);
+    emitted.current = parsed.value;
+    onChange(parsed.value);
+  };
+  const format = (): void => {
+    apply(pretty(value));
+  };
+  return { text, error, apply, format, sync };
+}
+
+/** 单个字段行：折叠、可选开关与控件 */
+function Field({ field, value, onChange }: FieldProps): ReactNode {
+  const { name, type, required } = field;
+  const present = required || value !== undefined;
+  const [open, setOpen] = useState(false);
+  const [stash, setStash] = useState<unknown>(undefined);
+  const draft = useJsonDraft(type, value, onChange);
+  const structured = isStructured(type);
+  const enable = (next: boolean): void => {
+    if (!next) {
+      setStash(value);
+      onChange(undefined);
+      return;
+    }
+    const restored = stash ?? defaultValue(type);
+    draft.sync(restored);
+    setOpen(true);
+    onChange(restored);
   };
   return (
-    <>
-      <textarea
-        className="paramInput paramArea"
-        aria-label={field.name}
-        disabled={disabled}
-        value={text}
-        onChange={event => setText(event.target.value)}
-        onBlur={apply}
-        spellCheck={false}
-      />
-      {error === null ? null : <span className="paramError">{error}</span>}
-    </>
-  );
-}
-
-/** 可选字段的开关 */
-function PresenceCheck({
-  label,
-  present,
-  onChange
-}: {
-  label: string;
-  present: boolean;
-  onChange(next: boolean): void;
-}): ReactNode {
-  return (
-    <input
-      type="checkbox"
-      className="paramCheck"
-      aria-label={`${label} 是否传入`}
-      checked={present}
-      onChange={event => {
-        onChange(event.target.checked);
-      }}
-    />
-  );
-}
-
-/** 一条数组记录 */
-function ItemCard({
-  fields,
-  index,
-  path,
-  root,
-  onChangeAt,
-  onRemoveAt,
-  onRemove
-}: {
-  fields: readonly ParamField[];
-  index: number;
-  path: ParamPath;
-  root: unknown;
-  onChangeAt(path: ParamPath, next: unknown): void;
-  onRemoveAt(path: ParamPath): void;
-  onRemove(): void;
-}): ReactNode {
-  return (
-    <article className="paramItem">
-      <div className="paramItemHead">
-        <span className="paramItemNo">第 {index + 1} 项</span>
-        <button type="button" className="paramRemove" onClick={onRemove}>
-          删除
-        </button>
-      </div>
-      <div className="paramGrid">
-        {fields.map(field => (
-          <FieldCell
-            key={field.name}
-            field={field}
-            path={path}
-            root={root}
-            onChangeAt={onChangeAt}
-            onRemoveAt={onRemoveAt}
-          />
-        ))}
-      </div>
-    </article>
-  );
-}
-
-/** 数组编辑区 */
-function ArrayEditor({
-  field,
-  path,
-  root,
-  onChangeAt,
-  onRemoveAt,
-  disabled
-}: {
-  field: ParamField;
-  path: ParamPath;
-  root: unknown;
-  onChangeAt(path: ParamPath, next: unknown): void;
-  onRemoveAt(path: ParamPath): void;
-  disabled: boolean;
-}): ReactNode {
-  const item = field.type.item;
-  const current = readAt(root, path);
-  const list: unknown[] = Array.isArray(current) ? (current as unknown[]) : [];
-  if (item === undefined || item.kind === 'json') {
-    return (
-      <JsonArea
-        field={field}
-        value={current}
-        disabled={disabled}
-        onChange={next => {
-          onChangeAt(path, next);
+    <div className="paramField">
+      <FoldSection
+        title={name}
+        lead={
+          <>
+            {required ? (
+              <b className="paramReq" title="必填">
+                *
+              </b>
+            ) : null}
+            {structured ? <small className="paramHint">{shapeLabel(type)}</small> : null}
+          </>
+        }
+        actions={
+          <>
+            {structured && present ? (
+              <button type="button" className="paramFormat" onClick={draft.format}>
+                格式化
+              </button>
+            ) : null}
+            {required ? null : (
+              <input
+                type="checkbox"
+                className="paramCheck"
+                aria-label={`${name} 是否传入`}
+                checked={present}
+                onChange={event => {
+                  enable(event.target.checked);
+                }}
+              />
+            )}
+          </>
+        }
+        open={present && open}
+        interactive={present}
+        onToggle={() => {
+          setOpen(!open);
         }}
-      />
-    );
-  }
-  const add = (
-    <button
-      type="button"
-      className="paramAdd"
-      disabled={disabled}
-      onClick={() => {
-        appendAt(path, list, item, onChangeAt);
-      }}
-    >
-      + 添加一项
-    </button>
+      >
+        {structured ? (
+          <div className="paramJson">
+            <textarea
+              className="paramInput paramArea"
+              aria-label={name}
+              aria-invalid={draft.error !== null}
+              aria-describedby={draft.error === null ? undefined : `${name}-error`}
+              rows={rowCount(draft.text)}
+              value={draft.text}
+              onChange={event => {
+                draft.apply(event.target.value);
+              }}
+              spellCheck={false}
+            />
+            {draft.error === null ? null : (
+              <span className="paramError" role="alert" id={`${name}-error`}>
+                {draft.error}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="paramValue">
+            <ScalarControl field={field} value={value} onChange={onChange} />
+          </div>
+        )}
+      </FoldSection>
+    </div>
   );
-  if (item.kind === 'object') {
-    const fields = item.fields ?? [];
-    return (
-      <>
-        {list.length === 0 ? <p className="paramEmpty">还没有条目。</p> : null}
-        {list.map((_entry, index) => (
-          <ItemCard
-            key={index}
-            fields={fields}
-            index={index}
-            path={[...path, index]}
-            root={root}
-            onChangeAt={onChangeAt}
-            onRemoveAt={onRemoveAt}
-            onRemove={() => {
-              const next = [...list];
-              next.splice(index, 1);
-              onChangeAt(path, next);
-            }}
-          />
-        ))}
-        {add}
-      </>
-    );
-  }
+}
+
+/** 一组字段的编辑入参 */
+interface FieldsProps {
+  /** 字段定义 */
+  readonly fields: readonly ParamField[];
+  /** 当前对象 */
+  value: unknown;
+  /** 写回修改后的对象 */
+  onChange(next: unknown): void;
+}
+
+/** 按顺序平铺字段，可选键取消时从对象移除 */
+function Fields({ fields, value, onChange }: FieldsProps): ReactNode {
+  const record = isRecord(value) ? value : {};
   return (
-    <>
-      {list.length === 0 ? <p className="paramEmpty">还没有条目。</p> : null}
-      {list.map((entry, index) => (
-        <div className="paramListRow" key={index}>
-          <ValueControl
-            field={{ name: `条目 ${index + 1}`, required: false, type: item }}
-            value={entry}
-            disabled={disabled}
-            onChange={next => {
-              const updated = [...list];
-              updated[index] = next;
-              onChangeAt(path, updated);
-            }}
-          />
-          <button
-            type="button"
-            className="paramRemove"
-            aria-label="删除条目"
-            onClick={() => {
-              const updated = [...list];
-              updated.splice(index, 1);
-              onChangeAt(path, updated);
-            }}
-          >
-            删除
-          </button>
-        </div>
+    <div className="paramFields">
+      {fields.map(field => (
+        <Field
+          key={field.name}
+          field={field}
+          value={record[field.name]}
+          onChange={next => {
+            const updated = { ...record };
+            if (next === undefined) delete updated[field.name];
+            else updated[field.name] = next;
+            onChange(updated);
+          }}
+        />
       ))}
-      {add}
-    </>
-  );
-}
-
-/** 对象编辑区 */
-function ObjectBox({
-  field,
-  path,
-  root,
-  onChangeAt,
-  onRemoveAt
-}: {
-  field: ParamField;
-  path: ParamPath;
-  root: unknown;
-  onChangeAt(path: ParamPath, next: unknown): void;
-  onRemoveAt(path: ParamPath): void;
-}): ReactNode {
-  return (
-    <div className="paramBox">
-      <div className="paramGrid">
-        {(field.type.fields ?? []).map(child => (
-          <FieldCell
-            key={child.name}
-            field={child}
-            path={path}
-            root={root}
-            onChangeAt={onChangeAt}
-            onRemoveAt={onRemoveAt}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** 字段控件：按类型选表单 */
-function FieldBody({
-  field,
-  path,
-  root,
-  onChangeAt,
-  onRemoveAt,
-  disabled
-}: {
-  field: ParamField;
-  path: ParamPath;
-  root: unknown;
-  onChangeAt(path: ParamPath, next: unknown): void;
-  onRemoveAt(path: ParamPath): void;
-  disabled: boolean;
-}): ReactNode {
-  if (field.type.kind === 'object') {
-    return (
-      <ObjectBox
-        field={field}
-        path={path}
-        root={root}
-        onChangeAt={onChangeAt}
-        onRemoveAt={onRemoveAt}
-      />
-    );
-  }
-  if (field.type.kind === 'array') {
-    return (
-      <ArrayEditor
-        field={field}
-        path={path}
-        root={root}
-        onChangeAt={onChangeAt}
-        onRemoveAt={onRemoveAt}
-        disabled={disabled}
-      />
-    );
-  }
-  if (field.type.kind === 'json') {
-    return (
-      <JsonArea
-        field={field}
-        value={readAt(root, path)}
-        disabled={disabled}
-        onChange={next => {
-          onChangeAt(path, next);
-        }}
-      />
-    );
-  }
-  return (
-    <ValueControl
-      field={field}
-      value={readAt(root, path)}
-      disabled={disabled}
-      onChange={next => {
-        onChangeAt(path, next);
-      }}
-    />
-  );
-}
-
-/** 网格里的一个字段 */
-function FieldCell({
-  field,
-  path,
-  root,
-  onChangeAt,
-  onRemoveAt
-}: {
-  field: ParamField;
-  path: ParamPath;
-  root: unknown;
-  onChangeAt(path: ParamPath, next: unknown): void;
-  onRemoveAt(path: ParamPath): void;
-}): ReactNode {
-  const full = [...path, field.name];
-  const present = field.required ? true : hasAt(root, full);
-  const complex = field.type.kind === 'object' || field.type.kind === 'array';
-  const wide = complex || /url|href|link|image|cover|avatar|icon/i.test(field.name);
-  return (
-    <div className="paramField" data-span={wide ? '2' : '1'}>
-      <span className="paramLabel">
-        {field.name}
-        {field.required ? (
-          <em className="paramReq">必填</em>
-        ) : (
-          <PresenceCheck
-            label={field.name}
-            present={present}
-            onChange={next => {
-              if (next) onChangeAt(full, defaultValue(field.type));
-              else onRemoveAt(full);
-            }}
-          />
-        )}
-      </span>
-      <FieldBody
-        field={field}
-        path={full}
-        root={root}
-        onChangeAt={onChangeAt}
-        onRemoveAt={onRemoveAt}
-        disabled={!present}
-      />
-    </div>
-  );
-}
-
-/** 顶层的一个参数 */
-function ParamRow({
-  field,
-  path,
-  root,
-  onChangeAt,
-  onRemoveAt
-}: {
-  field: ParamField;
-  path: ParamPath;
-  root: unknown;
-  onChangeAt(path: ParamPath, next: unknown): void;
-  onRemoveAt(path: ParamPath): void;
-}): ReactNode {
-  const full = [...path, field.name];
-  const present = field.required ? true : hasAt(root, full);
-  const list = readAt(root, full);
-  return (
-    <div className="param" data-off={present ? 'false' : 'true'}>
-      <div className="paramHead">
-        <span className="paramName">{field.name}</span>
-        {field.required ? (
-          <span className="paramReq">必填</span>
-        ) : (
-          <PresenceCheck
-            label={field.name}
-            present={present}
-            onChange={next => {
-              if (next) onChangeAt(full, defaultValue(field.type));
-              else onRemoveAt(full);
-            }}
-          />
-        )}
-        {field.type.kind === 'array' && Array.isArray(list) ? (
-          <span className="paramNote">{list.length} 条</span>
-        ) : null}
-      </div>
-      <FieldBody
-        field={field}
-        path={full}
-        root={root}
-        onChangeAt={onChangeAt}
-        onRemoveAt={onRemoveAt}
-        disabled={!present}
-      />
     </div>
   );
 }
@@ -663,7 +377,7 @@ function RawEditor({
       />
       {error === null ? null : <span className="paramError">{error}</span>}
       <div className="paramRawActions">
-        <button type="button" className="paramBtn paramBtnAuto" onClick={apply}>
+        <button type="button" className="paramBtn paramAccent" onClick={apply}>
           应用
         </button>
       </div>
@@ -682,45 +396,39 @@ export function SchemaForm({
   leading
 }: SchemaFormProps): ReactNode {
   const [rawOpen, setRawOpen] = useState(false);
-  const changeAt = (path: ParamPath, next: unknown): void => {
-    onChange(updateAt(value, path, next));
-  };
-  const removePath = (path: ParamPath): void => {
-    onChange(removeAt(value, path));
-  };
+  const [revision, resetForm] = useState(0);
   return (
     <div className="paramShell">
-      <div className="paramForm">
-        {leading}
-        {rawOpen ? (
-          <RawEditor label={rawLabel} hook={rawHook} value={value} onChange={onChange} />
-        ) : (
-          schema.fields.map(field => (
-            <ParamRow
-              key={field.name}
-              field={field}
-              path={[]}
-              root={value}
-              onChangeAt={changeAt}
-              onRemoveAt={removePath}
-            />
-          ))
-        )}
+      {leading === undefined ? null : <div className="paramLeading">{leading}</div>}
+      <div className="paramForm" key={revision} hidden={rawOpen}>
+        <Fields fields={schema.fields} value={value} onChange={onChange} />
+      </div>
+      <div className="paramForm" key={`raw-${revision}`} hidden={!rawOpen}>
+        <RawEditor label={rawLabel} hook={rawHook} value={value} onChange={onChange} />
       </div>
       <div className="paramFoot">
-        <button type="button" className="paramBtn" onClick={onReset}>
+        <button
+          type="button"
+          className="paramBtn"
+          onClick={() => {
+            resetForm(n => n + 1);
+            onReset();
+          }}
+        >
+          <LabIcon name="reset" />
           重置示例
         </button>
         <button
           type="button"
-          className="paramBtn"
+          className="paramBtn paramAccent"
           data-lab-raw-toggle={rawHook ? '' : undefined}
           aria-pressed={rawOpen}
           onClick={() => {
             setRawOpen(!rawOpen);
           }}
         >
-          {rawLabel}
+          <LabIcon name={rawOpen ? 'tuning' : 'code'} />
+          {rawOpen ? '返回表单' : rawLabel}
         </button>
       </div>
     </div>

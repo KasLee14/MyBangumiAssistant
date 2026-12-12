@@ -126,297 +126,367 @@
   letter-spacing: 0.02em;
 }
 
-/* 表单外壳：内容 + 固定动作条 */
+/* 固定底栏，正文独立滚动 */
 .paramShell {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
 }
 
-/* 参数列表 */
+/* 面板顶部附加控件 */
+.paramLeading {
+  flex: none;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--side-line);
+}
+
+/* 参数正文 */
 .paramForm {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 20px 22px;
+  scroll-padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #d6d8de transparent;
 }
 
-/* 顶层参数：标签行 + 控件 */
-.param {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
+/* 顶部附加控件后正文贴紧 */
+.paramLeading + .paramForm {
+  padding-top: 0;
 }
 
-/* 未勾选的可选参数 */
-.param[data-off='true'] .paramName,
-.param[data-off='true'] .paramInput,
-.param[data-off='true'] .paramBox,
-.param[data-off='true'] .paramItem {
-  opacity: 0.45;
+/* 字段列表 */
+.paramFields {
+  display: block;
 }
 
-/* 参数标签行 */
-.paramHead {
+/* 字段行 */
+.paramField {
+  padding: 12px 0;
+  border-bottom: 1px solid #eeeff3;
+}
+
+/* 末行去掉分隔线 */
+.paramField:last-child {
+  border-bottom: 0;
+}
+
+/* 折叠头 */
+.foldHead {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
-/* 参数名 */
-.paramName {
-  color: #2f2b2c;
-  font: 500 12px/1.4 var(--bgm-font);
-}
-
-/* 必填标记 */
-.paramReq {
-  color: #d4380d;
-  font: 11px/1.4 var(--bgm-font);
-}
-
-/* 可选字段的勾选框 */
-.paramCheck {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--bgm-primary);
+/* 折叠标题 */
+.foldTitle {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--side-ink);
+  font: 600 13px/1.5 var(--bgm-font);
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-/* 标签行右侧的条数 */
-.paramNote {
-  margin-left: auto;
-  color: var(--bgm-text-weak);
-  font: 11px/1.4 var(--bgm-mono);
+/* 标题悬停 */
+.foldTitle:hover {
+  color: var(--side-accent);
 }
 
-/* 控件：标签下方的通栏输入 */
+/* 折叠箭头 */
+.foldTitle::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid #9096a3;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+
+/* 展开态箭头向下 */
+.foldTitle[aria-expanded='true']::before {
+  transform: rotate(45deg);
+}
+
+/* 不可折叠的标题 */
+.foldTitleIdle {
+  padding-left: 13px;
+  color: var(--side-muted);
+  cursor: default;
+}
+
+/* 不可折叠不显示箭头 */
+.foldTitleIdle::before {
+  content: none;
+}
+
+/* 折叠头右侧动作 */
+.foldActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* 右侧计数 */
+.foldMeta {
+  color: var(--side-muted);
+  font: var(--app-font-note);
+  white-space: nowrap;
+}
+
+/* 必填星号 */
+.paramReq {
+  color: var(--side-accent);
+  font: 600 13px/1 var(--bgm-font);
+}
+
+/* JSON 框形状提示 */
+.paramHint {
+  color: var(--side-muted);
+  font: 11.5px/1.4 var(--bgm-font);
+  white-space: nowrap;
+}
+
+/* 格式化按钮 */
+.paramFormat {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--side-muted);
+  font: 12px/1.5 var(--bgm-font);
+  cursor: pointer;
+}
+
+/* 格式化悬停 */
+.paramFormat:hover {
+  background: var(--side-tint);
+  color: var(--side-accent);
+}
+
+/* 可选字段传入复选框 */
+.paramCheck {
+  flex: none;
+  height: 15px;
+  width: 15px;
+  margin: 0;
+  accent-color: var(--side-accent);
+  cursor: pointer;
+}
+
+/* 标量控件外壳 */
+.paramValue {
+  margin-top: 8px;
+}
+
+/* JSON 框外壳 */
+.paramJson {
+  margin-top: 8px;
+}
+
+/* 参数输入框 */
 .paramInput {
   width: 100%;
   min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid #e3e0e1;
-  border-radius: 6px;
+  padding: 6px 9px;
+  border: 1px solid #dfe1e7;
+  border-radius: 7px;
   background: #fff;
-  color: #23201f;
+  color: var(--side-ink);
   font: 13px/1.5 var(--bgm-font);
-  outline: none;
+  text-overflow: ellipsis;
 }
 
-/* 控件聚焦 */
+/* 输入反馈 */
+.paramInput:hover,
 .paramInput:focus {
-  border-color: var(--bgm-primary);
-  box-shadow: 0 0 0 3px rgba(236, 101, 112, 0.1);
+  border-color: var(--side-accent);
 }
 
-/* 控件禁用 */
-.paramInput:disabled {
-  background: #f7f6f7;
-  color: var(--bgm-text-weak);
-  cursor: not-allowed;
+/* 聚焦输入框 */
+.paramInput:focus {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--side-tint);
 }
 
-/* 等宽控件 */
-.paramMono {
-  font-family: var(--bgm-mono);
-  font-size: 11.5px;
+/* 数值与多行文本 */
+.paramMono,
+.paramArea {
+  font: 12px/1.6 var(--bgm-mono);
 }
 
 /* 多行控件 */
 .paramArea {
-  min-height: 92px;
-  font: 12px/1.5 var(--bgm-mono);
   resize: vertical;
+  min-height: 96px;
 }
 
-/* 字段错误 */
+/* JSON 文本框 */
+.paramJson .paramArea {
+  padding: 9px 12px;
+  border-color: #e6e7ec;
+  border-radius: 7px;
+  background: #fafafc;
+  font: 12.5px/1.65 var(--bgm-mono);
+  tab-size: 2;
+}
+
+/* JSON 聚焦后转白底 */
+.paramJson .paramArea:focus {
+  background: #fff;
+}
+
+/* 语法错误 */
 .paramError {
+  display: block;
+  margin-top: 5px;
   color: var(--bgm-danger);
-  font: var(--app-font-tiny);
+  font: var(--app-font-note);
 }
 
-/* 嵌套对象：浅灰块 */
-.paramBox {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid #ece9ea;
-  border-radius: 8px;
-  background: #f7f6f7;
-}
-
-/* 两列字段网格 */
-.paramGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-}
-
-/* 网格里的字段 */
-.paramField {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* 复杂字段占两列 */
-.paramField[data-span='2'] {
-  grid-column: 1 / -1;
-}
-
-/* 字段名 */
-.paramLabel {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  color: var(--bgm-text-muted);
-  font: 12px/1.4 var(--bgm-font);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 数组卡片 */
-.paramItem {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 8px 10px;
-  border: 1px solid #e3e0e1;
-  border-radius: 8px;
-  background: #fff;
-}
-
-/* 卡片头 */
-.paramItemHead {
-  display: flex;
-  align-items: center;
+/* 边界状态行 */
+.param {
+  min-height: 36px;
   justify-content: space-between;
-  gap: 8px;
+  font: 500 13px/1.5 var(--bgm-font);
 }
 
-/* 卡片编号 */
-.paramItemNo {
-  color: var(--bgm-text-muted);
-  font: 600 12px/1.4 var(--bgm-font);
-}
-
-/* 删除按钮 */
-.paramRemove {
-  padding: 2px 8px;
-  border: 1px solid #e3e0e1;
-  border-radius: 4px;
-  background: #fff;
-  color: var(--bgm-text-muted);
-  font: 12px/1.4 var(--bgm-font);
-  cursor: pointer;
-}
-
-/* 删除悬停 */
-.paramRemove:hover:not(:disabled) {
-  border-color: #d4380d;
-  color: #d4380d;
-}
-
-/* 添加：整行虚线 */
-.paramAdd {
-  width: 100%;
-  padding: 8px;
-  border: 1px dashed #e3e0e1;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--bgm-primary-text);
-  font: 13px/1.4 var(--bgm-font);
-  cursor: pointer;
-}
-
-/* 添加悬停 */
-.paramAdd:hover:not(:disabled) {
-  border-color: var(--bgm-primary);
-  background: rgba(236, 101, 112, 0.05);
-}
-
-/* 添加禁用 */
-.paramAdd:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-/* 标量数组行 */
-.paramListRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-/* 空态 */
-.paramEmpty {
-  margin: 0 0 8px;
-  color: var(--bgm-text-weak);
-  font: 12px var(--bgm-font);
-}
-
-/* 底部动作条 */
+/* 边界状态按钮与下拉 */
+.param,
+.paramHead,
+.paramStep,
 .paramFoot {
-  position: sticky;
-  bottom: 0;
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin: auto -16px 0;
-  padding: 10px 16px 12px;
-  border-top: 1px solid #e6e3e4;
-  background: #fff;
 }
 
-/* 底部按钮 */
-.paramBtn {
-  flex: 1;
-  padding: 7px 12px;
-  border: 1px solid #e3e0e1;
-  border-radius: 6px;
-  background: #fff;
-  color: #2f2b2c;
-  font: 13px/1.4 var(--bgm-font);
+/* 分段控制底座 */
+.paramStep {
+  background: var(--side-soft);
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+}
+
+/* 参数动作按钮 */
+.paramBtn,
+.paramStepBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--side-muted);
+  background: transparent;
+  cursor: pointer;
+  font: 500 13px/1.5 var(--bgm-font);
+  transition:
+    background var(--app-dur-fast),
+    color var(--app-dur-fast);
+}
+
+/* 操作反馈 */
+.paramBtn:hover,
+.paramStepBtn:hover,
+.paramAccent {
+  background: var(--side-tint);
+  color: var(--side-accent);
+}
+
+/* 强调按钮悬停 */
+.paramAccent:hover {
+  background: var(--side-accent);
+  color: white;
+}
+
+/* 切换边界状态 */
+.paramStepBtn {
+  width: 28px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* 边界状态下拉 */
+.paramStep .paramInput {
+  height: 28px;
+  width: auto;
+  border: 0;
+  padding: 0 6px;
   cursor: pointer;
 }
 
-/* 按钮悬停 */
-.paramBtn:hover {
-  border-color: #d6d1d2;
-  background: #fdfbfb;
-}
-
-/* 原始参数已展开 */
-.paramBtn[aria-pressed='true'] {
-  border-color: #eccfd2;
-  background: #fbf2f3;
-  color: var(--bgm-primary-text);
-}
-
-/* 自适应宽度按钮 */
-.paramBtnAuto {
+/* 固定底部操作 */
+.paramFoot {
   flex: none;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid var(--side-line);
+  background: #fff;
 }
 
-/* 原始参数块 */
+/* 底栏按钮 */
+.paramFoot .paramBtn {
+  height: 34px;
+}
+
+/* 底栏强调操作 */
+.paramFoot .paramAccent {
+  padding: 0 12px;
+}
+
+/* 原始参数编辑区 */
 .paramRaw {
   display: flex;
   flex-direction: column;
+  min-height: 100%;
   gap: 8px;
 }
 
 /* 原始参数文本框 */
 .paramRawArea {
   min-height: 260px;
+  flex: 1;
 }
 
-/* 原始参数动作行 */
-.paramRawActions {
-  display: flex;
-  gap: 8px;
+/* 用例概览标题 */
+.testCaseOverview strong {
+  font: 600 15px/1.6 var(--bgm-font);
+  overflow-wrap: anywhere;
+}
+
+/* 用例筛选选中态 */
+.testCaseFilters .paramBtn[aria-pressed='true'] {
+  background: var(--side-tint);
+  color: var(--side-accent);
+}
+
+/* 页签计数 */
+.testLabTabCount {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--side-soft);
+  color: #666b77;
+  font: 12px/18px var(--bgm-mono);
+}
+
+@media (max-height: 800px) {
+  /* 短屏底栏 */
+  .paramFoot {
+    padding-block: 8px;
+  }
 }

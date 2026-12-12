@@ -52,6 +52,16 @@ export interface LabParamsProps {
   onCollapse(): void;
 }
 
+/** 取相邻边界状态，首尾循环 */
+function stepCase(state: LabCase, delta: number): LabCase {
+  const index = Math.max(
+    0,
+    LAB_CASES.findIndex(option => option.key === state)
+  );
+  const next = (index + delta + LAB_CASES.length) % LAB_CASES.length;
+  return LAB_CASES[next]?.key ?? state;
+}
+
 /** 组件工作台右侧面板 */
 export function LabParams({
   schema,
@@ -84,6 +94,7 @@ export function LabParams({
       {tab === 'params' ? (
         <div className="testLabSideBody">
           <SchemaForm
+            key={schema.interface}
             schema={schema}
             value={payload}
             onChange={onPayload}
@@ -91,29 +102,53 @@ export function LabParams({
             rawLabel="原始载荷"
             rawHook
             leading={
-              <label className="param">
+              <div className="param">
                 <span className="paramHead">
                   <span className="paramName">边界状态</span>
                 </span>
-                <select
-                  className="paramInput"
-                  value={state}
-                  onChange={event => {
-                    onState(event.target.value as LabCase);
-                  }}
-                >
-                  {LAB_CASES.map(option => (
-                    <option key={option.key} value={option.key}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="paramStep">
+                  <button
+                    type="button"
+                    className="paramStepBtn"
+                    aria-label="上一个边界状态"
+                    onClick={() => {
+                      onState(stepCase(state, -1));
+                    }}
+                  >
+                    ‹
+                  </button>
+                  <select
+                    className="paramInput"
+                    aria-label="边界状态"
+                    value={state}
+                    onChange={event => {
+                      onState(event.target.value as LabCase);
+                    }}
+                  >
+                    {LAB_CASES.map(option => (
+                      <option key={option.key} value={option.key}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="paramStepBtn"
+                    aria-label="下一个边界状态"
+                    onClick={() => {
+                      onState(stepCase(state, 1));
+                    }}
+                  >
+                    ›
+                  </button>
+                </div>
+              </div>
             }
           />
         </div>
       ) : (
         <LabCaseList
+          key={schema.interface}
           cases={cases}
           runs={runs}
           busy={busy}
