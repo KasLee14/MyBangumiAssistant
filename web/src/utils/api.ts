@@ -19,8 +19,6 @@ import type {
   EvalCatalogView,
   EvalProgressView,
   EvalRunView,
-  InteractionCatalogView,
-  InteractionRunView,
   ModelPayload,
   ModelsView,
   MyCollectionsView,
@@ -268,21 +266,6 @@ export function forgetVisualCases(): void {
 /** 执行视觉回归；结果逐条写进进度，这里等整批结束 */
 export function runVisualRegression(payload: VisualRunPayload): Promise<{ runs: VisualRunView[] }> {
   return post<VisualRunPayload, { runs: VisualRunView[] }>(API_PATHS.visualRun, payload);
-}
-
-/** 读某个模板的交互用例清单 */
-export function fetchInteractionCases(template: string): Promise<InteractionCatalogView> {
-  return get<InteractionCatalogView>(
-    `${API_PATHS.interactionCases}?template=${encodeURIComponent(template)}`
-  );
-}
-
-/** 执行交互用例；结果直接返回，不写记录 */
-export function runInteraction(payload: {
-  caseIds?: readonly string[];
-  origin?: string;
-}): Promise<{ runs: InteractionRunView[] }> {
-  return post<typeof payload, { runs: InteractionRunView[] }>(API_PATHS.interactionRun, payload);
 }
 
 /** 读视觉进度；session 时只返回本次结果 */

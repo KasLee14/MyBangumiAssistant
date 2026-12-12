@@ -33,7 +33,6 @@ import {
   runVisualRegression
 } from '../../utils/api';
 import { CaseDialog } from './components/CaseDialog';
-import { InteractionWorkbench } from './components/InteractionWorkbench';
 import { LabKindList } from './components/lab/LabKindList';
 import { LabTemplateList } from './components/lab/LabTemplateList';
 import { LabParams } from './components/LabParams';
@@ -48,10 +47,9 @@ import type { LabCase, LabView } from './types/lab';
 import { isBad, staleCount } from './utils/cases';
 import { cloneSample } from './utils/labPayload';
 
-/** 四个视图 */
+/** 三个视图 */
 const TABS = [
   { value: 'template', label: '模板' },
-  { value: 'interaction', label: '交互' },
   { value: 'lab', label: '组件' },
   { value: 'records', label: '记录' }
 ];
@@ -64,7 +62,7 @@ const POLL_MS = 700;
 
 /** 取查询串里的视图，非法值回落组件工作台 */
 function tabOf(value: string | null): string {
-  if (value === 'template' || value === 'interaction' || value === 'records') return value;
+  if (value === 'template' || value === 'records') return value;
   return 'lab';
 }
 
@@ -322,7 +320,7 @@ export function TestPage(): ReactNode {
   const switchTab = (next: string): void => {
     update(p => {
       p.set('tab', next);
-      if (next === 'template' || next === 'interaction') p.set('template', template.id);
+      if (next === 'template') p.set('template', template.id);
       else p.delete('template');
     });
   };
@@ -498,8 +496,6 @@ export function TestPage(): ReactNode {
               />
             )}
           </div>
-        ) : tab === 'interaction' ? (
-          <InteractionWorkbench template={template.id} />
         ) : (
           <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <TemplateWorkbench template={template} props={templateProps} />

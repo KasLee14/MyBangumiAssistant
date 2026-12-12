@@ -40,7 +40,7 @@
 | `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
 | `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts` 18 条直调 + 8 条冒烟；`prompts.ts` 15 条组件 + 26 条需求）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
 | `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 103 条：9 条 SubjectList 容器与行为 + 11 条 SubjectCards 模板形态 + 9 条 Tiles 模板形态 + 11 条 CharacterGroups 模板形态 + 61 条其余模板形态 + 2 条自检；每条断言带一句说明，期望值由 `describeAssert` 统一拼）、浏览器定位、代理与启动（`utils/web/browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度/测试记录（`store.ts`：全量执行落一份记录，保留最近 20 份）、执行器（`run.ts`：先截图再跑断言、断言全跑不早停、视觉与断言两个结论分开回传）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/records`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、加模板用例、加断言、改阈值、改执行步骤、改记录保留、排查截图差异 |
-| `bangumi/src/utils/web/interaction/` | **交互回归**：点击、当前地址与新标签页断言；四条用例（模板切换、两条头像砖外链、作品卡外链），测试页「交互」页签按模板列出，CLI 是 `check:interaction`，不进门禁 | 改点击流程、加跳转断言 |
+| `bangumi/src/utils/web/interaction/` | **交互回归**：点击、当前地址与新标签页断言；四条用例（模板切换、两条头像砖外链、作品卡外链），只走 CLI（`check:interaction`），不进门禁 | 改点击流程、加跳转断言 |
 | `bangumi/src/utils/web/error-view.ts` | `exceptionErrorView`：异常 → 脱敏文本 + 结构化诊断 | 改错误呈现 |
 | `bangumi/src/utils/web/suggest.ts` | **追问推荐**：系统提示词按「能做到的事 / 做不到的事（连提都不要提）+ 合格示例」写、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；排除词分两层——`WRITE_OR_PRIVATE`（我的收藏 / 我的评分 / 打分 / 标记 / 想看 / 看过 / 登录 / 账号 / 密码 / 私密 / 私有）与 `OFF_SITE`（官网 / 官方网站 / 前导页 / PV / 预告 / 配信 / 播放 / 下载 / 种子 / 磁力 / bilibili / B站 / 弹幕 / 销量 / 访谈 / 字幕组）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
 
@@ -301,4 +301,4 @@
 
 视觉回归同理：`bangumi/scripts/run-visual.mjs` 有三个子命令（`test` / `reference` / `approve`），对应根脚本 `check:visual` 与 `visual:approve`；它需要宿主已在跑（默认 `http://127.0.0.1:8787`），访问令牌用 `--token` 或 `BGM_VISUAL_TOKEN` 传。执行器固定有头运行，不再有无头模式。视觉回归也**不进门禁**。
 
-交互回归走 `bangumi/scripts/run-interaction.mjs`（根脚本 `npm run check:interaction`）：用同一套 Chromium 与出口代理，执行点击、地址变化与新标签页断言。四条用例是模板切换、两条头像砖外链、作品卡外链；测试页的「交互」页签按当前模板列出用例，可整批或单条运行，结果只在本页展示、不写记录。外链会真打开 `bgm.tv`，没有代理时只能过站内那条。它同样手动跑、不进门禁。
+交互回归走 `bangumi/scripts/run-interaction.mjs`（根脚本 `npm run check:interaction`）：用同一套 Chromium 与出口代理，执行点击、地址变化与新标签页断言。四条用例是模板切换、两条头像砖外链、作品卡外链；测试页的「交互」页签已移除，只保留 CLI，按用例 ID 选择、结果打印成 PASS/FAIL，不写记录。外链会真打开 `bgm.tv`，没有代理时只能过站内那条。它同样手动跑、不进门禁。
