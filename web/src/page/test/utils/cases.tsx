@@ -83,18 +83,33 @@ export function toneOfStatus(
 
 /** 按场景分组，空组不出现 */
 export function groupedOf(
-  cases: readonly VisualCaseView[]
+  cases: readonly VisualCaseView[],
+  groupOf?: (item: VisualCaseView) => string | undefined,
+  order?: readonly string[]
 ): { group: string; items: VisualCaseView[] }[] {
   const buckets = new Map<string, VisualCaseView[]>();
   for (const item of cases) {
-    const key = item.group === '' ? '其他' : item.group;
+    const prefix =
+      item.group === '模板形态' && item.label.includes('：') ? item.label.split('：')[0] : null;
+    const key = groupOf?.(item) ?? prefix ?? (item.group === '' ? '其他' : item.group);
     const list = buckets.get(key) ?? [];
     list.push(item);
     buckets.set(key, list);
   }
-  const ordered = [
-    ...GROUP_ORDER.filter(key => buckets.has(key)),
-    ...[...buckets.keys()].filter(key => !GROUP_ORDER.includes(key as (typeof GROUP_ORDER)[number]))
-  ];
+  const ordered =
+    order === undefined
+      ? cases.every(item => item.group === '模板形态')
+        ? [...buckets.keys()]
+        : [
+            ...GROUP_ORDER.filter(key => buckets.has(key)),
+            ...[...buckets.keys()].filter(
+              key => !GROUP_ORDER.includes(key as (typeof GROUP_ORDER)[number])
+            )
+          ]
+      : [
+          ...(buckets.has('基准') ? ['基准'] : []),
+          ...order.filter(key => buckets.has(key)),
+          ...[...buckets.keys()].filter(key => key !== '基准' && !order.includes(key))
+        ];
   return ordered.map(group => ({ group, items: buckets.get(group) ?? [] }));
 }

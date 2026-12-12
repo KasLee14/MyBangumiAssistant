@@ -20,6 +20,8 @@ export interface TemplateParamsProps {
   readonly props: unknown;
   /** 该模板自己的视觉用例 */
   readonly cases: readonly VisualCaseView[];
+  /** 用例 id 到分组键 */
+  readonly caseGroups?: ReadonlyMap<string, string> | undefined;
   /** 本次执行结果 */
   readonly runs: readonly VisualRunView[];
   /** 是否有用例在跑 */
@@ -51,6 +53,7 @@ export function TemplateParams({
   schema,
   props,
   cases,
+  caseGroups,
   runs,
   busy,
   onProps,
@@ -75,15 +78,24 @@ export function TemplateParams({
       />
       {tab === 'params' ? (
         <div className="testLabSideBody">
-          <SchemaForm schema={schema} value={props} onChange={onProps} onReset={onReset} />
+          <SchemaForm
+            key={schema.interface}
+            schema={schema}
+            value={props}
+            onChange={onProps}
+            onReset={onReset}
+          />
         </div>
       ) : (
         <LabCaseList
+          key={schema.interface}
           cases={cases}
           runs={runs}
           busy={busy}
           emptyText="这个模板还没有视觉用例。"
           allStale={allStale}
+          groupOf={caseGroups === undefined ? undefined : item => caseGroups.get(item.id)}
+          order={schema.fields.map(field => field.name)}
           onRunAllCases={onRunAllCases}
           onRunCase={onRunCase}
           onRunAll={onRunAll}

@@ -231,6 +231,13 @@ export function TestPage(): ReactNode {
         .filter(item => item.id.startsWith(`template-${template.id}@`)),
     [groups, template]
   );
+  const templateCaseGroups = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of TEMPLATE_CASES[template.id] ?? []) {
+      map.set(`template-${template.id}@${item.key}`, item.group);
+    }
+    return map;
+  }, [template]);
   /** 弹窗要展示的用例 */
   const dialogCase = useMemo(
     () =>
@@ -505,6 +512,7 @@ export function TestPage(): ReactNode {
                 schema={templateSchema}
                 props={templateProps}
                 cases={templateCases}
+                caseGroups={templateCaseGroups}
                 runs={runs}
                 busy={running}
                 onProps={changeTemplateProps}

@@ -21,6 +21,8 @@ import { TEMPLATE_SAMPLES } from './template-samples';
 export interface TemplateCase<Props> {
   /** 用例键，也是 URL 参数与基线名 */
   readonly key: string;
+  /** 分组键：用例主变的 prop */
+  readonly group: string;
   /** 中文标题，列表叶子文案 */
   readonly label: string;
   /** 这条用例在测什么 */
@@ -63,24 +65,28 @@ const LONG_CN = '这是一个非常长的中文名用来验证副行的省略与
 const subjectCardsCases: readonly TemplateCase<SubjectCardsTemplateProps>[] = [
   {
     key: 'cards-1',
+    group: 'layout',
     label: '卡片墙：单条',
     note: '一条齐全数据：评分胶囊、Rank 角标、中文名副行都在。',
     props: { items: [cardOf(1)], layout: 'cards' }
   },
   {
     key: 'cards-4',
+    group: 'layout',
     label: '卡片墙：满四列',
     note: '四条数据排满四列，列宽与间距按满格走。',
     props: { items: [1, 2, 3, 4].map(id => cardOf(id)), layout: 'cards' }
   },
   {
     key: 'cards-empty-fields',
+    group: 'items',
     label: '卡片墙：可选字段全缺',
     note: '中文名、评分、排名、链接、封面全缺：无破图、无 null 文本、角标消失。',
     props: { items: bareCards(), layout: 'cards' }
   },
   {
     key: 'cards-zero-values',
+    group: 'items',
     label: '卡片墙：0 分与 0 名次',
     note: '评分为 0、排名为 0、中文名为空串：评分胶囊、Rank 角标与副行都不出现。',
     props: {
@@ -90,42 +96,49 @@ const subjectCardsCases: readonly TemplateCase<SubjectCardsTemplateProps>[] = [
   },
   {
     key: 'cards-5',
+    group: 'layout',
     label: '卡片墙：五条照排',
     note: '模板不按条数切片，五条仍按卡片墙排，证明排布选择在业务层。',
     props: { items: [1, 2, 3, 4, 5].map(id => cardOf(id)), layout: 'cards' }
   },
   {
     key: 'rows-1',
+    group: 'layout',
     label: '清单行：单条',
     note: '一条数据走清单行：缩略图、名称与中文名、评分条与 Rank。',
     props: { items: [cardOf(1)], layout: 'rows' }
   },
   {
     key: 'rows-5',
+    group: 'layout',
     label: '清单行：五条',
     note: '五条数据的行距、分隔与 Rank 位置。',
     props: { items: [1, 2, 3, 4, 5].map(id => cardOf(id)), layout: 'rows' }
   },
   {
     key: 'rows-long-text',
+    group: 'items',
     label: '清单行：超长标题',
     note: '原名与中文名各八十余字：省略号截断，不撑破行宽。',
     props: { items: [cardOf(1, { name: LONG_NAME, nameCn: LONG_CN })], layout: 'rows' }
   },
   {
     key: 'rows-same-name',
+    group: 'items',
     label: '清单行：中文名与原名相同',
     note: '中文名等于原名时不重复出现，副行整体消失。',
     props: { items: [cardOf(1, { name: 'けいおん！', nameCn: 'けいおん！' })], layout: 'rows' }
   },
   {
     key: 'empty',
+    group: 'items',
     label: '空数组',
     note: '没有条目时模板什么都不渲染。',
     props: { items: [], layout: 'cards' }
   },
   {
     key: 'footer',
+    group: 'footer',
     label: '底部外链',
     note: '带页脚参数时底部出现外链，没传就不渲染。',
     props: {
@@ -164,48 +177,56 @@ const TILE_LONG_NAME =
 const tilesCases: readonly TemplateCase<TilesTemplateProps>[] = [
   {
     key: 'default',
+    group: '基准',
     label: '六块：示例形态',
     note: '六条齐全数据：封面、名称与副行都在，没有页脚外链。',
     props: { items: tileRow() }
   },
   {
     key: 'empty',
+    group: 'items',
     label: '空数组',
     note: '没有条目时模板什么都不渲染。',
     props: { items: [] }
   },
   {
     key: 'single',
+    group: 'items',
     label: '单块',
     note: '一条数据：砖不拉伸，名称与副行按单块排。',
     props: { items: [tileOf(101)] }
   },
   {
     key: 'many',
+    group: 'items',
     label: '十二块：换行',
     note: '十二条数据：网格换行后不溢出，也不按条数切片。',
     props: { items: Array.from({ length: 12 }, (_, index) => tileOf(101 + index)) }
   },
   {
     key: 'meta-blank',
+    group: 'items',
     label: '副行全空',
     note: '副行空串：整行不渲染，砖高不塌。',
     props: { items: tileRow().map(item => ({ ...item, meta: '' })) }
   },
   {
     key: 'image-blank',
+    group: 'items',
     label: '封面全缺',
     note: '封面空串：出无图片占位，不留破图。',
     props: { items: tileRow().map(item => ({ ...item, image: '' })) }
   },
   {
     key: 'url-null',
+    group: 'items',
     label: '链接全缺',
     note: '链接为 null：砖仍渲染，只是没有可跳转地址。',
     props: { items: tileRow().map(item => ({ ...item, url: null })) }
   },
   {
     key: 'name-long',
+    group: 'items',
     label: '超长名称',
     note: '首块名称五十余字：省略或换行，不撑破网格。',
     props: {
@@ -216,6 +237,7 @@ const tilesCases: readonly TemplateCase<TilesTemplateProps>[] = [
   },
   {
     key: 'footer',
+    group: 'footer',
     label: '底部外链',
     note: '带页脚参数时底部出现外链，没传就不渲染。',
     props: { items: tileRow(), footer: { data: personSearch } }
@@ -273,24 +295,28 @@ const CHAR_LONG_NAME =
 const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[] = [
   {
     key: 'default',
+    group: '基准',
     label: '四组：示例形态',
     note: '主角、配角、闲角、其他四组都在：立绘卡、名单行、胶囊三种密度齐全。',
     props: { items: charRow(), ...CHARACTER_GROUP_PROPS }
   },
   {
     key: 'empty',
+    group: 'items',
     label: '空数组',
     note: '没有条目时模板什么都不渲染。',
     props: { items: [], ...CHARACTER_GROUP_PROPS }
   },
   {
     key: 'single',
+    group: 'items',
     label: '单条：一个主角',
     note: '一条数据只出一张立绘卡，不出现其它组。',
     props: { items: [charOf(201)], ...CHARACTER_GROUP_PROPS }
   },
   {
     key: 'many',
+    group: 'items',
     label: '十二角色：三组',
     note: '十二角色按 4/4/4 分三组：立绘、名单、胶囊都不溢出。',
     props: {
@@ -304,6 +330,7 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
   },
   {
     key: 'group-null',
+    group: 'items',
     label: '定位全缺',
     note: '定位为 null：全部落到 fallback 组，按胶囊行排列。',
     props: {
@@ -313,6 +340,7 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
   },
   {
     key: 'note-work',
+    group: 'items',
     label: '说明全为作品',
     note: '说明统一为作品：立绘与名单出作品链接与类型标签，胶囊不显示。',
     props: {
@@ -322,6 +350,7 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
   },
   {
     key: 'note-null',
+    group: 'items',
     label: '说明全缺',
     note: '说明为 null：三种密度都不出现说明行。',
     props: {
@@ -331,6 +360,7 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
   },
   {
     key: 'url-null',
+    group: 'items',
     label: '链接全缺',
     note: '链接为 null：条目仍渲染，只是没有可跳转地址。',
     props: {
@@ -340,6 +370,7 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
   },
   {
     key: 'name-long',
+    group: 'items',
     label: '超长角色名',
     note: '首个主角名称五十余字：省略或换行，不撑破行宽。',
     props: {
@@ -351,12 +382,14 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
   },
   {
     key: 'lead-switch',
+    group: 'leadGroup',
     label: '主角组换配角',
     note: 'leadGroup 指向配角：配角改用立绘卡，主角退成名单行。',
     props: { items: charRow(), ...CHARACTER_GROUP_PROPS, leadGroup: '配角' }
   },
   {
     key: 'footer',
+    group: 'footer',
     label: '底部外链',
     note: '带页脚参数时底部出现外链，没传就不渲染。',
     props: { items: charRow(), ...CHARACTER_GROUP_PROPS, footer: { data: personSearch } }
@@ -373,18 +406,21 @@ export const TEMPLATE_CASES: {
   'staff-groups': [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：按职位分组的完整演职员表。',
       props: TEMPLATE_SAMPLES['staff-groups']
     },
     {
       key: 'empty',
+      group: 'items',
       label: '空数组',
       note: '没有条目时模板什么都不渲染。',
       props: { ...TEMPLATE_SAMPLES['staff-groups'], items: [] }
     },
     {
       key: 'group-null',
+      group: 'items',
       label: '职位全缺',
       note: '职位为 null：全部落到 fallback 组，只剩一行。',
       props: {
@@ -394,6 +430,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'eps-missing',
+      group: 'items',
       label: '集数全缺',
       note: '集数为 undefined：人名后不再补「（全 N 话）」；',
       props: {
@@ -403,6 +440,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'url-null',
+      group: 'items',
       label: '链接全缺',
       note: '链接为 null：人名仍渲染，只是没有可跳转地址。',
       props: {
@@ -412,6 +450,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'name-long',
+      group: 'items',
       label: '超长人名',
       note: '首个人名五十余字：换行或省略，不撑破分组行。',
       props: {
@@ -428,6 +467,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES['staff-groups'], footer: { data: personSearch } }
@@ -436,18 +476,21 @@ export const TEMPLATE_CASES: {
   'episode-grid': [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：按组排列的章节网格。',
       props: TEMPLATE_SAMPLES['episode-grid']
     },
     {
       key: 'empty',
+      group: 'items',
       label: '空数组',
       note: '没有条目时模板什么都不渲染。',
       props: { ...TEMPLATE_SAMPLES['episode-grid'], items: [] }
     },
     {
       key: 'group-null',
+      group: 'items',
       label: '类型全缺',
       note: '类型为 null：全部落到默认组「正片」。',
       props: {
@@ -457,6 +500,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'name-cn-missing',
+      group: 'items',
       label: '中文名全缺',
       note: '中文名为 null：标题回退到原名。',
       props: {
@@ -466,6 +510,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'url-null',
+      group: 'items',
       label: '链接全缺',
       note: '链接为 null：章节格仍渲染，只是没有可跳转地址。',
       props: {
@@ -475,6 +520,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'name-long',
+      group: 'items',
       label: '超长标题',
       note: '首格标题五十余字：换行或省略，不撑破格子。',
       props: {
@@ -493,6 +539,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES['episode-grid'], footer: { data: personSearch } }
@@ -501,18 +548,21 @@ export const TEMPLATE_CASES: {
   'collection-rows': [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：收藏列表行，含评分与状态。',
       props: TEMPLATE_SAMPLES['collection-rows']
     },
     {
       key: 'empty',
+      group: 'items',
       label: '空数组',
       note: '没有条目时模板什么都不渲染。',
       props: { ...TEMPLATE_SAMPLES['collection-rows'], items: [] }
     },
     {
       key: 'comment-missing',
+      group: 'items',
       label: '短评全缺',
       note: '短评为 null：行内不再出现短评，行高不塌。',
       props: {
@@ -522,6 +572,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'status-null',
+      group: 'items',
       label: '状态全缺',
       note: '状态为 null：评分与时间仍在，状态标签不出现。',
       props: {
@@ -531,6 +582,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'rating-null',
+      group: 'items',
       label: '评分全缺',
       note: '评分为 null：星级为 0，其余字段不动。',
       props: {
@@ -540,6 +592,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'name-long',
+      group: 'items',
       label: '超长标题',
       note: '首行标题五十余字：换行或省略，不撑破行宽。',
       props: {
@@ -558,6 +611,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES['collection-rows'], footer: { data: personSearch } }
@@ -566,18 +620,21 @@ export const TEMPLATE_CASES: {
   'release-rows': [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：资源行，含字幕组、分辨率与大小。',
       props: TEMPLATE_SAMPLES['release-rows']
     },
     {
       key: 'empty',
+      group: 'items',
       label: '空数组',
       note: '没有条目时模板什么都不渲染。',
       props: { ...TEMPLATE_SAMPLES['release-rows'], items: [] }
     },
     {
       key: 'language-null',
+      group: 'items',
       label: '语言全缺',
       note: '语言为 null：该标签不出现，其它标签不动。',
       props: {
@@ -587,6 +644,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'resolution-null',
+      group: 'items',
       label: '分辨率全缺',
       note: '分辨率为 null：该标签不出现，行不塌。',
       props: {
@@ -596,6 +654,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'time-null',
+      group: 'items',
       label: '时间全缺',
       note: '时间为 null：时间不出现，体积仍在。',
       props: {
@@ -605,6 +664,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'title-long',
+      group: 'items',
       label: '超长标题',
       note: '首行标题八十余字：换行或省略，不撑破行宽。',
       props: {
@@ -622,6 +682,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES['release-rows'], footer: { data: personSearch } }
@@ -630,18 +691,21 @@ export const TEMPLATE_CASES: {
   'comment-cards': [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：评论卡，含头像、评分与正文。',
       props: TEMPLATE_SAMPLES['comment-cards']
     },
     {
       key: 'empty',
+      group: 'items',
       label: '空数组',
       note: '没有条目时模板什么都不渲染。',
       props: { ...TEMPLATE_SAMPLES['comment-cards'], items: [] }
     },
     {
       key: 'home-null',
+      group: 'items',
       label: '主页全缺',
       note: '主页为 null：头像与名字不再包链接，仍是首字头像。',
       props: {
@@ -651,6 +715,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'status-null',
+      group: 'items',
       label: '状态全缺',
       note: '状态为 null：评分仍在，状态标签不出现。',
       props: {
@@ -660,6 +725,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'rating-null',
+      group: 'items',
       label: '评分全缺',
       note: '评分为 null：星级与分数不出现，其余不动。',
       props: {
@@ -669,6 +735,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'cutnote-null',
+      group: 'items',
       label: '截断提示全缺',
       note: '截断提示为 null：卡片底部不再出现「已截断」。',
       props: {
@@ -678,6 +745,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES['comment-cards'], footer: { data: personSearch } }
@@ -686,18 +754,21 @@ export const TEMPLATE_CASES: {
   'subject-detail': [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：作品详情的主栏与侧栏。',
       props: TEMPLATE_SAMPLES['subject-detail']
     },
     {
       key: 'empty-sections',
+      group: 'sections',
       label: '主栏区块全空',
       note: '主栏区块为空：简介与评分分布都不渲染，侧栏仍在。',
       props: { ...TEMPLATE_SAMPLES['subject-detail'], sections: [] }
     },
     {
       key: 'summary-empty',
+      group: 'sections',
       label: '简介为空串',
       note: '简介正文为空串：显示「暂无简介」缺省文案。',
       props: {
@@ -709,6 +780,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'score-null',
+      group: 'score',
       label: '评分全缺',
       note: '评分为 null：评分大字与尾注都不渲染，其余不动。',
       props: {
@@ -718,6 +790,7 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'tag-null',
+      group: 'facts',
       label: '类型标签全缺',
       note: '类型标签为 null：事实行只剩元信息文本。',
       props: {
@@ -727,12 +800,14 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'aside-missing',
+      group: 'aside',
       label: '侧栏全缺',
       note: '侧栏未传：主栏占满，资料与收藏构成都不渲染。',
       props: { ...TEMPLATE_SAMPLES['subject-detail'], aside: undefined }
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES['subject-detail'], footer: { data: personSearch } }
@@ -741,42 +816,49 @@ export const TEMPLATE_CASES: {
   dossier: [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：人物档案的信息行与摘要。',
       props: TEMPLATE_SAMPLES.dossier
     },
     {
       key: 'empty-rows',
+      group: 'rows',
       label: '资料行全空',
       note: '资料行为空：键值表整体消失，简介仍在。',
       props: { ...TEMPLATE_SAMPLES.dossier, rows: [] }
     },
     {
       key: 'summary-null',
+      group: 'summary',
       label: '简介全缺',
       note: '简介为 null：简介区不渲染，资料行仍在。',
       props: { ...TEMPLATE_SAMPLES.dossier, summary: null }
     },
     {
       key: 'collects-null',
+      group: 'collects',
       label: '收藏数全缺',
       note: '收藏数为 null：名字旁不再出现计数。',
       props: { ...TEMPLATE_SAMPLES.dossier, collects: null }
     },
     {
       key: 'facts-null',
+      group: 'facts',
       label: '定位全缺',
       note: '定位与类型都为 null：名字下方的事实行不渲染。',
       props: { ...TEMPLATE_SAMPLES.dossier, facts: { lead: null, kind: null } }
     },
     {
       key: 'url-null',
+      group: 'url',
       label: '链接全缺',
       note: '链接为 null：相框与名字仍渲染，只是没有可跳转地址。',
       props: { ...TEMPLATE_SAMPLES.dossier, url: null }
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES.dossier, footer: { data: personSearch } }
@@ -785,36 +867,42 @@ export const TEMPLATE_CASES: {
   'episode-summary': [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：单集标题、元信息与摘要。',
       props: TEMPLATE_SAMPLES['episode-summary']
     },
     {
       key: 'number-null',
+      group: 'number',
       label: '集号全缺',
       note: '集号为 null：行首编号不出现，标题仍在。',
       props: { ...TEMPLATE_SAMPLES['episode-summary'], number: null }
     },
     {
       key: 'name-cn-missing',
+      group: 'nameCn',
       label: '中文名全缺',
       note: '中文名为 null：标题行不再补中文名。',
       props: { ...TEMPLATE_SAMPLES['episode-summary'], nameCn: null }
     },
     {
       key: 'meta-empty',
+      group: 'meta',
       label: '元信息全空',
       note: '元信息为空数组：标题下不再出现元信息行。',
       props: { ...TEMPLATE_SAMPLES['episode-summary'], meta: [] }
     },
     {
       key: 'summary-null',
+      group: 'summary',
       label: '简介全缺',
       note: '简介为 null：简介区不渲染，标题行仍在。',
       props: { ...TEMPLATE_SAMPLES['episode-summary'], summary: null }
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES['episode-summary'], footer: { data: personSearch } }
@@ -823,24 +911,28 @@ export const TEMPLATE_CASES: {
   airing: [
     {
       key: 'default',
+      group: '基准',
       label: '示例形态',
       note: '示例数据：按星期分组的放送列表。',
       props: TEMPLATE_SAMPLES.airing
     },
     {
       key: 'single-mode',
+      group: 'mode',
       label: '单日模式',
       note: 'mode 为 single：只渲染第一天，其余天不出现。',
       props: { ...TEMPLATE_SAMPLES.airing, mode: 'single' }
     },
     {
       key: 'cap-1',
+      group: 'cap',
       label: '每列只留一条',
       note: 'cap 为 1：七列各只显示评分最高的一条。',
       props: { ...TEMPLATE_SAMPLES.airing, cap: 1 }
     },
     {
       key: 'score-null',
+      group: 'days',
       label: '评分全缺',
       note: '评分为 null：卡片角标不出现，卡片仍在。',
       props: {
@@ -853,12 +945,14 @@ export const TEMPLATE_CASES: {
     },
     {
       key: 'empty-days',
+      group: 'days',
       label: '空数组',
       note: '没有放送日：只留标题，栅格为空。',
       props: { ...TEMPLATE_SAMPLES.airing, days: [] }
     },
     {
       key: 'footer',
+      group: 'footer',
       label: '底部外链',
       note: '带页脚参数时底部出现外链，没传就不渲染。',
       props: { ...TEMPLATE_SAMPLES.airing, footer: { data: personSearch } }
