@@ -15,6 +15,7 @@ import {
   type UIEvent
 } from 'react';
 
+import type { SettledEcho } from '../../store/reducers/stream';
 import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
@@ -59,6 +60,8 @@ export interface StageProps {
   sessionId: string;
   /** 是否处于收尾播放 */
   pacedTail: boolean;
+  /** 回显落到正式条目的对应关系 */
+  settledEcho: SettledEcho | null;
   /** 首帧尚未到达 */
   loading: boolean;
   /** 正在打开另一个会话 */
@@ -114,6 +117,7 @@ export function Stage({
   startedAt,
   sessionId,
   pacedTail,
+  settledEcho,
   loading,
   switching,
   openMap,
@@ -281,6 +285,11 @@ export function Stage({
                       animate={busy && current}
                       latest={current}
                       sessionId={sessionId}
+                      sendId={
+                        settledEcho !== null && settledEcho.itemId === turn.user?.id
+                          ? settledEcho.sendId
+                          : undefined
+                      }
                       pool={pool}
                       openMap={openMap}
                       onToggleProcess={onToggleProcess}

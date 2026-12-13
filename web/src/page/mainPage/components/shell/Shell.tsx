@@ -43,6 +43,7 @@ export function Shell(): ReactNode {
   const startedAt = useAppSelector(state => state.stream.startedAt);
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const pendingEcho = useAppSelector(state => state.stream.pendingEcho);
+  const settledEcho = useAppSelector(state => state.stream.settledEcho);
   const pacedTail = useAppSelector(selectPacedTail);
   const openMap = useAppSelector(state => state.ui.processOpen);
   const collapsed = useAppSelector(state => state.ui.collapsed);
@@ -165,6 +166,7 @@ export function Shell(): ReactNode {
               startedAt={startedAt}
               sessionId={sessionId}
               pacedTail={pacedTail}
+              settledEcho={settledEcho}
               loading={!ready && items.length === 0}
               switching={switching}
               openMap={openMap}
@@ -194,6 +196,7 @@ export function Shell(): ReactNode {
                     key="pending-echo"
                     text={pendingEcho.text}
                     sessionId={pendingEcho.sessionId}
+                    sendId={pendingEcho.sendId ?? undefined}
                   />
                 )
               }

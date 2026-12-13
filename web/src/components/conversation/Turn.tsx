@@ -202,6 +202,7 @@ export const Turn = memo(function Turn({
   animate = true,
   latest = true,
   sessionId,
+  sendId,
   pool,
   openMap,
   onToggleProcess,
@@ -222,6 +223,8 @@ export const Turn = memo(function Turn({
   latest?: boolean;
   /** 会话 id：过程区展开状态按会话隔离 */
   sessionId: string;
+  /** 本轮发送序号：用户气泡据此续接飞行动画 */
+  sendId?: number | undefined;
   /** 会话数据池：正文里的视图标记从这里取数 */
   pool: ViewPool;
   /** 过程区展开状态表 */
@@ -284,7 +287,7 @@ export const Turn = memo(function Turn({
       <div className="appTurnStack">
         {turn.user ? (
           <div className="appRow">
-            <UserBubble text={turn.user.text} sessionId={sessionId} />
+            <UserBubble text={turn.user.text} sessionId={sessionId} sendId={sendId} />
           </div>
         ) : null}
         {showHead ? (

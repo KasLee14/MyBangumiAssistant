@@ -98,7 +98,7 @@ describe('streamReducer', () => {
     const pending = {
       ...state,
       items: [user, ...state.items],
-      pendingEcho: { text: user.text, sessionId: 's1' }
+      pendingEcho: { text: user.text, sessionId: 's1', sendId: 1 }
     };
     const frame = {
       type: 'state' as const,
@@ -171,5 +171,52 @@ describe('streamReducer', () => {
     });
     expect(shown(reloaded.displayedContent)).toBe('');
     expect(shown(reloaded.pacedTarget)).toBe('你好世界');
+  });
+
+  it('回显落到正式条目时记下发送序号与条目 id', () => {
+    const user = { id: 4, version: 1, kind: 'user' as const, text: '新问题' };
+    const base = pacing('上一轮');
+    const pending = { ...base, pendingEcho: { text: user.text, sessionId: 's1', sendId: 9 } };
+    const settled = streamReducer(pending, {
+      type: 'stream/frame',
+      frame: {
+        type: 'state',
+        instanceId: 'i',
+        revision: 3,
+        full: false,
+        items: [user],
+        state: scalars({ busy: true })
+      }
+    });
+    expect(settled.pendingEcho).toBeNull();
+    expect(settled.settledEcho).toEqual({ sendId: 9, itemId: 4 });
+    const later = streamReducer(settled, {
+      type: 'stream/frame',
+      frame: {
+        type: 'state',
+        instanceId: 'i',
+        revision: 4,
+        full: false,
+        items: [],
+        state: scalars({ busy: true })
+      }
+    });
+    expect(later.settledEcho).toEqual({ sendId: 9, itemId: 4 });
+  });
+
+  it('切到别的会话时丢掉回显对应关系', () => {
+    const state = { ...pacing('上一轮'), settledEcho: { sendId: 9, itemId: 4 } };
+    const next = streamReducer(state, {
+      type: 'stream/frame',
+      frame: {
+        type: 'state',
+        instanceId: 'i',
+        revision: 3,
+        full: true,
+        items: [],
+        state: scalars({ sessionId: 's2' })
+      }
+    });
+    expect(next.settledEcho).toBeNull();
   });
 });

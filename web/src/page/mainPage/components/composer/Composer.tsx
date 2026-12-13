@@ -105,11 +105,12 @@ export function Composer(): ReactNode {
     const node = area.current;
     if (node === null) return;
     const rect = from ?? node.getBoundingClientRect();
+    const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight) || 24;
     rememberSendOrigin({
       sessionId,
       text,
-      x: rect.left + 12,
-      y: rect.top + rect.height / 2,
+      x: from === undefined ? rect.left + 1 : rect.left + 12,
+      y: from === undefined ? rect.top + lineHeight / 2 : rect.top + rect.height / 2,
       clicked: from !== undefined
     });
   };

@@ -69,6 +69,7 @@ import {
   updateSubscriptionDownload as updateSubscriptionDownloadRequest
 } from '../utils/api';
 import { clearMeCache } from '../utils/meCache';
+import { dropSendOrigin, peekSendOrigin } from '../utils/sendOrigin';
 import { sessionsSignature } from '../utils/sessionCache';
 import { readTranscript, type TranscriptSnapshot } from '../utils/transcriptCache';
 import {
@@ -419,12 +420,14 @@ export function createActions(store: AppStore): Actions {
     const text = input.trim();
     if (!text) return Promise.resolve();
     const sessionId = state().stream.sessionId;
+    const origin = peekSendOrigin(sessionId, text);
     dispatch(sendFailureSet(null));
     const started = send(input);
     if (text.startsWith('/') && !text.includes('\n')) return started;
-    dispatch(pendingEchoSet({ text, sessionId }));
+    dispatch(pendingEchoSet({ text, sessionId, sendId: origin?.id ?? null }));
     return started.catch((error: unknown) => {
       dispatch(pendingEchoSet(null));
+      if (origin !== null) dropSendOrigin(origin.id);
       const failure: SendFailureView = {
         sessionId,
         text,

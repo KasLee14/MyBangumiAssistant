@@ -37,6 +37,16 @@ export interface PendingEcho {
   text: string;
   /** 发出时的会话 id */
   sessionId: string;
+  /** 本次发送序号；没有起点时为 null */
+  sendId: number | null;
+}
+
+/** 宿主确认回显时对应的正式条目 */
+export interface SettledEcho {
+  /** 本次发送序号 */
+  sendId: number;
+  /** 正式用户条目的 id */
+  itemId: number;
 }
 
 /** 会话流状态 */
@@ -51,6 +61,8 @@ export interface StreamState extends ChatScalarsView {
   connection: ConnectionState;
   /** 乐观回显条目 */
   pendingEcho: PendingEcho | null;
+  /** 回显落到正式条目的对应关系 */
+  settledEcho: SettledEcho | null;
   /** 屏幕上的流式正文 */
   displayedContent: MessageBlock[];
   /** 摊平正在追赶的目标 */
@@ -67,6 +79,7 @@ export const INITIAL_STREAM_STATE: StreamState = {
   items: [],
   connection: 'connecting',
   pendingEcho: null,
+  settledEcho: null,
   displayedContent: [],
   pacedTarget: [],
   failure: null
@@ -165,8 +178,8 @@ export function streamReducer(
           : frame.items;
       const echo = state.pendingEcho;
       const added = switched ? [] : items.slice(state.items.length);
-      const settledByHost =
-        echo !== null && added.some(item => item.kind === 'user' && item.text === echo.text);
+      const settledItem = added.find(item => item.kind === 'user' && item.text === echo?.text);
+      const settledByHost = echo !== null && settledItem !== undefined;
       const questionIndex = added.map(item => item.kind).lastIndexOf('user');
       const newQuestion = questionIndex >= 0;
       const answer = added
@@ -176,6 +189,12 @@ export function streamReducer(
       const finalContent = answer?.kind === 'assistant' ? answer.content : undefined;
       const otherSession = echo !== null && frame.state.sessionId !== echo.sessionId;
       const pendingEcho = echo === null || settledByHost || otherSession ? null : echo;
+      const settledEcho: SettledEcho | null =
+        settledItem !== undefined && echo !== null && echo.sendId !== null
+          ? { sendId: echo.sendId, itemId: settledItem.id }
+          : switched
+            ? null
+            : state.settledEcho;
       const live = frame.state.liveContent;
       const tail =
         !switched &&
@@ -223,6 +242,7 @@ export function streamReducer(
         items,
         connection: 'online',
         pendingEcho,
+        settledEcho,
         pacedTarget,
         displayedContent,
         failure: null
@@ -262,6 +282,7 @@ export function streamReducer(
         revision: snapshot.revision,
         items: snapshot.items,
         pendingEcho: null,
+        settledEcho: null,
         ...paintBaseline(snapshot)
       };
     }
@@ -298,8 +319,14 @@ export function streamReducer(
         : { ...state, connection: action.connection };
     case 'stream/pendingEchoSet':
       return action.echo !== null && state.liveContent.length === 0
-        ? { ...state, pendingEcho: action.echo, displayedContent: [], pacedTarget: [] }
-        : { ...state, pendingEcho: action.echo };
+        ? {
+            ...state,
+            pendingEcho: action.echo,
+            settledEcho: null,
+            displayedContent: [],
+            pacedTarget: []
+          }
+        : { ...state, pendingEcho: action.echo, settledEcho: null };
     default:
       return state;
   }
