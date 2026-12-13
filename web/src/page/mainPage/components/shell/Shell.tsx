@@ -7,12 +7,15 @@
 import { MotionConfig } from 'motion/react';
 import { useCallback, type ReactNode } from 'react';
 
-import { Stage, UserBubble } from '../../../../components/conversation';
+import { RecoveryRow, Stage, UserBubble } from '../../../../components/conversation';
 import {
+  draftSet,
   processToggled,
   selectDisplayedContent,
   selectHeroPhase,
   selectPacedTail,
+  selectSendFailure,
+  selectSwitchFailure,
   useActions,
   useAppDispatch,
   useAppSelector
@@ -47,6 +50,10 @@ export function Shell(): ReactNode {
   const heroPhase = useAppSelector(selectHeroPhase);
   const ready = useAppSelector(state => state.stream.ready);
   const meOpen = useAppSelector(state => state.me.open);
+  const sendFailure = useAppSelector(selectSendFailure);
+  const switchFailure = useAppSelector(selectSwitchFailure);
+  const connection = useAppSelector(state => state.stream.connection);
+  const streamFailure = useAppSelector(state => state.stream.failure);
 
   const toggleProcess = useCallback(
     (key: string, open: boolean): void => {
@@ -77,6 +84,69 @@ export function Shell(): ReactNode {
     [actions, ready, switching, busy]
   );
 
+  /** 把原问题放回输入框，等用户改完再发 */
+  const editQuestion = useCallback(
+    (text: string): void => {
+      dispatch(draftSet(sessionId, text));
+      requestAnimationFrame(() => {
+        document.getElementById('composer-input')?.focus();
+      });
+    },
+    [dispatch, sessionId]
+  );
+
+  const retrySwitch = useCallback((): void => {
+    if (switchFailure === null) return;
+    actions.dismissSwitchFailure();
+    if (switchFailure.session === null) {
+      void actions.newSession().catch(() => {
+        /* 失败会再次提示 */
+      });
+      return;
+    }
+    void actions.resumeSession(switchFailure.session).catch(() => {
+      /* 失败会再次提示 */
+    });
+  }, [actions, switchFailure]);
+
+  const retrySend = useCallback((): void => {
+    if (sendFailure === null) return;
+    actions.dismissSendFailure();
+    sendNow(sendFailure.text);
+  }, [actions, sendFailure, sendNow]);
+
+  const recovery =
+    switchFailure !== null ? (
+      <RecoveryRow
+        text={switchFailure.message}
+        tone="error"
+        actionLabel="重试"
+        onAction={retrySwitch}
+        busy={switching}
+      />
+    ) : sendFailure !== null && sendFailure.sessionId === sessionId ? (
+      <RecoveryRow
+        text={sendFailure.message}
+        tone="error"
+        actionLabel="重新发送"
+        onAction={retrySend}
+        busy={busy}
+      />
+    ) : streamFailure !== null || connection === 'offline' || connection === 'retrying' ? (
+      <RecoveryRow
+        text={
+          streamFailure ??
+          (connection === 'retrying'
+            ? '连接中断，正在重新连接…'
+            : '连接已断开，草稿与已有消息已保留。')
+        }
+        tone="error"
+        actionLabel="重新连接"
+        onAction={actions.reconnect}
+        busy={switching}
+      />
+    ) : null;
+
   return (
     <MotionConfig reducedMotion="user">
       <LaunchFrame collapsed={collapsed}>
@@ -95,15 +165,20 @@ export function Shell(): ReactNode {
               startedAt={startedAt}
               sessionId={sessionId}
               pacedTail={pacedTail}
-              loading={switching}
+              loading={!ready && items.length === 0}
+              switching={switching}
               openMap={openMap}
               onToggleProcess={toggleProcess}
               onToggleRow={toggleProcess}
               onSendSuggestion={sendNow}
+              onRetry={sendNow}
+              onEdit={editQuestion}
+              recovery={recovery}
               composer={<ComposerSeat />}
               hero={
                 heroPhase ? (
                   <Hero
+                    sessionId={sessionId}
                     onPick={sendNow}
                     onOpenSettings={() => {
                       void actions.openSettings(null).catch(() => {
@@ -115,7 +190,11 @@ export function Shell(): ReactNode {
               }
               pendingEcho={
                 pendingEcho === null ? undefined : (
-                  <UserBubble key="pending-echo" text={pendingEcho.text} />
+                  <UserBubble
+                    key="pending-echo"
+                    text={pendingEcho.text}
+                    sessionId={pendingEcho.sessionId}
+                  />
                 )
               }
             />

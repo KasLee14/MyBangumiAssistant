@@ -1,13 +1,13 @@
 /**
  * 流式正文
  *
- * 职责：在轮次内渲染正在增长的正文与末尾光标。
+ * 职责：在轮次内渲染正在增长的正文、末字高亮与光标。
  * 边界：不推进文字节奏，推进在 pacing。
  */
-import { memo, type ReactNode } from 'react';
+import { memo, useRef, type ReactNode } from 'react';
 
 import type { MessageBlock } from '../../types/protocol';
-import { StreamingCursor } from '../motion/StreamingCursor';
+import { useFreshGlyph } from '../motion/useFreshGlyph';
 import type { ViewPool } from '../views';
 import { AssistantBody } from './AssistantBody';
 
@@ -24,15 +24,13 @@ export const LiveBody = memo(function LiveBody({
   /** 是否显示末尾光标 */
   cursor: boolean;
 }): ReactNode {
+  const body = useRef<HTMLDivElement>(null);
+  useFreshGlyph(body, cursor, blocks);
   return (
     <div className="appRow assistantRow">
-      <div className="assistantBody">
-        <AssistantBody blocks={blocks} pool={pool} />
-        {cursor ? (
-          <span className="liveCursorRow">
-            <StreamingCursor />
-          </span>
-        ) : null}
+      <div className="assistantBody" ref={body}>
+        <AssistantBody blocks={blocks} pool={pool} streaming={cursor} />
+        <span className="liveCursorRow" aria-hidden="true" />
       </div>
     </div>
   );

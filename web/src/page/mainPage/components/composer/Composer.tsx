@@ -1,7 +1,7 @@
 /**
  * 输入卡
  *
- * 职责：渲染输入框、命令候选与发送停止按钮。
+ * 职责：渲染输入框、命令候选、发送停止按钮与过程胶囊。
  * 边界：不判断命令能否执行，执行在操作层。
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -15,9 +15,14 @@ import {
   useAppSelector
 } from '../../../../store';
 import { matchCommands } from '../../../../utils/commands';
+import { rememberSendOrigin } from '../../../../utils/sendOrigin';
+import { ActivityChip } from './ActivityChip';
 import { PointerGlow } from './PointerGlow';
 import { StatsDock } from './StatsDock';
 import { ThinkingPicker } from './ThinkingPicker';
+
+/** 发送按钮的形态 */
+type SendMode = 'idle' | 'sending' | 'stop' | 'stopping';
 
 /** 发送图标 */
 function SendIcon(): ReactNode {
@@ -37,15 +42,24 @@ function StopIcon(): ReactNode {
   );
 }
 
+/** 提交中的转圈 */
+function SendingIcon(): ReactNode {
+  return (
+    <span className="appSendSpin" aria-hidden="true">
+      <i />
+    </span>
+  );
+}
+
 /** 输入卡 */
 export function Composer(): ReactNode {
   const actions = useActions();
   const dispatch = useAppDispatch();
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const switching = useAppSelector(state => state.ui.switching);
-  const unavailable = useAppSelector(
-    state => state.ui.switching || !state.stream.ready || state.stream.connection !== 'online'
-  );
+  const connection = useAppSelector(state => state.stream.connection);
+  const blocked = useAppSelector(state => state.ui.switching || !state.stream.ready);
+  const offline = connection !== 'online';
   const busy = useAppSelector(state => state.stream.busy);
   const cancelling = useAppSelector(state => state.stream.cancelling);
   const tokenUsage = useAppSelector(state => state.stream.tokenUsage);
@@ -70,6 +84,7 @@ export function Composer(): ReactNode {
   useEffect(() => {
     setIndex(0);
   }, [draft]);
+
   useEffect(() => {
     const node = area.current;
     if (!node) return;
@@ -85,24 +100,50 @@ export function Composer(): ReactNode {
     return () => clearTimeout(timer);
   }, [problem, actions]);
 
-  const submit = (raw: string): void => {
+  /** 记下发送起点，供回显气泡做位移动画 */
+  const markOrigin = (text: string, from?: DOMRect): void => {
+    const node = area.current;
+    if (node === null) return;
+    const rect = from ?? node.getBoundingClientRect();
+    rememberSendOrigin({
+      sessionId,
+      text,
+      x: rect.left + 12,
+      y: rect.top + rect.height / 2,
+      clicked: from !== undefined
+    });
+  };
+
+  const submit = (raw: string, from?: DOMRect): void => {
     const value = raw.trim();
-    if (!value || sending || unavailable) return;
+    if (!value || sending || blocked) return;
+    if (offline) {
+      actions.notice('连接中断，正在重新连接；草稿已保留。');
+      return;
+    }
     if (busy) {
       actions.notice('本轮尚未结束，草稿已保留；结束后再发送。');
       return;
     }
+    markOrigin(value, from);
     setSending(true);
     setDraft('');
     setDismissed('');
+    area.current?.focus();
     void Promise.resolve(actions.optimisticSend(value))
       .catch(() => {
         dispatch(draftRestored(sessionId, value));
+        requestAnimationFrame(() => {
+          area.current?.focus();
+          area.current?.classList.add('appComposerInputShake');
+          window.setTimeout(() => area.current?.classList.remove('appComposerInputShake'), 520);
+        });
       })
       .finally(() => setSending(false));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.nativeEvent.isComposing) return;
     const selected = suggestions[index];
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
@@ -131,8 +172,15 @@ export function Composer(): ReactNode {
     }
   };
 
+  const mode: SendMode = busy ? (cancelling ? 'stopping' : 'stop') : sending ? 'sending' : 'idle';
+  const disabled =
+    mode === 'stop' || mode === 'stopping'
+      ? switching
+      : !draft.trim() || blocked || offline || sending;
+
   return (
     <div className="appComposerStack">
+      <ActivityChip />
       <PointerGlow
         className="appGlow"
         glowRadius={26}
@@ -140,7 +188,7 @@ export function Composer(): ReactNode {
         coneSpread={22}
         fillOpacity={0.35}
       >
-        <div className={`appComposerCard${hero ? ' appComposerHero' : ''}`}>
+        <div className={`appComposerCard${hero ? ' appComposerHero' : ''}`} data-mode={mode}>
           {suggestions.length ? (
             <div className="appGlass appComposerPopup" role="listbox" aria-label="命令候选">
               <div className="appPopupSection">命令</div>
@@ -153,7 +201,9 @@ export function Composer(): ReactNode {
                   className="appPopupItem"
                   data-active={position === index}
                   onMouseEnter={() => setIndex(position)}
-                  onClick={() => submit(command.value)}
+                  onClick={event => {
+                    submit(command.value, event.currentTarget.getBoundingClientRect());
+                  }}
                 >
                   <span className="value">{command.label}</span>
                   <span className="hint">{command.hint}</span>
@@ -170,11 +220,13 @@ export function Composer(): ReactNode {
               value={draft}
               rows={1}
               spellCheck={false}
-              disabled={unavailable}
+              disabled={blocked}
               placeholder={
                 busy
                   ? '本轮进行中；结束后可继续输入'
-                  : '输入作品名或问题，/ 查看命令，Shift+Enter 换行'
+                  : offline
+                    ? '连接中断，正在重新连接…'
+                    : '输入作品名或问题，/ 查看命令，Shift+Enter 换行'
               }
               onChange={event => setDraft(event.target.value)}
               onKeyDown={onKeyDown}
@@ -188,43 +240,48 @@ export function Composer(): ReactNode {
                 </span>
               ) : null}
               <span className="appComposerHint">
-                {busy
-                  ? cancelling
-                    ? '正在停止…'
-                    : '正在生成回答…'
-                  : sending
-                    ? '正在提交…'
-                    : switching
-                      ? '正在打开会话…'
-                      : draft.startsWith('/')
-                        ? '↑↓ 选择 · Tab 补全 · Enter 执行'
-                        : 'Enter 发送 · Shift+Enter 换行'}
+                {mode === 'stopping'
+                  ? '正在停止…'
+                  : mode === 'stop'
+                    ? '正在生成回答…'
+                    : mode === 'sending'
+                      ? '正在发送…'
+                      : switching
+                        ? '正在打开会话…'
+                        : offline
+                          ? '连接中断，正在重新连接…'
+                          : draft.startsWith('/')
+                            ? '↑↓ 选择 · Tab 补全 · Enter 执行'
+                            : 'Enter 发送 · Shift+Enter 换行'}
               </span>
             </div>
             <div className="appComposerTrailing">
-              {busy ? (
-                <button
-                  type="button"
-                  className="appSendButton"
-                  disabled={unavailable}
-                  onClick={actions.stopRound}
-                  aria-label="停止本轮"
-                  title="停止本轮"
-                >
-                  <StopIcon />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="appSendButton"
-                  disabled={!draft.trim() || unavailable || sending}
-                  onClick={() => submit(draft)}
-                  aria-label="发送"
-                  title="发送"
-                >
+              <button
+                type="button"
+                className="appSendButton"
+                data-mode={mode}
+                disabled={disabled}
+                aria-busy={mode === 'sending'}
+                aria-label={mode === 'stop' || mode === 'stopping' ? '停止本轮' : '发送'}
+                title={mode === 'stop' || mode === 'stopping' ? '停止本轮' : '发送'}
+                onClick={() => {
+                  if (mode === 'stop' || mode === 'stopping') {
+                    actions.stopRound();
+                    return;
+                  }
+                  if (mode === 'idle') submit(draft);
+                }}
+              >
+                <span className="appSendIcon" data-icon="send">
                   <SendIcon />
-                </button>
-              )}
+                </span>
+                <span className="appSendIcon" data-icon="stop">
+                  <StopIcon />
+                </span>
+                <span className="appSendIcon" data-icon="sending">
+                  <SendingIcon />
+                </span>
+              </button>
             </div>
           </div>
         </div>

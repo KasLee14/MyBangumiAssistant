@@ -16,6 +16,34 @@ const DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 /** 水平分隔线正则 */
 const THEMATIC_BREAK = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
+/** 统计子串出现次数 */
+function countOf(text: string, token: string): number {
+  return text.split(token).length - 1;
+}
+
+/** 去掉流式尾部未闭合的行内标记，避免先看到控制符 */
+function trimDangling(text: string): string {
+  let source = text;
+  const fences = countOf(source, '```');
+  if (fences % 2 === 1) return source;
+  if (countOf(source, '**') % 2 === 1) {
+    const at = source.lastIndexOf('**');
+    source = source.slice(0, at) + source.slice(at + 2);
+  }
+  const ticks = countOf(source, '`') - fences * 3;
+  if (ticks % 2 === 1) {
+    const at = source.lastIndexOf('`');
+    source = source.slice(0, at) + source.slice(at + 1);
+  }
+  const open = source.lastIndexOf('[');
+  const close = source.lastIndexOf(']');
+  if (open > close && open >= 0) source = source.slice(0, open);
+  const lineStart = source.lastIndexOf('\n') + 1;
+  const tail = source.slice(lineStart);
+  if (/^\s{0,3}(?:#{1,4}|[-*+>]|\d{1,2}\.)\s*$/.test(tail)) source = source.slice(0, lineStart);
+  return source;
+}
+
 /** 单元格对齐 */
 type Align = 'left' | 'center' | 'right';
 
@@ -240,8 +268,16 @@ function renderTable(block: Block, key: string): ReactNode {
 }
 
 /** Markdown 渲染 */
-export const Markdown = memo(function Markdown({ text }: { text: string }): ReactNode {
-  const blocks = parseBlocks(text);
+export const Markdown = memo(function Markdown({
+  text,
+  streaming = false
+}: {
+  /** 原始正文 */
+  text: string;
+  /** 是否仍在逐字输出 */
+  streaming?: boolean;
+}): ReactNode {
+  const blocks = parseBlocks(streaming ? trimDangling(text) : text);
   return (
     <div className="markdown">
       {blocks.map((block, index) => {

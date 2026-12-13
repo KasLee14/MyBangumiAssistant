@@ -1,7 +1,7 @@
 /**
  * 会话容器
  *
- * 职责：负责滚动、贴底跟随、轮次高亮与导航。
+ * 职责：负责滚动跟随、会话切换过渡与轮次导航。
  * 边界：不读 store，数据由 props 传入。
  */
 import {
@@ -21,6 +21,7 @@ import { projectTurns } from '../../utils/turns';
 import { HoverCard, useHoverCard } from '../hoverCard';
 import { buildPool } from '../views';
 import { Turn } from './Turn';
+import { useConversationFollow } from './useConversationFollow';
 
 /** 首屏渲染的轮次数 */
 const FIRST_WINDOW = 8;
@@ -58,8 +59,10 @@ export interface StageProps {
   sessionId: string;
   /** 是否处于收尾播放 */
   pacedTail: boolean;
-  /** 是否正在打开会话 */
+  /** 首帧尚未到达 */
   loading: boolean;
+  /** 正在打开另一个会话 */
+  switching: boolean;
   /** 过程区展开状态表 */
   openMap: Readonly<Record<string, boolean>>;
   /** 切换整轮过程开合 */
@@ -68,12 +71,18 @@ export interface StageProps {
   onToggleRow(key: string, open: boolean): void;
   /** 点击追问胶囊时直接发送 */
   onSendSuggestion?: ((text: string) => void) | undefined;
+  /** 点击重试时重发原问题 */
+  onRetry?: ((text: string) => void) | undefined;
+  /** 点击修改条件时把原问题放回输入框 */
+  onEdit?: ((text: string) => void) | undefined;
   /** 输入区槽位 */
   composer?: ReactNode;
   /** 首屏引导内容 */
   hero?: ReactNode;
   /** 乐观回显槽位 */
   pendingEcho?: ReactNode;
+  /** 发送或切换失败的收尾提示 */
+  recovery?: ReactNode;
 }
 
 /** 打开会话时的占位 */
@@ -94,14 +103,6 @@ function StageLoading(): ReactNode {
   );
 }
 
-/** 立即滚到指定位置，绕过容器的平滑滚动 */
-function scrollInstantly(node: HTMLElement, top: number): void {
-  const behavior = node.style.scrollBehavior;
-  node.style.scrollBehavior = 'auto';
-  node.scrollTop = top;
-  node.style.scrollBehavior = behavior;
-}
-
 /** 会话容器 */
 export function Stage({
   items,
@@ -114,20 +115,23 @@ export function Stage({
   sessionId,
   pacedTail,
   loading,
+  switching,
   openMap,
   onToggleProcess,
   onToggleRow,
   composer,
   hero,
   pendingEcho,
-  onSendSuggestion
+  recovery,
+  onSendSuggestion,
+  onRetry,
+  onEdit
 }: StageProps): ReactNode {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [windowSize, setWindowSize] = useState(FIRST_WINDOW);
   const hint = useHoverCard<RailHint>();
   const scroller = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
-  const pinned = useRef(true);
   const pendingFrame = useRef(0);
   const scrollIdle = useRef(0);
   const earlierAnchor = useRef<number | null>(null);
@@ -143,26 +147,21 @@ export function Stage({
   const railTurns = useMemo(() => visibleTurns.filter(turn => turn.user !== null), [visibleTurns]);
   const heroPhase = hero !== undefined && hero !== null;
   const phase = heroPhase && !loading ? 'hero' : 'active';
+  const sentCount =
+    items.filter(item => item.kind === 'user').length + (pendingEcho === undefined ? 0 : 1);
+
+  const follow = useConversationFollow({
+    scroller,
+    content: flow,
+    sessionId: loading ? '' : sessionId,
+    sentCount,
+    enabled: !loading && !heroPhase
+  });
 
   useEffect(() => {
-    pinned.current = true;
     setActiveTurn(null);
     setWindowSize(FIRST_WINDOW);
   }, [sessionId]);
-
-  useEffect(() => {
-    const scrollerNode = scroller.current;
-    const content = flow.current;
-    if (!scrollerNode || !content) return;
-    const pin = (): void => {
-      if (!pinned.current) return;
-      scrollInstantly(scrollerNode, scrollerNode.scrollHeight);
-    };
-    const observer = new ResizeObserver(pin);
-    observer.observe(content);
-    pin();
-    return () => observer.disconnect();
-  }, [heroPhase, loading, sessionId]);
 
   const recomputeActiveTurn = useCallback((force = false): void => {
     if (pendingFrame.current && !force) return;
@@ -200,9 +199,8 @@ export function Stage({
   );
 
   const onScroll = (event: UIEvent<HTMLDivElement>): void => {
-    const node = event.currentTarget;
-    pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
     recomputeActiveTurn();
+    const node = event.currentTarget;
     const last = node.scrollTop;
     if (scrollIdle.current) clearTimeout(scrollIdle.current);
     scrollIdle.current = window.setTimeout(() => {
@@ -214,7 +212,7 @@ export function Stage({
   const loadEarlier = (): void => {
     const node = scroller.current;
     earlierAnchor.current = node === null ? null : node.scrollHeight - node.scrollTop;
-    pinned.current = false;
+    follow.detach();
     setWindowSize(size => size + EARLIER_STEP);
   };
 
@@ -223,14 +221,20 @@ export function Stage({
     const anchor = earlierAnchor.current;
     if (node === null || anchor === null) return;
     earlierAnchor.current = null;
-    scrollInstantly(node, node.scrollHeight - anchor);
+    const behavior = node.style.scrollBehavior;
+    node.style.scrollBehavior = 'auto';
+    node.scrollTop = node.scrollHeight - anchor;
+    node.style.scrollBehavior = behavior;
   }, [windowSize]);
 
-  const jumpTo = useCallback((target: TurnGroup): void => {
-    document.getElementById(`turn-${target.id}`)?.scrollIntoView({ block: 'start' });
-    setActiveTurn(target.turn);
-    pinned.current = false;
-  }, []);
+  const jumpTo = useCallback(
+    (target: TurnGroup): void => {
+      document.getElementById(`turn-${target.id}`)?.scrollIntoView({ block: 'start' });
+      setActiveTurn(target.turn);
+      follow.detach();
+    },
+    [follow]
+  );
 
   return (
     <div className="appStage" data-phase={phase} id="app-stage">
@@ -247,7 +251,7 @@ export function Stage({
           ) : heroPhase ? (
             hero
           ) : (
-            <div className="appStageFlow" ref={flow}>
+            <div className="appStageFlow" ref={flow} key={sessionId}>
               <div className="appStageColumn">
                 {hiddenTurns > 0 ? (
                   <button type="button" className="appStageEarlier" onClick={loadEarlier}>
@@ -261,7 +265,7 @@ export function Stage({
                     <Turn
                       key={turn.id}
                       turn={turn}
-                      running={active}
+                      running={busy && current}
                       pacedTail={current && pacedTail}
                       live={
                         active
@@ -275,16 +279,20 @@ export function Stage({
                           : null
                       }
                       animate={busy && current}
+                      latest={current}
                       sessionId={sessionId}
                       pool={pool}
                       openMap={openMap}
                       onToggleProcess={onToggleProcess}
                       onToggleRow={onToggleRow}
                       onSendSuggestion={onSendSuggestion}
+                      onRetry={onRetry}
+                      onEdit={onEdit}
                     />
                   );
                 })}
                 {pendingEcho}
+                {recovery}
                 {turns.length === 0 && (busy || pacedTail) ? (
                   <Turn
                     turn={EMPTY_TURN}
@@ -303,12 +311,26 @@ export function Stage({
                     openMap={openMap}
                     onToggleProcess={onToggleProcess}
                     onToggleRow={onToggleRow}
+                    onRetry={onRetry}
                   />
                 ) : null}
               </div>
             </div>
           )}
         </div>
+        {switching && !loading && !heroPhase ? (
+          <div className="appStageWait" aria-hidden="true">
+            <span className="appStageWaitLine" />
+          </div>
+        ) : null}
+        {!follow.atBottom && !heroPhase ? (
+          <button type="button" className="appStageLatest" onClick={follow.pin}>
+            回到最新
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 3v9.4M4.4 9l3.6 3.6L11.6 9" />
+            </svg>
+          </button>
+        ) : null}
         {!loading && !heroPhase && railTurns.length >= 2 ? (
           <nav className="appRail" aria-label="轮次导航">
             {railTurns.map((turn, index) => {

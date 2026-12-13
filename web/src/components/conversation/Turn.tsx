@@ -4,16 +4,18 @@
  * 职责：把一轮按气泡、头行、过程、视图、正文、状态排开。
  * 边界：不做分组，分组在 turns 工具。
  */
-import { memo, useEffect, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 
 import type { MessageBlock, ToolItemView, TranscriptItemView } from '../../types/protocol';
 import type { ProcessItem, TurnGroup } from '../../types/turns';
 import { turnProcessKey } from '../../utils/process';
+import { needsRecovery, turnOutcome, type TurnOutcome } from '../../utils/turnOutcome';
 import type { ViewPool } from '../views';
 import { AssistantBody } from './AssistantBody';
 import { LiveBody } from './LiveBody';
 import { ErrorRow, NoticeRow, SessionBanner, UserBubble } from './MessageParts';
 import { ProcessGroup, TurnProcessBar } from './ProcessGroup';
+import { RecoveryRow } from './RecoveryRow';
 import { RunStatus } from './RunStatus';
 import { ToolResultCard } from './ToolResultCard';
 import { TurnActions } from './TurnActions';
@@ -107,6 +109,15 @@ function withoutLastAssistant(items: TranscriptItemView[]): TranscriptItemView[]
   return items;
 }
 
+/** 是否被收尾提示取代的条目 */
+function superseded(item: TranscriptItemView, outcome: TurnOutcome): boolean {
+  if (item.kind === 'error') return outcome.kind === 'error';
+  if (item.kind === 'notice') {
+    return outcome.kind === 'aborted' && item.text.includes('已停止');
+  }
+  return false;
+}
+
 /** 轮次的渲染序 */
 type TurnEntry =
   { kind: 'body'; item: TranscriptItemView } | { kind: 'result'; item: ToolItemView };
@@ -114,10 +125,12 @@ type TurnEntry =
 /** 把失败结果按步序号织进正文；成功结果由正文标记渲染 */
 function interleave(
   body: readonly TranscriptItemView[],
-  process: readonly ProcessItem[]
+  process: readonly ProcessItem[],
+  hideFailed: boolean
 ): TurnEntry[] {
   const results = process.filter(
-    (item): item is ToolItemView => item.kind === 'tool' && item.result?.isError === true
+    (item): item is ToolItemView =>
+      item.kind === 'tool' && item.result?.isError === true && !hideFailed
   );
   const entries: TurnEntry[] = [];
   let next = 0;
@@ -143,6 +156,40 @@ function interleave(
   return entries;
 }
 
+/** 收尾提示与重试 */
+function TurnRecovery({
+  outcome,
+  question,
+  latest,
+  onRetry,
+  onEdit
+}: {
+  outcome: TurnOutcome;
+  question: string;
+  latest: boolean;
+  onRetry?: ((text: string) => void) | undefined;
+  onEdit?: ((text: string) => void) | undefined;
+}): ReactNode {
+  const [busy, setBusy] = useState(false);
+  if (!needsRecovery(outcome) || outcome.message === null) return null;
+  const action = outcome.editOnly ? onEdit : onRetry;
+  const run = (): void => {
+    if (busy || action === undefined) return;
+    setBusy(true);
+    action(question);
+    window.setTimeout(() => setBusy(false), 900);
+  };
+  return (
+    <RecoveryRow
+      text={outcome.message}
+      tone={outcome.kind === 'error' ? 'error' : 'neutral'}
+      actionLabel={latest ? outcome.retryLabel : null}
+      onAction={latest ? run : undefined}
+      busy={busy}
+    />
+  );
+}
+
 /** 已告警过的「该用视图却用文本」轮次 */
 const warnedTurns = new Set<string>();
 
@@ -153,12 +200,15 @@ export const Turn = memo(function Turn({
   pacedTail = false,
   live = null,
   animate = true,
+  latest = true,
   sessionId,
   pool,
   openMap,
   onToggleProcess,
   onToggleRow,
-  onSendSuggestion
+  onSendSuggestion,
+  onRetry,
+  onEdit
 }: {
   turn: TurnGroup;
   running: boolean;
@@ -168,6 +218,8 @@ export const Turn = memo(function Turn({
   live?: LiveTurn | null;
   /** 是否挂入场动画 */
   animate?: boolean;
+  /** 是否是最后一轮 */
+  latest?: boolean;
   /** 会话 id：过程区展开状态按会话隔离 */
   sessionId: string;
   /** 会话数据池：正文里的视图标记从这里取数 */
@@ -178,9 +230,14 @@ export const Turn = memo(function Turn({
   onToggleRow(key: string, open: boolean): void;
   /** 点击追问胶囊时直接发送 */
   onSendSuggestion?: ((text: string) => void) | undefined;
+  /** 点击重试时重发原问题 */
+  onRetry?: ((text: string) => void) | undefined;
+  /** 点击修改条件时把原问题放回输入框 */
+  onEdit?: ((text: string) => void) | undefined;
 }): ReactNode {
   const key = turnProcessKey(sessionId, turn.turn);
   const open = openMap[key] === true;
+  const outcome = turnOutcome(turn);
 
   useEffect(() => {
     if (turn.meta === null || turn.meta.status === 'open') return;
@@ -199,28 +256,39 @@ export const Turn = memo(function Turn({
     warnedTurns.add(key);
     console.warn(`[show] 本轮有工具结果但正文没有展示标记：${key}`);
   }, [turn, key]);
-  const body = pacedTail ? withoutLastAssistant(turn.body) : turn.body;
+  const body = (pacedTail ? withoutLastAssistant(turn.body) : turn.body).filter(
+    item => !superseded(item, outcome)
+  );
+  const explains =
+    outcome.kind === 'error' ||
+    turn.body.some(
+      item =>
+        item.kind === 'assistant' &&
+        item.content.some(block => block.type === 'text' && block.text.trim() !== '')
+    );
   const thinking = live?.thinking ?? '';
   const expandable = turn.process.length > 0 || (running && thinking !== '');
   const showHead = turn.meta !== null || running;
   const hasBody = body.length > 0 || (live !== null && live.content.length > 0);
   const since =
     live !== null && live.startedAt > 0 ? live.startedAt : (turn.meta?.startedAt ?? Date.now());
+  const question = turn.user?.text ?? '';
   return (
     <section
       className="appTurn"
       id={`turn-${turn.id}`}
       data-turn={turn.turn}
       data-turn-index={turn.turn}
+      data-state={outcome.kind}
     >
       <div className="appTurnStack">
         {turn.user ? (
           <div className="appRow">
-            <UserBubble text={turn.user.text} />
+            <UserBubble text={turn.user.text} sessionId={sessionId} />
           </div>
         ) : null}
         {showHead ? (
-          <div className="appRow processRow">
+          <div className="appRow processRow" data-live={running ? 'true' : 'false'}>
             <TurnProcessBar
               items={turn.process}
               meta={turn.meta}
@@ -245,7 +313,7 @@ export const Turn = memo(function Turn({
             ) : null}
           </div>
         ) : null}
-        {interleave(body, turn.process).map(entry =>
+        {interleave(body, turn.process, explains).map(entry =>
           entry.kind === 'result' ? (
             <ToolResultCard key={`result-${entry.item.callId}`} item={entry.item} />
           ) : (
@@ -253,12 +321,23 @@ export const Turn = memo(function Turn({
           )
         )}
         {live !== null && live.content.length > 0 ? (
-          <LiveBody blocks={live.content} pool={pool} cursor={running && !pacedTail} />
+          <LiveBody blocks={live.content} pool={pool} cursor={running || pacedTail} />
         ) : null}
         {running ? (
           <RunStatus since={since} divided={hasBody || expandable} />
         ) : (
-          <TurnActions turn={turn} onSendSuggestion={onSendSuggestion} />
+          <>
+            <TurnRecovery
+              outcome={outcome}
+              question={question}
+              latest={latest}
+              onRetry={onRetry}
+              onEdit={onEdit}
+            />
+            {pacedTail ? null : (
+              <TurnActions turn={turn} sessionId={sessionId} onSendSuggestion={onSendSuggestion} />
+            )}
+          </>
         )}
       </div>
     </section>

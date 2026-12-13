@@ -74,7 +74,7 @@ export const TurnProcessBar = memo(function TurnProcessBar({
     : elapsed > 0
       ? `已完成，用时 ${formatDuration(elapsed)}`
       : settledProcessTitle(summary);
-  const headline = cancelling ? '正在停止' : stopped ? '已停止' : failed ? '处理失败' : title;
+  const headline = cancelling ? '正在停止' : stopped ? '已停止' : failed ? '处理过程' : title;
 
   return (
     <button

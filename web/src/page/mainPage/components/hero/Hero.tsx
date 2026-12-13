@@ -8,6 +8,7 @@ import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import { DURATION, EASE_OUT, SHIFT } from '../../../../constants/motion';
+import { rememberSendOrigin } from '../../../../utils/sendOrigin';
 import { GearIcon } from '../shell/icons';
 import { WordReveal } from './WordReveal';
 
@@ -20,14 +21,16 @@ const SAMPLES: readonly string[] = [
 
 /** 入参 */
 export interface HeroProps {
-  /** 点示例时填入输入框 */
+  /** 当前会话 id，记起点用 */
+  sessionId?: string;
+  /** 点示例时直接发送 */
   onPick?: ((text: string) => void) | undefined;
   /** 打开设置弹窗 */
   onOpenSettings?: (() => void) | undefined;
 }
 
 /** 首屏引导 */
-export function Hero({ onPick, onOpenSettings }: HeroProps): ReactNode {
+export function Hero({ sessionId, onPick, onOpenSettings }: HeroProps): ReactNode {
   return (
     <div className="appHero">
       <WordReveal text="Bangumi 助手" className="appHeroHeadline" />
@@ -64,7 +67,15 @@ export function Hero({ onPick, onOpenSettings }: HeroProps): ReactNode {
               key={sample}
               type="button"
               className="appGlass appHeroSample"
-              onClick={() => {
+              onClick={event => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                rememberSendOrigin({
+                  sessionId: sessionId ?? '',
+                  text: sample,
+                  x: rect.left + 14,
+                  y: rect.top + rect.height / 2,
+                  clicked: true
+                });
                 onPick(sample);
               }}
             >

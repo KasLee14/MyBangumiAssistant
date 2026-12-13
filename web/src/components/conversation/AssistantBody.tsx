@@ -148,12 +148,15 @@ function ShowSegmentNode({
 export function AssistantBody({
   blocks,
   pool,
-  animate = false
+  animate = false,
+  streaming = false
 }: {
   blocks: readonly MessageBlock[];
   pool: ViewPool;
   /** 是否挂文本入场动画 */
   animate?: boolean;
+  /** 是否仍在逐字输出 */
+  streaming?: boolean;
 }): ReactNode {
   const seen = new Set<string>();
   const segments = split(blocks, seen);
@@ -183,10 +186,10 @@ export function AssistantBody({
         if (pruned.text.trim() === '') return null;
         return animate ? (
           <BlockReveal key={`text-${index}`} container="#app-stage-scroll">
-            <Markdown text={pruned.text} />
+            <Markdown text={pruned.text} streaming={streaming} />
           </BlockReveal>
         ) : (
-          <Markdown key={`text-${index}`} text={pruned.text} />
+          <Markdown key={`text-${index}`} text={pruned.text} streaming={streaming} />
         );
       })}
     </>
