@@ -31,6 +31,8 @@ import './page/mainPage/styles/composer.css';
 import './page/mainPage/styles/cards.css';
 import './page/mainPage/styles/modal.css';
 import './page/mainPage/styles/eval.css';
+import './page/mainPage/styles/fusion.css';
+import './page/mainPage/styles/fusion-dialog.css';
 import './styles/views.css';
 import './page/tools/styles/tools.css';
 import './page/agent/styles/agent.css';
