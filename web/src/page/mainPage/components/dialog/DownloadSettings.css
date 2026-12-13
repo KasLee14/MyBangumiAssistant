@@ -92,6 +92,233 @@
   background: var(--bgm-surface);
 }
 
+/* 骨架字段与连接文字：保留行高隐去颜色 */
+.dlgSkeleton :is(.dlgField > label, .dlgConn > span, .dlgConn > b) {
+  color: transparent;
+  user-select: none;
+}
+
+/* 骨架开关与说明文字：保留行高隐去颜色 */
+.dlgSkeleton :is(.settingCardName, .settingToggleDesc, .dlgHint) {
+  color: transparent;
+  user-select: none;
+}
+
+/* 骨架条定位在字段文字盒里 */
+.dlgSkeleton :is(.dlgField > label, .dlgConn > span, .dlgConn > b) {
+  position: relative;
+}
+
+/* 骨架条定位在开关文字盒里 */
+.dlgSkeleton :is(.settingCardName, .settingToggleDesc) {
+  position: relative;
+}
+
+/* 字段标签条：长短有区分 */
+.dlgSkeleton .dlgField > label::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: min(46%, 110px);
+  height: 10px;
+  border-radius: 5px;
+  background: #efe9eb;
+  transform: translateY(-50%);
+}
+
+/* 双列第二格标签更短 */
+.dlgSkeleton .dlgPair .dlgField:nth-child(2) > label::after {
+  width: 38px;
+}
+
+/* 连接状态行两端各一条 */
+.dlgSkeleton .dlgConn > span::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 92px;
+  height: 10px;
+  border-radius: 5px;
+  background: #efe9eb;
+  transform: translateY(-50%);
+}
+
+/* 连接结论条 */
+.dlgSkeleton .dlgConn > b::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 58px;
+  height: 10px;
+  border-radius: 5px;
+  background: #efe9eb;
+  transform: translateY(-50%);
+}
+
+/* 开关标题与说明条 */
+.dlgSkeleton .settingCardName::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 118px;
+  height: 10px;
+  border-radius: 5px;
+  background: #efe9eb;
+  transform: translateY(-50%);
+}
+
+/* 开关说明条 */
+.dlgSkeleton .settingToggleDesc::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 62%;
+  height: 9px;
+  border-radius: 5px;
+  background: #f1ecee;
+  transform: translateY(-50%);
+}
+
+/* 输入框占位 */
+.dlgSkeleton .dlgSkeletonInput {
+  border-color: transparent;
+  background: #f1ecee;
+}
+
+/* 开关占位：轨道与圆点都退成中性色 */
+.dlgSkeleton .settingSwitch {
+  background: #e9e3e5;
+}
+
+/* 开关占位：即使数据里的 on 态也用中性轨道 */
+.dlgSkeleton .settingSwitch[data-on='true'] {
+  background: #e9e3e5;
+}
+
+/* 开关圆点占位 */
+.dlgSkeleton .settingSwitchKnob {
+  background: #f8f5f6;
+  box-shadow: none;
+}
+
+/* 底部说明条：两行 */
+.dlgSkeleton .dlgHint::before,
+.dlgSkeleton .dlgHint::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 9px;
+  border-radius: 5px;
+  background: #f1ecee;
+}
+
+/* 说明第一行 */
+.dlgSkeleton .dlgHint::before {
+  top: 4px;
+  width: 96%;
+}
+
+/* 说明第二行 */
+.dlgSkeleton .dlgHint::after {
+  top: 21px;
+  width: 58%;
+}
+
+/* 说明文字本身不占伪元素定位 */
+.dlgSkeleton .dlgHint {
+  position: relative;
+}
+
+/* 按钮占位：保留尺寸去掉文字与描边 */
+.dlgSkeleton .dlgBtn:disabled {
+  opacity: 1;
+  color: transparent;
+  border-color: transparent;
+  background: #f1ecee;
+  box-shadow: none;
+}
+
+/* 骨架输入框呼吸 */
+.dlgSkeleton .dlgSkeletonInput {
+  animation: dlgSkeletonPulse 1.15s ease-in-out infinite alternate;
+}
+
+/* 骨架按钮呼吸 */
+.dlgSkeleton .dlgBtn:disabled {
+  animation: dlgSkeletonPulse 1.15s ease-in-out infinite alternate;
+}
+
+/* 骨架字段条呼吸 */
+.dlgSkeleton :is(.dlgField > label, .dlgConn > span, .dlgConn > b)::after {
+  animation: dlgSkeletonPulse 1.15s ease-in-out infinite alternate;
+}
+
+/* 骨架开关条呼吸 */
+.dlgSkeleton :is(.settingCardName, .settingToggleDesc)::after {
+  animation: dlgSkeletonPulse 1.15s ease-in-out infinite alternate;
+}
+
+/* 读取失败时压在骨架上的重试层 */
+.dlgRetry {
+  position: absolute;
+  inset: 58px 0 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bgm-surface);
+  text-align: center;
+}
+
+/* 骨架状态只给读屏 */
+.dlgSkeletonStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes dlgSkeletonPulse {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：骨架输入框不再呼吸 */
+  .dlgSkeleton .dlgSkeletonInput {
+    animation: none;
+  }
+
+  /* 减少动效：骨架按钮不再呼吸 */
+  .dlgSkeleton .dlgBtn:disabled {
+    animation: none;
+  }
+
+  /* 减少动效：骨架字段条不再呼吸 */
+  .dlgSkeleton :is(.dlgField > label, .dlgConn > span, .dlgConn > b)::after {
+    animation: none;
+  }
+
+  /* 减少动效：骨架开关条不再呼吸 */
+  .dlgSkeleton :is(.settingCardName, .settingToggleDesc)::after {
+    animation: none;
+  }
+}
+
 @media (max-width: 640px) {
   /* 窄屏两列改单列 */
   .dlgDownload .dlgPair {

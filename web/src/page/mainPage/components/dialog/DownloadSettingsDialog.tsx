@@ -7,7 +7,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useActions, useAppSelector } from '../../../../store';
-import type { DownloadConnectionView, DownloadSettingsPayload } from '../../../../types/protocol';
+import type {
+  DownloadConnectionView,
+  DownloadSettingsPayload,
+  DownloadsView
+} from '../../../../types/protocol';
 import { MeIcon } from '../me/MeIcons';
 import { Modal } from './Modal';
 import { SecretInput } from './SecretInput';
@@ -33,41 +37,145 @@ const CONNECTION_LABEL: Record<DownloadConnectionView['state'], string> = {
   unknown: '未检测'
 };
 
+/** 未检测过的连接状态 */
+const UNKNOWN_CONNECTION: DownloadConnectionView = {
+  state: 'unknown',
+  version: null,
+  message: null,
+  checkedAt: null
+};
+
+/** 已读设置转表单 */
+function formOf(view: DownloadsView | null): DownloadSettingsPayload {
+  if (view === null) return EMPTY_FORM;
+  const settings = view.settings;
+  return {
+    baseUrl: settings.baseUrl,
+    username: settings.username,
+    downloadRoot: settings.downloadRoot,
+    category: settings.category,
+    autoCheckEnabled: settings.autoCheckEnabled,
+    checkIntervalMinutes: settings.checkIntervalMinutes,
+    checkOnStartup: settings.checkOnStartup
+  };
+}
+
 /** 取错误的文案 */
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : '请求失败。';
+
+/** 骨架里的一格输入 */
+function SkeletonField({ label }: { label: string }): ReactNode {
+  return (
+    <div className="dlgField">
+      <label>{label}</label>
+      <div className="dlgInput dlgSkeletonInput" aria-hidden="true" />
+    </div>
+  );
+}
+
+/** 骨架里的一个开关 */
+function SkeletonToggle({ name, description }: { name: string; description: string }): ReactNode {
+  return (
+    <div className="settingCard settingToggle">
+      <span className="settingToggleText">
+        <span className="settingCardName">{name}</span>
+        <span className="settingToggleDesc">{description}</span>
+      </span>
+      <span className="settingSwitch" data-on="true" aria-hidden="true">
+        <span className="settingSwitchKnob" />
+      </span>
+    </div>
+  );
+}
+
+/** 下载设置骨架：与真实表单同结构同尺寸 */
+function DownloadSettingsSkeleton({
+  error,
+  onClose,
+  onRetry
+}: {
+  error: string | null;
+  onClose(): void;
+  onRetry(): void;
+}): ReactNode {
+  return (
+    <Modal
+      title="下载设置"
+      className="dlgDownload dlgSkeleton"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="dlgBtn dlgBtnGhost" disabled>
+            测试连接
+          </button>
+          <div className="dlgActions dlgActionsEnd">
+            <button type="button" className="dlgBtn dlgBtnPrimary" disabled>
+              保存
+            </button>
+          </div>
+        </>
+      }
+    >
+      <span className="dlgSkeletonStatus" role="status">
+        正在读取下载设置
+      </span>
+      <div className="dlgConn" data-state="unknown">
+        <MeIcon name="server" size={15} />
+        <span>本机 qBittorrent</span>
+        <b>连接状态</b>
+      </div>
+      <div className="dlgFields">
+        <SkeletonField label="qBittorrent Web UI 地址" />
+        <div className="dlgPair">
+          <SkeletonField label="用户名" />
+          <SkeletonField label="密码" />
+        </div>
+        <div className="dlgPair">
+          <SkeletonField label="下载根目录" />
+          <SkeletonField label="下载分类" />
+        </div>
+        <SkeletonField label="自动检查间隔（分钟）" />
+      </div>
+      <div className="dlgSwitchStack">
+        <SkeletonToggle name="定时检查新集" description="每 30 分钟检查一次开启自动下载的订阅" />
+        <SkeletonToggle name="启动时检查一次" description="宿主启动约 15 秒后检查一轮" />
+      </div>
+      <p className="dlgHint">
+        密码只保存在宿主本机（Windows 下用 DPAPI 加密），不会回传到页面或写进订阅文件。
+        首期只支持本机 qBittorrent。
+      </p>
+      {error === null ? null : (
+        <div className="dlgRetry" role="alert">
+          <p className="modalError">{error}</p>
+          <button type="button" className="dlgBtn dlgBtnGhost" onClick={onRetry}>
+            重试
+          </button>
+        </div>
+      )}
+    </Modal>
+  );
+}
 
 /** 下载设置弹窗 */
 export function DownloadSettingsDialog(): ReactNode {
   const actions = useActions();
   const view = useAppSelector(state => state.me.downloads);
   const loadError = useAppSelector(state => state.me.downloadsError);
-  const [form, setForm] = useState<DownloadSettingsPayload>(EMPTY_FORM);
+  const [form, setForm] = useState<DownloadSettingsPayload>(() => formOf(view));
   const [password, setPassword] = useState('');
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(view !== null);
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [connection, setConnection] = useState<DownloadConnectionView>({
-    state: 'unknown',
-    version: null,
-    message: null,
-    checkedAt: null
-  });
+  const [connection, setConnection] = useState<DownloadConnectionView>(
+    view?.settings.connection ?? UNKNOWN_CONNECTION
+  );
 
   useEffect(() => {
     if (loaded || view === null) return;
-    const settings = view.settings;
-    setForm({
-      baseUrl: settings.baseUrl,
-      username: settings.username,
-      downloadRoot: settings.downloadRoot,
-      category: settings.category,
-      autoCheckEnabled: settings.autoCheckEnabled,
-      checkIntervalMinutes: settings.checkIntervalMinutes,
-      checkOnStartup: settings.checkOnStartup
-    });
-    setConnection(settings.connection);
+    setForm(formOf(view));
+    setConnection(view.settings.connection);
     setLoaded(true);
   }, [loaded, view]);
 
@@ -116,22 +224,13 @@ export function DownloadSettingsDialog(): ReactNode {
   const busy = testing || saving;
   if (!loaded)
     return (
-      <Modal title="下载设置" onClose={actions.closeSettings}>
-        {loadError === null ? (
-          '正在读取下载设置…'
-        ) : (
-          <>
-            <p className="modalError">{loadError}</p>
-            <button
-              type="button"
-              className="dlgBtn dlgBtnGhost"
-              onClick={() => void actions.loadDownloads()}
-            >
-              重试
-            </button>
-          </>
-        )}
-      </Modal>
+      <DownloadSettingsSkeleton
+        error={loadError}
+        onClose={actions.closeSettings}
+        onRetry={() => {
+          void actions.loadDownloads();
+        }}
+      />
     );
   const state = connection.state;
   const label = testing
