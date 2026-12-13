@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。39 个文件（根目录 19 个、`eval/` 子目录 9 个、`visual/` 子目录 6 个、`interaction/` 子目录 5 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。46 个文件（根目录 19 个、`eval/` 子目录 9 个、`visual/` 子目录 6 个、`interaction/` 子目录 8 个、`regression/` 子目录 4 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关；`/api/profile` 存的是用户自己填的公开 username，只用于第一人称查公开收藏，同样不碰登录与私有数据。
 
@@ -32,15 +32,16 @@
 | `bangumi/src/utils/web/profile.ts` | 本人账号文件 `bangumi-profile.json`（与 models.json 同目录）：`normalizeUsername` 校验字母/数字/下划线、`readProfile` 缺失或损坏按未配置处理、`writeProfile` 传 `null` 表示清除 | 改账号文件格式或校验规则 |
 | `bangumi/src/utils/web/collections.ts` | **本人动画收藏读取**：`readMyCollections(agentDir)` 读本机账号的公开动画在看（`type=3`）与想看（`type=1`），按 50 条一页翻到 300 条上限并投影成 `MyCollectionsView`；同时读一次 `/v0/users/{username}` 取昵称与头像，资料失败时这两个字段为 null 且不影响收藏；未配置账号时返回空列表；每次新建 `BangumiClient` 并在 `finally` 关闭 | 改主页数据来源、条数上限或字段投影 |
 | `bangumi/src/utils/web/subscriptions.ts` | **本地订阅**：读写 `<agentDir>/bgm-subscriptions.json`（`version` + `items`，上限 500），`addSubscription` 先按 bgmId 拉一次 AniBT 存快照再落盘，`refreshSubscriptions` 按上次检查时间从旧到新串行刷新前 N 条、失败保留旧快照并记 `failed`，`removeSubscription` 只删本机记录 | 改订阅文件格式、刷新策略、状态合并 |
-| `bangumi/src/utils/web/api-routes.ts` | **命令表**：`GLOBAL_API_ROUTES` 11 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/subscriptions/add` / `/api/subscriptions/remove` / `/api/subscriptions/refresh` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`），`GET_API_ROUTES` 覆盖只读目录与订阅列表；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
+| `bangumi/src/utils/web/api-routes.ts` | **命令表**：`GLOBAL_API_ROUTES` 16 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/subscriptions/add` / `/api/subscriptions/remove` / `/api/subscriptions/refresh` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve` / `/api/interaction/run` / `/api/regression/run` / `/api/regression/full` / `/api/regression/sample` / `/api/regression/session`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`），`GET_API_ROUTES` 覆盖只读目录、订阅列表、回归目录与批次报告；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
 | `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `textList` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
 | `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data`；失败文案先取 `details.error.message`（带 `code`），取不到时取 `content` 文本首行（clamp 200 字），最后才回落「工具执行失败。」，`details` 是空容器（`{}` / `[]`）时不再被序列化成正文 | 改过程区显示、改失败文案 |
 | `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
 | `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts` 18 条直调 + 8 条冒烟；`prompts.ts` 15 条组件 + 26 条需求）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
-| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，一期 103 条：9 条 SubjectList 容器与行为 + 11 条 SubjectCards 模板形态 + 9 条 Tiles 模板形态 + 11 条 CharacterGroups 模板形态 + 61 条其余模板形态 + 2 条自检；每条断言带一句说明，期望值由 `describeAssert` 统一拼）、浏览器定位、代理与启动（`utils/web/browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度/测试记录（`store.ts`：全量执行落一份记录，保留最近 20 份）、执行器（`run.ts`：先截图再跑断言、断言全跑不早停、视觉与断言两个结论分开回传）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/records`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、加模板用例、加断言、改阈值、改执行步骤、改记录保留、排查截图差异 |
-| `bangumi/src/utils/web/interaction/` | **交互回归**：点击、当前地址与新标签页断言；四条用例（模板切换、两条头像砖外链、作品卡外链），只走 CLI（`check:interaction`），不进门禁 | 改点击流程、加跳转断言 |
+| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，104 条：9 条 SubjectList 容器与行为 + 11 条 SubjectCards 模板形态 + 9 条 Tiles 模板形态 + 11 条 CharacterGroups 模板形态 + 62 条其余模板形态 + 2 条自检；每条断言带一句说明，期望值由 `describeAssert` 统一拼）、浏览器定位、代理与启动（`utils/web/browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度/测试记录（`store.ts`：全量执行落一份记录，保留最近 20 份）、执行器（`run.ts`：先截图再跑断言、断言全跑不早停、视觉与断言两个结论分开回传）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/records`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、加模板用例、加断言、改阈值、改执行步骤、改记录保留、排查截图差异 |
+| `bangumi/src/utils/web/interaction/` | **交互回归**：场景目录、浏览器执行、组件断言、独立会话与步骤记录，页面和 CLI 共用 | 改点击流程、加跳转断言 |
+| `bangumi/src/utils/web/regression/` | **全量回归**：`catalog.ts` 把交互与视觉用例拼成统一清单（品类、聚合键、输入参数、有无示例图）；`reports.ts` 按批次落盘报告（`runtime/interaction/reports/`，保留最近 20 份）并持有执行进度；`run.ts` 按「模板交互 → 样本回放 → 视觉 → 真实请求 → 用户流程」跑选中用例或全量，失败也保留已完成部分；`index.ts` 是对外出口。`/api/regression/cases`、`/api/regression/progress`、`/api/regression/reports`、`/api/regression/scene`、`/api/regression/run`、`/api/regression/full` 都走它 | 改全量顺序、加品类、改报告保留、改示例图位置 |
 | `bangumi/src/utils/web/error-view.ts` | `exceptionErrorView`：异常 → 脱敏文本 + 结构化诊断 | 改错误呈现 |
 | `bangumi/src/utils/web/suggest.ts` | **追问推荐**：系统提示词按「能做到的事 / 做不到的事（连提都不要提）+ 合格示例」写、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；排除词分两层——`WRITE_OR_PRIVATE`（我的收藏 / 我的评分 / 打分 / 标记 / 想看 / 看过 / 登录 / 账号 / 密码 / 私密 / 私有）与 `OFF_SITE`（官网 / 官方网站 / 前导页 / PV / 预告 / 配信 / 播放 / 下载 / 种子 / 磁力 / bilibili / B站 / 弹幕 / 销量 / 访谈 / 字幕组）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
 
@@ -120,7 +121,7 @@
 
 ## 用例矩阵
 
-视觉层按「模板」计量形态，业务投影按「单测」计量字段；本轮只给作品搜索、作品卡片、头像砖与角色分组出了用例，其余模板与种类没有。
+视觉层按「模板」计量形态，业务投影按「单测」计量字段；视觉目录覆盖 12 个模板，业务场景另见交互回归。
 
 作品搜索（`subject_search`，基线分组 `SubjectList`）：
 
@@ -287,7 +288,7 @@
 | 空数组 | `empty-days` | 截图 + 3 条断言 |
 | 底部外链 | `footer` | 截图 + 2 条断言 |
 
-至此 12 个模板都有形态用例；更细的窄屏、hover、加载态仍留白。
+至此 12 个模板都有形态用例；评论卡补充 overflow 组合用例及两种窗口宽度下的键盘、点击与状态隔离验证。
 
 0 分、0 名次、空串中文名的投影透传另由 `SubjectSearch.test.ts` 断言，视觉层只量形态。
 
@@ -301,4 +302,12 @@
 
 视觉回归同理：`bangumi/scripts/run-visual.mjs` 有三个子命令（`test` / `reference` / `approve`），对应根脚本 `check:visual` 与 `visual:approve`；它需要宿主已在跑（默认 `http://127.0.0.1:8787`），访问令牌用 `--token` 或 `BGM_VISUAL_TOKEN` 传。执行器固定有头运行，不再有无头模式。视觉回归也**不进门禁**。
 
-交互回归走 `bangumi/scripts/run-interaction.mjs`（根脚本 `npm run check:interaction`）：用同一套 Chromium 与出口代理，执行点击、地址变化与新标签页断言。四条用例是模板切换、两条头像砖外链、作品卡外链；测试页的「交互」页签已移除，只保留 CLI，按用例 ID 选择、结果打印成 PASS/FAIL，不写记录。外链会真打开 `bgm.tv`，没有代理时只能过站内那条。它同样手动跑、不进门禁。
+## 场景回归
+
+- `packages/contract/src/regression.ts` 固定 18 种公开查询输入。`session.ts` 按 RESULT_SPECS 查找注入工具，解析参数、执行并检查结果种类。只接收结果种类，拒绝未知值。`interaction/scenarios.ts` 通过浏览器验证载荷到 DOM 的实体对应及业务规则。回放使用前端结果样本，错误与临界值由显式变体构造。
+- `interaction/cases.ts` 登记 16 条模板及工作台交互、23 条组件回放、18 条真实请求、5 条用户流程。`interaction/flow.ts` 从正式输入框发起消息，按轮检查请求、返回身份、可见结果和跨轮关系。`session-manager.ts` 创建独立内存会话，结束后释放，不复用正常草稿。
+- `interaction/history.ts` 保存最近 100 条至 runtime/interaction/history.json。GET /api/interaction/history 返回步骤，未指定模板的目录返回全部。POST /api/interaction/run 和 CLI 缺省只跑模板与工作台，真实请求和流程需明确选择。部分外链会访问真实网站，键盘导航用例在目标地址回送固定响应。
+- 回归页的目录与批次报告走 `regression/`：GET /api/regression/cases 给出 62 条交互（16 模板交互 + 23 样本回放 + 18 真实请求 + 5 用户流程）与 102 条视觉（排除自检）的统一清单，数量按实际登记算；POST /api/regression/run 只跑指定 ID、只更新状态；POST /api/regression/full 按固定顺序跑完五类，结束时写一份批次快照（`runtime/interaction/reports/<批次 id>.json`，保留最近 20 份），中途失败也把已完成部分与未跑项一起落盘；GET /api/regression/reports 列清单或按 `id` 取详情，GET /api/regression/progress 给全量进度。单条、分组与当前列表执行不写报告，也不改写已有报告。
+- 场景示例图放在 `web/visual/scenes/<用例 id>.png`，由 `npm run scene:shots -- --origin <本机地址>` 生成：模板交互截 `[data-template-preview]`，组件与流程截 `[data-lab-preview]`，已存在跳过、`--force` 重截；视觉用例直接复用已批准基线，不另存。GET /api/regression/scene?case=<用例 id> 取图；示例图只作场景示意，执行截图仍由视觉记录保管。
+- 仓库根执行 npm run regression:audit 检查映射，npm run test:regression 验证规则、反例与报告存取。启动开发服务后运行 npm run regression -- --origin http://127.0.0.1:5173，按 Git 变更选择回放、交互及视觉，未知范围扩大验证。--live 增加对应真实查询，--full 包含全部业务场景、视觉和付费模型流程。CLI 报告在 runtime/interaction/report.json，审计在 audit.json；页面全量报告在 runtime/interaction/reports。缺基线保持待批准，不自动写基线。全量报告只证明已登记范围。
+- 通用 Skill 在 .agents/skills/regression-testing，项目适配位于 regression.profile.json 和 bangumi/scripts/regression.mjs。新业务需独立更新需求、模板消费关系和流程清单，并复核审计列出的未关联结果种类。
