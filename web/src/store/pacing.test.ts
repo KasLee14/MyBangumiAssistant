@@ -38,10 +38,32 @@ describe('advanceFrame', () => {
     expect(shown(advanceFrame(text('短'), text('较长'), 1))).toBe('短');
   });
 
-  it('每次只推进一个可见字符', () => {
+  it('预算为 1 时只推进一个可见字符', () => {
     const target = text('动画推荐');
     expect(advanceTimes(target, 1)).toBe('动');
     expect(advanceTimes(target, 3)).toBe('动画推');
+  });
+
+  it('预算大于 1 时按预算推进多个完整字素', () => {
+    expect(shown(advanceFrame(text('动画推荐'), EMPTY, 2))).toBe('动画');
+    expect(shown(advanceFrame(text('动画推荐'), EMPTY, 3))).toBe('动画推');
+    expect(shown(advanceFrame(text('abcd'), EMPTY, 2))).toBe('ab');
+  });
+
+  it('完整展示标记按一个单位推进', () => {
+    const target = text('给你[[show:ranked|subjects=1,2]]好');
+    let current = advanceFrame(target, EMPTY, 2);
+    expect(shown(current)).toBe('给你');
+    current = advanceFrame(target, current ?? EMPTY, 1);
+    expect(shown(current)).toBe('给你[[show:ranked|subjects=1,2]]');
+    expect(shown(advanceFrame(text('[[show:ranked|subjects=1]]尾'), EMPTY, 2))).toBe(
+      '[[show:ranked|subjects=1]]尾'
+    );
+  });
+
+  it('未闭合的展示标记按普通字素推进', () => {
+    expect(shown(advanceFrame(text('[[show:rank'), EMPTY, 1))).toBe('[');
+    expect(shown(advanceFrame(text('[[show:rank'), EMPTY, 2))).toBe('[[');
   });
 
   it('不拆开组合 emoji 与代理对', () => {

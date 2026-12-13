@@ -14,20 +14,19 @@ import type { AppAction } from './actions';
 import type { RootState } from './create';
 import { useAppDispatch, useAppSelector } from './hooks';
 
-/** 常规每字间隔，单位毫秒 */
-const MS_PER_GLYPH = 32;
-/** 积压较多时的每字间隔 */
-const MS_PER_GLYPH_FAST = 16;
-/** 积压很多时的每字间隔 */
-const MS_PER_GLYPH_RUSH = 8;
-/** 积压超过此字数开始加速 */
-const CATCHUP_THRESHOLD = 400;
-/** 积压超过此字数全速收敛 */
-const RUSH_THRESHOLD = 1200;
+/** 常规每个字素的时间预算，单位毫秒 */
+const MS_PER_GLYPH = 8;
+/** 积压追赶的时间尺度：积压越多，单帧推进越快 */
+const CATCHUP_SCALE_MS = 42;
+/** 流式结束后补齐剩余正文的时间预算 */
+const TAIL_BUDGET_MS = 80;
+/** 单帧计入的最大间隔，避免后台恢复时一次补太多 */
+const MAX_FRAME_MS = 40;
 /** 积压超过此字数直接补齐 */
 const MAX_BACKLOG = 4000;
-/** 单帧最多推进的可见字符数 */
-const MAX_GLYPHS_PER_FRAME = 1;
+
+/** 展示标记的开头 */
+const SHOW_PREFIX = '[[show:';
 
 /** 替换最后一个文本块 */
 function withText(blocks: MessageBlock[], text: string): MessageBlock[] {
@@ -43,6 +42,16 @@ export function backlogOf(target: MessageBlock[], displayed: MessageBlock[]): nu
   if (real === undefined || shown === undefined) return 0;
   if (real.type !== 'text' || shown.type !== 'text') return 0;
   return Math.max(0, real.text.length - shown.text.length);
+}
+
+/** 从某个偏移起取下一个完整单位：完整展示标记算一个单位 */
+function unitAt(text: string, offset: number): number {
+  if (text.startsWith(SHOW_PREFIX, offset)) {
+    const end = text.indexOf(']]', offset + SHOW_PREFIX.length);
+    if (end >= 0) return end + 2 - offset;
+  }
+  const glyph = graphemeAt(text, offset);
+  return glyph === '' ? 0 : glyph.length;
 }
 
 /** 推进一帧显示；无进展返回 null */
@@ -73,9 +82,16 @@ export function advanceFrame(
   if (backlog > MAX_BACKLOG) return target;
   if (budget < 1) return null;
   if (!real.text.startsWith(shown.text)) return target;
-  const next = graphemeAt(real.text, shown.text.length);
-  if (next === '') return target;
-  return withText(displayed, shown.text + next);
+  let offset = shown.text.length;
+  let taken = 0;
+  while (taken < budget && offset < real.text.length) {
+    const size = unitAt(real.text, offset);
+    if (size === 0) break;
+    offset += size;
+    taken += 1;
+  }
+  if (taken === 0) return null;
+  return withText(displayed, real.text.slice(0, offset));
 }
 
 /** 判断是否已追上目标 */
@@ -92,13 +108,6 @@ export function hasCaughtUp(target: MessageBlock[], displayed: MessageBlock[]): 
   return true;
 }
 
-/** 按积压字数取每字间隔 */
-function paceOf(backlog: number): number {
-  if (backlog > RUSH_THRESHOLD) return MS_PER_GLYPH_RUSH;
-  if (backlog > CATCHUP_THRESHOLD) return MS_PER_GLYPH_FAST;
-  return MS_PER_GLYPH;
-}
-
 /** 挂载摊平推进器 */
 export function usePacing(): void {
   const dispatch = useAppDispatch();
@@ -111,30 +120,43 @@ export function usePacing(): void {
     let handle = 0;
     let last = performance.now();
     let carry = 0;
+    let deadline = 0;
     /** 回到前台时补齐积压，避免长时间追字 */
     const onVisible = (): void => {
       if (document.hidden) return;
       last = performance.now();
       carry = 0;
+      deadline = 0;
       const { pacedTarget, displayedContent } = store.getState().stream;
       if (backlogOf(pacedTarget, displayedContent) > 600) dispatch(pacedUpdated(pacedTarget));
     };
     function step(): void {
       handle = requestAnimationFrame(step);
       const now = performance.now();
-      const { liveContent, pacedTarget, displayedContent } = store.getState().stream;
-      const pace = paceOf(backlogOf(pacedTarget, displayedContent));
-      const want = (now - last) / pace + carry;
+      const dt = Math.min(MAX_FRAME_MS, Math.max(0, now - last));
       last = now;
-      const budget = Math.min(MAX_GLYPHS_PER_FRAME, Math.floor(want));
-      carry = Math.min(1, Math.max(0, want - Math.floor(want)));
+      const { liveContent, pacedTarget, displayedContent } = store.getState().stream;
+      const backlog = backlogOf(pacedTarget, displayedContent);
+      const ended = liveContent.length === 0;
+      let budget = 0;
+      if (backlog === 0) {
+        carry = 0;
+        deadline = 0;
+      } else if (ended) {
+        if (deadline === 0) deadline = now + TAIL_BUDGET_MS;
+        budget = Math.ceil((backlog * dt) / Math.max(dt, deadline - now + dt));
+      } else {
+        deadline = 0;
+        carry += dt * Math.max(1 / MS_PER_GLYPH, backlog / CATCHUP_SCALE_MS);
+        budget = Math.floor(carry);
+        carry -= budget;
+      }
       const next = advanceFrame(pacedTarget, displayedContent, budget);
       if (next !== null) {
         dispatch(pacedUpdated(next));
         return;
       }
-      if (liveContent.length === 0 && hasCaughtUp(pacedTarget, displayedContent))
-        dispatch(pacedDone());
+      if (ended && hasCaughtUp(pacedTarget, displayedContent)) dispatch(pacedDone());
     }
     document.addEventListener('visibilitychange', onVisible);
     handle = requestAnimationFrame(step);
