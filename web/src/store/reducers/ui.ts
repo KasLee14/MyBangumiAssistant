@@ -4,11 +4,49 @@
  * 职责：保存弹窗、草稿、侧栏、过程展开与提示。
  * 边界：不做持久化，落盘由 store 订阅负责。
  */
-import type { EvalRunView } from '../../types/protocol';
+import type { EvalRunView, SessionOptionView } from '../../types/protocol';
 import type { AppAction } from './index';
 
 /** 设置行的子弹窗 */
-export type SettingsPane = 'credential' | 'model' | 'custom' | 'profile';
+export type SettingsPane = 'credential' | 'model' | 'custom' | 'profile' | 'download';
+
+/** 提示条上的撤销动作 */
+export interface NoticeActionView {
+  /** 按钮文字 */
+  label: string;
+  /** 撤销的会话操作 */
+  kind: 'pin' | 'archive';
+  /** 操作前的置顶与归档顺序 */
+  before: Pick<UiState, 'pinned' | 'archived'>;
+  /** 目标会话 */
+  sessionId: string;
+}
+
+/** 一条提示 */
+export interface NoticeView {
+  /** 提示正文 */
+  text: string;
+  /** 可选的撤销入口 */
+  action?: NoticeActionView;
+}
+
+/** 一次没有送达的发送 */
+export interface SendFailureView {
+  /** 发出时的会话 id */
+  sessionId: string;
+  /** 原输入内容 */
+  text: string;
+  /** 失败原因 */
+  message: string;
+}
+
+/** 一次没有打开的会话 */
+export interface SwitchFailureView {
+  /** 失败原因 */
+  message: string;
+  /** 要打开的目标；null 表示新会话 */
+  session: SessionOptionView | null;
+}
 
 /** 界面状态 */
 export interface UiState {
@@ -39,11 +77,17 @@ export interface UiState {
   /** 回答后是否推荐追问 */
   suggestEnabled: boolean;
   /** 即时提示 */
-  notice: string | null;
+  notice: NoticeView | null;
   /** 错误提示 */
   problem: string | null;
   /** 设置行显示的提供方 */
   credentialProvider: string | null;
+  /** 未送达的发送；null 表示没有 */
+  sendFailure: SendFailureView | null;
+  /** 没有打开的会话；null 表示没有 */
+  switchFailure: SwitchFailureView | null;
+  /** 事件流重建次数 */
+  streamEpoch: number;
 }
 
 /** 初始界面状态 */
@@ -63,7 +107,10 @@ export const INITIAL_UI_STATE: UiState = {
   suggestEnabled: true,
   notice: null,
   problem: null,
-  credentialProvider: null
+  credentialProvider: null,
+  sendFailure: null,
+  switchFailure: null,
+  streamEpoch: 0
 };
 
 /** 界面 action */
@@ -71,8 +118,10 @@ export type UiAction =
   | { type: 'ui/switching'; switching: boolean }
   | { type: 'ui/sessionPending'; sessionId: string | null }
   | { type: 'ui/draft' | 'ui/draftRestore'; sessionId: string; text: string }
-  | { type: 'ui/notice'; message: string | null }
+  | { type: 'ui/notice'; notice: NoticeView | null }
   | { type: 'ui/problem'; message: string | null }
+  | { type: 'ui/sendFailure'; failure: SendFailureView | null }
+  | { type: 'ui/switchFailure'; failure: SwitchFailureView | null }
   | { type: 'ui/settingsOpened'; pane: SettingsPane | null }
   | { type: 'ui/settingsClosed' }
   | { type: 'ui/evalCaseOpened'; caseId: string }
@@ -80,11 +129,13 @@ export type UiAction =
   | { type: 'ui/evalRunRecorded'; run: EvalRunView }
   | { type: 'ui/collapsedSet'; collapsed: boolean }
   | { type: 'ui/collapsedToggled' }
+  | { type: 'ui/sidebarRestored'; before: NoticeActionView['before'] }
   | { type: 'ui/pinnedToggled'; sessionId: string }
   | { type: 'ui/archivedToggled'; sessionId: string }
   | { type: 'ui/processToggled'; key: string; open: boolean }
   | { type: 'ui/suggestEnabledSet'; enabled: boolean }
-  | { type: 'ui/credentialProviderSet'; provider: string };
+  | { type: 'ui/credentialProviderSet'; provider: string }
+  | { type: 'ui/streamReconnect' };
 
 /** 界面 reducer */
 export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction): UiState {
@@ -101,9 +152,13 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
     case 'ui/draft':
       return { ...state, drafts: { ...state.drafts, [action.sessionId]: action.text } };
     case 'ui/notice':
-      return { ...state, notice: action.message };
+      return { ...state, notice: action.notice };
     case 'ui/problem':
       return { ...state, problem: action.message };
+    case 'ui/sendFailure':
+      return { ...state, sendFailure: action.failure };
+    case 'ui/switchFailure':
+      return { ...state, switchFailure: action.failure };
     case 'ui/settingsOpened':
       return {
         ...state,
@@ -125,6 +180,8 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
         : { ...state, collapsed: action.collapsed };
     case 'ui/collapsedToggled':
       return { ...state, collapsed: !state.collapsed };
+    case 'ui/sidebarRestored':
+      return { ...state, ...action.before, notice: null };
     case 'ui/pinnedToggled': {
       const pinned = state.pinned.includes(action.sessionId)
         ? state.pinned.filter(id => id !== action.sessionId)
@@ -154,6 +211,8 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
         : { ...state, suggestEnabled: action.enabled };
     case 'ui/credentialProviderSet':
       return { ...state, credentialProvider: action.provider };
+    case 'ui/streamReconnect':
+      return { ...state, streamEpoch: state.streamEpoch + 1 };
     default:
       return state;
   }

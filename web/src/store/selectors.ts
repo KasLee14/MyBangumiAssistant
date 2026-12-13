@@ -29,6 +29,10 @@ export const selectLastSettingsPane = (state: RootState) => state.ui.lastSetting
 export const selectSuggestEnabled = (state: RootState) => state.ui.suggestEnabled;
 /** 即时提示 */
 export const selectNotice = (state: RootState) => state.ui.notice;
+/** 未送达的发送 */
+export const selectSendFailure = (state: RootState) => state.ui.sendFailure;
+/** 没有打开的会话 */
+export const selectSwitchFailure = (state: RootState) => state.ui.switchFailure;
 /** 是否显示首屏引导 */
 export const selectHeroPhase = (state: RootState): boolean =>
   state.stream.items.length === 0 &&

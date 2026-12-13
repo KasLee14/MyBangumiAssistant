@@ -11,6 +11,7 @@ import type {
   ServerEvent,
   TranscriptItemView
 } from '../../types/protocol';
+import type { TranscriptSnapshot } from '../../utils/transcriptCache';
 import type { AppAction } from './index';
 
 /** 首帧到达前的占位状态 */
@@ -54,6 +55,8 @@ export interface StreamState extends ChatScalarsView {
   displayedContent: MessageBlock[];
   /** 摊平正在追赶的目标 */
   pacedTarget: MessageBlock[];
+  /** 事件流中断说明；null 表示没有 */
+  failure: string | null;
 }
 
 /** 初始会话流状态 */
@@ -65,7 +68,8 @@ export const INITIAL_STREAM_STATE: StreamState = {
   connection: 'connecting',
   pendingEcho: null,
   displayedContent: [],
-  pacedTarget: []
+  pacedTarget: [],
+  failure: null
 };
 
 /** 按 id 合并增量帧条目 */
@@ -103,6 +107,31 @@ function sameItems(
   return true;
 }
 
+/** 判断已显示正文是否仍是目标的逐字前缀 */
+function stillPrefix(displayed: readonly MessageBlock[], target: readonly MessageBlock[]): boolean {
+  if (displayed.length === 0) return true;
+  if (displayed.length > target.length) return false;
+  for (let index = 0; index < displayed.length - 1; index += 1) {
+    if (displayed[index] !== target[index]) return false;
+  }
+  const shown = displayed[displayed.length - 1];
+  const real = target[displayed.length - 1];
+  if (shown === undefined || real === undefined) return false;
+  if (shown === real) return true;
+  if (shown.type !== 'text' || real.type !== 'text') return false;
+  return real.text.startsWith(shown.text);
+}
+
+/** 一次切换后的显示基线：有缓存就先用缓存 */
+function paintBaseline(
+  snapshot: TranscriptSnapshot | null
+): Pick<StreamState, 'displayedContent' | 'pacedTarget'> {
+  if (snapshot === null) return { displayedContent: [], pacedTarget: [] };
+  const live = snapshot.scalars.liveContent;
+  const shown = snapshot.displayedContent.length > 0 ? snapshot.displayedContent : live;
+  return { displayedContent: shown, pacedTarget: live.length > 0 ? live : snapshot.pacedTarget };
+}
+
 /** 流式增量帧 */
 export type StreamDeltaFrame = Extract<ServerEvent, { type: 'stream' }>;
 
@@ -110,11 +139,12 @@ export type StreamDeltaFrame = Extract<ServerEvent, { type: 'stream' }>;
 export type StreamAction =
   | { type: 'stream/frame'; frame: StreamFrame }
   | { type: 'stream/delta'; frame: StreamDeltaFrame }
+  | { type: 'stream/restored'; snapshot: TranscriptSnapshot }
   | { type: 'stream/paced'; content: MessageBlock[] }
   | { type: 'stream/pacedDone' }
   | { type: 'stream/fatal'; message: string }
   | { type: 'stream/connection'; connection: ConnectionState }
-  | { type: 'stream/pendingEchoSet'; echo: PendingEcho };
+  | { type: 'stream/pendingEchoSet'; echo: PendingEcho | null };
 
 /** 会话流 reducer */
 export function streamReducer(
@@ -134,18 +164,57 @@ export function streamReducer(
           ? state.items
           : frame.items;
       const echo = state.pendingEcho;
+      const added = switched ? [] : items.slice(state.items.length);
       const settledByHost =
-        echo !== null && items.some(item => item.kind === 'user' && item.text === echo.text);
+        echo !== null && added.some(item => item.kind === 'user' && item.text === echo.text);
+      const questionIndex = added.map(item => item.kind).lastIndexOf('user');
+      const newQuestion = questionIndex >= 0;
+      const answer = added
+        .slice(questionIndex + 1)
+        .reverse()
+        .find(item => item.kind === 'assistant');
+      const finalContent = answer?.kind === 'assistant' ? answer.content : undefined;
       const otherSession = echo !== null && frame.state.sessionId !== echo.sessionId;
       const pendingEcho = echo === null || settledByHost || otherSession ? null : echo;
       const live = frame.state.liveContent;
-      const nextRound = frame.items.some(item => item.kind === 'user');
       const tail =
         !switched &&
-        !nextRound &&
+        !newQuestion &&
         live.length === 0 &&
-        state.pacedTarget.length > 0 &&
-        state.displayedContent.length > 0;
+        state.displayedContent.length > 0 &&
+        state.pacedTarget.length > 0;
+      const kept =
+        !switched && live.length > 0 && (newQuestion || stillPrefix(state.displayedContent, live));
+      /** 一次性到达的整段回答：也走逐字输出 */
+      const burstText =
+        !switched &&
+        !frame.full &&
+        !tail &&
+        !kept &&
+        live.length === 0 &&
+        state.displayedContent.length === 0
+          ? finalContent?.length === 1 && finalContent[0]?.type === 'text'
+            ? finalContent[0].text
+            : undefined
+          : undefined;
+      const displayedContent: MessageBlock[] = switched
+        ? live
+        : tail
+          ? state.displayedContent
+          : kept
+            ? newQuestion
+              ? []
+              : state.displayedContent
+            : burstText !== undefined
+              ? [{ type: 'text', text: '' }]
+              : live;
+      const pacedTarget: MessageBlock[] = switched
+        ? live
+        : tail
+          ? (finalContent ?? state.pacedTarget)
+          : burstText !== undefined
+            ? [{ type: 'text', text: burstText }]
+            : live;
       return {
         ...state,
         ...frame.state,
@@ -154,8 +223,9 @@ export function streamReducer(
         items,
         connection: 'online',
         pendingEcho,
-        pacedTarget: tail ? state.pacedTarget : live,
-        displayedContent: tail ? state.displayedContent : live
+        pacedTarget,
+        displayedContent,
+        failure: null
       };
     }
     case 'stream/delta': {
@@ -176,10 +246,23 @@ export function streamReducer(
         ...state,
         ...frame.delta.scalars,
         liveContent,
-        pacedTarget: liveContent,
+        pacedTarget: liveContent.length > 0 ? liveContent : state.pacedTarget,
         liveThinking: state.liveThinking + frame.delta.thinking,
         revision: frame.revision,
-        connection: 'online'
+        connection: 'online',
+        failure: null
+      };
+    }
+    case 'stream/restored': {
+      const { snapshot } = action;
+      return {
+        ...state,
+        ...snapshot.scalars,
+        instanceId: snapshot.instanceId,
+        revision: snapshot.revision,
+        items: snapshot.items,
+        pendingEcho: null,
+        ...paintBaseline(snapshot)
       };
     }
     case 'stream/paced':
@@ -205,7 +288,8 @@ export function streamReducer(
         status: action.message,
         connection: 'offline',
         busy: false,
-        cancelling: false
+        cancelling: false,
+        failure: action.message
       };
     }
     case 'stream/connection':
@@ -213,7 +297,9 @@ export function streamReducer(
         ? state
         : { ...state, connection: action.connection };
     case 'stream/pendingEchoSet':
-      return { ...state, pendingEcho: action.echo };
+      return action.echo !== null && state.liveContent.length === 0
+        ? { ...state, pendingEcho: action.echo, displayedContent: [], pacedTarget: [] }
+        : { ...state, pendingEcho: action.echo };
     default:
       return state;
   }

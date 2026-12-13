@@ -43,10 +43,12 @@ import {
 } from '../utils/api';
 import { clearMeCache } from '../utils/meCache';
 import { sessionsSignature } from '../utils/sessionCache';
+import { readTranscript, type TranscriptSnapshot } from '../utils/transcriptCache';
 import {
   archivedToggled,
   collapsedToggled,
   commandsLoaded,
+  connectionChanged,
   credentialProviderSet,
   frameReceived,
   meClosed,
@@ -63,15 +65,19 @@ import {
   pinnedToggled,
   problemSet,
   providersLoaded,
+  sendFailureSet,
   sessionPending,
   sessionsLoaded,
   settingsClosed,
   settingsOpened,
+  streamReconnect,
+  streamRestored,
   suggestEnabledSet,
+  switchFailureSet,
   switchingSet
 } from './actions';
 import type { AppStore } from './create';
-import type { SettingsPane } from './reducers/ui';
+import type { SendFailureView, SettingsPane, SwitchFailureView } from './reducers/ui';
 
 /** 会话状态帧 */
 type StateFrame = Extract<ServerEvent, { type: 'state' }>;
@@ -189,6 +195,14 @@ export interface Actions {
   dismissNotice(): void;
   /** 关闭错误提示 */
   dismissProblem(): void;
+  /** 撤销上一条可撤销提示 */
+  undoNotice(): void;
+  /** 关闭未送达提示 */
+  dismissSendFailure(): void;
+  /** 关闭会话加载失败提示 */
+  dismissSwitchFailure(): void;
+  /** 重建事件流连接 */
+  reconnect(): void;
 }
 
 /** 按 store 创建动作集合 */
@@ -196,12 +210,43 @@ export function createActions(store: AppStore): Actions {
   const dispatch = store.dispatch;
   const state = () => store.getState();
 
-  const notifyFailure = (error: unknown): never => {
-    dispatch(noticeSet(message(error)));
-    throw error;
-  };
   const notifyOnly = (error: unknown): void => {
     dispatch(noticeSet(message(error)));
+  };
+
+  /** 把网络层报错翻成用户能读懂的一句话 */
+  const humanize = (error: unknown): string => {
+    const raw = message(error);
+    return /failed to fetch|networkerror|load failed|network request failed/i.test(raw)
+      ? '网络连接失败，请检查网络后重试。'
+      : raw;
+  };
+
+  /** 把当前流状态整理成可回放的快照 */
+  const snapshotNow = (): TranscriptSnapshot => {
+    const stream = state().stream;
+    return {
+      instanceId: stream.instanceId,
+      revision: stream.revision,
+      items: stream.items,
+      displayedContent: stream.displayedContent,
+      pacedTarget: stream.pacedTarget,
+      scalars: {
+        ready: stream.ready,
+        busy: stream.busy,
+        cancelling: stream.cancelling,
+        startedAt: stream.startedAt,
+        status: stream.status,
+        modelLabel: stream.modelLabel,
+        sessionId: stream.sessionId,
+        sessionName: stream.sessionName,
+        thinking: stream.thinking,
+        tokenUsage: stream.tokenUsage,
+        contextUsage: stream.contextUsage,
+        liveContent: stream.liveContent,
+        liveThinking: stream.liveThinking
+      }
+    };
   };
 
   const loadModels = (): Promise<void> => {
@@ -298,16 +343,27 @@ export function createActions(store: AppStore): Actions {
       }
     }
     dispatch(problemSet(null));
-    return submitInput(value, state().ui.suggestEnabled).catch(notifyFailure);
+    return submitInput(value, state().ui.suggestEnabled);
   };
 
   const optimisticSend = (input: string): Promise<void> => {
     const text = input.trim();
     if (!text) return Promise.resolve();
+    const sessionId = state().stream.sessionId;
+    dispatch(sendFailureSet(null));
     const started = send(input);
     if (text.startsWith('/') && !text.includes('\n')) return started;
-    dispatch(pendingEchoSet({ text, sessionId: state().stream.sessionId }));
-    return started;
+    dispatch(pendingEchoSet({ text, sessionId }));
+    return started.catch((error: unknown) => {
+      dispatch(pendingEchoSet(null));
+      const failure: SendFailureView = {
+        sessionId,
+        text,
+        message: `${humanize(error)}原文已保留，可重新发送。`
+      };
+      dispatch(sendFailureSet(failure));
+      throw error;
+    });
   };
 
   /** 判断是否已经在看这个会话 */
@@ -316,24 +372,36 @@ export function createActions(store: AppStore): Actions {
   /** 判断这一次选择是否仍是最新的一次 */
   const latest = (request: number): boolean => selectionRequests.get(store) === request;
 
+  let confirmed: TranscriptSnapshot | null = null;
   const enterSession = async (
     pendingId: string | null,
-    request: () => Promise<StateFrame>
+    request: () => Promise<StateFrame>,
+    target: SessionOptionView | null
   ): Promise<void> => {
     const seq = (selectionRequests.get(store) ?? 0) + 1;
     selectionRequests.set(store, seq);
+    confirmed ??= snapshotNow();
+    const before = confirmed;
+    const cached = target === null ? null : readTranscript(target.id);
     dispatch(sessionPending(pendingId));
     dispatch(switchingSet(true));
     dispatch(settingsClosed());
+    dispatch(sendFailureSet(null));
+    dispatch(switchFailureSet(null));
+    if (cached !== null) dispatch(streamRestored(cached));
     try {
       const frame = await request();
       if (!latest(seq)) return;
       dispatch(frameReceived(frame));
       rememberSession(state().stream.sessionId);
     } catch (error) {
-      notifyFailure(error);
+      if (!latest(seq)) return;
+      if (state().stream.sessionId !== before.scalars.sessionId) dispatch(streamRestored(before));
+      const failure: SwitchFailureView = { message: humanize(error), session: target };
+      dispatch(switchFailureSet(failure));
     } finally {
       if (latest(seq)) {
+        confirmed = null;
         dispatch(switchingSet(false));
         dispatch(sessionPending(null));
       }
@@ -345,15 +413,21 @@ export function createActions(store: AppStore): Actions {
     const current = state().catalog.sessions.find(
       session => session.id === state().stream.sessionId
     );
-    if (current?.blank === true) return Promise.resolve();
+    if (!state().ui.switching && current?.blank === true) return Promise.resolve();
     creatingSessions.set(store, true);
-    return enterSession(null, createSession).finally(() => {
+    return enterSession(null, createSession, null).finally(() => {
       creatingSessions.set(store, false);
     });
   };
   const resumeSession = (session: SessionOptionView): Promise<void> => {
     if (viewing(session)) return Promise.resolve();
-    return enterSession(session.id, () => resumeSessionRequest(session));
+    return enterSession(session.id, () => resumeSessionRequest(session), session);
+  };
+
+  /** 置顶提示里的会话名 */
+  const nameOf = (sessionId: string): string => {
+    const name = state().catalog.sessions.find(session => session.id === sessionId)?.name ?? '';
+    return name.length > 16 ? `${name.slice(0, 16)}…` : name;
   };
 
   const openSettings = async (pane: SettingsPane | null): Promise<void> => {
@@ -523,10 +597,30 @@ export function createActions(store: AppStore): Actions {
       dispatch(suggestEnabledSet(!state().ui.suggestEnabled));
     },
     togglePinned: sessionId => {
+      const { pinned, archived } = state().ui;
+      const was = pinned.includes(sessionId);
       dispatch(pinnedToggled(sessionId));
+      dispatch(
+        noticeSet(`${was ? '已取消置顶' : '已置顶'} · ${nameOf(sessionId)}`, {
+          label: '撤销',
+          before: { pinned, archived },
+          kind: 'pin',
+          sessionId
+        })
+      );
     },
     toggleArchived: sessionId => {
+      const { pinned, archived } = state().ui;
+      const was = archived.includes(sessionId);
       dispatch(archivedToggled(sessionId));
+      dispatch(
+        noticeSet(`${was ? '已移回对话' : '已归档'} · ${nameOf(sessionId)}`, {
+          label: '撤销',
+          before: { pinned, archived },
+          kind: 'archive',
+          sessionId
+        })
+      );
     },
 
     stopRound: () => {
@@ -602,6 +696,21 @@ export function createActions(store: AppStore): Actions {
     },
     dismissProblem: () => {
       dispatch(problemSet(null));
+    },
+    undoNotice: () => {
+      const action = state().ui.notice?.action;
+      if (action === undefined) return;
+      dispatch({ type: 'ui/sidebarRestored', before: action.before });
+    },
+    dismissSendFailure: () => {
+      dispatch(sendFailureSet(null));
+    },
+    dismissSwitchFailure: () => {
+      dispatch(switchFailureSet(null));
+    },
+    reconnect: () => {
+      dispatch(connectionChanged('connecting'));
+      dispatch(streamReconnect());
     }
   };
 }

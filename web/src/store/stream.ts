@@ -12,12 +12,13 @@ import { connectionChanged } from './actions';
 import type { AppAction } from './actions';
 import type { RootState } from './create';
 import { frameActions } from './frames';
-import { useAppDispatch } from './hooks';
+import { useAppDispatch, useAppSelector } from './hooks';
 
 /** 订阅事件流，卸载即关闭 */
 export function useStreamSubscription(): void {
   const dispatch = useAppDispatch();
   const store = useStore<RootState, AppAction>();
+  const epoch = useAppSelector(state => state.ui.streamEpoch);
   useEffect(
     () =>
       openStream({
@@ -30,6 +31,6 @@ export function useStreamSubscription(): void {
           dispatch(connectionChanged(connection));
         }
       }),
-    [dispatch, store]
+    [dispatch, store, epoch]
   );
 }

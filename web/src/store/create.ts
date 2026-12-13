@@ -16,6 +16,7 @@ import {
 import { loadPinned, savePinned } from '../utils/pinnedStorage';
 import { loadCachedSessions, saveCachedSessions, sessionsSignature } from '../utils/sessionCache';
 import { loadSuggestPref, saveSuggestPref } from '../utils/suggestPref';
+import { writeTranscript, type TranscriptSnapshot } from '../utils/transcriptCache';
 import { INITIAL_ROOT_STATE, rootReducer } from './reducers';
 import { INITIAL_CATALOG_STATE } from './reducers/catalog';
 import { INITIAL_ME_STATE } from './reducers/me';
@@ -59,7 +60,58 @@ let persistedSessions = store.getState().catalog.sessions;
 let persistedMeView = store.getState().me.view;
 /** 上次落盘的订阅列表 */
 let persistedSubscriptions = store.getState().me.subscriptions;
+/** 上次写进正文缓存的流状态 */
+let persistedStream = store.getState().stream;
+/** 把当前会话的最近一帧写进内存缓存 */
+function cacheStream(): void {
+  const stream = store.getState().stream;
+  const previous = persistedStream;
+  if (stream === previous) return;
+  const changed =
+    stream.instanceId !== previous.instanceId ||
+    stream.revision !== previous.revision ||
+    stream.pacedTarget !== previous.pacedTarget ||
+    stream.sessionId !== previous.sessionId ||
+    stream.items !== previous.items ||
+    stream.liveContent !== previous.liveContent ||
+    stream.liveThinking !== previous.liveThinking ||
+    stream.busy !== previous.busy ||
+    stream.cancelling !== previous.cancelling ||
+    stream.startedAt !== previous.startedAt ||
+    stream.status !== previous.status ||
+    stream.tokenUsage !== previous.tokenUsage ||
+    stream.contextUsage !== previous.contextUsage ||
+    stream.ready !== previous.ready ||
+    stream.thinking !== previous.thinking;
+  if (!changed) return;
+  persistedStream = stream;
+  if (stream.sessionId === '') return;
+  const snapshot: TranscriptSnapshot = {
+    instanceId: stream.instanceId,
+    revision: stream.revision,
+    items: stream.items,
+    displayedContent: stream.displayedContent,
+    pacedTarget: stream.pacedTarget,
+    scalars: {
+      ready: stream.ready,
+      busy: stream.busy,
+      cancelling: stream.cancelling,
+      startedAt: stream.startedAt,
+      status: stream.status,
+      modelLabel: stream.modelLabel,
+      sessionId: stream.sessionId,
+      sessionName: stream.sessionName,
+      thinking: stream.thinking,
+      tokenUsage: stream.tokenUsage,
+      contextUsage: stream.contextUsage,
+      liveContent: stream.liveContent,
+      liveThinking: stream.liveThinking
+    }
+  };
+  writeTranscript(snapshot);
+}
 store.subscribe(() => {
+  cacheStream();
   const { pinned, archived, suggestEnabled } = store.getState().ui;
   if (pinned !== persistedPinned) {
     persistedPinned = pinned;
@@ -98,5 +150,11 @@ export type AppStore = typeof store;
 export type AppDispatch = typeof store.dispatch;
 
 export type { PendingEcho } from './reducers/stream';
-export type { SettingsPane } from './reducers/ui';
+export type {
+  NoticeActionView,
+  NoticeView,
+  SendFailureView,
+  SettingsPane,
+  SwitchFailureView
+} from './reducers/ui';
 export type { RootState } from './reducers';

@@ -8,27 +8,41 @@ import { useEffect } from 'react';
 import { useStore } from 'react-redux';
 
 import type { MessageBlock } from '../types/protocol';
+import { graphemeAt } from '../utils/graphemes';
 import { pacedDone, pacedUpdated } from './actions';
 import type { AppAction } from './actions';
 import type { RootState } from './create';
-import { useAppDispatch } from './hooks';
+import { useAppDispatch, useAppSelector } from './hooks';
 
-/** 每个字的显示间隔 */
-const MS_PER_CHAR = 1000 / 60;
+/** 常规每字间隔，单位毫秒 */
+const MS_PER_GLYPH = 32;
+/** 积压较多时的每字间隔 */
+const MS_PER_GLYPH_FAST = 16;
+/** 积压很多时的每字间隔 */
+const MS_PER_GLYPH_RUSH = 8;
 /** 积压超过此字数开始加速 */
-const CATCHUP_THRESHOLD = 1200;
-/** 加速收敛的帧数预算 */
-const CATCHUP_FRAMES = 120;
-/** 单帧吐字上限 */
-const MAX_CHARS_PER_FRAME = 8;
+const CATCHUP_THRESHOLD = 400;
+/** 积压超过此字数全速收敛 */
+const RUSH_THRESHOLD = 1200;
 /** 积压超过此字数直接补齐 */
-const MAX_BACKLOG = 3000;
+const MAX_BACKLOG = 4000;
+/** 单帧最多推进的可见字符数 */
+const MAX_GLYPHS_PER_FRAME = 1;
 
 /** 替换最后一个文本块 */
 function withText(blocks: MessageBlock[], text: string): MessageBlock[] {
   const next = [...blocks];
   next[next.length - 1] = { type: 'text', text };
   return next;
+}
+
+/** 已显示正文相对目标的积压字数 */
+export function backlogOf(target: MessageBlock[], displayed: MessageBlock[]): number {
+  const real = target[target.length - 1];
+  const shown = displayed[displayed.length - 1];
+  if (real === undefined || shown === undefined) return 0;
+  if (real.type !== 'text' || shown.type !== 'text') return 0;
+  return Math.max(0, real.text.length - shown.text.length);
 }
 
 /** 推进一帧显示；无进展返回 null */
@@ -55,13 +69,13 @@ export function advanceFrame(
   if (real === undefined || shown === undefined) return null;
   if (real.type !== 'text' || shown.type !== 'text') return target;
   const backlog = real.text.length - shown.text.length;
-  if (backlog <= 0) return null;
+  if (backlog <= 0) return real.text === shown.text ? null : target;
   if (backlog > MAX_BACKLOG) return target;
-  const catchup =
-    backlog > CATCHUP_THRESHOLD ? Math.ceil((backlog - CATCHUP_THRESHOLD) / CATCHUP_FRAMES) : 0;
-  const step = Math.min(MAX_CHARS_PER_FRAME, budget + catchup);
-  if (step <= 0) return null;
-  return withText(displayed, real.text.slice(0, shown.text.length + step));
+  if (budget < 1) return null;
+  if (!real.text.startsWith(shown.text)) return target;
+  const next = graphemeAt(real.text, shown.text.length);
+  if (next === '') return target;
+  return withText(displayed, shown.text + next);
 }
 
 /** 判断是否已追上目标 */
@@ -78,22 +92,42 @@ export function hasCaughtUp(target: MessageBlock[], displayed: MessageBlock[]): 
   return true;
 }
 
+/** 按积压字数取每字间隔 */
+function paceOf(backlog: number): number {
+  if (backlog > RUSH_THRESHOLD) return MS_PER_GLYPH_RUSH;
+  if (backlog > CATCHUP_THRESHOLD) return MS_PER_GLYPH_FAST;
+  return MS_PER_GLYPH;
+}
+
 /** 挂载摊平推进器 */
 export function usePacing(): void {
   const dispatch = useAppDispatch();
+  const active = useAppSelector(
+    ({ stream }) => stream.pacedTarget.length > 0 || stream.displayedContent.length > 0
+  );
   const store = useStore<RootState, AppAction>();
   useEffect(() => {
+    if (!active) return;
     let handle = 0;
     let last = performance.now();
     let carry = 0;
+    /** 回到前台时补齐积压，避免长时间追字 */
+    const onVisible = (): void => {
+      if (document.hidden) return;
+      last = performance.now();
+      carry = 0;
+      const { pacedTarget, displayedContent } = store.getState().stream;
+      if (backlogOf(pacedTarget, displayedContent) > 600) dispatch(pacedUpdated(pacedTarget));
+    };
     function step(): void {
       handle = requestAnimationFrame(step);
       const now = performance.now();
-      const want = (now - last) / MS_PER_CHAR + carry;
-      last = now;
-      const budget = Math.max(0, Math.floor(want));
-      carry = want - budget;
       const { liveContent, pacedTarget, displayedContent } = store.getState().stream;
+      const pace = paceOf(backlogOf(pacedTarget, displayedContent));
+      const want = (now - last) / pace + carry;
+      last = now;
+      const budget = Math.min(MAX_GLYPHS_PER_FRAME, Math.floor(want));
+      carry = Math.min(1, Math.max(0, want - Math.floor(want)));
       const next = advanceFrame(pacedTarget, displayedContent, budget);
       if (next !== null) {
         dispatch(pacedUpdated(next));
@@ -102,7 +136,11 @@ export function usePacing(): void {
       if (liveContent.length === 0 && hasCaughtUp(pacedTarget, displayedContent))
         dispatch(pacedDone());
     }
+    document.addEventListener('visibilitychange', onVisible);
     handle = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(handle);
-  }, [dispatch, store]);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      cancelAnimationFrame(handle);
+    };
+  }, [active, dispatch, store]);
 }

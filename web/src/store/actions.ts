@@ -15,10 +15,17 @@ import type {
   SessionOptionView,
   SubscriptionItem
 } from '../types/protocol';
+import type { TranscriptSnapshot } from '../utils/transcriptCache';
 import type { CatalogAction } from './reducers/catalog';
 import type { MeAction } from './reducers/me';
 import type { PendingEcho, StreamAction, StreamDeltaFrame, StreamFrame } from './reducers/stream';
-import type { SettingsPane, UiAction } from './reducers/ui';
+import type {
+  NoticeView,
+  SendFailureView,
+  SettingsPane,
+  SwitchFailureView,
+  UiAction
+} from './reducers/ui';
 
 /** 根 action 联合 */
 export type { AppAction } from './reducers';
@@ -32,6 +39,11 @@ export const frameReceived = (frame: StreamFrame): StreamAction => ({
 export const deltaReceived = (frame: StreamDeltaFrame): StreamAction => ({
   type: 'stream/delta',
   frame
+});
+/** 用缓存帧立即铺底 */
+export const streamRestored = (snapshot: TranscriptSnapshot): StreamAction => ({
+  type: 'stream/restored',
+  snapshot
 });
 /** 推进一格摊平显示 */
 export const pacedUpdated = (content: MessageBlock[]): StreamAction => ({
@@ -50,8 +62,8 @@ export const connectionChanged = (connection: ConnectionState): StreamAction => 
   type: 'stream/connection',
   connection
 });
-/** 设置乐观回显 */
-export const pendingEchoSet = (echo: PendingEcho): StreamAction => ({
+/** 设置或清除乐观回显 */
+export const pendingEchoSet = (echo: PendingEcho | null): StreamAction => ({
   type: 'stream/pendingEchoSet',
   echo
 });
@@ -107,16 +119,28 @@ export const draftRestored = (sessionId: string, text: string): UiAction => ({
   text
 });
 
-/** 设置提示文案 */
-export const noticeSet = (message: string | null): UiAction => ({
+/** 设置提示文案与撤销入口 */
+export const noticeSet = (text: string | null, action?: NoticeView['action']): UiAction => ({
   type: 'ui/notice',
-  message
+  notice: text === null ? null : action === undefined ? { text } : { text, action }
 });
 /** 设置错误文案 */
 export const problemSet = (message: string | null): UiAction => ({
   type: 'ui/problem',
   message
 });
+/** 记下一次未送达的发送 */
+export const sendFailureSet = (failure: SendFailureView | null): UiAction => ({
+  type: 'ui/sendFailure',
+  failure
+});
+/** 记下一次没有打开的会话 */
+export const switchFailureSet = (failure: SwitchFailureView | null): UiAction => ({
+  type: 'ui/switchFailure',
+  failure
+});
+/** 重建事件流 */
+export const streamReconnect = (): UiAction => ({ type: 'ui/streamReconnect' });
 /** 打开设置弹窗 */
 export const settingsOpened = (pane: SettingsPane | null): UiAction => ({
   type: 'ui/settingsOpened',

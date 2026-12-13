@@ -5,7 +5,17 @@
  * 边界：只做再导出；实例创建在 create.ts。
  */
 export { store } from './create';
-export type { AppDispatch, AppStore, PendingEcho, RootState, SettingsPane } from './create';
+export type {
+  AppDispatch,
+  AppStore,
+  NoticeActionView,
+  NoticeView,
+  PendingEcho,
+  RootState,
+  SendFailureView,
+  SettingsPane,
+  SwitchFailureView
+} from './create';
 export {
   useActions,
   useAppDispatch,
