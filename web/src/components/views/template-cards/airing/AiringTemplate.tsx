@@ -14,11 +14,6 @@ import type { AiringDay, AiringItem, AiringTemplateProps } from './types';
 /** 每列默认最多显示的条目数 */
 const COL_LIMIT = 3;
 
-/** 封面换到 c 档：150×212，够列宽且只有几 KB */
-function coverUrl(src: string | undefined): string | undefined {
-  return typeof src === 'string' ? src.replace('/pic/cover/l/', '/pic/cover/c/') : src;
-}
-
 /** 周几：星期X 缩成 周X */
 function weekdayText(cn: string | null): string {
   return (cn ?? '未知').replace('星期', '周');
@@ -42,7 +37,7 @@ function AirCard({ item }: { item: AiringItem }): ReactNode {
     <li className="vCalCard">
       <a className="vCalLink" href={item.url ?? undefined} target="_blank" rel="noreferrer">
         <span className="vCalCover">
-          <Poster src={coverUrl(item.image)} name={item.name} />
+          <Poster src={item.image} name={item.name} />
           {score === null ? null : <span className="vCalScore">{score}</span>}
         </span>
         <span className="vCalName">{titleOf(item)}</span>
