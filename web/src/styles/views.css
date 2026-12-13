@@ -287,6 +287,36 @@
   color: var(--bgm-text-weak);
 }
 
+/* 正文里等待展示标记的轻提示 */
+.showPending {
+  margin: 10px 0 2px;
+  font: var(--app-font-note);
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--bgm-primary-text) 48%, var(--bgm-text-muted));
+  animation: showPendingBreathe 1.2s ease-in-out infinite alternate;
+}
+
+/* 疑似前缀阶段的省略号 */
+.showPendingDots {
+  letter-spacing: 0.18em;
+}
+
+@keyframes showPendingBreathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：等待提示不再呼吸 */
+  .showPending {
+    animation: none;
+  }
+}
+
 /* 键值表 */
 .vKv {
   margin: 0;

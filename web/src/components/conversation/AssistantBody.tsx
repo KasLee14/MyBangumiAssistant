@@ -13,13 +13,15 @@ import { BlockReveal } from '../motion/BlockReveal';
 import {
   entityNamesOf,
   isMissing,
+  maskPendingShow,
   pruneRepeatedLines,
   resolveShow,
+  showHintLabel,
   splitShowLine,
   toolNameForKind,
   ToolResultView
 } from '../views';
-import type { ShowBlock, ShowData, ViewPool } from '../views';
+import type { ShowBlock, ShowData, ShowHint, ViewPool } from '../views';
 
 /** 只有标点与空白的碎片：标记被拆开后的残留，不再单独成段 */
 const DECORATION = /[\s（）()，,。.:：;；、\-—]/gu;
@@ -29,9 +31,11 @@ function decorative(text: string): boolean {
   return text.replace(DECORATION, '') === '';
 }
 
-/** 一段正文：文本或展示 */
+/** 一段正文：文本、展示或等待提示 */
 type Segment =
-  { kind: 'text'; text: string } | { kind: 'show'; block: ShowBlock; duplicate: boolean };
+  | { kind: 'text'; text: string }
+  | { kind: 'show'; block: ShowBlock; duplicate: boolean }
+  | { kind: 'pending'; hint: ShowHint };
 
 /** 拼接文本段并压掉首尾空行 */
 function flush(segments: Segment[], buffer: string[]): void {
@@ -114,13 +118,18 @@ const warnedMissing = new Set<string>();
 function ShowSegmentNode({
   block,
   data,
-  duplicate
+  duplicate,
+  streaming
 }: {
   block: ShowBlock;
   data: ShowData;
   duplicate: boolean;
+  /** 是否仍在逐字输出 */
+  streaming: boolean;
 }): ReactNode {
   if (isMissing(data)) {
+    if (streaming)
+      return <ShowPending hint={{ kind: 'label', text: showHintLabel(block.intent) }} />;
     if (!warnedMissing.has(block.raw)) {
       warnedMissing.add(block.raw);
       console.warn(`[show] 标记取不到数：${block.raw}`);
@@ -144,6 +153,23 @@ function ShowSegmentNode({
   );
 }
 
+/** 正文里的轻量等待提示 */
+function ShowPending({ hint }: { hint: ShowHint }): ReactNode {
+  if (hint.kind === 'dots')
+    return (
+      <p className="showPending" role="status" aria-label="正在整理内容">
+        <span className="showPendingDots" aria-hidden="true">
+          •••
+        </span>
+      </p>
+    );
+  return (
+    <p className="showPending" role="status">
+      {hint.text}
+    </p>
+  );
+}
+
 /** 助手正文：文本与展示交替 */
 export function AssistantBody({
   blocks,
@@ -159,7 +185,9 @@ export function AssistantBody({
   streaming?: boolean;
 }): ReactNode {
   const seen = new Set<string>();
-  const segments = split(blocks, seen);
+  const masked = maskPendingShow(blocks, streaming);
+  const segments = split(masked.blocks, seen);
+  if (masked.hint !== null) segments.push({ kind: 'pending', hint: masked.hint });
   const resolved = new Map<number, ShowData>();
   const names = new Set<string>();
   segments.forEach((segment, index) => {
@@ -173,12 +201,19 @@ export function AssistantBody({
   return (
     <>
       {segments.map((segment, index) => {
+        if (segment.kind === 'pending')
+          return <ShowPending key="show-pending" hint={segment.hint} />;
         if (segment.kind === 'show') {
           const data = resolved.get(index);
           if (data === undefined) return null;
           return (
             <div className="appRow resultBlock" key={`show-${segment.block.key}-${index}`}>
-              <ShowSegmentNode block={segment.block} data={data} duplicate={segment.duplicate} />
+              <ShowSegmentNode
+                block={segment.block}
+                data={data}
+                duplicate={segment.duplicate}
+                streaming={streaming}
+              />
             </div>
           );
         }

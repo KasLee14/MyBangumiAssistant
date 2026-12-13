@@ -15,6 +15,8 @@ export { TEMPLATE_CASES } from './preview/template-cases';
 export type { TemplateCase } from './preview/template-cases';
 export { splitShowLine } from './show/parse';
 export type { ShowBlock } from './show/parse';
+export { maskPendingShow, showHintLabel } from './show/pending';
+export type { ShowHint } from './show/pending';
 export { entityNamesOf, isMissing, resolveShow } from './show/resolve';
 export type { ShowData } from './show/resolve';
 export { pruneRepeatedLines } from './show/consume';

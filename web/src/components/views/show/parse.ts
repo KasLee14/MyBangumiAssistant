@@ -29,6 +29,43 @@ const TOKEN = /\[\[show:([a-z][a-z-]*)(?:\|([^\]]*))?\]\]/gu;
 /** 用户名允许的字符 */
 const USERNAME = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** 行内代码区间：成对反引号之间的内容不参与标记解析 */
+function codeRanges(line: string): (readonly [number, number])[] {
+  const ranges: (readonly [number, number])[] = [];
+  let index = 0;
+  while (index < line.length) {
+    if (line[index] !== '`') {
+      index += 1;
+      continue;
+    }
+    let run = 1;
+    while (line[index + run] === '`') run += 1;
+    const open = index;
+    let cursor = index + run;
+    let closed = -1;
+    while (cursor < line.length) {
+      if (line[cursor] !== '`') {
+        cursor += 1;
+        continue;
+      }
+      let closeRun = 1;
+      while (line[cursor + closeRun] === '`') closeRun += 1;
+      if (closeRun === run) {
+        closed = cursor;
+        break;
+      }
+      cursor += closeRun;
+    }
+    if (closed < 0) {
+      index = open + run;
+      continue;
+    }
+    ranges.push([open, closed + run]);
+    index = closed + run;
+  }
+  return ranges;
+}
+
 /** 按参数形态校验一个值；不合法返回 null */
 function acceptValue(spec: ShowParamSpec, value: string): string | null {
   if (spec.form === 'enum') return spec.values?.includes(value) === true ? value : null;
@@ -86,6 +123,7 @@ function parseToken(intent: string, body: string | undefined, raw: string): Show
 /** 把一行拆成文本与展示块；非法标记整段丢弃，不把语法漏给用户 */
 export function splitShowLine(line: string): ShowPiece[] | null {
   if (!line.includes('[[show:')) return null;
+  const code = codeRanges(line);
   const pieces: ShowPiece[] = [];
   let last = 0;
   TOKEN.lastIndex = 0;
@@ -93,6 +131,10 @@ export function splitShowLine(line: string): ShowPiece[] | null {
   while (match !== null) {
     const start = match.index;
     const end = start + match[0].length;
+    if (code.some(([from, to]) => start >= from && start < to)) {
+      match = TOKEN.exec(line);
+      continue;
+    }
     const block = parseToken(match[1] ?? '', match[2], match[0]);
     if (block === null) {
       console.warn(`[show] 展示标记无法解析，已丢弃：${match[0]}`);
