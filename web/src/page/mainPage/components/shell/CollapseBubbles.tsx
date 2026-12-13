@@ -7,19 +7,19 @@
 import type { ReactNode } from 'react';
 
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
-import { useActions } from '../../../../store';
-import { BrandIcon } from './Brand';
+import { useActions, useAppSelector } from '../../../../store';
 import { EditIcon } from './icons';
 
 /** 收起态气泡入口 */
 export function CollapseBubbles(): ReactNode {
   const actions = useActions();
+  const collapsed = useAppSelector(state => state.ui.collapsed);
   return (
-    <div className="appCollapseBubbles appHomeBubbles">
-      <BrandIcon />
+    <div className="appCollapseBubbles appHomeBubbles" inert={!collapsed}>
       <button
         type="button"
         className="appCollapseBubble"
+        data-tip="展开侧栏"
         title="展开侧栏"
         aria-label="展开侧栏"
         onClick={actions.toggleSidebar}
@@ -29,9 +29,11 @@ export function CollapseBubbles(): ReactNode {
       <button
         type="button"
         className="appCollapseBubble appCollapseBubbleAccent"
-        title="新建会话"
-        aria-label="新建会话"
+        data-tip="开启新对话"
+        title="开启新对话"
+        aria-label="开启新对话"
         onClick={() => {
+          actions.closeMe();
           void actions.newSession().catch(() => {
             /* 失败已提示 */
           });

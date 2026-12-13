@@ -30,6 +30,8 @@ export interface SessionMenuProps {
   pinned: boolean;
   /** 该会话是否已归档 */
   archived: boolean;
+  /** 是否正在退场 */
+  closing?: boolean;
   /** 切换置顶 */
   onTogglePinned(): void;
   /** 切换归档 */
@@ -73,6 +75,7 @@ export function SessionMenu({
   anchor,
   pinned,
   archived,
+  closing = false,
   onTogglePinned,
   onToggleArchived
 }: SessionMenuProps): ReactNode {
@@ -106,6 +109,7 @@ export function SessionMenu({
       ref={menu}
       className="appSessionMenu"
       data-menu-surface="true"
+      data-leaving={closing ? 'true' : 'false'}
       role="menu"
       aria-label="会话操作"
       style={position ?? { left: 0, top: 0, visibility: 'hidden' }}
