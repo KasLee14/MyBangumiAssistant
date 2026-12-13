@@ -46,12 +46,13 @@ npm run dev:app
 | `npm run lint:extra` | 补跑 bangumi / contract / desktop 的 lint（`npm run lint` 已含，单独排障用） | — | — |
 | `npm run format` / `format:check` | Prettier 写盘 / 只检查（根目录全量） | — | — |
 | `npm run check:host` | 构建契约 + 宿主 `tsc --noEmit` | 否 | — |
+| `npm run test:host` | 构建宿主后跑下载域 23 条 Node 用例（假 qB，不访问真实网络） | 否 | — |
 | `npm run check:web` | 构建契约 + 前端六步检查链（lint → typecheck → test → comments → format → build） | 否 | — |
 | `npm run check:eval` | 手动：构建宿主后跑 18 条带回放的契约用例（不访问真实上游、不耗模型额度） | 否 | — |
 | `npm run check:visual` | 构建宿主后跑视觉回归（与基线比对） | 是（视觉基线） | — |
 | `npm run check:interaction` | 构建宿主后跑交互用例（手动，不进 `npm run check`） | 否 | — |
 | `npm run visual:approve` | 构建宿主后重跑视觉回归并重建基线 | 是（视觉基线） | — |
-| `npm run check` | 宿主 typecheck + 前端六步检查链 + 其余三包 lint + 根 `format:check` | — | — |
+| `npm run check` | 宿主 typecheck + 宿主下载用例 + 前端六步检查链 + 其余三包 lint + 根 `format:check` | — | — |
 
 **依赖只有一份**：根 `package-lock.json` 是唯一锁文件，`node_modules` 由根统一安装与提升。不要在各子目录单独 `npm install`，那会生成第二份锁文件并让版本各自漂移。
 

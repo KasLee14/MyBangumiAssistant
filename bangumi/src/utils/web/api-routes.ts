@@ -5,11 +5,24 @@ import {
   type CatalogRefreshView,
   type CredentialSaveView,
   type CustomProviderView,
+  type DownloadAddView,
+  type DownloadConnectionView,
+  type DownloadRevealView,
+  type DownloadScope,
+  type DownloadSettingsPayload,
+  type DownloadSettingsView,
+  type DownloadTaskView,
   type ProfileView,
   type PromptCatalogView,
   type ProviderDetailView,
+  type ResourceListView,
   type ServerEvent,
+  type SubscriptionCheckView,
+  type SubscriptionDownloadRule,
   type SubscriptionItem,
+  type SubscriptionOptionsView,
+  type SubscriptionPreviewPayload,
+  type SubscriptionPreviewView,
   type SubscriptionRefreshView,
   type ThinkingLevelName,
   type ToolCatalogView
@@ -98,6 +111,19 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.subscriptionAdd, handleSubscriptionAdd],
   [API_PATHS.subscriptionRemove, handleSubscriptionRemove],
   [API_PATHS.subscriptionRefresh, handleSubscriptionRefresh],
+  [API_PATHS.subscriptionUpdate, handleSubscriptionUpdate],
+  [API_PATHS.subscriptionCheck, handleSubscriptionCheck],
+  [API_PATHS.subscriptionOptions, handleSubscriptionOptions],
+  [API_PATHS.subscriptionPreview, handleSubscriptionPreview],
+  [API_PATHS.subscriptionResources, handleSubscriptionResources],
+  [API_PATHS.downloadStatus, handleDownloadStatus],
+  [API_PATHS.downloadSettings, handleDownloadSettings],
+  [API_PATHS.downloadTest, handleDownloadTest],
+  [API_PATHS.downloadAdd, handleDownloadAdd],
+  [API_PATHS.downloadPause, handleDownloadPause],
+  [API_PATHS.downloadResume, handleDownloadResume],
+  [API_PATHS.downloadRetry, handleDownloadRetry],
+  [API_PATHS.downloadReveal, handleDownloadReveal],
   [API_PATHS.evalRun, handleEvalRun],
   [API_PATHS.visualRun, handleVisualRun],
   [API_PATHS.visualApprove, handleVisualApprove],
@@ -297,6 +323,12 @@ async function handleSubscriptionAdd(
   body: unknown
 ): Promise<SubscriptionItem> {
   const payload = objectValue(body, '新增订阅');
+  const download =
+    payload.download === undefined
+      ? undefined
+      : payload.download === null
+        ? null
+        : downloadRuleOf(payload.download);
   return await sessions.services.addSubscription({
     bgmId: integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000),
     ...(payload.name === undefined ? {} : { name: textValue(payload.name, '名称', 200, true) }),
@@ -305,8 +337,198 @@ async function handleSubscriptionAdd(
       : { nameCn: textValue(payload.nameCn, '中文名', 200, true) }),
     ...(payload.image === undefined
       ? {}
-      : { image: payload.image === null ? null : textValue(payload.image, '封面地址', 2048) })
+      : { image: payload.image === null ? null : textValue(payload.image, '封面地址', 2048) }),
+    ...(download === undefined ? {} : { download })
   });
+}
+
+/** 取可空文本；空串与 null 都归一成 null。 */
+function nullableText(value: unknown, label: string, max: number): string | null {
+  if (value === undefined || value === null) return null;
+  const text = textValue(value, label, max, true).trim();
+  return text === '' ? null : text;
+}
+
+/** 合法下载范围 */
+const DOWNLOAD_SCOPES: readonly DownloadScope[] = ['future', 'latest', 'from'];
+
+/** 把请求体里的规则校验成 SubscriptionDownloadRule。 */
+function downloadRuleOf(value: unknown): SubscriptionDownloadRule {
+  const payload = objectValue(value, '下载规则');
+  const scope = textValue(payload.scope, '下载范围', 20) as DownloadScope;
+  if (!DOWNLOAD_SCOPES.includes(scope)) {
+    throw new AppError('INVALID_INPUT', '下载范围只能是 future、latest 或 from。');
+  }
+  return {
+    enabled: payload.enabled === undefined ? true : booleanValue(payload.enabled, '自动下载'),
+    groupName: nullableText(payload.groupName, '字幕组', 200),
+    resolution: nullableText(payload.resolution, '分辨率', 40),
+    subtitle: nullableText(payload.subtitle, '字幕类型', 40),
+    scope,
+    startEpisode:
+      payload.startEpisode === undefined || payload.startEpisode === null
+        ? null
+        : integerValue(payload.startEpisode, '起始集数', 1, 9999),
+    savePath: nullableText(payload.savePath, '保存目录', 2048),
+    includeKeywords:
+      payload.includeKeywords === undefined
+        ? ''
+        : textValue(payload.includeKeywords, '包含关键词', 500, true),
+    excludeKeywords:
+      payload.excludeKeywords === undefined
+        ? ''
+        : textValue(payload.excludeKeywords, '排除关键词', 500, true)
+  };
+}
+
+/** 把请求体里的下载设置校验成入参；密码缺省表示不改。 */
+function downloadSettingsOf(body: unknown): DownloadSettingsPayload {
+  const payload = objectValue(body, '下载设置');
+  return {
+    baseUrl: textValue(payload.baseUrl, 'qBittorrent 地址', 2048),
+    username: textValue(payload.username, '用户名', 200, true),
+    ...(payload.password === undefined
+      ? {}
+      : { password: textValue(payload.password, '密码', 4000, true) }),
+    downloadRoot: textValue(payload.downloadRoot, '下载根目录', 2048),
+    category: textValue(payload.category, '下载分类', 64, true),
+    autoCheckEnabled: booleanValue(payload.autoCheckEnabled, '自动检查'),
+    checkIntervalMinutes: integerValue(payload.checkIntervalMinutes, '检查间隔', 5, 1440),
+    checkOnStartup: booleanValue(payload.checkOnStartup, '启动时检查')
+  };
+}
+
+/** 修改订阅的自动下载规则。 */
+async function handleSubscriptionUpdate(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<SubscriptionCheckView> {
+  const payload = objectValue(body, '修改订阅下载规则');
+  const bgmId = integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000);
+  const rule = payload.download === null ? null : downloadRuleOf(payload.download);
+  return await sessions.services.updateSubscriptionDownload(bgmId, rule);
+}
+
+/** 立即检查一条订阅。 */
+async function handleSubscriptionCheck(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<SubscriptionCheckView> {
+  const payload = objectValue(body, '立即检查');
+  const bgmId = integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000);
+  return await sessions.services.checkSubscription(bgmId);
+}
+
+/** 添加订阅弹窗的可选项。 */
+async function handleSubscriptionOptions(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<SubscriptionOptionsView> {
+  const payload = objectValue(body, '订阅选项');
+  const bgmId = integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000);
+  return await sessions.services.subscriptionOptions(bgmId);
+}
+
+/** 规则命中的资源预览。 */
+async function handleSubscriptionPreview(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<SubscriptionPreviewView> {
+  const payload = objectValue(body, '规则预览');
+  const request: SubscriptionPreviewPayload = {
+    bgmId: integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000),
+    download: downloadRuleOf(payload.download)
+  };
+  return await sessions.services.subscriptionPreview(request);
+}
+
+/** 保存下载设置。 */
+async function handleDownloadSettings(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadSettingsView> {
+  return await sessions.services.saveDownloadSettings(downloadSettingsOf(body));
+}
+
+/** 测试下载连接；用表单当前值，不落盘。 */
+async function handleDownloadTest(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadConnectionView> {
+  return await sessions.services.testDownloadConnection(downloadSettingsOf(body));
+}
+
+/** 手动推送一条资源到 qBittorrent。 */
+async function handleDownloadAdd(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadAddView> {
+  const payload = objectValue(body, '添加下载');
+  const title =
+    payload.title === undefined ? undefined : textValue(payload.title, '番剧名', 200, true);
+  const image =
+    payload.image === undefined
+      ? undefined
+      : payload.image === null
+        ? null
+        : textValue(payload.image, '封面地址', 2048);
+  return await sessions.services.addDownload(
+    integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000),
+    textValue(payload.releaseId, '资源 ID', 120),
+    { ...(title === undefined ? {} : { title }), ...(image === undefined ? {} : { image }) }
+  );
+}
+
+/** 一部番剧当前可获取的全部资源；与订阅无关。 */
+async function handleSubscriptionResources(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<ResourceListView> {
+  const payload = objectValue(body, '资源列表');
+  return await sessions.services.resourceView(
+    integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000)
+  );
+}
+
+/** 用已保存的设置检查一次下载器连接。 */
+async function handleDownloadStatus({ sessions }: ApiContext): Promise<DownloadConnectionView> {
+  return await sessions.services.downloadStatus();
+}
+
+/** 暂停一条任务。 */
+async function handleDownloadPause(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadTaskView> {
+  const payload = objectValue(body, '暂停任务');
+  return await sessions.services.pauseDownload(textValue(payload.releaseId, '资源 ID', 120));
+}
+
+/** 继续一条任务。 */
+async function handleDownloadResume(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadTaskView> {
+  const payload = objectValue(body, '继续任务');
+  return await sessions.services.resumeDownload(textValue(payload.releaseId, '资源 ID', 120));
+}
+
+/** 重试一条失败任务。 */
+async function handleDownloadRetry(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadAddView> {
+  const payload = objectValue(body, '重试任务');
+  return await sessions.services.retryDownload(textValue(payload.releaseId, '资源 ID', 120));
+}
+
+/** 在文件管理器里定位保存目录。 */
+async function handleDownloadReveal(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadRevealView> {
+  const payload = objectValue(body, '查看保存目录');
+  return sessions.services.revealDownload(textValue(payload.releaseId, '资源 ID', 120));
 }
 
 /** 删除订阅；只删本地记录。 */
@@ -488,6 +710,10 @@ const GET_TABLE: [string, GetHandler][] = [
   [
     API_PATHS.subscriptions,
     context => ({ kind: 'json', body: context.sessions.services.subscriptionsView() })
+  ],
+  [
+    API_PATHS.downloads,
+    async context => ({ kind: 'json', body: await context.sessions.services.downloadView() })
   ],
   [
     API_PATHS.sessions,

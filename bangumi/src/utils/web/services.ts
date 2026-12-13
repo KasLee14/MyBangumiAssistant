@@ -12,6 +12,13 @@ import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type {
   CatalogRefreshView,
   CustomProviderView,
+  DownloadAddView,
+  DownloadConnectionView,
+  DownloadRevealView,
+  DownloadSettingsPayload,
+  DownloadSettingsView,
+  DownloadsView,
+  DownloadTaskView,
   ModelOptionView,
   ModelsView,
   MyCollectionsView,
@@ -19,12 +26,23 @@ import type {
   ProviderDetailView,
   ProviderOptionView,
   ProvidersView,
+  ResourceListView,
+  SubscriptionCheckView,
+  SubscriptionDownloadRule,
   SubscriptionItem,
+  SubscriptionOptionsView,
   SubscriptionPayload,
+  SubscriptionPreviewPayload,
+  SubscriptionPreviewView,
   SubscriptionRefreshView,
   SubscriptionsView
 } from '@bgm/contract';
 
+import {
+  DownloadsService,
+  publicSubscription,
+  type SubscriptionStore
+} from '../downloads/index.js';
 import { AppError, safeError } from '../error/index.js';
 import { readMyCollections } from './collections.js';
 import {
@@ -40,9 +58,9 @@ import { normalizeUsername, readProfile, writeProfile } from './profile.js';
 import {
   addSubscription,
   readSubscriptions,
-  refreshSubscriptions,
   removeSubscription,
-  subscriptionsView
+  subscriptionsView,
+  writeSubscriptions
 } from './subscriptions.js';
 
 /** Pi 的模型运行时；与 AgentSession 共享同一份。 */
@@ -75,16 +93,29 @@ export class WebServices {
   private readonly modelRuntime: ModelRuntime;
   private readonly agentDir: string;
   private readonly onSubscriptionsChanged: ((items: SubscriptionItem[]) => void) | undefined;
+  private readonly downloadsService: DownloadsService;
 
   constructor(options: WebServicesOptions) {
     this.modelRuntime = options.modelRuntime;
     this.agentDir = options.agentDir;
     this.onSubscriptionsChanged = options.onSubscriptionsChanged;
+    const store: SubscriptionStore = {
+      read: () => readSubscriptions(this.agentDir),
+      write: items => writeSubscriptions(this.agentDir, items),
+      notify: () => this.notifySubscriptions()
+    };
+    this.downloadsService = new DownloadsService({ agentDir: this.agentDir, store });
+    this.downloadsService.start();
+  }
+
+  /** 宿主关闭时清掉自动检查定时器 */
+  dispose(): void {
+    this.downloadsService.dispose();
   }
 
   /** 订阅文件变了：把最新列表推给监听者；没有监听者就什么都不做。 */
   private notifySubscriptions(): void {
-    this.onSubscriptionsChanged?.(readSubscriptions(this.agentDir));
+    this.onSubscriptionsChanged?.(readSubscriptions(this.agentDir).map(publicSubscription));
   }
 
   /** 可用模型列表；`current` 由调用方按所在会话传入。 */
@@ -133,11 +164,14 @@ export class WebServices {
     return subscriptionsView(this.agentDir);
   }
 
-  /** 新增订阅：拉一次 AniBT 存快照后落盘。 */
+  /** 新增订阅：自动下载走 downloads 域，普通订阅只存 AniBT 快照。 */
   async addSubscription(payload: SubscriptionPayload): Promise<SubscriptionItem> {
-    const item = await addSubscription(this.agentDir, payload);
+    const item =
+      payload.download?.enabled === true
+        ? await this.downloadsService.addSubscription(payload)
+        : await addSubscription(this.agentDir, payload);
     this.notifySubscriptions();
-    return item;
+    return publicSubscription(item);
   }
 
   /** 删除订阅；返回是否真的删掉。 */
@@ -147,11 +181,90 @@ export class WebServices {
     return removed;
   }
 
-  /** 手动刷新订阅：按上次检查时间从旧到新，前 `limit` 条。 */
+  /** 手动刷新订阅：按上次检查时间从旧到新，前 `limit` 条，并提交自动下载。 */
   async refreshSubscriptions(limit?: number): Promise<SubscriptionRefreshView> {
-    const view = await refreshSubscriptions(this.agentDir, limit);
+    const view = await this.downloadsService.refresh(limit);
     this.notifySubscriptions();
-    return view;
+    return { ...view, items: view.items.map(publicSubscription) };
+  }
+
+  /** 下载页数据：设置、记录与活跃任务。 */
+  downloadView(): Promise<DownloadsView> {
+    return this.downloadsService.view();
+  }
+
+  /** 保存下载设置并测试连接。 */
+  saveDownloadSettings(payload: DownloadSettingsPayload): Promise<DownloadSettingsView> {
+    return this.downloadsService.saveSettings(payload);
+  }
+
+  /** 测试下载连接；可传未保存的表单值。 */
+  testDownloadConnection(payload?: DownloadSettingsPayload): Promise<DownloadConnectionView> {
+    return this.downloadsService.testConnection(payload);
+  }
+
+  /** 手动推送一条资源到 qBittorrent；未订阅的番剧也能下载。 */
+  addDownload(
+    bgmId: number,
+    releaseId: string,
+    meta?: { title?: string; image?: string | null }
+  ): Promise<DownloadAddView> {
+    return this.downloadsService.addManual(bgmId, releaseId, meta);
+  }
+
+  /** 一部番剧当前可获取的全部资源；与订阅无关。 */
+  resourceView(bgmId: number): Promise<ResourceListView> {
+    return this.downloadsService.resources(bgmId);
+  }
+
+  /** 暂停一条任务。 */
+  pauseDownload(releaseId: string): Promise<DownloadTaskView> {
+    return this.downloadsService.pause(releaseId);
+  }
+
+  /** 继续一条任务。 */
+  resumeDownload(releaseId: string): Promise<DownloadTaskView> {
+    return this.downloadsService.resume(releaseId);
+  }
+
+  /** 重试一条失败任务。 */
+  retryDownload(releaseId: string): Promise<DownloadAddView> {
+    return this.downloadsService.retry(releaseId);
+  }
+
+  /** 在文件管理器里定位保存目录。 */
+  revealDownload(releaseId: string): DownloadRevealView {
+    return this.downloadsService.reveal(releaseId);
+  }
+
+  /** 用已保存的设置检查一次连接；不改任何配置。 */
+  downloadStatus(): Promise<DownloadConnectionView> {
+    return this.downloadsService.testConnection();
+  }
+
+  /** 添加订阅弹窗的可选项。 */
+  subscriptionOptions(bgmId: number): Promise<SubscriptionOptionsView> {
+    return this.downloadsService.options(bgmId);
+  }
+
+  /** 规则命中的资源预览。 */
+  subscriptionPreview(payload: SubscriptionPreviewPayload): Promise<SubscriptionPreviewView> {
+    return this.downloadsService.preview(payload);
+  }
+
+  /** 修改订阅的自动下载规则。 */
+  async updateSubscriptionDownload(
+    bgmId: number,
+    rule: SubscriptionDownloadRule | null
+  ): Promise<SubscriptionCheckView> {
+    const view = await this.downloadsService.updateSubscriptionDownload(bgmId, rule);
+    return { ...view, item: publicSubscription(view.item) };
+  }
+
+  /** 立即检查一条订阅。 */
+  async checkSubscription(bgmId: number): Promise<SubscriptionCheckView> {
+    const view = await this.downloadsService.checkSubscription(bgmId);
+    return { ...view, item: publicSubscription(view.item) };
   }
 
   /** 保存本人账号；写盘后下一轮对话即可生效。 */

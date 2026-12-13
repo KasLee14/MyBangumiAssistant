@@ -1,7 +1,7 @@
 /**
  * AniBT 资源客户端
  *
- * 职责：按 bgmId 查询字幕组与最近资源，把应答裁剪成类型。
+ * 职责：按 bgmId 查询字幕组与最近资源，并取公开种子文件。
  * 边界：只发 HTTP 与判错；订阅存储与投影在 web/subscriptions.ts。
  */
 import {
@@ -12,7 +12,8 @@ import {
 
 import { BangumiError } from '../bangumi/errors.js';
 import { AutoProxyManager } from '../bangumi/proxy.js';
-import type { AnibtGroup, AnibtRelease, AnibtResources } from './types.js';
+import { AppError } from '../error/index.js';
+import type { AnibtGroup, AnibtRelease, AnibtResources, AnibtSeriesRange } from './types.js';
 
 /** AniBT 站点根地址 */
 const ANIBT_ORIGIN = 'https://anibt.net';
@@ -20,11 +21,17 @@ const ANIBT_ORIGIN = 'https://anibt.net';
 /** 可识别的项目 UA */
 const USER_AGENT = 'my-bangumi-assistant/0.2.0 (local; https://bgm.tv/)';
 
-/** 单次请求超时 */
+/** 单次 JSON 请求超时 */
 const TIMEOUT_MS = 20_000;
 
-/** 一个字幕组最多保留的资源条数 */
-const GROUP_ITEM_LIMIT = 3;
+/** 种子下载超时 */
+const TORRENT_TIMEOUT_MS = 30_000;
+
+/** 一个字幕组最多保留的资源条数，与上游上限一致 */
+const GROUP_ITEM_LIMIT = 30;
+
+/** 种子文件最小长度，低于它不可能带 info 字典 */
+const MIN_TORRENT_BYTES = 20;
 
 /** 取一个字段的字符串值 */
 function text(value: unknown): string | null {
@@ -71,30 +78,46 @@ function groupOf(raw: unknown): AnibtGroup | null {
   return { slug, name, items };
 }
 
-/** 按代理与超时取回 JSON */
-async function fetchJson(
+/** 一条系列编号对照 */
+function seriesRangeOf(raw: unknown): AnibtSeriesRange | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const seriesFrom = number(row.seriesFrom);
+  const seriesTo = number(row.seriesTo);
+  const episodeFrom = number(row.episodeFrom);
+  if (seriesFrom === null || seriesTo === null || episodeFrom === null) return null;
+  return {
+    seriesFrom: Math.trunc(seriesFrom),
+    seriesTo: Math.trunc(seriesTo),
+    episodeFrom: Math.trunc(episodeFrom)
+  };
+}
+
+/** 按代理与超时发一次请求 */
+async function request(
   url: string,
+  accept: string,
+  timeoutMs: number,
   signal: AbortSignal | undefined
-): Promise<{ status: number; body: unknown }> {
+): Promise<UndiciResponse> {
   const proxy = new AutoProxyManager();
   try {
     const resolved = await proxy.getDispatcher(url);
-    const timeout = AbortSignal.timeout(TIMEOUT_MS);
+    const timeout = AbortSignal.timeout(timeoutMs);
     const combined = signal === undefined ? timeout : AbortSignal.any([signal, timeout]);
     const init: UndiciRequestInit = {
-      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+      headers: { 'User-Agent': USER_AGENT, Accept: accept },
       signal: combined,
       ...(resolved.dispatcher === undefined ? {} : { dispatcher: resolved.dispatcher })
     };
-    let response: UndiciResponse;
     try {
-      response = await undiciFetch(url, init);
+      return await undiciFetch(url, init);
     } catch (error) {
       if (signal?.aborted === true) {
         throw new BangumiError('BGM_TIMEOUT', 'AniBT 查询已被调用方取消。', { cause: error });
       }
       if (timeout.aborted) {
-        throw new BangumiError('BGM_TIMEOUT', `AniBT 查询超时（>${TIMEOUT_MS}ms）。`, {
+        throw new BangumiError('BGM_TIMEOUT', `AniBT 查询超时（>${timeoutMs}ms）。`, {
           cause: error,
           hint:
             resolved.proxyUrl === null
@@ -104,18 +127,26 @@ async function fetchJson(
       }
       throw new BangumiError('BGM_NETWORK_ERROR', '无法访问 AniBT。', { cause: error });
     }
-    const body: unknown = await response.json().catch(() => null);
-    return { status: response.status, body };
   } finally {
     await proxy.close();
   }
+}
+
+/** 按代理与超时取回 JSON */
+async function fetchJson(
+  url: string,
+  signal: AbortSignal | undefined
+): Promise<{ status: number; body: unknown }> {
+  const response = await request(url, 'application/json', TIMEOUT_MS, signal);
+  const body: unknown = await response.json().catch(() => null);
+  return { status: response.status, body };
 }
 
 /**
  * 按 bgmId 查询资源。
  *
  * 404 一律视为未收录（AniBT 的 404 就是找不到该番）；其余非 2xx 抛错，
- * 由调用方决定保留旧快照。
+ * 由调用方决定保留旧快照。每组最多 30 条，订阅卡片只展示最近几条。
  */
 export async function fetchAnimeResources(
   bgmId: number,
@@ -149,8 +180,32 @@ export async function fetchAnimeResources(
   const groups = Array.isArray(data.groups)
     ? data.groups.map(groupOf).filter((group): group is AnibtGroup => group !== null)
     : [];
+  const seriesNumberMap = Array.isArray(data.seriesNumberMap)
+    ? data.seriesNumberMap
+        .map(seriesRangeOf)
+        .filter((range): range is AnibtSeriesRange => range !== null)
+    : [];
   if (groups.every(group => group.items.length === 0)) {
     return { state: 'no_resources', groups: [] };
   }
-  return { state: 'ok', groups };
+  return { state: 'ok', groups, seriesNumberMap };
+}
+
+/**
+ * 取一条资源的公开种子文件。
+ *
+ * 404 / 503 / 非 torrent 正文返回 null，让调用方回退磁力；网络层错误照常抛出。
+ */
+export async function fetchTorrent(
+  releaseId: string,
+  signal?: AbortSignal
+): Promise<Buffer | null> {
+  if (!/^[A-Za-z0-9_-]+$/.test(releaseId)) {
+    throw new AppError('INVALID_INPUT', '资源 ID 不合法。');
+  }
+  const url = `${ANIBT_ORIGIN}/api/torrent/${encodeURIComponent(releaseId)}.torrent`;
+  const response = await request(url, 'application/x-bittorrent', TORRENT_TIMEOUT_MS, signal);
+  if (!response.ok) return null;
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return bytes.length >= MIN_TORRENT_BYTES && bytes[0] === 0x64 ? bytes : null;
 }

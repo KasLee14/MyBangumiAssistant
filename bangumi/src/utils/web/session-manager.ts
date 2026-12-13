@@ -320,6 +320,7 @@ export class WebSessionManager {
 
   private async close(): Promise<void> {
     this.closing = true;
+    this.services.dispose();
     await Promise.allSettled([...this.opening.values(), ...this.creating]);
     const results = await Promise.allSettled(
       [...this.records.values()].map(async record => {

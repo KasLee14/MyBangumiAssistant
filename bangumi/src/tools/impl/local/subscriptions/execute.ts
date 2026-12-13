@@ -8,6 +8,7 @@ import type * as z from 'zod';
 
 import type { JsonRecord } from '../../../../utils/bangumi/index.js';
 import type { ToolDeps } from '../../../../utils/contract/tool.js';
+import { publicSubscription } from '../../../../utils/downloads/index.js';
 import {
   readProfile,
   readSubscriptions,
@@ -29,7 +30,10 @@ export async function execute(
   return {
     kind: 'subscriptions',
     username: readProfile(deps.agentDir),
-    items: refreshed === null ? readSubscriptions(deps.agentDir) : refreshed.items,
+    items:
+      refreshed === null
+        ? readSubscriptions(deps.agentDir).map(publicSubscription)
+        : refreshed.items,
     ...(refreshed === null ? {} : { refreshed: refreshed.refreshed, failed: refreshed.failed })
   };
 }

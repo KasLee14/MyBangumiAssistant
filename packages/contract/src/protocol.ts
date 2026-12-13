@@ -1,4 +1,5 @@
 // 浏览器经 web/src/types/protocol.ts 只引用类型，不能换成 error/index.js（会拉入 Ajv）。
+import type { SubscriptionDownloadConfig, SubscriptionDownloadRule } from './downloads.js';
 import type { ErrorDiagnostic } from './error.js';
 import type { ToolFamily } from './tool-family.js';
 import type { ToolResultKind } from './tool-results.js';
@@ -509,6 +510,8 @@ export interface SubscriptionRelease {
   title: string;
   /** 集数键；合集可能是 `01-12`，缺失为 null */
   episode: string | null;
+  /** 标准化系列集数；无法识别为 null */
+  episodeNumber: number | null;
   /** 字节数 */
   size: number | null;
   /** 磁力链接 */
@@ -542,6 +545,10 @@ export interface SubscriptionItem {
   lastCheckedAt: number | null;
   /** 最近一次检查的结果 */
   state: SubscriptionState;
+  /** 自动下载配置；null 表示仅订阅资源 */
+  download: SubscriptionDownloadConfig | null;
+  /** 最近一次检查或自动下载的错误；没有为 null */
+  lastError: string | null;
   /** 最近几条资源，按发布时间倒序 */
   releases: SubscriptionRelease[];
 }
@@ -561,6 +568,8 @@ export interface SubscriptionPayload {
   name?: string;
   nameCn?: string;
   image?: string | null;
+  /** 自动下载规则；缺省或 null 表示仅订阅资源 */
+  download?: SubscriptionDownloadRule | null;
 }
 
 /** 删除订阅的入参。 */
@@ -575,6 +584,8 @@ export interface SubscriptionRefreshView {
   refreshed: number;
   /** 本次失败并保留旧快照的条数 */
   failed: number;
+  /** 本次自动推送至 qBittorrent 的条数 */
+  downloaded: number;
 }
 
 /* ============================================================

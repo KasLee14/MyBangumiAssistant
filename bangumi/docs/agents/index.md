@@ -12,7 +12,7 @@
 
 ## 质量门禁
 
-宿主与 web、contract、desktop 共用 `packages/eslint-config`：`npm run lint --workspace bangumi` 跑 TS 类型感知 + Node 全局规则，`npm run typecheck --workspace bangumi` 跑 `tsc`；格式化由根 `npm run format:check` 统一检查。改 `bangumi/src/**` 后至少跑这两条，提交前由 CI 跑全量 lint、format 与两端检查链。文档断链与过期说法不会被脚本拦住。
+宿主与 web、contract、desktop 共用 `packages/eslint-config`：`npm run lint --workspace bangumi` 跑 TS 类型感知 + Node 全局规则，`npm run typecheck --workspace bangumi` 跑 `tsc`，`npm run test:host` 跑下载域 23 条假 qB 用例；格式化由根 `npm run format:check` 统一检查。改 `bangumi/src/**` 后至少跑这三条，提交前由 CI 跑全量 lint、format 与两端检查链。文档断链与过期说法不会被脚本拦住。
 
 ## 索引
 
@@ -22,9 +22,9 @@
 |---|---|---|---|
 | [prompt](prompt/index.md) | 系统提示词七段与十二个工具契约（调用后才披露），含十种展示意图清单 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
 | [tools](tools/index.md) | 工具面：10 个查询工具与 2 个本地订阅工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
-| [utils](utils/index.md) | 宿主底层：9 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
+| [utils](utils/index.md) | 宿主底层：11 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 
-### utils 的 9 个域
+### utils 的 11 个域
 
 **每域一个目录、一篇 `index.md`**，由 [utils 入口](utils/index.md) 索引；这里是速查，细节以各篇为准。
 
@@ -32,8 +32,10 @@
 |---|---|---|
 | [agent](utils/agent/index.md) | Pi 会话装配：扩展、运行时与会话标题 | 改注册顺序、改模型请求、改可见工具 |
 | [bangumi](utils/bangumi/index.md) | 只读数据域：客户端、代理、错误、归一与实体投影 | 改上游请求、加错误码、改字段投影 |
-| [anibt](utils/anibt/index.md) | AniBT 只读资源：按 bgmId 查字幕组与最近资源 | 改订阅资源查询、换供源、加筛选 |
+| [anibt](utils/anibt/index.md) | AniBT 只读资源：按 bgmId 查字幕组与最近 30 条资源 | 改订阅资源查询、换供源、加筛选 |
 | [mikan](utils/mikan/index.md) | 蜜柑计划只读搜索：搜索页抓取与解析 | 改蜜柑搜索、站点改版后修选择器 |
+| [qbittorrent](utils/qbittorrent/index.md) | 本机 qBittorrent：登录、任务、设置与密码存储 | 改连接、添加下载、任务状态或密码 |
+| [downloads](utils/downloads/index.md) | 下载编排：匹配、三层去重、记录与调度 | 改手动下载、自动追番、去重或范围 |
 | [contract](utils/contract/index.md) | 跨域纯类型：工具声明、目录与注入契约 | 工具面、装配与 Web 三方共用一种形状时 |
 | [error](utils/error/index.md) | 错误形状与结构化诊断 | 加错误码、改诊断字段 |
 | [launcher](utils/launcher/index.md) | 宿主编排：参数、数据目录、入口分派与释放 | 改启动参数、子命令、装配顺序 |

@@ -5,6 +5,7 @@
  * 边界：只导出类型与纯函数。
  */
 export * from './api.js';
+export * from './downloads.js';
 export * from './error.js';
 export * from './labels.js';
 export * from './message-blocks.js';

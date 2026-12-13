@@ -16,6 +16,14 @@ import type {
 } from '@bgm/contract';
 
 import { fetchAnimeResources } from '../anibt/index.js';
+import {
+  baseSubscriptionItem,
+  configFromRule,
+  normalizeDownloadConfig,
+  publicSubscription,
+  releaseOf,
+  withSnapshot
+} from '../downloads/index.js';
 import { AppError } from '../error/index.js';
 import { readProfile } from './profile.js';
 
@@ -25,7 +33,7 @@ const SUBSCRIPTIONS_FILE = 'bgm-subscriptions.json';
 /** 订阅总条数上限 */
 const MAX_ITEMS = 500;
 
-/** 每部番保留的资源条数 */
+/** 展示资源条数上限，与快照裁剪一致 */
 const RELEASE_LIMIT = 3;
 
 /** 串行刷新间隔，留出 AniBT 30 次/分钟的余量 */
@@ -34,19 +42,9 @@ const REFRESH_GAP_MS = 1500;
 /** 存储形状版本 */
 const VERSION = 1;
 
-/** 资源字段裁剪：时间按毫秒存 */
-function releaseOf(raw: SubscriptionRelease): SubscriptionRelease {
-  return {
-    releaseId: raw.releaseId,
-    title: raw.title,
-    episode: raw.episode ?? null,
-    size: raw.size ?? null,
-    magnet: raw.magnet ?? null,
-    groupName: raw.groupName ?? null,
-    resolution: raw.resolution ?? null,
-    subtitle: raw.subtitle ?? null,
-    publishedAt: raw.publishedAt ?? null
-  };
+/** 取一个可空字符串 */
+function nullableText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 }
 
 /** 读一条订阅；字段不全时返回 null */
@@ -84,6 +82,8 @@ function itemOf(raw: unknown): SubscriptionItem | null {
     addedAt: typeof row.addedAt === 'number' ? row.addedAt : Date.now(),
     lastCheckedAt: typeof row.lastCheckedAt === 'number' ? row.lastCheckedAt : null,
     state,
+    download: normalizeDownloadConfig(row.download),
+    lastError: nullableText(row.lastError),
     releases
   };
 }
@@ -122,46 +122,22 @@ export function writeSubscriptions(agentDir: string, items: readonly Subscriptio
 /** 拉一次 AniBT，更新单条订阅；失败保留旧快照 */
 async function refreshItem(item: SubscriptionItem): Promise<SubscriptionItem> {
   const resources = await fetchAnimeResources(item.bgmId);
-  const checkedAt = Date.now();
-  if (resources.state === 'not_found') {
-    return { ...item, state: 'not_found', releases: [], lastCheckedAt: checkedAt };
-  }
-  if (resources.state === 'no_resources') {
-    return { ...item, state: 'no_resources', releases: [], lastCheckedAt: checkedAt };
-  }
-  const releases = resources.groups
-    .flatMap(group => group.items.map(release => ({ release, groupName: group.name })))
-    .sort((left, right) => (right.release.publishedAt ?? 0) - (left.release.publishedAt ?? 0))
-    .slice(0, RELEASE_LIMIT)
-    .map(({ release, groupName }) =>
-      releaseOf({
-        releaseId: release.releaseId,
-        title: release.title,
-        episode: release.episodeKey,
-        size: release.size,
-        magnet: release.magnet,
-        groupName,
-        resolution: release.resolution,
-        subtitle: release.subtitle,
-        publishedAt: release.publishedAt
-      })
-    );
-  return { ...item, state: 'ok', releases, lastCheckedAt: checkedAt };
+  return withSnapshot(item, resources, Date.now());
 }
 
 /** 读本机账号与订阅 */
 export function subscriptionsView(agentDir: string): SubscriptionsView {
   return {
     username: readProfile(agentDir),
-    items: readSubscriptions(agentDir),
+    items: readSubscriptions(agentDir).map(publicSubscription),
     fetchedAt: Date.now()
   };
 }
 
 /**
- * 新增订阅：先拉一次 AniBT 存快照，再落盘。
+ * 新增普通订阅：拉一次 AniBT 存快照后落盘。
  *
- * 拉取失败也写入 `failed` 状态，避免用户点了订阅却什么都不发生。
+ * 自动下载走 downloads 域，由它建立资源基线并立即检查。
  */
 export async function addSubscription(
   agentDir: string,
@@ -173,14 +149,9 @@ export async function addSubscription(
   }
   const items = readSubscriptions(agentDir);
   const base: SubscriptionItem = {
-    bgmId,
-    name: (payload.name ?? '').trim(),
-    nameCn: (payload.nameCn ?? '').trim(),
-    image: payload.image ?? null,
-    addedAt: Date.now(),
-    lastCheckedAt: null,
-    state: 'failed',
-    releases: []
+    ...baseSubscriptionItem(payload),
+    download:
+      payload.download?.enabled !== true ? null : configFromRule(payload.download, [], null, null)
   };
   let next: SubscriptionItem;
   try {
@@ -189,10 +160,29 @@ export async function addSubscription(
     next = base;
   }
   const merged = items.some(item => item.bgmId === bgmId)
-    ? items.map(item => (item.bgmId === bgmId ? { ...next, addedAt: item.addedAt } : item))
+    ? items.map(item =>
+        item.bgmId === bgmId
+          ? {
+              ...next,
+              addedAt: item.addedAt,
+              download: payload.download === undefined ? item.download : next.download
+            }
+          : item
+      )
     : [next, ...items].slice(0, MAX_ITEMS);
   writeSubscriptions(agentDir, merged);
   return next;
+}
+
+/** 替换一条订阅；不存在返回 false */
+export function updateSubscription(agentDir: string, item: SubscriptionItem): boolean {
+  const items = readSubscriptions(agentDir);
+  if (!items.some(entry => entry.bgmId === item.bgmId)) return false;
+  writeSubscriptions(
+    agentDir,
+    items.map(entry => (entry.bgmId === item.bgmId ? item : entry))
+  );
+  return true;
 }
 
 /** 删除订阅；返回是否真的删掉 */
@@ -208,6 +198,7 @@ export function removeSubscription(agentDir: string, bgmId: number): boolean {
  * 手动刷新：按上次检查时间从旧到新，刷新前 `limit` 条。
  *
  * 单条失败保留旧快照并记 `failed`，不阻塞其余；串行留出限流余量。
+ * 自动下载不在这里执行，避免模型工具顺带把任务推进下载队列。
  */
 export async function refreshSubscriptions(
   agentDir: string,
@@ -230,13 +221,18 @@ export async function refreshSubscriptions(
     try {
       updated.push(await refreshItem(item));
       refreshed += 1;
-    } catch {
-      updated.push({ ...item, state: 'failed', lastCheckedAt: Date.now() });
+    } catch (error) {
+      updated.push({
+        ...item,
+        state: 'failed',
+        lastCheckedAt: Date.now(),
+        lastError: error instanceof Error ? error.message : '刷新失败。'
+      });
       failed += 1;
     }
     if (updated.length < items.length)
       await new Promise(resolve => setTimeout(resolve, REFRESH_GAP_MS));
   }
   writeSubscriptions(agentDir, updated);
-  return { items: updated, refreshed, failed };
+  return { items: updated.map(publicSubscription), refreshed, failed, downloaded: 0 };
 }
