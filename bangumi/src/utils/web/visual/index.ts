@@ -79,6 +79,8 @@ export interface VisualBatchOptions extends VisualRunOptions {
   readonly only?: readonly string[];
   /** 是否落一份测试记录；全量执行才需要 */
   readonly record?: boolean;
+  /** 每条跑完回调一次，供调用方推进进度 */
+  readonly onRun?: (run: VisualRunView) => void;
 }
 
 /** 一条用例是否达标：自检用例要求判有差异 */
@@ -165,6 +167,7 @@ export async function runVisualCases(
     for (const def of defs) {
       const run = await runVisualCase(def, { ...options, browser });
       record(run);
+      options.onRun?.(run);
       runs.push(run);
     }
   } finally {
@@ -234,5 +237,6 @@ export function approveLatest(
   return approveVisual(caseId, found.runId, options);
 }
 
+export { VISUAL_CASES, type VisualCaseDef } from './cases.js';
 export { isLoopbackOrigin, VISUAL_TIMEOUT_MS };
 export type { VisualRunOptions };

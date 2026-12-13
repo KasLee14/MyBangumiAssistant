@@ -690,6 +690,19 @@ export const TEMPLATE_CASES: {
   ],
   'comment-cards': [
     {
+      key: 'overflow',
+      group: 'items',
+      label: '两条长评与短评',
+      note: '独立展开、键盘收起与窄屏换行。',
+      props: {
+        ...TEMPLATE_SAMPLES['comment-cards'],
+        items: TEMPLATE_SAMPLES['comment-cards'].items.map((item, index) => ({
+          ...item,
+          text: index < 2 ? item.text.repeat(40) : item.text
+        }))
+      }
+    },
+    {
       key: 'default',
       group: '基准',
       label: '示例形态',

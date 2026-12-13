@@ -546,6 +546,13 @@ const REST_VISUAL_CASES: readonly VisualCaseDef[] = [
       { label: '三行仍在', selector: '.vResRow', count: 3 }
     ]
   }),
+  templateCase('comment-cards', '评论卡', 'CommentCards', 'overflow', '两条长评与短评', {
+    shot: 'none',
+    assert: [
+      { label: '三条正文', selector: '.vCmtCardText', count: 3 },
+      { label: '两条长评可以展开', selector: '.vCmtMore', count: 2 }
+    ]
+  }),
   templateCase('comment-cards', '评论卡', 'CommentCards', 'default', '示例形态', {
     assert: [
       { label: '三张评论卡', selector: '.vCmtCard', count: 3 },

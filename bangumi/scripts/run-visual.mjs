@@ -59,6 +59,7 @@ async function probeOrigin() {
     console.error(`连不上 ${origin}：先启动宿主（npm run dev），或用 --origin 指定端口。`);
     process.exit(1);
   }
+  await response.arrayBuffer();
   if (response.status === 401) {
     console.error(
       '宿主要求访问令牌：把启动日志里 token= 后面那串传给 --token，或设 BGM_VISUAL_TOKEN。'
