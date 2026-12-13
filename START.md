@@ -31,9 +31,10 @@ npm run dev:app
 
 | 命令 | 起什么 | 需要已有产物 | 前端热更 |
 |---|---|---|---|
-| `npm run setup` | 根 `npm ci` 装齐三端依赖 → 构建宿主与前端 → 下载 Electron 二进制，**不启动** | 否 | — |
+| `npm run setup` | 根 `npm ci` 装齐三端依赖 → 构建宿主与前端 → 下载 Electron 二进制 → 在仓库外准备外部 Electron 运行时（Windows），**不启动** | 否 | — |
 | `npm run dev` | 宿主 + Vite dev server + 浏览器 | 宿主 `bangumi/dist/src`（缺失或过期时启动前自动重建；前端不需要产物） | 是 |
-| `npm run dev:app` | 同上，页面装进 Electron 窗口 | 宿主产物 + Electron 二进制 | 是 |
+| `npm run dev:app` | 同上，页面装进 Electron 窗口 | 宿主产物 + 外部 Electron 运行时 | 是 |
+| `npm run doctor` | Windows 开发环境诊断：进程/仓库/Electron 完整性、外部运行时、userData 可写性（只读） | — | — |
 | `npm run build` | 全量构建：跨端契约 → 宿主 `bangumi/dist/src` → 前端 `web/dist` | 否 | — |
 | `npm run build:contract` | 只构建跨端契约 `packages/contract/dist`（改 `packages/contract/src/**` 后必须先跑） | 否 | — |
 | `npm run build:host` | 先构建契约，再构建宿主 -> `bangumi/dist/src` | 否 | — |
@@ -84,7 +85,7 @@ npm run dev:app
 npm run setup
 ```
 
-按顺序做：根 `npm ci` 装齐四个 workspace 的依赖 → 构建跨端契约包 → 宿主 `typecheck` → 宿主 `build` → 前端 `build` → 下载 Electron 二进制。任一失败即停。
+按顺序做：根 `npm ci` 装齐四个 workspace 的依赖 → 构建跨端契约包 → 宿主 `typecheck` → 宿主 `build` → 前端 `build` → 下载 Electron 二进制 → 在仓库外准备完整的外部 Electron 运行时（Windows）。任一失败即停。
 
 参数：
 
@@ -149,7 +150,7 @@ npm run dev
 npm run dev:app
 ```
 
-**它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里是主进程入口 `main.js`、`shell/`（窗口外观、无边框标题栏、外链与加载失败页）、`preload.cjs`（窗口按钮与页面之间的桥）与 `package.json`（electron 依赖）。
+**它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里是主进程入口 `main.js`、`shell/`（窗口外观、无边框标题栏、外链与加载失败页）、`preload.cjs`（窗口按钮与页面之间的桥）与 `package.json`（electron 依赖）。Windows 上实际执行的 `electron.exe` 来自仓库外运行时（见下文），`node_modules/electron` 只负责版本与下载。
 
 **窗口外观（Windows）**：没有系统标题栏（`frame: false`），页面铺满整个窗口；窗口边框保持系统默认（强调色）。最小化、最大化/还原与关闭按钮由 `shell/titlebar.js` 注入到页面右上角。按住窗口最顶部一条窄带（约 12px）、主区顶部约 36px 或侧栏顶行的空白处拖动窗口（`-webkit-app-region: drag`，即系统原生窗口拖动）；主区那条拖拽带高度常驻不变，对话内容从它下方开始，滚到任何位置都不会被挡住。
 
@@ -166,17 +167,56 @@ npm run dev:app
 - **代理与宿主同一条线路**：启动时按「环境变量 `HTTPS_PROXY`/`HTTP_PROXY` → Windows 系统代理 → 直连」给 Chromium 设置代理，再开窗口。图片、字体这些由渲染进程自己发的请求因此和宿主查询走同一出口；设置结果会打印一行 `[desktop] 代理：…`。
 
 - **缓存不放系统用户目录**：Chromium 的用户数据写在仓库根的 `runtime/desktop`（已被 `.gitignore` 忽略）。部分机器的 `%APPDATA%` 对 Chromium 的沙箱文件访问返回「拒绝访问」，GPU 缓存建不起来会让 Electron 在 `ready` 之前以 `0xC0000005` 崩溃（本机 Windows 11 build 26300 实测）。要换位置用环境变量 `BGM_APP_DATA_DIR`。
-- **沙箱默认开启**：页面只来自本机回环地址，渲染进程也拿不到 Node（`contextIsolation` + `nodeIntegration: false`），没有理由关掉它。若某台机器上的 Electron 在 `ready` 之前就退出（`0xC0000005` 或 `STATUS_BREAKPOINT`），先查 `electron.exe` 的完整性标签：Codex 之类的沙箱工具会把工作目录整体标成 Low IL，而 Windows 让进程继承可执行文件的完整性级别，Low 下 Chromium 沙箱初始化会失败。临时绕过设 `BGM_APP_SANDBOX=0` 退回 `--no-sandbox`。
+- **沙箱默认开启**：页面只来自本机回环地址，渲染进程也拿不到 Node（`contextIsolation` + `nodeIntegration: false`），没有理由关掉它。启动前会检查当前进程与实际执行的 Electron 的完整性，Low 时拒绝启动并给出原因。`BGM_APP_SANDBOX=0` 只用于确认「是不是 Chromium 沙箱初始化失败」，不是长期方案。
 
-**完整性标签被工具改成 Low 时**（表现：Electron 在 `ready` 前退出，或 `--no-sandbox` 下窗口能开但点外链没反应）：用 `icacls <路径>` 看 `Mandatory Label` 是否 `Low`。修复分两步——先给当前用户完全控制（文件所有者可以改 DACL），再把标签改回 Medium（改 SACL 需要 `WRITE_OWNER`）：
+**Windows 完整性标签与外部 Electron 运行时**
+
+Codex、DSH 等 Windows 沙箱工具可能给工作目录设置可继承的 Low 完整性标签（`Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)`）。Windows 启动进程时取「调用者」与「可执行文件」中较低的完整性级别，于是仓库内新下载或重装的 `electron.exe` 会继承 Low，Electron 在 `app.whenReady()` 之前静默退出：
+
+- `npm run dev:app` 失败，退出码 `0x80000003`（STATUS_BREAKPOINT）或 `0xC0000005`；
+- 没有任何 `[desktop]` 日志；
+- 有时主进程正常，渲染进程反复崩溃；
+- 关掉 Chromium 沙箱（`BGM_APP_SANDBOX=0`）能暂时恢复。
+
+这不是业务代码问题，也不该靠每次手动改 ACL 解决。开发启动实际执行的 Electron 现在放在仓库外：
+
+```
+%LOCALAPPDATA%\bgm-assistant-v2\electron\
+    <electron 版本>\
+        win32-<arch>\
+            electron.exe
+            resources\
+            locales\
+            ...
+```
+
+- **准备时机**：`npm run setup` 与首次 `npm run dev:app` 都会按 `desktop/package.json` 里的 electron 版本自动准备；之后启动只校验，不重复下载或复制。
+- **来源与校验**：用 Electron 官方的 `@electron/get` 下载（校验 `checksums.json` 的 SHA-256），用官方解压器展开完整 dist；不用硬链接，也不只搬 `electron.exe`。
+- **版本管理**：升级 electron 依赖后按新版本另建目录；旧版本可以手动删除，不影响当前版本。
+- **完整性校验**：准备与每次启动都会检查运行时目录、`electron.exe` 的完整性标签与文件清单（路径 + 大小）；外部运行时为 Low 会自动重建，仍为 Low 则拒绝启动并给出提示。
+- **缓存**：下载缓存仍由 `@electron/get` 管理（通常是 `%LOCALAPPDATA%\electron\Cache`）；`npm run setup` 已下载过的 zip 会被复用。
+
+**诊断与恢复**：
+
+```powershell
+npm run doctor
+```
+
+它只读检查：当前进程、仓库根与 `node_modules`/`electron/dist`、Electron 实际执行文件、外部运行时、userData 可写性与 Chromium 沙箱开关。仓库为 Low 但外部运行时正常时允许继续。异常时：
+
+- 外部运行时缺失、损坏或版本不匹配：下次 `npm run dev:app` 会自动重建；也可以先删掉 `%LOCALAPPDATA%\bgm-assistant-v2\electron\<版本>` 再重跑。
+- `%LOCALAPPDATA%` 本身被标成 Low：用环境变量 `BGM_ELECTRON_RUNTIME_DIR` 指到一个正常的仓库外目录（不要指向仓库内）。
+- 当前进程为 Low：换普通终端或 Medium 完整性的工具会话；这是工具链的启动方式问题，项目无法在 Low 进程里修。
+- userData 不可写：用 `BGM_APP_DATA_DIR` 指到可写目录。
+
+**一次性权限修复（可选，通常不需要）**：外部运行时正常时，仓库保持 Low 也能开发；只有打包、或希望停止 Low 继承时才需要修仓库 ACL。它需要管理员权限，并会递归修改整个仓库的完整性标签，属于一次性环境操作，**不是项目长期方案**。先确认路径，再在管理员 PowerShell 里执行：
 
 ```powershell
 $app = "E:\code2\bgm-assistant-v2"
-icacls "$app" /grant "*$((New-Object System.Security.Principal.NTAccount($env:USERNAME)).Translate([System.Security.Principal.SecurityIdentifier]).Value):(OI)(CI)(F)" /T /C
-icacls "$app" /setintegritylevel Medium /T /C
+icacls "$app" /setintegritylevel "(OI)(CI)M" /T /C /Q
 ```
 
-只需要运行开发壳时，把两条命令的路径换成 `desktop\node_modules\electron\dist` 即可（快很多）；打包产物同理换成 `desktop\dist-package\win-unpacked`。根目录本身也要设成 Medium，否则以后 `npm install` 下载的新 `electron.exe` 会再次继承 Low。
+只想让打包产物可用时，把路径换成 `desktop\dist-package\win-unpacked`。不要默认给当前用户递归完全控制；项目不提供自动改 ACL 的脚本，也不会自动提权。打包仍使用 `node_modules/electron/dist`（`electronDist`），外部运行时只服务开发启动。
 
 **Electron 二进制下载失败**（首次 `npm run setup` 时常见）：下载地址默认在 GitHub，国内网络可先设置镜像再重跑：
 
