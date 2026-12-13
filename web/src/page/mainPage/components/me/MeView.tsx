@@ -1,288 +1,65 @@
 /**
  * 我的 Bangumi 主页
  *
- * 职责：展示账号、动画在看与想看、本地订阅，并触发同步与下载。
- * 边界：只读 store，拉取与开弹窗走操作层。
+ * 职责：装配海报墙、下载队列与右侧抽屉，维护分类与搜索。
+ * 边界：只读 store；请求与写入都走操作层。
  */
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { Poster } from '../../../../components/views/parts/Poster';
 import { useActions, useAppSelector } from '../../../../store';
-import type { MyCollectionItem, SubscriptionItem } from '../../../../types/protocol';
+import type {
+  MyCollectionItem,
+  ResourceListView,
+  SubscriptionRelease
+} from '../../../../types/protocol';
+import {
+  isLiveRecord,
+  libraryTiles,
+  subscriptionTiles,
+  titleOf,
+  type MeTile
+} from '../../utils/meLibrary';
 import { relativeTimeLabel } from '../../utils/relativeTime';
 import { Modal } from '../dialog/Modal';
 import { ProfileForm } from '../dialog/ProfileForm';
+import { MeChoosePanel } from './MeChoosePanel';
+import { MeHeader, type MeChipState } from './MeHeader';
+import { MeIcon } from './MeIcons';
+import { MePosterCard } from './MePosterCard';
+import { MeQueue, type MeQueueFilter } from './MeQueue';
+import { MeResourcePanel } from './MeResourcePanel';
+import { MeSheet } from './MeSheet';
+import { MeSubscribePanel } from './MeSubscribePanel';
+import { MeTabs, type MeTab, type MeTabItem } from './MeTabs';
 
-/** 主页页签 */
-type MeTab = 'doing' | 'wish' | 'subs';
+/** 抽屉里的一屏 */
+type MeScreen =
+  { kind: 'detail'; bgmId: number } | { kind: 'rule'; bgmId: number } | { kind: 'choose' };
 
-/** 账号人形图标 */
-function UserIcon(): ReactNode {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="8" r="3.6" />
-      <path d="M5.5 20c.7-3.4 3.4-5.2 6.5-5.2s5.8 1.8 6.5 5.2" />
-    </svg>
-  );
+/** 下载进度轮询间隔 */
+const POLL_MS = 4000;
+
+/** 取错误文案 */
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : '请求失败。';
+
+/** 收藏条目转统一形状 */
+function flattenCollections(
+  view: { doing: { items: MyCollectionItem[] }; wish: { items: MyCollectionItem[] } } | null
+): MyCollectionItem[] {
+  if (view === null) return [];
+  return [...view.doing.items, ...view.wish.items];
 }
 
-/** 刷新图标 */
-function RefreshIcon(): ReactNode {
+/** 按中文名与原名搜索 */
+function matchTile(tile: MeTile, query: string): boolean {
+  if (query === '') return true;
+  const needle = query.trim().toLowerCase();
+  if (needle === '') return true;
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.9}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-      <path d="M20 4v6h-6" />
-    </svg>
-  );
-}
-
-/** 订阅图标 */
-function PlusIcon(): ReactNode {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-    >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
-
-/** 收藏行 */
-function MeRow({
-  item,
-  tab,
-  subscribed,
-  busy,
-  onSubscribe
-}: {
-  item: MyCollectionItem;
-  tab: 'doing' | 'wish';
-  subscribed: boolean;
-  busy: boolean;
-  onSubscribe(): void;
-}): ReactNode {
-  const title = item.nameCn !== '' ? item.nameCn : item.name;
-  const secondary = item.nameCn !== '' && item.name !== item.nameCn ? item.name : '';
-  const url = `https://bgm.tv/subject/${item.subjectId}`;
-  const day = item.updatedAt === null ? '' : item.updatedAt.slice(0, 10);
-  return (
-    <li className="meRow">
-      <a className="mePoster" href={url} target="_blank" rel="noreferrer">
-        <Poster src={item.image} name={title} />
-      </a>
-      <div className="meRowBody">
-        <a className="meRowTitle" href={url} target="_blank" rel="noreferrer">
-          <span>{title}</span>
-          {secondary === '' ? null : <span className="meRowCn">{secondary}</span>}
-        </a>
-        <div className="meRowMeta">
-          <span className="meChip" data-kind={tab}>
-            {tab === 'doing' ? '在看' : '想看'}
-          </span>
-          {day === '' ? null : <span>{day}</span>}
-        </div>
-      </div>
-      <button
-        type="button"
-        className="meSubBtn"
-        disabled={subscribed || busy}
-        onClick={onSubscribe}
-      >
-        <PlusIcon />
-        {subscribed ? '已订阅' : '订阅'}
-      </button>
-    </li>
-  );
-}
-
-/** 订阅卡片 */
-function SubscriptionCard({
-  item,
-  busy,
-  onRemove,
-  onCopy
-}: {
-  item: SubscriptionItem;
-  busy: boolean;
-  onRemove(): void;
-  onCopy(text: string): void;
-}): ReactNode {
-  const title = item.nameCn !== '' ? item.nameCn : item.name !== '' ? item.name : `#${item.bgmId}`;
-  const latest = item.releases[0] ?? null;
-  const state =
-    item.state === 'not_found'
-      ? 'AniBT 未收录'
-      : item.state === 'no_resources'
-        ? '已收录，暂无发布'
-        : item.state === 'failed'
-          ? '上次刷新失败'
-          : null;
-  return (
-    <li className="meSubCard">
-      <div className="meSubHead">
-        <a
-          className="meSubTitle"
-          href={`https://bgm.tv/subject/${item.bgmId}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {title}
-        </a>
-        <button type="button" className="meSubRemove" disabled={busy} onClick={onRemove}>
-          取消
-        </button>
-      </div>
-      {state === null ? null : <div className="meSubState">{state}</div>}
-      {latest === null ? null : (
-        <div className="meSubLatest">
-          <span className="meSubEp">{latest.episode ?? '—'}</span>
-          <span className="meSubMeta">
-            {latest.groupName ?? '未知字幕组'}
-            {latest.resolution === null ? '' : ` · ${latest.resolution}`}
-            {latest.size === null ? '' : ` · ${(latest.size / 1024 / 1024 / 1024).toFixed(1)} GB`}
-          </span>
-        </div>
-      )}
-      {item.releases.length === 0 ? null : (
-        <div className="meSubLinks">
-          {item.releases.map(release => (
-            <span className="meSubLink" key={release.releaseId}>
-              <a
-                href={`https://anibt.net/api/torrent/${release.releaseId}.torrent`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                下载 {release.episode ?? ''}
-              </a>
-              {release.magnet === null ? null : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onCopy(release.magnet ?? '');
-                  }}
-                >
-                  磁力
-                </button>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
-    </li>
-  );
-}
-
-/** 已连接账号卡 */
-function MeAccount({
-  username,
-  nickname,
-  avatar,
-  doing,
-  wish,
-  synced
-}: {
-  username: string;
-  nickname: string | null;
-  avatar: string | null;
-  doing: number | null;
-  wish: number | null;
-  synced: string;
-}): ReactNode {
-  const [failed, setFailed] = useState(false);
-  const broken = avatar === null || failed;
-  return (
-    <div className="meAccount">
-      <span className="meAvatar">
-        {broken ? (
-          <UserIcon />
-        ) : (
-          <img
-            src={avatar}
-            alt=""
-            loading="lazy"
-            onError={() => {
-              setFailed(true);
-            }}
-          />
-        )}
-      </span>
-      <div className="meIdentity">
-        <div className="meName">{nickname ?? username}</div>
-        <div className="meMeta">
-          {username} · 上次同步 {synced} · 来自公开动画收藏
-        </div>
-      </div>
-      <div className="meStats">
-        <div className="meStat">
-          <b>{doing ?? '—'}</b>
-          <span>在看</span>
-        </div>
-        <div className="meStat">
-          <b>{wish ?? '—'}</b>
-          <span>想看</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** 主页骨架屏 */
-function MeSkeleton(): ReactNode {
-  return (
-    <div className="meSkeleton" aria-hidden="true">
-      <div className="meSkeletonAccount">
-        <span className="meSkeletonAvatar" />
-        <span className="meSkeletonLines">
-          <span className="meSkeletonLine" data-width="short" />
-          <span className="meSkeletonLine" data-width="long" />
-        </span>
-      </div>
-      {[0, 1, 2, 3, 4].map(index => (
-        <div className="meSkeletonRow" key={index}>
-          <span className="meSkeletonPoster" />
-          <span className="meSkeletonLines">
-            <span className="meSkeletonLine" data-width="long" />
-            <span className="meSkeletonLine" data-width="short" />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** 未连接空状态 */
-function MeEmpty({ onSetup }: { onSetup(): void }): ReactNode {
-  return (
-    <div className="meEmptyCard">
-      <span className="meEmptyIcon">
-        <UserIcon />
-      </span>
-      <div className="meEmptyTitle">还没有账号信息</div>
-      <p className="meEmptyDesc">
-        填主页地址最后一段（bgm.tv/user/ 后面那个）。只读，不会改动你的收藏。
-      </p>
-      <button type="button" className="meEmptyBtn" onClick={onSetup}>
-        账号设置
-      </button>
-    </div>
+    tile.name.toLowerCase().includes(needle) ||
+    tile.nameCn.toLowerCase().includes(needle) ||
+    titleOf(tile).toLowerCase().includes(needle)
   );
 }
 
@@ -295,32 +72,229 @@ export function MeView(): ReactNode {
   const subscriptions = useAppSelector(state => state.me.subscriptions);
   const subsLoading = useAppSelector(state => state.me.subscriptionsLoading);
   const subsError = useAppSelector(state => state.me.subscriptionsError);
+  const subscriptionsAt = useAppSelector(state => state.me.subscriptionsAt);
+  const downloads = useAppSelector(state => state.me.downloads);
+  const downloadsError = useAppSelector(state => state.me.downloadsError);
+  const busy = useAppSelector(state => state.me.busy);
+
   const [tab, setTab] = useState<MeTab>('doing');
+  const [query, setQuery] = useState('');
+  const [queueFilter, setQueueFilter] = useState<MeQueueFilter>('all');
+  const [screens, setScreens] = useState<MeScreen[]>([]);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const username = view === null ? null : view.username;
-  const lane = view === null || tab === 'subs' ? null : tab === 'doing' ? view.doing : view.wish;
-  const synced =
-    view === null ? '' : relativeTimeLabel(new Date(view.fetchedAt).toISOString(), Date.now());
-  const total = lane === null ? null : (lane.total ?? lane.items.length);
-  const subscribed = new Set((subscriptions ?? []).map(item => item.bgmId));
-  const subCount = subscriptions === null ? 0 : subscriptions.length;
+  const settingsOpen = useAppSelector(state => state.ui.settingsOpen);
+  const [releaseErrors, setReleaseErrors] = useState<Record<string, string>>({});
+  const [resource, setResource] = useState<{
+    bgmId: number | null;
+    loading: boolean;
+    view: ResourceListView | null;
+    error: string | null;
+  }>({ bgmId: null, loading: false, view: null, error: null });
+  const resourceTicket = useRef(0);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  /** 切分类时回到顶部，避免短列表停在半空 */
+  useEffect(() => {
+    pageRef.current?.scrollTo({ top: 0 });
+  }, [tab]);
+
+  const records = useMemo(() => downloads?.records ?? [], [downloads]);
+  const collectionItems = useMemo(() => flattenCollections(view), [view]);
+  const doingTiles = useMemo(
+    () => libraryTiles(view?.doing.items ?? [], subscriptions ?? [], records),
+    [view, subscriptions, records]
+  );
+  const wishTiles = useMemo(
+    () => libraryTiles(view?.wish.items ?? [], subscriptions ?? [], records),
+    [view, subscriptions, records]
+  );
+  const subscribedTiles = useMemo(
+    () => subscriptionTiles(subscriptions ?? [], collectionItems, records),
+    [subscriptions, collectionItems, records]
+  );
+  const tileIndex = useMemo(() => {
+    const index = new Map<number, MeTile>();
+    for (const tile of subscribedTiles) index.set(tile.bgmId, tile);
+    for (const tile of doingTiles) index.set(tile.bgmId, tile);
+    for (const tile of wishTiles) index.set(tile.bgmId, tile);
+    return index;
+  }, [doingTiles, subscribedTiles, wishTiles]);
+  const allTiles = useMemo(() => [...tileIndex.values()], [tileIndex]);
+  const liveCount = records.filter(record => record.status !== 'completed').length;
+  const settings = downloads?.settings ?? null;
+  const configured = settings?.configured === true;
+  const now = Date.now();
+  const syncedAt = Math.max(view?.fetchedAt ?? 0, subscriptionsAt ?? 0);
+  const syncing = loading || subsLoading || busy.sync === true;
+  const accountName = view?.nickname ?? view?.username ?? '';
+
+  /** 用最近一次成功读取的时间做同步文案 */
+  const stamp =
+    syncedAt === 0
+      ? '还没有同步'
+      : `${relativeTimeLabel(new Date(syncedAt).toISOString(), now)}同步`;
+
+  /** 下载器状态语气 */
+  const chip: MeChipState = ((): MeChipState => {
+    if (!settings?.configured) return 'off';
+    if (settings.connection.state === 'connected') return 'connected';
+    if (settings.connection.state === 'failed') return 'failed';
+    return 'idle';
+  })();
+  const chipText = chip === 'failed' ? 'qBittorrent 未连接' : 'qBittorrent';
+
+  /** 载入一部番剧的可用资源 */
+  const loadResource = useCallback(
+    (bgmId: number): void => {
+      const ticket = resourceTicket.current + 1;
+      resourceTicket.current = ticket;
+      setResource(current => ({
+        bgmId,
+        loading: true,
+        view: current.bgmId === bgmId ? current.view : null,
+        error: null
+      }));
+      void actions
+        .loadResources(bgmId)
+        .then(result => {
+          if (resourceTicket.current !== ticket) return;
+          setResource({ bgmId, loading: false, view: result, error: null });
+        })
+        .catch(failure => {
+          if (resourceTicket.current !== ticket) return;
+          setResource({ bgmId, loading: false, view: null, error: messageOf(failure) });
+        });
+    },
+    [actions]
+  );
+
+  const loaderRef = useRef(loadResource);
+  useEffect(() => {
+    loaderRef.current = loadResource;
+  }, [loadResource]);
+
+  const top = screens[screens.length - 1];
+  const detailScreen =
+    top?.kind === 'detail' ? top : (screens.find(screen => screen.kind === 'detail') ?? null);
+  const detailBgmId = detailScreen?.kind === 'detail' ? detailScreen.bgmId : null;
+
+  useEffect(() => {
+    if (detailBgmId === null) return;
+    loaderRef.current(detailBgmId);
+  }, [detailBgmId]);
+
+  /** 有未结束的任务时按固定间隔刷新进度 */
+  useEffect(() => {
+    if (!records.some(record => isLiveRecord(record))) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void actions.loadDownloads(true);
+    }, POLL_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [actions, records]);
+
+  /** 打开详情 */
+  const openDetail = (bgmId: number): void => {
+    setReleaseErrors({});
+    setScreens(current => {
+      const last = current[current.length - 1];
+      if (last?.kind === 'detail' && last.bgmId === bgmId) return current;
+      return [...current, { kind: 'detail', bgmId }];
+    });
+    setSheetOpen(true);
+  };
+  /** 打开订阅设置 */
+  const openRule = (bgmId: number): void => {
+    setScreens(current => [...current, { kind: 'rule', bgmId }]);
+    setSheetOpen(true);
+  };
+  /** 打开选择番剧 */
+  const openChoose = (): void => {
+    setScreens([{ kind: 'choose' }]);
+    setSheetOpen(true);
+  };
+  /** 关闭抽屉 */
+  const closeSheet = (): void => {
+    resourceTicket.current += 1;
+    setSheetOpen(false);
+  };
+  /** 返回上一屏 */
+  const backSheet = (): void => {
+    setScreens(current => (current.length > 1 ? current.slice(0, -1) : current));
+    if (screens.length <= 1) closeSheet();
+  };
+
+  /** 同步：按当前分类决定刷新什么 */
   const sync = (): void => {
+    if (tab === 'queue') {
+      void actions.loadDownloads();
+      return;
+    }
     if (tab === 'subs') {
-      void actions.refreshSubscriptions();
+      void actions.refreshSubscriptions().catch(() => {
+        /* 失败留在订阅错误条里 */
+      });
       return;
     }
     void actions.loadMyCollections();
+    void actions.loadSubscriptions();
   };
-  const subscribe = (item: MyCollectionItem): void => {
-    void actions.addSubscription({
-      bgmId: item.subjectId,
-      name: item.name,
-      nameCn: item.nameCn,
-      image: item.image
+
+  /** 清除上一次提交错误 */
+  const clearReleaseError = (release: SubscriptionRelease): void => {
+    setReleaseErrors(current => {
+      if (current[release.releaseId] === undefined) return current;
+      const next = { ...current };
+      delete next[release.releaseId];
+      return next;
     });
   };
-  const copyMagnet = (text: string): void => {
-    void navigator.clipboard.writeText(text).then(
+
+  /** 下载一条资源 */
+  const download = (tile: MeTile, release: SubscriptionRelease): void => {
+    clearReleaseError(release);
+    void actions
+      .downloadRelease(tile.bgmId, release.releaseId, {
+        title: titleOf(tile),
+        image: tile.image
+      })
+      .then(result => {
+        if (result.record.status !== 'failed') return;
+        setReleaseErrors(current => ({
+          ...current,
+          [release.releaseId]: result.record.error ?? '添加下载失败。'
+        }));
+      })
+      .catch((failure: unknown) => {
+        setReleaseErrors(current => ({ ...current, [release.releaseId]: messageOf(failure) }));
+      });
+  };
+
+  /** 重试一条资源 */
+  const retry = (release: SubscriptionRelease): void => {
+    clearReleaseError(release);
+    void actions
+      .retryDownload(release.releaseId)
+      .then(result => {
+        if (result.record.status === 'failed') {
+          setReleaseErrors(current => ({
+            ...current,
+            [release.releaseId]: result.record.error ?? '重试失败。'
+          }));
+        }
+      })
+      .catch((failure: unknown) => {
+        setReleaseErrors(current => ({ ...current, [release.releaseId]: messageOf(failure) }));
+      });
+  };
+
+  /** 复制磁力链接 */
+  const copy = (release: SubscriptionRelease): void => {
+    const magnet = release.magnet;
+    if (magnet === null) return;
+    void navigator.clipboard.writeText(magnet).then(
       () => {
         actions.notice('磁力链接已复制。');
       },
@@ -329,150 +303,326 @@ export function MeView(): ReactNode {
       }
     );
   };
-  const openAccount = (): void => {
-    setAccountOpen(true);
+
+  /** 检查更新：订阅走宿主检查，未订阅重读资源 */
+  const check = (tile: MeTile): void => {
+    if (tile.subscription === null) {
+      loadResource(tile.bgmId);
+      return;
+    }
+    const ticket = resourceTicket.current;
+    void actions
+      .checkSubscriptionNow(tile.bgmId)
+      .then(result => {
+        if (result.error !== null) actions.notice(result.error);
+        else if (result.added > 0) actions.notice(`检查完成，新增 ${result.added} 个下载。`);
+        if (ticket === resourceTicket.current) loadResource(tile.bgmId);
+      })
+      .catch((failure: unknown) => {
+        actions.notice(messageOf(failure));
+      });
   };
-  const closeAccount = (): void => {
-    setAccountOpen(false);
+
+  /** 打开下载设置 */
+  const openDownloadSettings = (): void => {
+    void actions.openSettings('download');
   };
-  const busy = loading || subsLoading;
-  return (
-    <section className="meView">
-      <div className="mePanel">
-        <header className="meHead">
-          <div className="meHeadText">
-            <h1 className="meTitle">我的 Bangumi</h1>
-            <p className="meSub">
-              动画收藏 · 本地订阅{username === null ? '' : ` · 账号 ${username}`}
-            </p>
-          </div>
-          <div className="meActions">
-            {username === null ? null : (
-              <button type="button" className="meAccountBtn" onClick={openAccount}>
-                <UserIcon />
-                账号设置
-              </button>
-            )}
+
+  /** 切到下载分类 */
+  const showQueue = (): void => {
+    setQuery('');
+    setQueueFilter('all');
+    setTab('queue');
+  };
+
+  const counts = {
+    doing: view?.doing.total ?? view?.doing.items.length ?? 0,
+    wish: view?.wish.total ?? view?.wish.items.length ?? 0,
+    subs: subscriptions?.length ?? 0,
+    queue: liveCount
+  };
+  const tabs: MeTabItem[] = [
+    { id: 'doing', label: '在看', count: counts.doing },
+    { id: 'wish', label: '想看', count: counts.wish },
+    { id: 'subs', label: '订阅', count: counts.subs },
+    { id: 'queue', label: '下载', count: counts.queue }
+  ];
+  const lensTiles = tab === 'doing' ? doingTiles : tab === 'wish' ? wishTiles : [];
+  const visibleTiles =
+    tab === 'subs'
+      ? subscribedTiles.filter(tile => matchTile(tile, query))
+      : lensTiles.filter(tile => matchTile(tile, query));
+  const busyKeys = useMemo(() => new Set(Object.keys(busy)), [busy]);
+
+  /** 内容区的空状态与错误 */
+  const renderError = (text: string | null, retryAction: () => void): ReactNode =>
+    text === null ? null : (
+      <div className="meInlineBlock">
+        <p className="meInlineError">
+          <MeIcon name="alert" size={14} />
+          {text}
+        </p>
+        <button type="button" className="mePlain" onClick={retryAction}>
+          <MeIcon name="retry" size={14} />
+          重试
+        </button>
+      </div>
+    );
+
+  /** 海报墙 */
+  const renderShelf = (): ReactNode => {
+    if (tab === 'subs' ? subscriptions === null && subsLoading : view === null && loading) {
+      return (
+        <div className="meGrid" aria-busy="true" aria-label="正在加载收藏">
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(index => (
+            <div className="meSkeletonTile" key={index}>
+              <span className="meSkeletonPoster" />
+              <span className="meSkeletonLine" />
+              <span className="meSkeletonLine" data-short="true" />
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (tab !== 'subs' && view !== null && view.username === null) {
+      return (
+        <div className="meEmpty">
+          <p>还没有绑定 Bangumi 账号，绑定后这里会显示你的在看与想看。</p>
+          <button
+            type="button"
+            className="mePrimary"
+            onClick={() => {
+              setAccountOpen(true);
+            }}
+          >
+            账号设置
+          </button>
+        </div>
+      );
+    }
+    if (visibleTiles.length === 0) {
+      if (query !== '') {
+        return (
+          <div className="meEmpty">
+            <p>没有找到匹配「{query}」的番剧。</p>
             <button
               type="button"
-              className="meSync"
-              disabled={busy || (tab !== 'subs' && username === null)}
-              aria-busy={busy}
-              onClick={sync}
+              className="mePlain"
+              onClick={() => {
+                setQuery('');
+              }}
             >
-              <RefreshIcon />
-              {tab === 'subs'
-                ? subsLoading
-                  ? '刷新中…'
-                  : '刷新订阅'
-                : loading && view !== null
-                  ? '同步中…'
-                  : '同步最新数据'}
+              清空搜索
             </button>
           </div>
-        </header>
-        {error === null ? null : <p className="meError">{error}</p>}
-        {subsError === null ? null : <p className="meError">{subsError}</p>}
-        {view === null ? (
-          <MeSkeleton />
-        ) : (
-          <>
-            <MeAccount
-              username={username ?? ''}
-              nickname={view.nickname}
-              avatar={view.avatar}
-              doing={view.doing.total}
-              wish={view.wish.total}
-              synced={synced}
-            />
-            <div className="meTabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                className="meTab"
-                data-active={tab === 'doing'}
-                onClick={() => {
-                  setTab('doing');
-                }}
-              >
-                在看<em>{view.doing.total ?? view.doing.items.length}</em>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className="meTab"
-                data-active={tab === 'wish'}
-                onClick={() => {
-                  setTab('wish');
-                }}
-              >
-                想看<em>{view.wish.total ?? view.wish.items.length}</em>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className="meTab"
-                data-active={tab === 'subs'}
-                onClick={() => {
-                  setTab('subs');
-                }}
-              >
-                订阅<em>{subCount}</em>
-              </button>
-            </div>
-            {tab === 'subs' ? (
-              subscriptions === null ? (
-                <MeSkeleton />
-              ) : subscriptions.length === 0 ? (
-                <p className="meNote">还没有订阅。切到「在看」或「想看」，点某一部的「订阅」。</p>
-              ) : (
-                <ul className="meSubList">
-                  {subscriptions.map(item => (
-                    <SubscriptionCard
-                      key={item.bgmId}
-                      item={item}
-                      busy={subsLoading}
-                      onRemove={() => {
-                        void actions.removeSubscription(item.bgmId);
-                      }}
-                      onCopy={copyMagnet}
-                    />
-                  ))}
-                </ul>
-              )
-            ) : username === null || lane === null ? (
-              <MeEmpty onSetup={openAccount} />
+        );
+      }
+      return (
+        <div className="meEmpty">
+          <p>
+            {tab === 'subs' ? '还没有订阅。点海报下方的「订阅」开始追更。' : '这个分类还没有动画。'}
+          </p>
+        </div>
+      );
+    }
+    return (
+      <div className="meGrid">
+        {visibleTiles.map(tile => (
+          <MePosterCard
+            key={tile.bgmId}
+            tile={tile}
+            onOpen={() => {
+              openDetail(tile.bgmId);
+            }}
+            onSubscribe={() => {
+              openRule(tile.bgmId);
+            }}
+            onShowDownloads={showQueue}
+          />
+        ))}
+      </div>
+    );
+  };
+
+  /** 当前抽屉的标题 */
+  const sheetTitle =
+    top === undefined
+      ? ''
+      : top.kind === 'choose'
+        ? '选择番剧'
+        : top.kind === 'rule'
+          ? tileIndex.get(top.bgmId)?.subscription === null
+            ? '添加订阅'
+            : '订阅设置'
+          : '番剧资源';
+
+  /** 抽屉当前内容 */
+  const renderScreen = (): ReactNode => {
+    if (top === undefined) return null;
+    if (top.kind === 'choose') {
+      return (
+        <MeChoosePanel
+          tiles={allTiles}
+          onPick={bgmId => {
+            openDetail(bgmId);
+          }}
+        />
+      );
+    }
+    const tile = tileIndex.get(top.bgmId) ?? null;
+    if (tile === null) {
+      return <p className="meEmptyNote">这部番剧已经不在收藏或订阅里。</p>;
+    }
+    if (top.kind === 'rule') {
+      return (
+        <MeSubscribePanel
+          key={tile.bgmId}
+          tile={tile}
+          configured={configured}
+          downloadRoot={settings?.downloadRoot ?? ''}
+          onDone={message => {
+            actions.notice(message);
+            closeSheet();
+          }}
+          onClose={() => {
+            backSheet();
+          }}
+          onOpenSettings={openDownloadSettings}
+        />
+      );
+    }
+    return (
+      <MeResourcePanel
+        tile={tile}
+        resources={resource.bgmId === tile.bgmId ? resource.view : null}
+        loading={resource.bgmId !== tile.bgmId || resource.loading}
+        error={resource.bgmId === tile.bgmId ? resource.error : null}
+        checking={busy[`check:${tile.bgmId}`] === true}
+        configured={configured}
+        records={records}
+        busyKeys={busyKeys}
+        releaseErrors={releaseErrors}
+        onReload={() => {
+          loadResource(tile.bgmId);
+        }}
+        onCheck={() => {
+          check(tile);
+        }}
+        onSubscribe={() => {
+          openRule(tile.bgmId);
+        }}
+        onDownload={release => {
+          download(tile, release);
+        }}
+        onRetry={release => {
+          retry(release);
+        }}
+        onCopy={copy}
+        onOpenTask={() => {
+          closeSheet();
+          showQueue();
+        }}
+        onOpenSettings={openDownloadSettings}
+      />
+    );
+  };
+
+  const renderQueue = (): ReactNode => (
+    <>
+      {renderError(downloadsError, () => {
+        void actions.loadDownloads();
+      })}
+      <MeQueue
+        records={records}
+        query={query.trim().toLowerCase()}
+        filter={queueFilter}
+        onFilter={setQueueFilter}
+        configured={configured}
+        connected={chip === 'connected'}
+        busyKeys={busyKeys}
+        onAdd={openChoose}
+        onOpenSettings={openDownloadSettings}
+        onReconnect={() => {
+          void actions.checkDownloadConnection().catch((failure: unknown) => {
+            actions.notice(messageOf(failure));
+          });
+        }}
+      />
+    </>
+  );
+
+  return (
+    <section className="meView" data-sheet={sheetOpen}>
+      <div className="mePage" ref={pageRef}>
+        <div className="meWrap">
+          <MeHeader
+            stamp={stamp}
+            syncing={syncing}
+            onSync={sync}
+            chip={chip}
+            chipText={chipText}
+            onOpenSettings={openDownloadSettings}
+            avatar={view?.avatar ?? null}
+            accountName={accountName}
+            onOpenAccount={() => {
+              setAccountOpen(true);
+            }}
+          />
+          <MeTabs
+            items={tabs}
+            current={tab}
+            onPick={next => {
+              if (next !== tab) setQuery('');
+              setTab(next);
+            }}
+            query={query}
+            onQuery={setQuery}
+            searchPlaceholder={tab === 'queue' ? '搜索任务' : '搜索番剧'}
+          />
+          <div className="meStage" key={`${tab}:${tab === 'queue' ? queueFilter : ''}`}>
+            {tab === 'queue' ? (
+              renderQueue()
             ) : (
               <>
-                <ul className="meList">
-                  {lane.items.map(item => (
-                    <MeRow
-                      key={item.subjectId}
-                      item={item}
-                      tab={tab}
-                      subscribed={subscribed.has(item.subjectId)}
-                      busy={subsLoading}
-                      onSubscribe={() => {
-                        subscribe(item);
-                      }}
-                    />
-                  ))}
-                </ul>
-                {lane.items.length === 0 ? (
-                  <p className="meNote">这个状态还没有条目。</p>
-                ) : (
-                  <p className="meNote">
-                    仅展示最近更新的 {lane.items.length} 部 · 共 {total ?? lane.items.length} 部
-                  </p>
-                )}
+                {renderError(tab === 'subs' ? subsError : error, () => {
+                  if (tab === 'subs') {
+                    void actions.loadSubscriptions();
+                    return;
+                  }
+                  void actions.loadMyCollections();
+                })}
+                {renderShelf()}
               </>
             )}
-          </>
-        )}
+          </div>
+        </div>
       </div>
+      <MeSheet
+        suspended={settingsOpen}
+        open={sheetOpen}
+        title={sheetTitle}
+        depth={screens.length}
+        onBack={backSheet}
+        onClose={closeSheet}
+        onExited={() => {
+          setScreens([]);
+          setReleaseErrors({});
+        }}
+      >
+        {renderScreen()}
+      </MeSheet>
       {accountOpen ? (
-        <Modal title="我的 Bangumi 账号" onClose={closeAccount}>
-          <ProfileForm onDone={closeAccount} />
+        <Modal
+          title="我的 Bangumi 账号"
+          onClose={() => {
+            setAccountOpen(false);
+          }}
+        >
+          <ProfileForm
+            onDone={() => {
+              setAccountOpen(false);
+            }}
+          />
         </Modal>
       ) : null}
     </section>
