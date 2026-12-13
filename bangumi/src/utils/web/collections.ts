@@ -18,6 +18,25 @@ const MAX_ITEMS = 300;
 /** 翻页间隔，避免连续请求触发上游限流 */
 const PAGE_GAP_MS = 150;
 
+/** 从条目的首播日期取年份 */
+function yearOf(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4})/.exec(value.trim());
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
+/** 封面尺寸下限：海报卡片在 2 倍屏要 400 像素宽，small 只有 200 */
+const COVER_KEYS = ['common', 'medium', 'large', 'small'] as const;
+
+/** 从 images 里挑一张够卡片显示的封面 */
+function coverOf(images: Record<string, unknown>): string | null {
+  for (const key of COVER_KEYS) {
+    const value = images[key];
+    if (typeof value === 'string' && value !== '') return value;
+  }
+  return null;
+}
+
 /** 一条收藏的字段投影 */
 function itemOf(row: Record<string, unknown>): MyCollectionItem {
   const subject = asRecord(row.subject);
@@ -32,7 +51,8 @@ function itemOf(row: Record<string, unknown>): MyCollectionItem {
     subjectId,
     name: typeof subject.name === 'string' ? subject.name : '',
     nameCn: typeof subject.name_cn === 'string' ? subject.name_cn : '',
-    image: typeof images.small === 'string' ? images.small : null,
+    image: coverOf(images),
+    year: yearOf(subject.date),
     score: typeof subject.score === 'number' ? subject.score : null,
     updatedAt: typeof row.updated_at === 'string' ? row.updated_at : null,
     comment: truncateText(row.comment, 80).text || null

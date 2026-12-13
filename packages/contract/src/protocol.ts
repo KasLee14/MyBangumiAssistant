@@ -428,6 +428,8 @@ export interface MyCollectionItem {
   nameCn: string;
   /** 封面地址；没有时为 null */
   image: string | null;
+  /** 首播年份；上游没给时为 null */
+  year: number | null;
   /** 条目评分 */
   score: number | null;
   /** 收藏更新时间 */
