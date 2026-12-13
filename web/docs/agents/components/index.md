@@ -4,7 +4,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分八块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，侧栏会话行与轮次导航共用）、`web/src/components/icons/`（共享图标，主界面侧栏与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
+本层分八块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面侧栏与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
 
 ## 索引
 
@@ -19,7 +19,7 @@
 | `index.ts` | 内容渲染入口：向正文与视图交付 `ContentBlock`、`MessageBlocks`、`Markdown`、`ContentErrorBoundary` 与图片地址校验 `readImage`；外部只从这里进 | `web/src/components/content/index.ts` | 加 / 改正文渲染的公共面 |
 | `ContentBlock.tsx` | 单块分发：文本块交给 `Markdown`；历史遗留的卡片块 `console.warn` 一次后跳过，不占位、不报错 | `web/src/components/content/ContentBlock.tsx` | 改助手正文单个块的渲染出口 |
 | `MessageBlocks.tsx` | 块序列渲染：文本块交给 `ContentBlock`，非文本块跳过；带块级 `memo` 比较以压住重渲染。现在只服务过程区里工具结果的 `blocks`，助手正文由 `conversation/AssistantBody.tsx` 自己排版 | `web/src/components/content/MessageBlocks.tsx` | 改过程区结果块的渲染与重渲染规则 |
-| `markdown.tsx` | 手写 Markdown 子集渲染：粗体、行内码、链接、表格、分隔线 | `web/src/components/content/markdown.tsx` | 改助手正文里的 Markdown 渲染 |
+| `markdown.tsx` | 手写 Markdown 子集渲染：粗体、行内码、链接、表格、分隔线；`streaming` 为真时先裁掉尾部未闭合的 `**` / 反引号 / `[` 与只有行首标记的末行，避免逐字期先看到控制符 | `web/src/components/content/markdown.tsx` | 改助手正文里的 Markdown 渲染或流式尾处理 |
 | `ContentRaw.tsx` | 「视图渲染失败」的出口：一句说明 + 折叠的原始 JSON | `web/src/components/content/ContentRaw.tsx` | 改原始数据兜底块 |
 | `ContentErrorBoundary.tsx` | 最后一道兜底：catch 视图渲染期抛错，回落成 `ContentRaw`；载荷引用变化即重试 | `web/src/components/content/ContentErrorBoundary.tsx` | 改「字段判定漏了」时的兜底行为 |
 | `payload.ts` | 图片地址校验 `readImage`（Bangumi 图片域名白名单，统一给 `Poster` 用）与一次读取的上下文 `Reading`；**不含任何 kind 知识** | `web/src/components/content/payload.ts` | 改图片白名单 |
@@ -101,20 +101,22 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.ts` | 会话展示入口：交付 `Stage` 与 `UserBubble`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
-| `Stage.tsx` | 会话容器：滚动、贴底跟随（`ResizeObserver` 观察 flow 尺寸，绕开容器的平滑滚动）、轮次高亮与导航；首屏只挂最近 8 轮，更早的由顶部按钮按需补；`loading` 时先渲染占位（骨架 + 「正在打开会话…」），滚动中按 rAF 节流量轮次位置、停稳 150ms 后再校准一次；完整祖先链 `.appStageScroll > .appStageFlow > .appStageColumn > .appTurn` 是屏外优化的前提；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」，不含助手回答；`onSendSuggestion` 只是透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动、贴底跟随、轮次高亮与导航、首屏窗口大小或打开会话的占位 |
+| `index.ts` | 会话展示入口：交付 `Stage`、`UserBubble` 与 `RecoveryRow`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
+| `Stage.tsx` | 会话容器：滚动跟随（`useConversationFollow` 的阻尼 rAF，不再每帧 `scrollTo`）、轮次高亮与导航；用户上滚即暂停跟随并浮出「回到最新」；`loading` 只在首帧未到且没有内容时出骨架，`switching` 只延迟淡入一层遮罩、不清空已有正文；内容流按 `sessionId` 作 key，新会话轻微淡入；首屏只挂最近 8 轮，更早的由顶部按钮按需补；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」；`recovery` 槽位承载发送失败与会话打开失败的收尾行；`onRetry` / `onEdit` 透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动跟随、切换过渡、轮次高亮与导航、首屏窗口大小或失败槽位 |
+| `useConversationFollow.ts` | 跟随滚动：`ResizeObserver` 观察内容与容器，rAF 里用阻尼弹簧逼近底部；`wheel` 向上、键盘翻页、拖滚动条与触摸拖动都判定为用户接管并暂停；回到底部、点「回到最新」或新增用户消息时恢复；写滚动位置后记下实际值，用来区分程序滚动与用户滚动；减少动效时直接贴底 | `web/src/components/conversation/useConversationFollow.ts` | 改贴底手感、暂停/恢复跟随的判定或滚动性能 |
 
 #### 轮次与流式
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按展示标记穿插展示块，只自动织入失败结果）→ 流式正文 → 运行状态行 / 轮尾。正在跑的那一轮由 `live` 传入流式数据，顺序与落定后同一套；`pacedTail` 期间保持运行态，只藏最后一条助手正文；`onSendSuggestion` 原样传给轮尾 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构（气泡 / 头行 / 过程 / 正文与展示 / 状态 / 轮尾） |
-| `ToolResultCard.tsx` | 单条工具结果卡：现在只承载失败结果（成功结果改由正文标记渲染），把一条工具交给 `ToolResultView` | `web/src/components/conversation/ToolResultCard.tsx` | 改失败结果的卡与位置 |
-| `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `AssistantBody`（文本与已闭合的展示标记），末尾挂光标（光标单独一行） | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观或光标位置 |
+| `Turn.tsx` | 一个轮次：用户气泡 → 头行 → 过程行 → 正文（正文内按展示标记穿插展示块，只自动织入失败结果）→ 流式正文 → 运行状态行 / 收尾提示 / 轮尾。`running` 只表示宿主仍在跑（决定 `RunStatus` 与「正在处理」），`pacedTail` 只表示正文还在逐字收尾；两者都在时仍按运行中呈现。收尾判定来自 `turnOutcome`：错误行、停止提示会被收尾提示取代，正文已有解释时不再重复渲染失败的原始工具结果；`pacedTail` 期间先不挂轮尾，等正文播完再出复制、用量与追问 | `web/src/components/conversation/Turn.tsx` | 改一个轮次的结构、收尾状态或失败结果的去重 |
+| `ToolResultCard.tsx` | 单条工具结果卡：现在只承载正文里自动织入的失败结果（成功结果改由正文标记渲染），把一条工具交给 `ToolResultView` | `web/src/components/conversation/ToolResultCard.tsx` | 改失败结果的卡与位置 |
+| `LiveBody.tsx` | 流式正文：沿用 `.assistantBody` 的外观渲染 `AssistantBody`（`streaming` 打开尾部裁切），末尾挂光标（光标由 CSS 画在最后一个块上，不再单独占行），并用 `useFreshGlyph` 把刚出现的字标成浅一档 | `web/src/components/conversation/LiveBody.tsx` | 改流式正文的外观、光标位置或末字高亮 |
 | `AssistantBody.tsx` | 助手正文：块序列渲染——先按行切文本段与展示段（代码围栏内不解析），再按意图取数并收集载荷里的实体名，最后裁掉重复名单行；全缺时出一句「这轮没有取到 X，暂时无法展开。」并告警一次，只缺一部分时渲染命中的几条、下方补一句「其中 N 项没有取到。」，同一轮重复标记显示「同上」（取不到数的块不参与该判定）；解析失败按普通文本显示，原始标记只留在 `title` 与控制台 | `web/src/components/conversation/AssistantBody.tsx` | 改正文里的标记解析、取数、降级或裁重 |
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
-| `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo` | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡、提示行、错误行、会话头 |
-| `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击直接发送，本地 `sending` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
+| `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo`；`UserBubble` 挂载时若 `utils/sendOrigin` 里有一次匹配的发送起点，就从输入框或追问胶囊的位置飞到终点（`fill: backwards`，避免先出现在终点） | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡（含发送位移）、提示行、错误行、会话头 |
+| `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击时先记下按钮位置、再把整组高度与透明度收到 0 并立即发送，本地 `picked` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
+| `RecoveryRow.tsx` | 收尾提示行：一句中性说明 + 可选的重试按钮；`tone="error"` 时左侧出低饱和红色圆环感叹号，无红底大框；按钮带 14px 刷新图标，禁用时只降透明度 | `web/src/components/conversation/RecoveryRow.tsx` | 改错误 / 停止 / 部分结果 / 空结果的收尾行形态 |
 | `TurnUsage.tsx` | 本轮用量：胶囊（数据库图标 + `用量 57.8k tok`）与明细浮层（缓存命中 / 未缓存输入 / 缓存读取 / 缓存写入 / 输出，有费用时补一行） | `web/src/components/conversation/TurnUsage.tsx` | 改用量胶囊或浮层的字段与排版 |
 | `ActionIcons.tsx` | 轮尾与用量图标：复制、完成、用量三枚描边图标 | `web/src/components/conversation/ActionIcons.tsx` | 改轮尾图标形状或尺寸 |
 
@@ -122,7 +124,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`，默认收起；流式思考以合成行挂在列表末尾 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时 |
+| `ProcessGroup.tsx` | 过程区：轮首头行（运行「正在…」/ 落定「已完成，用时」/ 失败「处理过程」）+ 过程行列表；无过程项时头行不可点、不画箭头；一级折叠，`hidden="until-found"`，默认收起；行高用网格行过渡，运行中不展开时整行收起、由输入框上方的过程胶囊承担进度；流式思考以合成行挂在列表末尾 | `web/src/components/conversation/ProcessGroup.tsx` | 改过程区头行文案、折叠与耗时 |
 | `ProcessRows.tsx` | 过程区原子行：思考行与工具行；工具行的展开体有 `result.data` 时渲染完整视图（未引用结果的兜底入口），否则渲染结构化块与子调用，`useUntilFound` 维护 `hidden="until-found"` | `web/src/components/conversation/ProcessRows.tsx` | 改工具行 / 思考行的行内形态与展开体 |
 | `ProcessIcons.tsx` | 过程区图标：14px 自绘 SVG，按工具族区分（与侧栏图标不是一套） | `web/src/components/conversation/ProcessIcons.tsx` | 改过程区图标 |
 
@@ -133,7 +135,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `BlockReveal.tsx` | 内容块进入滚动视口时淡入上移，只播一次 | `web/src/components/motion/BlockReveal.tsx` | 改内容块入场（现用于 `MessageBlocks`，流式期不挂） |
-| `StreamingCursor.tsx` | 流式正文末尾的闪烁光标 | `web/src/components/motion/StreamingCursor.tsx` | 改流式光标（现用于 `LiveBody`） |
+| `useFreshGlyph.ts` | 末字高亮：每次正文增长后找最后一个文本节点的最后一个字素，登记成 `::highlight(freshGlyph)`；减少动效或浏览器不支持时跳过，流式结束即删除 | `web/src/components/motion/useFreshGlyph.ts` | 改刚出现的字的颜色过渡或兼容降级 |
 | `StatNumber.tsx` | 统计主数字逐位滚动到目标值；卡片退场后暂无消费方，保留为通用动效件 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动 |
 | `CalloutAura.tsx` | 提示卡背后的两条反向流光，纯装饰；同上暂无消费方 | `web/src/components/motion/CalloutAura.tsx` | 改提示卡外观 |
 | `HoverSheen.tsx` | 悬停掠光，移开不扫回；同上暂无消费方 | `web/src/components/motion/HoverSheen.tsx` | 改标签云式的悬停反馈 |
@@ -170,9 +172,9 @@
 
 ### hoverCard/ —— 悬停浮窗
 
-`web/src/components/hoverCard/` 是**悬停浮窗**：鼠标停在锚点上时，在锚点一侧渲染一张玻璃文本卡。两个消费方分属不同层——主界面侧栏（`Sidebar.tsx`）与共享会话容器（`Stage.tsx`），因此提到共享层。
+`web/src/components/hoverCard/` 是**悬停浮窗**：鼠标停在锚点上时，在锚点一侧渲染一张玻璃文本卡。当前只服务共享会话容器的轮次导航（`Stage.tsx`）；侧栏会话行已改为原生 `title` 与行尾操作，不再弹卡。
 
-浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡会话行菜单，也不用处理「指针移入浮窗」的续命逻辑。层级 55 夹在浮标（50）与会话菜单（56）、弹窗（60）之间，弹窗打开时不会浮在其上。
+浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡轮次导航与输入区，也不用处理「指针移入浮窗」的续命逻辑。层级 55 夹在浮标（50）与会话菜单（56）、弹窗（60）之间，弹窗打开时不会浮在其上。
 
 **触摸不弹卡**：`useHoverCard` 绑的是 `onPointerEnter`，`pointerType === 'touch'` 直接返回；触屏上点行不会留下粘住不消失的信息卡。
 

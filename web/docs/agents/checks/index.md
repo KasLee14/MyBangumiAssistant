@@ -4,7 +4,7 @@
 
 `web/` 的检查链：在 `web/` 下执行 `npm run check`，按固定顺序跑六步，任一步失败就停，后面不再执行。本目录一篇文档对应一步，写清「查什么、覆盖到哪、失败长什么样、怎么修」。
 
-三端是同一个 npm workspaces monorepo：仓库根的 `npm run check:web` 等价于在 `web/` 下跑 `npm run check`；仓库根 `npm run check` 是「宿主 typecheck + web 六步 + 其余三包 lint + 根 format:check」。
+三端是同一个 npm workspaces monorepo：仓库根的 `npm run check:web` 等价于在 `web/` 下跑 `npm run check`；仓库根 `npm run check` 是「宿主 typecheck + 宿主下载用例 + web 六步 + 其余三包 lint + 根 format:check」。
 
 **评估不在门禁里**：`npm run check:eval`（宿主侧 18 条回放契约用例）与主界面测试台里的对话用例都只手动跑。对话用例要模型与真实上游，跑一次几十秒到两分钟，放进门禁会让每次提交都被额度和网络卡住；摘出来之后，门禁只回答「代码还能不能编译、注释与格式是否合规」这一件事。
 
@@ -38,10 +38,10 @@
 
 ## 触发方式
 
-- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。根 `npm run check` 先跑 `npm run check:host`，再跑本链，最后补其余三包的 lint 与根 `format:check`。
+- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。根 `npm run check` 先跑 `npm run check:host` 与 `npm run test:host`（宿主下载域 23 条假 qB 用例），再跑本链，最后补其余三包的 lint 与根 `format:check`。
 - **单步**：`npm run lint` / `typecheck` / `test` / `check:comments` / `format:check` / `build`，改哪一层跑哪一步。
 - **绕开 npm**：`node tools/check-comments.mjs [子路径]`、`npx prettier --check src`（在 web/ 下）可直接跑。
-- **CI**：`.github/workflows/quality.yml` 在 pull_request 与 push main 时跑 `npm ci` 与 `npm run check`（含四包 lint、web 六步与根 format:check）。
+- **CI**：`.github/workflows/quality.yml` 在 pull_request 与 push main 时跑 `npm ci` 与 `npm run check`（含宿主下载用例、四包 lint、web 六步与根 format:check）。
 - **pre-commit**：`lefthook.yml` 跑 `npm run format:check`，只检查不修改文件；写盘由开发者显式跑 `npm run format`，lint 与类型检查留给 CI。
 
 ## 边界

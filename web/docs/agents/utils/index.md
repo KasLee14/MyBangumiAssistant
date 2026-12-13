@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-`web/src/utils/` 是**跨页面通用**的工具层，以纯函数为主。它是唯一与宿主通信的地方（`web/src/utils/api.ts`），也承担「宿主下发的条目 → 界面结构」的派生（`web/src/utils/turns.ts` / `web/src/utils/process.ts` / `web/src/utils/toolViews.ts`）、运行期文案（`runBanner.ts` / `clock.ts`）与少量本地持久化（`web/src/utils/pinnedStorage.ts` / `web/src/utils/suggestPref.ts` / `web/src/utils/evalStorage.ts` / `web/src/utils/meCache.ts`）。
+`web/src/utils/` 是**跨页面通用**的工具层，以纯函数为主。它是唯一与宿主通信的地方（`web/src/utils/api.ts`），也承担「宿主下发的条目 → 界面结构」的派生（`web/src/utils/turns.ts` / `web/src/utils/process.ts` / `web/src/utils/turnOutcome.ts` / `web/src/utils/toolViews.ts`）、逐字切分与末字高亮的基础（`web/src/utils/graphemes.ts`）、运行期文案（`runBanner.ts` / `clock.ts`）、少量会话内瞬态（`transcriptCache.ts` / `sendOrigin.ts`）与本地持久化（`web/src/utils/pinnedStorage.ts` / `web/src/utils/suggestPref.ts` / `web/src/utils/evalStorage.ts` / `web/src/utils/meCache.ts`）。
 
 本层可以被任何层引用（页面、组件、store），但**自己不引用** `web/src/page/` 与 `web/src/components/`——那样会形成逆向引用。
 
@@ -14,7 +14,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线） | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、评估用例与进度）；改事件流（SSE）订阅 |
+| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线）；下载与订阅规则：`fetchDownloads`、`checkDownloadStatus`、`saveDownloadSettings`、`testDownloadConnection`、`addDownload`、`pauseDownload` / `resumeDownload` / `retryDownload` / `revealDownload`、`updateSubscriptionDownload`、`checkSubscription`、`fetchSubscriptionOptions`、`fetchResources`、`previewSubscription` | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、评估用例与进度、下载设置、下载任务控制与订阅规则）；改事件流（SSE）订阅 |
 
 ### 命令候选
 
@@ -27,10 +27,19 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `turns.ts` | `projectTurns`：把宿主下发的平铺条目投影成轮次；轮次边界来自宿主的 `kind === 'turn'` 条目，`user` 开新轮只是回退规则 | `web/src/utils/turns.ts` | 改「平铺条目 → 轮次」的投影 |
+| `turnOutcome.ts` | 轮次收尾判定：`turnOutcome(turn)` 从轮次状态、工具状态、错误条目与工具结果条数推出 `open / completed / aborted / error / partial / empty`、已用时长、给用户的一句话、重试按钮文案与「只放回输入框」标记；`needsRecovery` 决定正文下方是否再出一行 | `web/src/utils/turnOutcome.ts` | 改「这一轮到底算成功、停止、部分还是空」的判定 |
+| `graphemes.ts` | 可见字符切分：`firstGrapheme` / `graphemeAt` / `lastGrapheme` / `splitGraphemes`，优先 `Intl.Segmenter`，不支持时退回码点切分；逐字输出与末字高亮共用 | `web/src/utils/graphemes.ts` | 改逐字切分规则或兼容降级 |
 | `process.ts` | 过程组汇总与文案：`processKind` / `isProcessRunning` / `summarizeProcess` / `liveProcessTitle` / `liveHeadTitle` / `settledProcessTitle` / `formatDuration` / `processRowKey` / `firstLine` / `turnProcessKey` | `web/src/utils/process.ts` | 改过程区的汇总、活动词、头行标题与耗时文案 |
 | `toolViews.ts` | 工具行视觉判定：`toolExpandable`（只看结构化块与子调用，参数与纯文本不再参与） | `web/src/utils/toolViews.ts` | 改工具行是否可展开 |
 | `runBanner.ts` | 运行中的梗文案：`RUN_BANNERS` 文案表 + `runBannerFor(startedAt)` 按秒取模选一条，同一轮内稳定 | `web/src/utils/runBanner.ts` | 改运行状态行的梗文案或轮换规则 |
 | `clock.ts` | 消息时钟：`formatClock` 当日给 `HH:mm`，跨日补 `M月D日`，跨年再补年份 | `web/src/utils/clock.ts` | 改轮尾时刻的格式 |
+
+### 会话内瞬态
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `transcriptCache.ts` | 会话正文的内存缓存：`TranscriptSnapshot` 存实例 id、版本、全部条目、标量与待播 / 已播正文；`readTranscript` / `writeTranscript` 按会话 id 存取，最多 24 个、读一次就把该会话挪到最近使用，`clearTranscripts` 清空；不落盘，刷新即失效 | `web/src/utils/transcriptCache.ts` | 改切换会话时先展示的缓存内容或缓存容量 |
+| `sendOrigin.ts` | 发送起点：`rememberSendOrigin` 记下会话、正文与屏幕坐标（输入框或追问胶囊），`takeSendOrigin` 只在正文与会话都匹配时取出并清空，`dropSendOrigin` 丢弃；用户气泡用它做「从输入处飞到终点」的动画 | `web/src/utils/sendOrigin.ts` | 改发送位移的起点或匹配规则 |
 
 ### 本地持久化
 

@@ -41,7 +41,9 @@
 |---|---|---|---|
 | `main.tsx`（在 `web/src/`） | 样式引入链的**唯一**定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
 | `page/agent/styles/agent.css` | Agent 配置页皮肤：配色变量与白底、侧栏 `.agentSide`（白底 + 边缘投影 + 收起位移）、顶部居中分段、卡片内排版与预览；栅格与列宽过渡由共享 `.appFrame` 提供，本文件不重复定义 | `web/src/page/agent/styles/agent.css` | 改配置页外观 |
-| `page/<页面>/styles/` | 页面专有皮肤（主界面的 `frame*` / `composer*`、实验室的 `lab*`、工具管理页的 `tools*`，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
+| `page/<页面>/styles/` | 页面专有皮肤（主界面的 `frame*` / `composer*`，实验室的 `lab*`，工具管理页的 `tools*`，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
+| `page/mainPage/styles/fusion.css` | 主界面精修层：排在 `eval.css` 之后，统一覆盖侧栏、会话流、过程区、输入卡、过程胶囊与 toast 的外观和动效；改主界面视觉优先改这里 | `web/src/page/mainPage/styles/fusion.css` | 改主界面精修外观或动效 |
+| `page/mainPage/styles/fusion-dialog.css` | 弹窗精修层：紧随 `fusion.css`，统一遮罩、表面、入场 / 退场、二级页过渡与设置项 | `web/src/page/mainPage/styles/fusion-dialog.css` | 改通用弹窗外观或动效 |
 
 ## 规则
 
@@ -90,10 +92,10 @@
 - **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
 
   ```
-  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → dock.css → 主界面（frame / launch / me / composer / cards / modal）→ eval.css → views.css → tools.css → agent.css → lab.css → test.css
+  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → dock.css → 主界面（frame / launch / me / composer / cards / modal）→ eval.css → fusion.css → fusion-dialog.css → views.css → tools.css → agent.css → lab.css → test.css
   ```
 
-- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）。
+- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）；主界面精修层必须在 `me.css` 之后才能覆盖侧栏与弹窗，又必须排在 `views.css` 之前，避免抢走工具结果视图的形态。
 - **后果**：把某页皮肤提到 `views.css` 之前，会被视图样式反向覆盖；令牌层放最后虽不影响变量，但会让「谁定义颜色」的阅读顺序失真。
 
 ### 展示卡
