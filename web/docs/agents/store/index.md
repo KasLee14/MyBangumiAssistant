@@ -32,7 +32,7 @@
 | `hooks.ts` | 类型化 hooks（`useAppDispatch` / `useAppSelector` / `useActions`）与两个生命周期订阅：`useCatalogSync`（**当前会话不在目录列表里**才重取会话与命令；首帧为空时立刻取，否则先等 800ms，让 SSE 的 `sessions` 帧把刚建的会话补进列表再决定；另在会话切换后单独重取一次命令）/ `useResponsiveCollapse` | `web/src/store/hooks.ts` | 在组件里读状态或派发；改目录同步、侧栏响应式收放 |
 | `stream.ts` | `useStreamSubscription`：订阅宿主事件流，把每一帧交给 `frames.ts` 派发，并在 `state` / `stream` 帧上记住会话 id；`ui.streamEpoch` 变化时重建连接（断线后的「重新连接」）；不做分派或合并 | `web/src/store/stream.ts` | 改宿主事件流的订阅、重连与会话记忆 |
 | `frames.ts` | `frameActions(frame)`：一帧 SSE 事件 → 要派发的 action 列表（`fatal` / `sessions` / `stream` 增量 / `state` 全量）的**唯一分派处**；纯函数，任何接入方都用同一份判断 | `web/src/store/frames.ts` | 改「帧类型 → action」的映射 |
-| `pacing.ts` | `usePacing`：把突发到达的正文按**时间**摊平（常规 32ms 一个字，积压超过 400 / 1200 字时加速到 16 / 8ms，单帧最多一个可见字符，积压超过 4000 字直接补齐）；用 `Intl.Segmenter` 按可见字符切分，不拆 emoji 与组合字符；流式结束后继续把剩余字播完；切回前台时若积压过多直接补齐，避免长时间追字；纯函数 `advanceFrame` / `hasCaughtUp` / `backlogOf` 可直接测 | `web/src/store/pacing.ts` | 改逐字显示速度、积压追赶或播放节奏 |
+| `pacing.ts` | `usePacing`：把突发到达的正文按**时间**摊平（常规每字素 8ms，积压越多按 `backlog / 42ms` 提高单帧预算，单帧可推进多个完整字素；流式结束后从首次结束帧起用 80ms 收尾预算收敛，截止时间只建一次；单帧 `dt` 上限 40ms；积压超过 4000 字直接补齐）；完整 `[[show:…]]` 标记按一个单位推进，未闭合前缀照常按字素推进、由 `show/pending` 在渲染层截住；用 `Intl.Segmenter` 按可见字符切分，不拆 emoji 与组合字符；切回前台时若积压过多直接补齐；纯函数 `advanceFrame` / `hasCaughtUp` / `backlogOf` 可直接测 | `web/src/store/pacing.ts` | 改逐字显示速度、积压追赶或播放节奏 |
 
 ### reducers/ —— 四个切片
 
@@ -40,7 +40,7 @@
 |---|---|---|---|
 | `reducers/index.ts` | `rootReducer`（手写，不用 `combineReducers`）+ `RootState` + `AppAction` + `INITIAL_ROOT_STATE` | `web/src/store/reducers/index.ts` | 改根状态形状或 action 联合 |
 | `reducers/me.ts` | 主页切片：是否显示主页（`open`）、收藏拉取中（`loading`）、最近一次 `MyCollectionsView`（`view`）与失败原因（`error`）、本地订阅（`subscriptions`）与读写状态、订阅最近一次读取成功的时间（`subscriptionsAt`）、下载设置与记录（`downloads`）、下载数据加载状态、以及**按键记录的进行中动作 `busy`**（`sync` / `rule:<bgmId>` / `add:<releaseId>` / `task:<releaseId>` / `status`），同一键不会并发 | `web/src/store/reducers/me.ts` | 加 / 改主页、订阅或下载字段与加载状态 |
-| `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、连接状态 `stream.connection` 与中断说明 `stream.failure`；**显示进度与权威正文分开**：全量帧不清空正在逐字显示的正文，增量帧在没有新正文时不改写摊平目标；一次性到达的完整回答在非全量帧里被识别为「突发」，先留空再交给 `pacing` 逐字输出；`stream/restored` 用缓存帧铺底；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义与逐字铺底 |
+| `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、**回显落到正式条目的对应关系 `settledEcho`（发送序号 + 条目 id，供用户气泡接力飞行）**、连接状态 `stream.connection` 与中断说明 `stream.failure`；**显示进度与权威正文分开**：全量帧不清空正在逐字显示的正文，增量帧在没有新正文时不改写摊平目标；一次性到达的完整回答在非全量帧里被识别为「突发」，先留空再交给 `pacing` 逐字输出；`stream/restored` 用缓存帧铺底；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义与逐字铺底 |
 | `reducers/catalog.ts` | 目录切片：模型、历史会话、提供方、能否保存凭据、**已与本地合并**的命令表；四个字段各由一个局部 action 更新（`catalog/models`、`catalog/providers`、`catalog/sessions` 与 `catalog/sessionsLoaded`、`catalog/commands`） | `web/src/store/reducers/catalog.ts` | 改目录字段或局部更新语义 |
 | `reducers/ui.ts` | 界面切片：切换标记、**正在打开的会话 id**（`pendingSessionId`，侧栏据此当场高亮）、按会话 id 的草稿、设置弹窗的「目标屏 / 已渲染屏」、评估用例弹窗（`evalCaseId`）、侧栏收起、置顶、归档（归档时移出置顶，置顶时移出归档）、过程展开计数、追问开关、**带撤销动作的提示 `notice`**、发送失败 `sendFailure`、会话打开失败 `switchFailure`、事件流重建计数 `streamEpoch` | `web/src/store/reducers/ui.ts` | 改界面状态（弹窗屏、评估弹窗、按会话草稿、侧栏、置顶与归档、过程展开计数、追问开关、收尾提示与失败态） |
 

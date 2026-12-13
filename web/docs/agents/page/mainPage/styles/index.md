@@ -17,9 +17,9 @@
 | `composer.css` | 输入区与浮层：输入卡与 `.appGlow` 玻璃填充、上沿点阵猫娘、发送键、命令弹窗、思考强度菜单、读数浮层 | `web/src/page/mainPage/styles/composer.css` | 改输入卡形态或它的浮层 |
 | `cards.css` | 接管会话内提示行 | `web/src/page/mainPage/styles/cards.css` | 改提示行形态 |
 | `me.css` | 我的 Bangumi 主页皮肤：**白底**页面、标题区与 qBittorrent 状态胶囊、分类导航与滑动下划线、搜索框、海报墙栅格（容器查询 5 / 4 / 3 / 2 列）、海报（13px 圆角、悬停放大 1.04 与底部遮罩）、状态行语气色、下载队列（任务行与细进度条）、右侧抽屉（遮罩、面板过渡、粘底表单操作）、资源行与同集版本折叠、订阅表单（分段选择器、字段、匹配预览）、骨架与空状态；顶部与抽屉样式排在前、响应式段与 `@container` 段排在末尾，另保留侧栏「我的 Bangumi」导航行；**唯一覆盖共享原语的地方是 `.mePoster .vPoster`（圆角沿用海报）与悬停放大复用 `.vPoster img` 既有 transform 过渡** | `web/src/page/mainPage/styles/me.css` | 改主页、海报墙、下载队列、抽屉或订阅表单形态 |
-| `modal.css` | 弹窗：`.modalOverlay` + `.modalSurface` 共享表面、`modalIn` 入场、`.dlg*` 内容骨架；退场与遮罩连续性由精修层与 `DialogStage` 接管 | `web/src/page/mainPage/styles/modal.css` | 改弹窗表面、入场或表单骨架 |
+| `modal.css` | 弹窗：`.modalOverlay` + `.modalSurface` 共享表面、`modalIn` 入场、`.dlg*` 内容骨架；`.dlgPane` 常驻 `scrollbar-gutter: stable`，尺寸过渡期由 `data-sizing` 暂时关掉纵向滚动；退场与遮罩连续性由精修层与 `DialogStage` 接管 | `web/src/page/mainPage/styles/modal.css` | 改弹窗表面、入场或表单骨架 |
 | `fusion.css` | 主界面精修层：侧栏（固定整栏宽度、抽屉式收展、白底投影、38 高会话行、时间与更多按钮的 CSS 变量互斥、选中背景飞行、置顶归档的移动高亮、固定归档区、收起态胶囊）、会话流（内容列宽、轮次栈间距、等待遮罩、回到最新、气泡、Markdown 15px/1.94 与 01 编号、过程头行与网格行展开、行内光标、末字高亮、追问胶囊、收尾提示行、错误与工具报错、输入卡与发送键三态、过程胶囊、toast 与图标提示）、首屏与全部关键帧 | `web/src/page/mainPage/styles/fusion.css` | 改主界面视觉、交互动效或过程胶囊外观；先查这里再看 `frame.css` 的基线 |
-| `fusion-dialog.css` | 弹窗精修层：遮罩暗色与模糊、23 圆角白面、入场 / 退场、二级页内容淡入、表面换屏尺寸过渡、开关与设置卡片、下拉与表单错误 | `web/src/page/mainPage/styles/fusion-dialog.css` | 改通用弹窗与设置项的外观和动效 |
+| `fusion-dialog.css` | 弹窗精修层：遮罩暗色与模糊、23 圆角白面、入场 / 退场、二级页内容淡入（只淡入不位移）、开关与设置卡片、下拉与表单错误；表面只过渡透明度与 transform，宽高由 `dialogGeometry` 单独驱动 | `web/src/page/mainPage/styles/fusion-dialog.css` | 改通用弹窗与设置项的外观和动效 |
 | `eval.css` | 测试台的结果与指标部分：三段比例条（宽度由 `--eval-share` 决定）、用例行状态点、结果卡与弹窗内排版；浮标与浮层面板的材质和几何已移到共享 `styles/dock.css` | `web/src/page/mainPage/styles/eval.css` | 改测试台的指标条、结果卡或弹窗内容排版 |
 
 ## 规则

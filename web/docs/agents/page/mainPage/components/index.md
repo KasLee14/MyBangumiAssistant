@@ -28,7 +28,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Composer.tsx` | 输入卡 + 命令候选：卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存；提交、中文输入法组合期回车、发送 / 停止图标状态（不可发送 / 可以发送 / 正在发送 / 正在生成 / 正在停止）都在这里；提交时把输入框或命令项的位置记进 `utils/sendOrigin` 供回显气泡做位移；失败时恢复草稿、重新聚焦并让输入框轻抖一下；连接中断时输入框仍可编辑、发送禁用并提示正在重连；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全或发送反馈 |
+| `Composer.tsx` | 输入卡 + 命令候选：卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存；提交、中文输入法组合期回车、发送 / 停止图标状态（不可发送 / 可以发送 / 正在发送 / 正在生成 / 正在停止）都在这里；提交时把输入框首行文字位置（或命令项位置）记进 `utils/sendOrigin` 供回显气泡做位移；失败时恢复草稿、重新聚焦并让输入框轻抖一下；连接中断时输入框仍可编辑、发送禁用并提示正在重连；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全或发送反馈 |
 | `ActivityChip.tsx` | 过程胶囊：挂在输入卡左上方的同一实例上，按真实工具与帧状态给阶段文案（正在发送 / 理解问题 / 查询动画条目 / 读取条目详情 / 获取用户收藏 / 查询短评 / 整理结果 / 生成回答 / 正在停止 / 已完成 · N 秒 / 已停止 / 部分结果已返回 / 消息未送达），宽度用 WAAPI 过渡、新旧文案上下互换、三条动态线在完成时切换成对勾，停止与出错时立即给结论；点击可展开对应轮次的过程区，展开状态读 `ui.processOpen`，不自行改写；完成后停留约 1.9 秒、停止与部分结果约 3.3 秒后淡出 | `web/src/page/mainPage/components/composer/ActivityChip.tsx` | 改阶段文案、胶囊外观、停留时长或展开行为 |
 | `ComposerSeat.tsx` | 输入区座位：把输入卡挂在唯一位置 `.appSeat`，按 `sessionId` 重建；写通道退场后不再有接管卡 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 改输入卡的挂载位置或重建时机 |
 | `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
@@ -42,7 +42,7 @@
 |---|---|---|---|
 | `Modal.tsx` | 居中弹窗的共享表面：内容骨架（标题 / 副标题 / 内容 / 动作行）＋ Esc 关闭；由 `InlineDialogContext` 决定自己画不画遮罩——设置与评估用例由 `DialogStage` 统一提供一层连续的遮罩，主页面板之外（如主页账号弹窗）仍自己包遮罩；**不参与退场调度** | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架或 Esc 行为 |
 | `SettingsDialog.tsx` | 设置弹窗：一组同款卡片（模型配置 / 模型选择 / 我的 Bangumi 账号 / 下载设置）+ 一张「回答后推荐追问」开关卡；无可用模型时点「模型选择」只弹提示、不跳转 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置卡片、图标、入口或追问开关 |
-| `DownloadSettingsDialog.tsx` / `DownloadSettings.css` | 「下载设置」弹窗：qBittorrent 地址、用户名、密码、下载根目录、分类、自动检查间隔与启动检查；测试连接与保存；密码只显示「已保存」占位 | `web/src/page/mainPage/components/dialog/DownloadSettingsDialog.tsx` | 改下载设置表单、连接状态或自动检查配置 |
+| `DownloadSettingsDialog.tsx` / `DownloadSettings.css` | 「下载设置」弹窗：qBittorrent 地址、用户名、密码、下载根目录、分类、自动检查间隔与启动检查；测试连接与保存；密码只显示「已保存」占位。**未读到数据时先出同结构的骨架屏**（标题 / 关闭按钮 / 连接行 / 各字段 / 两个开关 / 说明 / 按钮全部按最终布局占位，`inert` 不可操作，不带默认值），失败在同一骨架尺寸上盖重试层，缓存命中直接出真实表单；骨架与表单共用一组尺寸，换入时不触发外框二次变形 | `web/src/page/mainPage/components/dialog/DownloadSettingsDialog.tsx` | 改下载设置表单、连接状态、自动检查配置或加载骨架 |
 | `SettingList.tsx` | 设置卡片的同款外壳（`SettingList` / `SettingRow`）：图标、标题、行尾放大箭头；另含开关卡片 `SettingToggle`（`role="switch"`） | `web/src/page/mainPage/components/dialog/SettingList.tsx` | 改卡片形态、箭头或开关卡 |
 | `Combo.tsx` | 通用下拉（`Combo` / `ComboOption`）：触发器、选项面板、键盘上下、Escape 与点击外部关闭；选项可带右侧小字 | `web/src/page/mainPage/components/dialog/Combo.tsx` | 改下拉交互或选项布局 |
 | `SecretInput.tsx` | 带显示切换的密钥输入框：默认 `password`，眼睛按钮切明文 | `web/src/page/mainPage/components/dialog/SecretInput.tsx` | 改密钥输入或显示切换 |
@@ -57,7 +57,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `DialogStage.tsx` | 设置与评估用例弹窗的挂载点：**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；内容换屏时按前后表面尺寸用 WAAPI 做宽高过渡，并订阅 `settingsPane` 让布局副作用跟着换屏跑 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
+| `DialogStage.tsx` | 设置与评估用例弹窗的挂载点：**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；尺寸过渡交给 `dialogGeometry`（见下行），不再在提交期自己测量 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
+| `dialogGeometry.ts` | 弹窗几何：`useDialogGeometry` 用 `MutationObserver` 盯住表面内容替换、用 `resize` 兜住视口变化，按 `offset`/computed 布局尺寸从「当前可见尺寸」过渡到目标尺寸（295ms、`cubic-bezier(.32,0,.18,1)`）；过渡期给表面加 `data-sizing` 关掉面板滚动条，结束恢复；打断时先取当前动画的真实尺寸再重启，关闭即取消并清缓存 | `web/src/page/mainPage/components/overlays/dialogGeometry.ts` | 改弹窗尺寸过渡、打断或退化策略 |
 | `Toast.tsx` | 一次性提示（toast）：内容来自 `ui.notice`，普通提示 4 秒、带撤销入口的 5.8 秒后自动清除；撤销由 `actions.undoNotice()` 还原对应的置顶 / 归档，连续操作只保留最新一条，不堆叠 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态、撤销入口或停留时间 |
 
 ### hero/ —— 首屏

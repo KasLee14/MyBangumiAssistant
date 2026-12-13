@@ -39,7 +39,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `transcriptCache.ts` | 会话正文的内存缓存：`TranscriptSnapshot` 存实例 id、版本、全部条目、标量与待播 / 已播正文；`readTranscript` / `writeTranscript` 按会话 id 存取，最多 24 个、读一次就把该会话挪到最近使用，`clearTranscripts` 清空；不落盘，刷新即失效 | `web/src/utils/transcriptCache.ts` | 改切换会话时先展示的缓存内容或缓存容量 |
-| `sendOrigin.ts` | 发送起点：`rememberSendOrigin` 记下会话、正文与屏幕坐标（输入框或追问胶囊），`takeSendOrigin` 只在正文与会话都匹配时取出并清空，`dropSendOrigin` 丢弃；用户气泡用它做「从输入处飞到终点」的动画 | `web/src/utils/sendOrigin.ts` | 改发送位移的起点或匹配规则 |
+| `sendOrigin.ts` | 发送起点：`rememberSendOrigin` 记下会话、正文与屏幕坐标（输入框首行或追问胶囊）并返回本次唯一序号，`peekSendOrigin` 只读匹配项、`takeSendOrigin` 按序号取出即清，`dropSendOrigin` 失败时按序号丢弃；超过 3 秒未用的起点作废；用户气泡按序号接力做「从输入处飞到终点」 | `web/src/utils/sendOrigin.ts` | 改发送位移的起点、序号或匹配规则 |
 
 ### 本地持久化
 
