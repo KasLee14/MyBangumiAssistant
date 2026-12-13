@@ -11,6 +11,10 @@ export interface InteractionCaseView {
   id: string;
   /** 所属模板 id */
   template: string;
+  /** 数据路径 */
+  mode?: 'mock' | 'replay' | 'live' | 'flow';
+  /** 对应的业务要求 */
+  rule?: string;
   /** 中文标题 */
   label: string;
   /** 用例说明 */
@@ -31,6 +35,8 @@ export interface InteractionStepView {
   label: string;
   /** 是否通过 */
   ok: boolean;
+  /** 关键步骤截图 */
+  image?: string;
   /** 实际结果或失败原因 */
   detail: string;
   /** 耗时 */
@@ -49,4 +55,12 @@ export interface InteractionRunView {
   steps: readonly InteractionStepView[];
   /** 失败说明 */
   message?: string;
+}
+
+/** 回归执行记录 */
+export interface InteractionRecordView extends InteractionRunView {
+  /** 完成时间 */
+  at: number;
+  /** 上游环境不可用 */
+  blocked: boolean;
 }

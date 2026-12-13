@@ -37,8 +37,10 @@ for (let index = 0; index < argv.length; index += 1) {
 }
 
 const selected =
-  ids.length === 0 ? INTERACTION_CASES : INTERACTION_CASES.filter(item => ids.includes(item.id));
-if (selected.length === 0) {
+  ids.length === 0
+    ? INTERACTION_CASES.filter(item => !item.mode)
+    : INTERACTION_CASES.filter(item => ids.includes(item.id));
+if (!selected.length || ids.some(id => !selected.some(item => item.id === id))) {
   console.error(`没有匹配的用例：${ids.join(', ')}`);
   process.exit(1);
 }

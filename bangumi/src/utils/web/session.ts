@@ -6,12 +6,15 @@ import {
   type AgentSessionEvent,
   type AgentSessionRuntime
 } from '@earendil-works/pi-coding-agent';
+import * as z from 'zod';
 
 import {
   blocksFromContent,
   blocksFromMessage,
   hasRenderableBlock,
   reasoningTextFrom,
+  REGRESSION_INPUTS,
+  RESULT_SPECS,
   toolCallsFrom
 } from '@bgm/contract';
 import type {
@@ -36,6 +39,8 @@ import type {
   TurnUsageView
 } from '@bgm/contract';
 
+import { BangumiClient } from '../bangumi/index.js';
+import { AutoProxyManager } from '../bangumi/proxy.js';
 import type { BangumiTool } from '../contract/tool.js';
 import { AppError, assistantErrorDiagnostic, type ErrorDiagnostic } from '../error/index.js';
 import { credentialValues, redact, sessionDisplayName } from '../text/index.js';
@@ -1114,12 +1119,24 @@ export class WebSession {
     waiter?.();
   }
 
-  /**
-   * 执行一条用例。
-   *
-   * `tool` 用例直调工具，不经过模型；`turn` 用例按脚本逐轮提交，每轮等静默后取
-   * 该轮指标——两条路径共用同一份用例与断言。
-   */
+  /** 仅执行预设的只读查询 */
+  async regressionSample(kind: string): Promise<unknown> {
+    if (!Object.hasOwn(REGRESSION_INPUTS, kind)) throw new AppError('INVALID_INPUT', '未知组件');
+    const key = kind as keyof typeof REGRESSION_INPUTS;
+    const tool = this.evalTools.find(item => item.name === RESULT_SPECS[key].tool);
+    if (!tool) throw new AppError('INVALID_INPUT', '未注册查询工具');
+    const args = z.object(tool.input).parse(REGRESSION_INPUTS[key]);
+    const client = new BangumiClient({ timeoutMs: 30000, proxyManager: new AutoProxyManager() });
+    try {
+      const value = await tool.execute(client, args, AbortSignal.timeout(30000));
+      if ((value as { kind?: unknown }).kind !== key) throw new Error('工具返回种类与场景不一致');
+      return value;
+    } finally {
+      await client.close().catch(() => undefined);
+    }
+  }
+
+  /** 执行工具或对话评估 */
   async runEvalCase(caseId: string): Promise<EvalRunView> {
     const def = EVAL_CASES.find(item => item.id === caseId);
     if (def === undefined) throw new AppError('INVALID_INPUT', `没有用例 ${caseId}。`);

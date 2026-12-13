@@ -16,9 +16,11 @@ import type { InteractionCaseResult } from './types.js';
 /** 取某个模板的交互用例清单。 */
 export function interactionCatalog(template: string): InteractionCatalogView {
   const cases: InteractionCaseView[] = INTERACTION_CASES.filter(
-    item => item.template === template
+    item => template === '' || item.template === template
   ).map(item => ({
     id: item.id,
+    mode: item.mode ?? 'mock',
+    rule: item.rule ?? item.id,
     template: item.template,
     label: item.label,
     note: item.note,
@@ -34,6 +36,7 @@ export function toInteractionRun(result: InteractionCaseResult): InteractionRunV
     ok: result.ok,
     ms: result.ms,
     steps: result.steps.map(step => ({
+      ...(step.image ? { image: step.image } : {}),
       label: step.label,
       ok: step.ok,
       detail: step.detail,

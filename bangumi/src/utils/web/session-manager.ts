@@ -34,6 +34,8 @@ export interface WebSessionManagerOptions extends Omit<WebSessionOptions, 'runti
 
 /** 执行生命周期属于会话，浏览器仅选择查看对象；同一会话始终复用一个运行时。 */
 export class WebSessionManager {
+  /** 独立回归会话，不参与普通草稿复用 */
+  private readonly regression = new Map<string, string>();
   private readonly records = new Map<string, SessionRecord>();
   private readonly opening = new Map<string, Promise<WebSession>>();
   private readonly creating = new Set<Promise<WebSession>>();
@@ -87,7 +89,7 @@ export class WebSessionManager {
     };
   }
 
-  private async add(runtime: AgentSessionRuntime): Promise<WebSession> {
+  private async add(runtime: AgentSessionRuntime, regressionClient?: string): Promise<WebSession> {
     const web = new WebSession({ ...this.options, runtime });
     try {
       await web.start();
@@ -98,9 +100,38 @@ export class WebSessionManager {
       throw error;
     }
     const record = { runtime, web, unsubscribe: web.subscribe(() => this.emit()) };
+    if (regressionClient) {
+      this.regression.set(regressionClient, web.id);
+      this.views.set(regressionClient, web.id);
+    }
     this.records.set(web.id, record);
     this.emit();
     return web;
+  }
+
+  /** 流程运行器专用内存会话 */
+  async regressionSession(client: string, close: boolean): Promise<{ sessionId: string }> {
+    if (this.closing) throw new AppError('WEB_CLOSED', '宿主正在关闭');
+    const id = this.regression.get(client);
+    if (!close) {
+      if (id || this.hasView(client)) throw new AppError('INVALID_INPUT', '需要独立的测试浏览器');
+      const web = await this.create(SessionManager.inMemory(this.options.cwd), client);
+      return { sessionId: web.id };
+    }
+    if (!id) throw new AppError('SESSION_NOT_FOUND', '测试会话不存在');
+    const record = this.records.get(id)!;
+    this.regression.delete(client);
+    this.records.delete(id);
+    this.forgetClient(client);
+    record.unsubscribe();
+    try {
+      await record.runtime.session.abort();
+      await record.web.dispose();
+    } finally {
+      await record.runtime.dispose();
+    }
+    this.emit();
+    return { sessionId: id };
   }
 
   get(id: string): WebSession {
@@ -123,10 +154,12 @@ export class WebSessionManager {
   }
 
   sessions(clientId: string, selectedId = this.selected(clientId).id): SessionOptionView[] {
-    return [...this.records.values()].map(({ web }) => ({
-      ...web.summary(),
-      current: web.id === selectedId
-    }));
+    return [...this.records.values()]
+      .filter(({ web }) => web.id === selectedId || ![...this.regression.values()].includes(web.id))
+      .map(({ web }) => ({
+        ...web.summary(),
+        current: web.id === selectedId
+      }));
   }
 
   async models(clientId: string): Promise<ModelsView> {
@@ -227,7 +260,9 @@ export class WebSessionManager {
 
   /** 已存在且还没有内容的会话：新建请求先复用它，避免点一次多一行。 */
   private blank(): WebSession | undefined {
-    return [...this.records.values()].find(record => record.web.blank)?.web;
+    return [...this.records.values()].find(
+      record => record.web.blank && ![...this.regression.values()].includes(record.web.id)
+    )?.web;
   }
 
   /** 按首个运行时的持久化口径，为草稿会话建一个会话管理器。 */
@@ -261,8 +296,10 @@ export class WebSessionManager {
     return created;
   }
 
-  private create(sessionManager: SessionManager): Promise<WebSession> {
-    const pending = this.options.createRuntime(sessionManager).then(runtime => this.add(runtime));
+  private create(sessionManager: SessionManager, regressionClient?: string): Promise<WebSession> {
+    const pending = this.options
+      .createRuntime(sessionManager)
+      .then(runtime => this.add(runtime, regressionClient));
     this.creating.add(pending);
     void pending
       .finally(() => {

@@ -2,11 +2,41 @@
  * 交互回归类型
  *
  * 职责：定义一条交互用例、动作与结果的形状。
- * 边界：只描述点击、地址与元素可见性，不含页面实现。
+ * 边界：描述输入、目标和步骤，不含执行逻辑。
  */
 
 /** 一条交互用例里的动作。 */
 export type InteractionStep =
+  | {
+      readonly kind: 'link';
+      readonly selector: string;
+      readonly label: string;
+      readonly href: string | null;
+    }
+  | {
+      readonly kind: 'component';
+      readonly label: string;
+      readonly variant?: 'four' | 'five' | 'fallback' | 'empty' | 'error';
+    }
+  | { readonly kind: 'comment'; readonly label: string; readonly expanded: boolean }
+  | {
+      readonly kind: 'press';
+      readonly label: string;
+      readonly selector: string;
+      readonly key: string;
+    }
+  | {
+      readonly kind: 'turn';
+      readonly label: string;
+      readonly input: string;
+      readonly goal: 'search' | 'follow' | 'comments' | 'empty' | 'calendar';
+    }
+  | {
+      readonly kind: 'openResult';
+      readonly label: string;
+      readonly selector: string;
+      readonly path: string;
+    }
   | {
       readonly kind: 'click';
       readonly selector: string;
@@ -29,8 +59,14 @@ export interface InteractionCase {
   readonly id: string;
   /** 所属模板 id */
   readonly template: string;
+  /** 数据路径 */
+  mode?: 'mock' | 'replay' | 'live' | 'flow';
+  /** 对应的业务要求 */
+  rule?: string;
   /** 中文标题 */
   readonly label: string;
+  /** 可选浏览器宽度 */
+  readonly width?: number;
   /** 起始路径，例如 `/test?tab=template&template=tiles` */
   readonly path: string;
   /** 依次执行的动作 */
@@ -45,6 +81,8 @@ export interface InteractionStepResult {
   readonly label: string;
   /** 是否通过 */
   readonly ok: boolean;
+  /** 关键步骤截图 */
+  image?: string;
   /** 实际结果或失败原因 */
   readonly detail: string;
   /** 耗时 */

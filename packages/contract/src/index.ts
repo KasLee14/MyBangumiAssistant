@@ -17,3 +17,4 @@ export type * from './interaction.js';
 export type * from './protocol.js';
 export * from './tool-family.js';
 export * from './tool-results.js';
+export * from './regression.js';
