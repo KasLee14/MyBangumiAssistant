@@ -22,8 +22,7 @@
   animation: surfaceIn 235ms var(--app-ease-natural) both;
   transition:
     opacity 170ms ease,
-    transform 170ms var(--app-ease-out),
-    width 250ms var(--app-ease-layout);
+    transform 170ms var(--app-ease-out);
 }
 
 /* 弹窗退场：轻微下沉并淡出 */
@@ -360,11 +359,9 @@
 @keyframes paneIn {
   from {
     opacity: 0;
-    transform: translateY(5px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 

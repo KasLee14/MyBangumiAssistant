@@ -4,7 +4,7 @@
  * 职责：承载设置与评估用例弹窗，统一遮罩与进退场。
  * 边界：不渲染弹窗内容，内容由弹窗提供。
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   evalCaseClosed,
@@ -17,20 +17,13 @@ import {
 import { InlineDialogContext } from '../dialog/Modal';
 import { SettingsDialog } from '../dialog/SettingsDialog';
 import { EvalCaseDialog } from '../eval/EvalCaseDialog';
+import { useDialogGeometry } from './dialogGeometry';
 
 /** 弹窗标识 */
 type DialogId = 'settings' | 'evalCase';
 
 /** 退场时长，与样式里的遮罩动画一致 */
 const EXIT_MS = 190;
-
-/** 弹窗表面的尺寸 */
-interface SurfaceSize {
-  /** 宽 */
-  width: number;
-  /** 高 */
-  height: number;
-}
 
 /** 减少动效偏好 */
 function calm(): boolean {
@@ -53,8 +46,8 @@ export function DialogStage(): ReactNode {
   const [mounted, setMounted] = useState<DialogId | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [entered, setEntered] = useState(false);
-  const size = useRef<SurfaceSize | null>(null);
   const host = useRef<HTMLDivElement>(null);
+  useDialogGeometry(host, mounted !== null, `${mounted ?? ''}:${pane ?? ''}`);
 
   useEffect(() => {
     if (mounted === null) {
@@ -89,25 +82,6 @@ export function DialogStage(): ReactNode {
       window.clearTimeout(timer);
     };
   }, [activeId, mounted]);
-
-  /** 内容换屏时让表面尺寸连续变化 */
-  useLayoutEffect(() => {
-    const surface = host.current?.querySelector<HTMLElement>('.modalSurface');
-    if (surface === null || surface === undefined) return;
-    const next = { width: surface.offsetWidth, height: surface.offsetHeight };
-    const before = size.current;
-    size.current = next;
-    if (before === null || calm()) return;
-    if (Math.abs(before.width - next.width) < 1 && Math.abs(before.height - next.height) < 1)
-      return;
-    surface.animate(
-      [
-        { width: `${before.width}px`, height: `${before.height}px` },
-        { width: `${next.width}px`, height: `${next.height}px` }
-      ],
-      { duration: 250, easing: 'cubic-bezier(0.32, 0, 0.18, 1)' }
-    );
-  });
 
   if (mounted === null) return null;
 

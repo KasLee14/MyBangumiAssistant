@@ -76,6 +76,12 @@
   gap: 18px;
   padding: 20px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* 尺寸过渡期间不出现滚动条，避免它在动画里反复进出 */
+.modalSurface[data-sizing='true'] .dlgPane {
+  overflow-y: hidden;
 }
 
 /* 标题区 */
