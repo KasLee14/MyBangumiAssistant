@@ -24,6 +24,15 @@ import type {
   CredentialSaveView,
   CustomProviderPayload,
   CustomProviderView,
+  DownloadAddPayload,
+  DownloadAddView,
+  DownloadConnectionView,
+  DownloadRevealView,
+  DownloadSettingsPayload,
+  DownloadSettingsView,
+  DownloadsView,
+  DownloadTaskPayload,
+  DownloadTaskView,
   EvalCatalogView,
   EvalProgressView,
   EvalRunView,
@@ -35,12 +44,18 @@ import type {
   PromptCatalogView,
   ProviderDetailView,
   ProvidersView,
+  ResourceListView,
   ResumeSessionPayload,
   ServerEvent,
   SessionsView,
   SubmitPayload,
+  SubscriptionCheckView,
+  SubscriptionDownloadRule,
   SubscriptionItem,
+  SubscriptionOptionsView,
   SubscriptionPayload,
+  SubscriptionPreviewPayload,
+  SubscriptionPreviewView,
   SubscriptionRefreshView,
   SubscriptionsView,
   ThinkingPayload,
@@ -193,6 +208,99 @@ export function removeSubscription(bgmId: number): Promise<{ removed: boolean }>
 /** 手动刷新订阅；按上次检查时间从旧到新刷新前 limit 条 */
 export function refreshSubscriptions(limit = 10): Promise<SubscriptionRefreshView> {
   return post<{ limit: number }, SubscriptionRefreshView>(API_PATHS.subscriptionRefresh, { limit });
+}
+
+/** 读取下载设置、记录与活跃任务 */
+export function fetchDownloads(): Promise<DownloadsView> {
+  return get<DownloadsView>(API_PATHS.downloads);
+}
+
+/** 用已保存的设置检查一次下载器连接 */
+export function checkDownloadStatus(): Promise<DownloadConnectionView> {
+  return post(API_PATHS.downloadStatus, {});
+}
+
+/** 保存下载设置并测试连接 */
+export function saveDownloadSettings(
+  payload: DownloadSettingsPayload
+): Promise<DownloadSettingsView> {
+  return post<DownloadSettingsPayload, DownloadSettingsView>(API_PATHS.downloadSettings, payload);
+}
+
+/** 测试下载连接；不落盘 */
+export function testDownloadConnection(
+  payload: DownloadSettingsPayload
+): Promise<DownloadConnectionView> {
+  return post<DownloadSettingsPayload, DownloadConnectionView>(API_PATHS.downloadTest, payload);
+}
+
+/** 手动推送一条资源到 qBittorrent */
+export function addDownload(
+  bgmId: number,
+  releaseId: string,
+  meta?: { title?: string; image?: string | null }
+): Promise<DownloadAddView> {
+  return post<DownloadAddPayload, DownloadAddView>(API_PATHS.downloadAdd, {
+    bgmId,
+    releaseId,
+    ...meta
+  });
+}
+
+/** 暂停一条任务 */
+export function pauseDownload(releaseId: string): Promise<DownloadTaskView> {
+  return post<DownloadTaskPayload, DownloadTaskView>(API_PATHS.downloadPause, { releaseId });
+}
+
+/** 继续一条任务 */
+export function resumeDownload(releaseId: string): Promise<DownloadTaskView> {
+  return post<DownloadTaskPayload, DownloadTaskView>(API_PATHS.downloadResume, { releaseId });
+}
+
+/** 重试一条失败任务 */
+export function retryDownload(releaseId: string): Promise<DownloadAddView> {
+  return post<DownloadTaskPayload, DownloadAddView>(API_PATHS.downloadRetry, { releaseId });
+}
+
+/** 在文件管理器里定位保存目录 */
+export function revealDownload(releaseId: string): Promise<DownloadRevealView> {
+  return post<DownloadTaskPayload, DownloadRevealView>(API_PATHS.downloadReveal, { releaseId });
+}
+
+/** 修改订阅的自动下载规则 */
+export function updateSubscriptionDownload(
+  bgmId: number,
+  download: SubscriptionDownloadRule | null
+): Promise<SubscriptionCheckView> {
+  return post<{ bgmId: number; download: SubscriptionDownloadRule | null }, SubscriptionCheckView>(
+    API_PATHS.subscriptionUpdate,
+    { bgmId, download }
+  );
+}
+
+/** 立即检查一条订阅 */
+export function checkSubscription(bgmId: number): Promise<SubscriptionCheckView> {
+  return post<{ bgmId: number }, SubscriptionCheckView>(API_PATHS.subscriptionCheck, { bgmId });
+}
+
+/** 添加订阅弹窗的可选项 */
+export function fetchSubscriptionOptions(bgmId: number): Promise<SubscriptionOptionsView> {
+  return post<{ bgmId: number }, SubscriptionOptionsView>(API_PATHS.subscriptionOptions, { bgmId });
+}
+
+/** 一部番剧当前可获取的全部资源；与订阅无关 */
+export function fetchResources(bgmId: number): Promise<ResourceListView> {
+  return post<{ bgmId: number }, ResourceListView>(API_PATHS.subscriptionResources, { bgmId });
+}
+
+/** 规则命中的资源预览 */
+export function previewSubscription(
+  payload: SubscriptionPreviewPayload
+): Promise<SubscriptionPreviewView> {
+  return post<SubscriptionPreviewPayload, SubscriptionPreviewView>(
+    API_PATHS.subscriptionPreview,
+    payload
+  );
 }
 
 /** 读取历史会话列表 */

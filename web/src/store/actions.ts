@@ -7,6 +7,7 @@
 import type { ConnectionState } from '../types/api';
 import type {
   CommandOptionView,
+  DownloadsView,
   EvalRunView,
   MessageBlock,
   ModelOptionView,
@@ -211,10 +212,29 @@ export const meSubscriptionsLoading = (): MeAction => ({ type: 'me/subscriptions
 /** 订阅读写完成 */
 export const meSubscriptionsLoaded = (items: SubscriptionItem[]): MeAction => ({
   type: 'me/subscriptionsLoaded',
-  items
+  items,
+  at: Date.now()
 });
 /** 订阅读写失败 */
 export const meSubscriptionsFailed = (message: string): MeAction => ({
   type: 'me/subscriptionsFailed',
   message
+});
+/** 开始读取下载数据 */
+export const meDownloadsLoading = (): MeAction => ({ type: 'me/downloadsLoading' });
+/** 下载数据读取完成 */
+export const meDownloadsLoaded = (view: DownloadsView): MeAction => ({
+  type: 'me/downloadsLoaded',
+  view
+});
+/** 下载数据读取失败 */
+export const meDownloadsFailed = (message: string): MeAction => ({
+  type: 'me/downloadsFailed',
+  message
+});
+/** 标记一个动作正在进行 */
+export const meBusy = (key: string, busy: boolean): MeAction => ({
+  type: 'me/busy',
+  key,
+  busy
 });

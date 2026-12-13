@@ -8,38 +8,65 @@ import type {
   CatalogRefreshView,
   CustomProviderPayload,
   CustomProviderView,
+  DownloadAddView,
+  DownloadConnectionView,
+  DownloadRevealView,
+  DownloadSettingsPayload,
+  DownloadSettingsView,
+  DownloadTaskView,
   ProfileView,
   ProviderDetailView,
+  ResourceListView,
   ServerEvent,
   SessionOptionView,
+  SubscriptionCheckView,
+  SubscriptionDownloadRule,
+  SubscriptionItem,
+  SubscriptionOptionsView,
   SubscriptionPayload,
+  SubscriptionPreviewView,
+  SubscriptionRefreshView,
   ThinkingLevelName
 } from '../types/protocol';
 import {
   addCustomProvider as addCustomProviderRequest,
+  addDownload as addDownloadRequest,
   addSubscription as addSubscriptionRequest,
   cancelRound,
+  checkDownloadStatus as checkDownloadStatusRequest,
+  checkSubscription as checkSubscriptionRequest,
   clearCredential as clearCredentialRequest,
   createSession,
   fetchCommands,
+  fetchDownloads,
   fetchModels,
   fetchMyCollections,
   fetchProfile,
   fetchProviders,
+  fetchResources as fetchResourcesRequest,
   fetchSessions,
+  fetchSubscriptionOptions,
   fetchSubscriptions,
+  pauseDownload as pauseDownloadRequest,
+  previewSubscription as previewSubscriptionRequest,
   providerDetail as providerDetailRequest,
   refreshCatalog as refreshCatalogRequest,
   refreshSubscriptions as refreshSubscriptionsRequest,
   rememberSession,
   removeCustomProvider as removeCustomProviderRequest,
   removeSubscription as removeSubscriptionRequest,
+  resumeDownload as resumeDownloadRequest,
   resumeSession as resumeSessionRequest,
+  retryDownload as retryDownloadRequest,
+  revealDownload as revealDownloadRequest,
+  saveDownloadSettings as saveDownloadSettingsRequest,
   saveProfile as saveProfileRequest,
   selectModel as selectModelRequest,
   selectThinkingLevel as selectThinkingLevelRequest,
   submitCredential,
-  submitInput
+  submitInput,
+  testDownloadConnection as testDownloadConnectionRequest,
+  updateSubscriptionDownload as updateSubscriptionDownloadRequest
 } from '../utils/api';
 import { clearMeCache } from '../utils/meCache';
 import { sessionsSignature } from '../utils/sessionCache';
@@ -51,7 +78,11 @@ import {
   connectionChanged,
   credentialProviderSet,
   frameReceived,
+  meBusy,
   meClosed,
+  meDownloadsFailed,
+  meDownloadsLoaded,
+  meDownloadsLoading,
   meFailed,
   meLoaded,
   meLoading,
@@ -142,11 +173,49 @@ export interface Actions {
   /** 读取本地订阅 */
   loadSubscriptions(): Promise<void>;
   /** 新增订阅 */
-  addSubscription(payload: SubscriptionPayload): Promise<void>;
+  addSubscription(payload: SubscriptionPayload): Promise<SubscriptionItem>;
   /** 删除订阅 */
   removeSubscription(bgmId: number): Promise<void>;
   /** 手动刷新订阅 */
-  refreshSubscriptions(): Promise<void>;
+  refreshSubscriptions(): Promise<SubscriptionRefreshView>;
+  /** 读取下载设置、记录与进度 */
+  loadDownloads(silent?: boolean): Promise<void>;
+  /** 用已保存的设置检查下载器连接 */
+  checkDownloadConnection(): Promise<DownloadConnectionView>;
+  /** 保存下载设置 */
+  saveDownloadSettings(payload: DownloadSettingsPayload): Promise<DownloadSettingsView>;
+  /** 测试下载连接 */
+  testDownloadConnection(payload: DownloadSettingsPayload): Promise<DownloadConnectionView>;
+  /** 手动推送一条资源到 qBittorrent */
+  downloadRelease(
+    bgmId: number,
+    releaseId: string,
+    meta?: { title?: string; image?: string | null }
+  ): Promise<DownloadAddView>;
+  /** 暂停一条任务 */
+  pauseDownload(releaseId: string): Promise<DownloadTaskView>;
+  /** 继续一条任务 */
+  resumeDownload(releaseId: string): Promise<DownloadTaskView>;
+  /** 重试一条失败任务 */
+  retryDownload(releaseId: string): Promise<DownloadAddView>;
+  /** 在文件管理器里定位保存目录 */
+  revealDownload(releaseId: string): Promise<DownloadRevealView>;
+  /** 修改订阅的自动下载规则 */
+  updateSubscriptionDownload(
+    bgmId: number,
+    rule: SubscriptionDownloadRule | null
+  ): Promise<SubscriptionCheckView>;
+  /** 立即检查一条订阅 */
+  checkSubscriptionNow(bgmId: number): Promise<SubscriptionCheckView>;
+  /** 读取添加订阅弹窗的可选项 */
+  loadSubscriptionOptions(bgmId: number): Promise<SubscriptionOptionsView>;
+  /** 读取一部番剧当前可获取的资源 */
+  loadResources(bgmId: number): Promise<ResourceListView>;
+  /** 预览规则命中的资源 */
+  previewSubscription(
+    bgmId: number,
+    rule: SubscriptionDownloadRule
+  ): Promise<SubscriptionPreviewView>;
   /** 记住当前选中的提供方 */
   selectCredentialProvider(provider: string): void;
   /** 删除一个自定义提供方，并重取目录 */
@@ -435,6 +504,11 @@ export function createActions(store: AppStore): Actions {
       dispatch(settingsOpened(pane));
       return;
     }
+    if (pane === 'download') {
+      dispatch(settingsOpened(pane));
+      await loadDownloads();
+      return;
+    }
     try {
       await loadSettings();
     } catch {
@@ -485,9 +559,9 @@ export function createActions(store: AppStore): Actions {
     return pending;
   };
 
-  /** 新增订阅；成功后把返回项并入列表 */
-  const addSubscription = async (payload: SubscriptionPayload): Promise<void> => {
-    dispatch(meSubscriptionsLoading());
+  /** 新增订阅；返回订阅项，表单据此就地反馈 */
+  const addSubscription = async (payload: SubscriptionPayload): Promise<SubscriptionItem> => {
+    dispatch(meBusy(`rule:${payload.bgmId}`, true));
     try {
       const item = await addSubscriptionRequest(payload);
       const current = state().me.subscriptions ?? [];
@@ -495,21 +569,16 @@ export function createActions(store: AppStore): Actions {
         ? current.map(entry => (entry.bgmId === item.bgmId ? item : entry))
         : [item, ...current];
       dispatch(meSubscriptionsLoaded(next));
-      const label =
-        item.nameCn !== '' ? item.nameCn : item.name !== '' ? item.name : `#${item.bgmId}`;
-      dispatch(
-        noticeSet(
-          item.state === 'ok' ? `已订阅「${label}」。` : `已订阅「${label}」，AniBT 暂无资源。`
-        )
-      );
-    } catch (error) {
-      dispatch(meSubscriptionsFailed(message(error)));
+      await loadDownloads(true, true);
+      return item;
+    } finally {
+      dispatch(meBusy(`rule:${payload.bgmId}`, false));
     }
   };
 
-  /** 删除订阅；成功后从列表移除 */
+  /** 删除订阅；只停追踪，已有任务与文件保留 */
   const removeSubscription = async (bgmId: number): Promise<void> => {
-    dispatch(meSubscriptionsLoading());
+    dispatch(meBusy(`rule:${bgmId}`, true));
     try {
       await removeSubscriptionRequest(bgmId);
       dispatch(
@@ -517,35 +586,211 @@ export function createActions(store: AppStore): Actions {
           (state().me.subscriptions ?? []).filter(entry => entry.bgmId !== bgmId)
         )
       );
-      dispatch(noticeSet('已取消订阅。'));
-    } catch (error) {
-      dispatch(meSubscriptionsFailed(message(error)));
+    } finally {
+      dispatch(meBusy(`rule:${bgmId}`, false));
     }
   };
 
   /** 手动刷新前 10 条订阅 */
-  const refreshSubscriptions = async (): Promise<void> => {
+  const refreshSubscriptions = async (): Promise<SubscriptionRefreshView> => {
+    dispatch(meBusy('sync', true));
     dispatch(meSubscriptionsLoading());
     try {
       const view = await refreshSubscriptionsRequest(10);
       dispatch(meSubscriptionsLoaded(view.items));
-      dispatch(
-        noticeSet(
-          view.failed === 0
-            ? `已刷新 ${view.refreshed} 条订阅。`
-            : `已刷新 ${view.refreshed} 条，${view.failed} 条失败，旧数据保留。`
-        )
-      );
+      await loadDownloads(true, true);
+      return view;
     } catch (error) {
       dispatch(meSubscriptionsFailed(message(error)));
+      throw error;
+    } finally {
+      dispatch(meBusy('sync', false));
     }
   };
 
-  /** 打开主页；只有还没有数据时才拉一次，之后靠同步按钮刷新 */
+  /** 在飞的下载数据请求 */
+  let downloadsLoad: Promise<void> | null = null;
+
+  /** 读下载设置、记录与进度 */
+  const loadDownloads = (silent = false, fresh = false): Promise<void> => {
+    if (downloadsLoad !== null) {
+      return fresh ? downloadsLoad.then(() => loadDownloads(silent)) : downloadsLoad;
+    }
+    if (!silent) dispatch(meDownloadsLoading());
+    const pending = fetchDownloads()
+      .then(view => {
+        dispatch(meDownloadsLoaded(view));
+      })
+      .catch(error => {
+        dispatch(meDownloadsFailed(message(error)));
+      })
+      .finally(() => {
+        downloadsLoad = null;
+      });
+    downloadsLoad = pending;
+    return pending;
+  };
+
+  /** 用已保存的设置检查一次连接，并把结果写回下载视图 */
+  const checkDownloadConnection = async (): Promise<DownloadConnectionView> => {
+    dispatch(meBusy('status', true));
+    try {
+      const connection = await checkDownloadStatusRequest();
+      const current = state().me.downloads;
+      if (current !== null) {
+        dispatch(meDownloadsLoaded({ ...current, settings: { ...current.settings, connection } }));
+      }
+      return connection;
+    } finally {
+      dispatch(meBusy('status', false));
+    }
+  };
+
+  /** 保存下载设置并写回连接状态 */
+  const saveDownloadSettings = async (
+    payload: DownloadSettingsPayload
+  ): Promise<DownloadSettingsView> => {
+    const settings = await saveDownloadSettingsRequest(payload);
+    dispatch(noticeSet(settings.connection.message ?? '下载设置已保存。'));
+    await loadDownloads(true, true);
+    return settings;
+  };
+
+  /** 测试连接；结果只写回弹窗 */
+  const testDownloadConnection = (
+    payload: DownloadSettingsPayload
+  ): Promise<DownloadConnectionView> => testDownloadConnectionRequest(payload);
+
+  /** 手动推送一条资源；失败原因交给调用方就地展示 */
+  const downloadRelease = async (
+    bgmId: number,
+    releaseId: string,
+    meta?: { title?: string; image?: string | null }
+  ): Promise<DownloadAddView> => {
+    dispatch(meBusy(`add:${releaseId}`, true));
+    try {
+      const result = await addDownloadRequest(bgmId, releaseId, meta);
+      await loadDownloads(true, true);
+      return result;
+    } finally {
+      dispatch(meBusy(`add:${releaseId}`, false));
+    }
+  };
+
+  /** 暂停一条任务 */
+  const pauseDownload = async (releaseId: string): Promise<DownloadTaskView> => {
+    dispatch(meBusy(`task:${releaseId}`, true));
+    try {
+      const result = await pauseDownloadRequest(releaseId);
+      await loadDownloads(true, true);
+      return result;
+    } finally {
+      dispatch(meBusy(`task:${releaseId}`, false));
+    }
+  };
+
+  /** 继续一条任务 */
+  const resumeDownload = async (releaseId: string): Promise<DownloadTaskView> => {
+    dispatch(meBusy(`task:${releaseId}`, true));
+    try {
+      const result = await resumeDownloadRequest(releaseId);
+      await loadDownloads(true, true);
+      return result;
+    } finally {
+      dispatch(meBusy(`task:${releaseId}`, false));
+    }
+  };
+
+  /** 重试一条失败任务 */
+  const retryDownload = async (releaseId: string): Promise<DownloadAddView> => {
+    dispatch(meBusy(`task:${releaseId}`, true));
+    try {
+      const result = await retryDownloadRequest(releaseId);
+      await loadDownloads(true, true);
+      return result;
+    } finally {
+      dispatch(meBusy(`task:${releaseId}`, false));
+    }
+  };
+
+  /** 在文件管理器里定位保存目录 */
+  const revealDownload = async (releaseId: string): Promise<DownloadRevealView> => {
+    dispatch(meBusy(`task:${releaseId}`, true));
+    try {
+      return await revealDownloadRequest(releaseId);
+    } finally {
+      dispatch(meBusy(`task:${releaseId}`, false));
+    }
+  };
+
+  /** 修改订阅下载规则；返回检查结果供表单就地反馈 */
+  const updateSubscriptionDownload = async (
+    bgmId: number,
+    rule: SubscriptionDownloadRule | null
+  ): Promise<SubscriptionCheckView> => {
+    dispatch(meBusy(`rule:${bgmId}`, true));
+    try {
+      const result = await updateSubscriptionDownloadRequest(bgmId, rule);
+      const current = state().me.subscriptions ?? [];
+      dispatch(
+        meSubscriptionsLoaded(
+          current.map(entry => (entry.bgmId === result.item.bgmId ? result.item : entry))
+        )
+      );
+      await loadDownloads(true, true);
+      return result;
+    } finally {
+      dispatch(meBusy(`rule:${bgmId}`, false));
+    }
+  };
+
+  /** 立即检查一条订阅 */
+  const checkSubscriptionNow = async (bgmId: number): Promise<SubscriptionCheckView> => {
+    dispatch(meBusy(`check:${bgmId}`, true));
+    try {
+      const result = await checkSubscriptionRequest(bgmId);
+      const current = state().me.subscriptions ?? [];
+      dispatch(
+        meSubscriptionsLoaded(
+          current.map(entry => (entry.bgmId === result.item.bgmId ? result.item : entry))
+        )
+      );
+      await loadDownloads(true, true);
+      return result;
+    } finally {
+      dispatch(meBusy(`check:${bgmId}`, false));
+    }
+  };
+
+  /** 读添加订阅弹窗的可选项 */
+  const loadSubscriptionOptions = (bgmId: number): Promise<SubscriptionOptionsView> =>
+    fetchSubscriptionOptions(bgmId);
+
+  /** 读一部番剧当前可获取的资源 */
+  const loadResources = (bgmId: number): Promise<ResourceListView> => fetchResourcesRequest(bgmId);
+
+  /** 预览规则命中的资源 */
+  const previewSubscription = (
+    bgmId: number,
+    rule: SubscriptionDownloadRule
+  ): Promise<SubscriptionPreviewView> => previewSubscriptionRequest({ bgmId, download: rule });
+
+  /** 打开主页时复用收藏缓存，重新读取下载进度 */
   const openMe = (): void => {
     dispatch(meOpened());
     if (state().me.view === null) void loadMyCollections();
     if (state().me.subscriptions === null) void loadSubscriptions();
+    void loadDownloads(state().me.downloads !== null).then(() => {
+      const downloads = state().me.downloads;
+      if (
+        downloads?.settings.configured === true &&
+        downloads.settings.connection.state === 'unknown'
+      ) {
+        void checkDownloadConnection().catch(() => {
+          /* 连接状态读不到时保持中性 */
+        });
+      }
+    });
   };
 
   /** 关闭主页 */
@@ -575,6 +820,20 @@ export function createActions(store: AppStore): Actions {
     addSubscription,
     removeSubscription,
     refreshSubscriptions,
+    loadDownloads,
+    checkDownloadConnection,
+    saveDownloadSettings,
+    testDownloadConnection,
+    downloadRelease,
+    pauseDownload,
+    resumeDownload,
+    retryDownload,
+    revealDownload,
+    updateSubscriptionDownload,
+    checkSubscriptionNow,
+    loadSubscriptionOptions,
+    loadResources,
+    previewSubscription,
     openMe,
     closeMe,
     openCredentialPane: provider => {
