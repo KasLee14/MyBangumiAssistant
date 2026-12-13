@@ -72,7 +72,9 @@ export function SettingToggle({
     <div className="settingCard settingToggle">
       <span className="settingToggleText">
         <span className="settingCardName">{name}</span>
-        <span className="settingToggleDesc">{description}</span>
+        <span key={description} className="settingToggleDesc">
+          {description}
+        </span>
       </span>
       <button
         type="button"

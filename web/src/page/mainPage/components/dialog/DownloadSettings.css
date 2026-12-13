@@ -1,0 +1,100 @@
+/* 下载设置里的两列行 */
+.dlgDownload .dlgPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* 压缩弹窗纵向间距 */
+.dlgDownload .dlgPane {
+  gap: 13px;
+}
+
+/* 压缩字段间距 */
+.dlgDownload .dlgFields {
+  gap: 12px;
+}
+
+/* 本机连接状态行 */
+.dlgDownload .dlgConn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-muted);
+  font-size: 12.5px;
+  transition: background var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 状态行右侧结论 */
+.dlgDownload .dlgConn b {
+  margin-left: auto;
+  color: var(--bgm-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 已连接状态行 */
+.dlgDownload .dlgConn[data-state='connected'] {
+  background: color-mix(in srgb, var(--bgm-success) 11%, var(--bgm-surface));
+}
+
+/* 已连接结论 */
+.dlgDownload .dlgConn[data-state='connected'] b {
+  color: color-mix(in srgb, var(--bgm-success) 74%, var(--bgm-text-strong));
+}
+
+/* 连接失败状态行 */
+.dlgDownload .dlgConn[data-state='failed'] {
+  background: var(--bgm-danger-soft);
+}
+
+/* 连接失败结论 */
+.dlgDownload .dlgConn[data-state='failed'] b {
+  color: var(--bgm-danger);
+}
+
+/* 正在检测结论 */
+.dlgDownload .dlgConn[data-state='testing'] b {
+  color: var(--bgm-primary-text);
+}
+
+/* 连接状态说明 */
+.dlgDownload .dlgConnNote {
+  margin: -8px 0 0;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* 失败原因说明 */
+.dlgDownload .dlgConnNote[data-state='failed'] {
+  color: var(--bgm-danger);
+}
+
+/* 开关卡片组 */
+.dlgDownload .dlgSwitchStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 底部动作贴住弹窗底边 */
+.dlgDownload .dlgActions {
+  position: sticky;
+  bottom: -20px;
+  margin: 0 -20px -20px;
+  padding: 13px 20px;
+  border-top: 1px solid var(--app-hairline);
+  background: var(--bgm-surface);
+}
+
+@media (max-width: 640px) {
+  /* 窄屏两列改单列 */
+  .dlgDownload .dlgPair {
+    grid-template-columns: 1fr;
+  }
+}

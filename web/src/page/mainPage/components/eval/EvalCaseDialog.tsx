@@ -82,14 +82,10 @@ function TurnCard({ turn }: { turn: EvalTurnResultView }): ReactNode {
 interface EvalCaseDialogProps {
   /** 要看哪条用例；关闭后为 null */
   caseId: string | null;
-  /** 是否正在退场 */
-  leaving: boolean;
-  /** 退场播完 */
-  onExited(): void;
 }
 
 /** 用例详情弹窗 */
-export function EvalCaseDialog({ caseId, leaving, onExited }: EvalCaseDialogProps): ReactNode {
+export function EvalCaseDialog({ caseId }: EvalCaseDialogProps): ReactNode {
   const dispatch = useAppDispatch();
   const runs = useAppSelector(selectEvalRuns);
 
@@ -220,8 +216,6 @@ export function EvalCaseDialog({ caseId, leaving, onExited }: EvalCaseDialogProp
       eyebrow={current?.note ?? '正在读取用例…'}
       className="evalDialogSurface"
       onClose={close}
-      leaving={leaving}
-      onExited={onExited}
       footer={footer}
     >
       <div className="evalDialog">

@@ -71,7 +71,7 @@ export function ModelPickerDialog(): ReactNode {
             disabled={!canSubmit}
             onClick={() => void apply()}
           >
-            应用
+            {busy ? '应用中…' : '应用'}
           </button>
         </div>
       }

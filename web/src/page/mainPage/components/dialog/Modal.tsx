@@ -4,46 +4,10 @@
  * 职责：提供遮罩、玻璃表面、标题区与动作区。
  * 边界：不做退场调度，调度在 DialogStage。
  */
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  type ReactNode
-} from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 
-/** 弹窗留场信息 */
-interface DialogPresence {
-  /** 是否正在退场 */
-  leaving: boolean;
-  /** 退场播完回调 */
-  onExited(): void;
-}
-
-/** 默认留场信息 */
-const PRESENCE_IDLE: DialogPresence = { leaving: false, onExited: () => undefined };
-/** 留场信息上下文 */
-const DialogPresenceContext = createContext<DialogPresence>(PRESENCE_IDLE);
-
-/** 下发留场信息 */
-export function DialogPresenceProvider({
-  leaving,
-  onExited,
-  children
-}: {
-  leaving: boolean;
-  onExited(): void;
-  children: ReactNode;
-}): ReactNode {
-  const memo = useMemo(() => ({ leaving, onExited }), [leaving, onExited]);
-  return <DialogPresenceContext.Provider value={memo}>{children}</DialogPresenceContext.Provider>;
-}
-
-/** 取留场信息 */
-export function useDialogPresence(): DialogPresence {
-  return useContext(DialogPresenceContext);
-}
+/** 是否由外层统一提供遮罩 */
+export const InlineDialogContext = createContext(false);
 
 /** 弹窗入参 */
 interface ModalProps {
@@ -61,10 +25,6 @@ interface ModalProps {
   children: ReactNode;
   /** 底部动作区 */
   footer?: ReactNode;
-  /** 是否正在退场 */
-  leaving?: boolean;
-  /** 退场播完回调 */
-  onExited?: (() => void) | undefined;
 }
 
 /** 居中弹窗容器 */
@@ -75,13 +35,9 @@ export function Modal({
   className,
   onClose,
   children,
-  footer,
-  leaving,
-  onExited
+  footer
 }: ModalProps): ReactNode {
-  const fallback = useDialogPresence();
-  const isLeaving = leaving ?? fallback.leaving;
-  const notifyExited = onExited ?? fallback.onExited;
+  const inline = useContext(InlineDialogContext);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -92,10 +48,6 @@ export function Modal({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
-
-  useLayoutEffect(() => {
-    if (isLeaving) notifyExited();
-  }, [isLeaving, notifyExited]);
 
   const subtitleText = eyebrow && eyebrow !== title ? eyebrow : null;
   const content = (
@@ -119,6 +71,20 @@ export function Modal({
     </div>
   );
 
+  const surface = (
+    <section
+      className={`appGlass modalSurface${className === undefined ? '' : ` ${className}`}`}
+      data-wide={wide}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      {content}
+    </section>
+  );
+
+  if (inline) return surface;
+
   return (
     <div
       className="modalOverlay"
@@ -127,15 +93,7 @@ export function Modal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section
-        className={`appGlass modalSurface${className === undefined ? '' : ` ${className}`}`}
-        data-wide={wide}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        {content}
-      </section>
+      {surface}
     </div>
   );
 }

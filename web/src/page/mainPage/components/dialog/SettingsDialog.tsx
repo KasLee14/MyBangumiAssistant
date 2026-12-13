@@ -16,6 +16,7 @@ import {
   useAppSelector
 } from '../../../../store';
 import { CustomProviderDialog } from './CustomProviderDialog';
+import { DownloadSettingsDialog } from './DownloadSettingsDialog';
 import { Modal } from './Modal';
 import { ModelDialog } from './ModelDialog';
 import { ModelPickerDialog } from './ModelPickerDialog';
@@ -61,14 +62,19 @@ function UserIcon(): ReactNode {
   );
 }
 
+/** 下载图标：向下箭头与托盘 */
+function DownloadIcon(): ReactNode {
+  return (
+    <svg {...ICON}>
+      <path d="M12 3v11" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M4 17v3h16v-3" />
+    </svg>
+  );
+}
+
 /** 设置弹窗 */
-export function SettingsDialog({
-  leaving,
-  onExited
-}: {
-  leaving: boolean;
-  onExited(): void;
-}): ReactNode {
+export function SettingsDialog({ leaving }: { leaving: boolean }): ReactNode {
   const actions = useActions();
   const pane = useAppSelector(leaving ? selectLastSettingsPane : selectSettingsPane);
   const models = useAppSelector(selectModels);
@@ -82,9 +88,10 @@ export function SettingsDialog({
   if (activePane === 'model') return <ModelPickerDialog />;
   if (activePane === 'custom') return <CustomProviderDialog />;
   if (activePane === 'profile') return <ProfileDialog />;
+  if (activePane === 'download') return <DownloadSettingsDialog />;
 
   return (
-    <Modal title="设置" wide onClose={actions.closeSettings} leaving={leaving} onExited={onExited}>
+    <Modal title="设置" wide onClose={actions.closeSettings}>
       <SettingList>
         <SettingRow
           icon={<ConfigIcon />}
@@ -109,6 +116,13 @@ export function SettingsDialog({
           name="我的 Bangumi 账号"
           onSelect={() => {
             actions.switchPane('profile');
+          }}
+        />
+        <SettingRow
+          icon={<DownloadIcon />}
+          name="下载设置"
+          onSelect={() => {
+            void actions.openSettings('download');
           }}
         />
       </SettingList>

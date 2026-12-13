@@ -127,7 +127,7 @@ export function ProfileForm({ onDone }: { onDone(): void }): ReactNode {
             disabled={!canSubmit}
             onClick={() => void apply()}
           >
-            保存
+            {busy ? '保存中…' : '保存'}
           </button>
         </div>
       </div>
