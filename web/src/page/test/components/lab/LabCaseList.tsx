@@ -181,7 +181,7 @@ export function LabCaseList({
             className="testCaseDockAction"
             disabled={busy}
             onClick={onRunAllCases}
-            title="跨种类、跨模板跑全部用例"
+            title="跨种类、跨模板跑全部视觉用例"
           >
             {allStale === undefined || allStale === 0 ? '跑全部用例' : `跑全部用例（${allStale}）`}
           </button>

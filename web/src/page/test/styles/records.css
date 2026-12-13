@@ -347,3 +347,9 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* 预设请求参数 */
+.regInput {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

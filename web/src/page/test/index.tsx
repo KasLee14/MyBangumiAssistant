@@ -2,7 +2,7 @@
  * 测试页
  *
  * 职责：装配模板工作台、组件工作台与用例弹窗。
- * 边界：两个工作台只在前端模拟；弹窗的判定与步骤由宿主回传。
+ * 边界：预览与请求分开，回归结果由宿主判定。
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -40,6 +40,8 @@ import { LabWorkbench } from './components/LabWorkbench';
 import { RecordDetail } from './components/records/RecordDetail';
 import { RecordList } from './components/records/RecordList';
 import { RecordOverview } from './components/records/RecordOverview';
+import { Regression } from './components/Regression';
+import { RegressionNav } from './components/regression/RegressionNav';
 import { TemplateParams } from './components/TemplateParams';
 import { TemplateWorkbench } from './components/TemplateWorkbench';
 import { LAB_CASES, LAB_VIEWS } from './constants/labViews';
@@ -47,10 +49,11 @@ import type { LabCase, LabView } from './types/lab';
 import { isBad, staleCount } from './utils/cases';
 import { cloneSample } from './utils/labPayload';
 
-/** 三个视图 */
+/** 工作台视图 */
 const TABS = [
   { value: 'template', label: '模板' },
   { value: 'lab', label: '组件' },
+  { value: 'regression', label: '回归' },
   { value: 'records', label: '记录' }
 ];
 
@@ -62,7 +65,7 @@ const POLL_MS = 700;
 
 /** 取查询串里的视图，非法值回落组件工作台 */
 function tabOf(value: string | null): string {
-  if (value === 'template' || value === 'records') return value;
+  if (value === 'regression' || value === 'template' || value === 'records') return value;
   return 'lab';
 }
 
@@ -83,6 +86,15 @@ function caseOf(value: string | null): LabCase {
   return found === undefined ? 'default' : found.key;
 }
 
+/** 取回归页分区，旧链接的参数归到新页面 */
+function suiteOf(value: string | null): string {
+  const next =
+    value === 'replay' || value === 'live' ? 'component' : value === 'coverage' ? 'matrix' : value;
+  if (next === 'component' || next === 'mock' || next === 'flow') return next;
+  if (next === 'matrix' || next === 'history') return next;
+  return 'component';
+}
+
 /** 测试页 */
 export function TestPage(): ReactNode {
   useResponsiveCollapse();
@@ -90,6 +102,7 @@ export function TestPage(): ReactNode {
   const collapsed = useAppSelector(state => state.ui.collapsed);
   const [params, setParams] = useSearchParams();
   const tab = tabOf(params.get('tab'));
+  const suite = suiteOf(params.get('suite'));
   const kind = kindOf(params.get('kind'));
   const resultSchema = resultSchemas[kind];
   const labCase = caseOf(params.get('case'));
@@ -106,6 +119,7 @@ export function TestPage(): ReactNode {
   );
   const templateSample = templateCase?.props ?? template.sample;
   const editKey = `${template.id}:${templateCaseKey ?? ''}`;
+  const [source, setSource] = useState('本地样本');
   const [payload, setPayload] = useState<unknown>(() =>
     labView === undefined ? null : cloneSample(labView.sample)
   );
@@ -133,6 +147,7 @@ export function TestPage(): ReactNode {
   useEffect(() => {
     if (labView === undefined) return;
     setPayload(cloneSample(labView.sample));
+    setSource('本地样本');
   }, [labView]);
 
   useEffect(() => {
@@ -355,6 +370,13 @@ export function TestPage(): ReactNode {
     });
   };
 
+  const selectSuite = (key: string): void => {
+    update(p => {
+      p.set('suite', key);
+      p.delete('target');
+    });
+  };
+
   const selectGroup = (key: string): void => {
     update(p => {
       p.set('group', key);
@@ -409,7 +431,9 @@ export function TestPage(): ReactNode {
         <div className="testSideViews">
           <Segment items={TABS} value={tab} onChange={switchTab} size="sm" />
         </div>
-        {tab === 'lab' ? (
+        {tab === 'regression' ? (
+          <RegressionNav current={suite} onNavigate={selectSuite} />
+        ) : tab === 'lab' ? (
           <LabKindList views={LAB_VIEWS} current={kind} onSelect={selectKind} />
         ) : tab === 'records' ? (
           <RecordList records={recordList} current={recordId} onSelect={selectRecord} />
@@ -427,7 +451,9 @@ export function TestPage(): ReactNode {
             <p className="testProblem">{problem}</p>
           </div>
         )}
-        {tab === 'records' ? (
+        {tab === 'regression' ? (
+          <Regression suite={suite} target={params.get('target')} onNavigate={selectSuite} />
+        ) : tab === 'records' ? (
           <div className="testRecordsBody">
             {record === null ? (
               recordList.length === 0 ? (
@@ -458,6 +484,10 @@ export function TestPage(): ReactNode {
               </aside>
             ) : (
               <LabParams
+                source={source}
+                setSource={setSource}
+                key={kind}
+                kind={kind}
                 schema={resultSchema}
                 payload={payload}
                 state={labCase}
@@ -505,6 +535,7 @@ export function TestPage(): ReactNode {
               </aside>
             ) : (
               <TemplateParams
+                template={template.id}
                 schema={templateSchema}
                 props={templateProps}
                 cases={templateCases}

@@ -4,7 +4,15 @@
  * 职责：封装全部宿主命令接口与事件流打开。
  * 边界：不做授权判定，判定留在宿主。
  */
-import { API_PATHS } from '@bgm/contract';
+import {
+  API_PATHS,
+  type InteractionRecordView,
+  type RegressionCatalogView,
+  type RegressionProgressView,
+  type RegressionReportListView,
+  type RegressionReportView,
+  type RegressionResultView
+} from '@bgm/contract';
 
 import type { StreamHandlers, VisualRunPayload } from '../types/api';
 import type {
@@ -309,4 +317,50 @@ export function openStream(handlers: StreamHandlers): () => void {
     }
   };
   return () => source.close();
+}
+
+/** 只读工具的预设查询 */
+export function requestSample(kind: string): Promise<unknown> {
+  return post(API_PATHS.regressionSample, { kind });
+}
+
+/** 最近回归结果 */
+export function fetchScenarioHistory(): Promise<InteractionRecordView[]> {
+  return get(API_PATHS.interactionHistory);
+}
+
+/** 回归用例目录 */
+export function fetchRegressionCases(): Promise<RegressionCatalogView> {
+  return get(API_PATHS.regressionCases);
+}
+
+/** 全量回归进度 */
+export function fetchRegressionProgress(): Promise<RegressionProgressView> {
+  return get(API_PATHS.regressionProgress);
+}
+
+/** 批次报告清单 */
+export function fetchRegressionReports(): Promise<RegressionReportListView> {
+  return get(API_PATHS.regressionReports);
+}
+
+/** 一份批次报告 */
+export function fetchRegressionReport(id: string): Promise<RegressionReportView> {
+  return get(API_PATHS.regressionReports + '?id=' + encodeURIComponent(id));
+}
+
+/** 跑选中的回归用例；不落批次报告 */
+export function runRegressionCases(caseIds: string[]): Promise<{ rows: RegressionResultView[] }> {
+  const payload = { caseIds, origin: window.location.origin };
+  return post<typeof payload, { rows: RegressionResultView[] }>(API_PATHS.regressionRun, payload);
+}
+
+/** 跑一次全量回归并落一份报告 */
+export function runFullRegression(): Promise<RegressionReportView> {
+  return post(API_PATHS.regressionFull, { origin: window.location.origin });
+}
+
+/** 用例场景示例图地址 */
+export function sceneUrlOf(caseId: string): string {
+  return '.' + API_PATHS.regressionScene + '?case=' + encodeURIComponent(caseId);
 }
