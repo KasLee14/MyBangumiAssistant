@@ -18,6 +18,7 @@
     "setup": "node bootstrap-pi.mjs",
     "dev": "node dev.mjs",
     "dev:app": "node dev.mjs --app",
+    "doctor": "node tools/doctor.mjs",
     "build:icon": "node tools/build-icon.mjs",
     "build:contract": "npm run build --workspace @bgm/contract",
     "typecheck": "npm run typecheck --workspace @bgm/contract && npm run typecheck --workspace bangumi && npm run typecheck --workspace web",
