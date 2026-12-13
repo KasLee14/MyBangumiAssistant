@@ -19,6 +19,11 @@
  * 就停掉其余进程，避免留下占着端口的孤儿进程；收尾只有 `shutdownOnce` 一处
  * （Ctrl+C 与「子进程先退出」共用），先打一行理由、停完再打一行结果。
  *
+ * **Windows 桌面运行时**：`--app` 不使用 `node_modules/electron/dist`，而是由
+ * `tools/electron-runtime.mjs` 在 `%LOCALAPPDATA%\bgm-assistant-v2\electron` 准备完整运行时；
+ * 仓库目录可能被 Codex/DSH 等工具标成 Low 完整性，Windows 会让 Electron 继承更低级别，
+ * 结果是在 `ready` 之前静默退出（0x80000003）。启动前会检查进程与实际执行文件的完整性。
+ *
  * 用法（仓库根）：
  *   npm run dev [-- --app --host-port 8787 --web-port 5173 ...]
  *   node dev.mjs --web|--app [--host-port 8787] [--web-port 5173] [--no-open]
@@ -31,13 +36,28 @@
  * 自动发现要起子进程读注册表，受限沙箱里会以 spawn EPERM 失败，那条路已由宿主侧兜底。
  */
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DESKTOP_FAILED_MARK, DESKTOP_READY_MARK } from './desktop/shell/log.js';
+import { prepareElectronRuntime } from './tools/electron-runtime.mjs';
+import {
+  describeIntegrity,
+  integrityDetail,
+  integrityOf,
+  isLow
+} from './tools/windows-integrity.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 /** 跨端契约包：产物在 `packages/contract/dist`，宿主与前端都从它取类型与纯投影函数。 */
@@ -260,6 +280,92 @@ function electronBinary() {
   return existsSync(binary) ? binary : null;
 }
 
+/** 桌面壳 main.js 与启动检查共用的 userData 目录；BGM_APP_DATA_DIR 优先。 */
+function desktopDataDir() {
+  return process.env.BGM_APP_DATA_DIR || join(root, 'runtime', 'desktop');
+}
+
+/** 启动前确认 userData 真的能写；失败直接抛错，由调用方给出中文提示。 */
+function ensureWritable(dir) {
+  mkdirSync(dir, { recursive: true });
+  const probe = join(dir, `.write-check-${process.pid}`);
+  try {
+    writeFileSync(probe, 'ok', 'utf8');
+  } finally {
+    rmSync(probe, { force: true });
+  }
+}
+
+/** 把 Windows 进程退出码写成 0x80000003 这种可搜索的形式。 */
+function formatExitCode(code) {
+  if (code === null || code === undefined) return '未知';
+  return `0x${(code >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
+}
+
+/**
+ * 桌面窗口启动前的环境结论。
+ *
+ * 正常时只打一行；被阻止时逐项解释原因与做法。仓库为 Low 但外部运行时正常时**允许启动**：
+ * Electron 的完整性由「调用者」与「实际执行的 electron.exe」中较低者决定，与仓库目录无关。
+ */
+function checkDesktopEnvironment(runtime) {
+  const integrity = runtime.integrity;
+  const processEntry = integrity?.process ?? null;
+  const rootEntry = integrityOf(integrity, root);
+  const runtimeDirEntry = integrityOf(integrity, runtime.dir);
+  const binaryEntry = integrityOf(integrity, runtime.binary);
+  const dataDir = desktopDataDir();
+  let writableError;
+  try {
+    ensureWritable(dataDir);
+  } catch (error) {
+    writableError = error instanceof Error ? error.message : String(error);
+  }
+
+  const processBlocked = isLow(processEntry);
+  const runtimeBlocked = isLow(runtimeDirEntry) || isLow(binaryEntry);
+  const dataBlocked = writableError !== undefined;
+
+  if (!processBlocked && !runtimeBlocked && !dataBlocked) {
+    const notes = [];
+    if (isLow(rootEntry)) notes.push('仓库 Low 可继续，外部运行时不继承');
+    if (process.env.BGM_APP_SANDBOX === '0') notes.push('Chromium 沙箱已关闭，仅限临时排障');
+    if (integrity?.source === 'none')
+      notes.push(`完整性读取失败：${integrity.error ?? '未知原因'}`);
+    else if (!binaryEntry || binaryEntry.level === 'unknown')
+      notes.push('Electron 完整性未知，若启动即退出请先运行 npm run doctor');
+    const suffix = notes.length > 0 ? ` ⚠ ${notes.join('；')}` : ' ✓';
+    process.stdout.write(
+      `[环境检查] 进程 ${describeIntegrity(processEntry)} · 仓库 ${describeIntegrity(rootEntry)} · Electron ${describeIntegrity(binaryEntry)} · userData 可写${suffix}\n`
+    );
+    return true;
+  }
+
+  process.stderr.write('\n[环境检查] 桌面启动被环境问题阻止：\n');
+  if (processBlocked) {
+    process.stderr.write(`  当前进程完整性   Low ✗（${integrityDetail(processEntry)}）\n`);
+    process.stderr.write(
+      '  Windows 取调用者与可执行文件的较低级别，Electron 会以 Low 运行并在 ready 前退出（0x80000003）。\n'
+    );
+    process.stderr.write(
+      '  请从普通终端或 Medium 完整性的工具会话启动；不要用 BGM_APP_SANDBOX=0 长期绕过。\n'
+    );
+  }
+  if (runtimeBlocked) {
+    process.stderr.write(
+      `  外部运行时完整性 Low ✗（目录 ${describeIntegrity(runtimeDirEntry)}，electron.exe ${describeIntegrity(binaryEntry)}）\n`
+    );
+    process.stderr.write(
+      `  删除 ${runtime.dir} 后重试；若仍为 Low，用 BGM_ELECTRON_RUNTIME_DIR 指向仓库外的正常目录。\n`
+    );
+  }
+  if (dataBlocked) {
+    process.stderr.write(`  userData 不可写 ✗（${dataDir}：${writableError}）\n`);
+    process.stderr.write('  用 BGM_APP_DATA_DIR 指到可写目录，或修复该目录权限。\n');
+  }
+  return false;
+}
+
 /** 用系统默认浏览器打开地址；失败不影响服务本身。 */
 function openBrowser(url) {
   const command =
@@ -307,9 +413,9 @@ function createProgress() {
     if (!stage || !tty) return;
     const spent = seconds(stage.since);
     // 超过 10 秒才解释「为什么还没好」：前 10 秒读者只会觉得正常。
-    paint(
-      `  ⠹ ${Math.round(spent)}s${spent >= 10 ? ' · 正在加载 Pi 运行时（首次约 20–40 秒）' : ''}`
-    );
+    // 各阶段可以用 hint 说明自己在等什么，默认文案保留给原来最长的宿主启动。
+    const hint = stage.hint ?? '正在加载 Pi 运行时（首次约 20–40 秒）';
+    paint(`  ⠹ ${Math.round(spent)}s${spent >= 10 ? ` · ${hint}` : ''}`);
   }
 
   const stopTicker = () => {
@@ -319,10 +425,10 @@ function createProgress() {
   };
 
   return {
-    begin(label) {
+    begin(label, hint) {
       stopTicker();
       clearLine();
-      stage = { label, since: performance.now() };
+      stage = { label, hint, since: performance.now() };
       if (!tty) {
         stream.write(`[start] ${label}\n`);
         return;
@@ -662,7 +768,7 @@ async function startDesktop(progress, electron, getUrl) {
       : timedOut
         ? 'timeout'
         : 'ready';
-  return { desktop, outcome };
+  return { desktop, outcome, code: desktop.exitCode };
 }
 
 /**
@@ -719,17 +825,43 @@ async function main() {
     progress.fail('找不到前端依赖 vite；请先在仓库根执行 npm install（或 npm run setup）');
     return 1;
   }
+  progress.done('产物与依赖就绪');
+
   let electron;
+  let runtime;
   if (desktopMode) {
-    electron = electronBinary();
-    if (electron === null) {
-      progress.fail(
-        '缺少桌面壳的 Electron 运行时（electron 包未下载二进制）；请先执行：npm run setup'
+    if (process.platform === 'win32') {
+      progress.begin(
+        '准备 Electron 外部运行时（Windows）',
+        '首次会从官方缓存解压 Electron，约 5–15 秒'
       );
-      return 1;
+      try {
+        runtime = await prepareElectronRuntime({
+          log: text => progress.relay(() => process.stderr.write(`  ${text}\n`)),
+          extraPaths: [root, desktopDataDir()]
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        progress.fail(
+          /^\[环境检查\]/.test(message) ? message : `Electron 外部运行时准备失败：${message}`
+        );
+        return 1;
+      }
+      electron = runtime.binary;
+      progress.done(
+        `Electron ${runtime.version} 外部运行时${runtime.reused ? '已就绪（复用）' : '已就绪'}`
+      );
+      if (!checkDesktopEnvironment(runtime)) return 1;
+    } else {
+      electron = electronBinary();
+      if (electron === null) {
+        progress.fail(
+          '缺少桌面壳的 Electron 运行时（electron 包未下载二进制）；请先执行：npm run setup'
+        );
+        return 1;
+      }
     }
   }
-  progress.done('产物与依赖就绪');
 
   const hostPort = await pickPort(options.hostPort);
   const webPort = await pickPort(options.webPort);
@@ -861,8 +993,12 @@ async function main() {
     }
     if (started.outcome === 'failed')
       progress.fail('桌面窗口未能加载页面（原因见上方 electron 日志）');
-    else if (started.outcome === 'exited') progress.fail('桌面窗口启动后立即退出');
-    else if (started.outcome === 'timeout')
+    else if (started.outcome === 'exited') {
+      progress.fail(`桌面窗口启动后立即退出（退出码 ${formatExitCode(started.code)}）`);
+      process.stderr.write(
+        '  若退出码为 0x80000003 / 0xC0000005 且没有任何 [desktop] 日志，先运行 npm run doctor 检查完整性；不要用 BGM_APP_SANDBOX=0 长期绕过。\n'
+      );
+    } else if (started.outcome === 'timeout')
       progress.fail(`${DESKTOP_READY_TIMEOUT_MS / 1000} 秒内未收到窗口加载完成的日志`);
     else progress.done('桌面窗口已打开');
   }

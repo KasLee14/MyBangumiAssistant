@@ -11,6 +11,8 @@ import { createRequire } from 'node:module';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { prepareElectronRuntime } from './tools/electron-runtime.mjs';
+
 function run(command, args, cwd, env) {
   const result = spawnSync(command, args, {
     cwd,
@@ -64,7 +66,7 @@ function nodeAllowed([minMajor, minMinor, minPatch], maxMajor) {
   return patch >= minPatch;
 }
 
-export function bootstrap(argv = process.argv.slice(2)) {
+export async function bootstrap(argv = process.argv.slice(2)) {
   let proxy;
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
@@ -126,12 +128,24 @@ export function bootstrap(argv = process.argv.slice(2)) {
         }
       : undefined
   );
+  // Windows 开发启动实际执行仓库外的完整运行时：仓库目录可能被沙箱工具持续标成 Low，
+  // 只把 exe 拷出来不够（dist 资源也要完整），所以在这里按版本/架构准备一次。
+  if (process.platform === 'win32') {
+    // `--proxy` 原本只传给 electron/install.js；外部运行时首次下载也要走同一条线路。
+    if (proxy) {
+      process.env.ELECTRON_GET_USE_PROXY = '1';
+      process.env.GLOBAL_AGENT_HTTP_PROXY = proxy;
+      process.env.GLOBAL_AGENT_HTTPS_PROXY = proxy;
+    }
+    const runtime = await prepareElectronRuntime({ log: text => console.log(`  ${text}`) });
+    console.log(`Electron 外部运行时：${runtime.dir}（${runtime.version}）`);
+  }
   console.log('Bangumi 应用、前端与桌面壳构建完成。');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    bootstrap();
+    await bootstrap();
   } catch (error) {
     console.error(error instanceof Error ? error.message : '初始化失败。');
     process.exitCode = 1;
