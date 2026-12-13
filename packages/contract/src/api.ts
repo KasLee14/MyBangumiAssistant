@@ -43,6 +43,15 @@ export const API_PATHS = {
   visualBaseline: '/api/visual/baseline',
   visualImage: '/api/visual/image',
   visualRecords: '/api/visual/records',
+  regressionSession: '/api/regression/session',
+  regressionSample: '/api/regression/sample',
+  interactionHistory: '/api/interaction/history',
   interactionCases: '/api/interaction/cases',
-  interactionRun: '/api/interaction/run'
+  interactionRun: '/api/interaction/run',
+  regressionCases: '/api/regression/cases',
+  regressionRun: '/api/regression/run',
+  regressionFull: '/api/regression/full',
+  regressionProgress: '/api/regression/progress',
+  regressionReports: '/api/regression/reports',
+  regressionScene: '/api/regression/scene'
 } as const;

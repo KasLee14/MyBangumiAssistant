@@ -18,12 +18,22 @@ import {
 import { AppError } from '../error/index.js';
 import { evalCatalog, type EvalToolRef } from './eval/index.js';
 import { booleanValue, integerValue, objectValue, textList, textValue } from './http-input.js';
+import { history } from './interaction/history.js';
 import {
   INTERACTION_CASES,
   interactionCatalog,
   runInteractionCases,
   toInteractionRun
 } from './interaction/index.js';
+import {
+  listReports,
+  readReport,
+  regressionCatalog,
+  progress as regressionProgress,
+  runFullRegression,
+  runRegressionCases,
+  sceneImage
+} from './regression/index.js';
 import type { WebSessionManager } from './session-manager.js';
 import type { WebSession } from './session.js';
 import {
@@ -91,7 +101,24 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.evalRun, handleEvalRun],
   [API_PATHS.visualRun, handleVisualRun],
   [API_PATHS.visualApprove, handleVisualApprove],
-  [API_PATHS.interactionRun, handleInteractionRun]
+  [
+    API_PATHS.regressionSession,
+    ({ sessions, clientId }, body) =>
+      sessions.regressionSession(
+        clientId,
+        booleanValue(objectValue(body, '流程会话').close, '释放会话')
+      )
+  ],
+  [
+    API_PATHS.regressionSample,
+    ({ sessions, clientId }, body) =>
+      sessions
+        .selected(clientId)
+        .regressionSample(textValue(objectValue(body, '组件请求').kind, '组件', 64))
+  ],
+  [API_PATHS.interactionRun, handleInteractionRun],
+  [API_PATHS.regressionRun, handleRegressionRun],
+  [API_PATHS.regressionFull, handleRegressionFull]
 ]);
 
 /**
@@ -372,10 +399,42 @@ async function handleInteractionRun(
   const only = caseIdsOf(payload.caseIds);
   const selected =
     only === undefined
-      ? INTERACTION_CASES
+      ? INTERACTION_CASES.filter(item => !item.mode)
       : INTERACTION_CASES.filter(item => only.includes(item.id));
+  if (!selected.length || only?.some(id => !selected.some(item => item.id === id)))
+    throw new AppError('INVALID_INPUT', '存在未知的回归用例');
   const runs = await runInteractionCases({ origin: target, timeoutMs: 60_000, token }, selected);
   return { runs: runs.map(toInteractionRun) };
+}
+
+/** 回归页回传的页面地址：缺省用宿主自己，其他只接受回环地址。 */
+function regressionOrigin(origin: string, body: Record<string, unknown>): string {
+  const target = body.origin === undefined ? origin : textValue(body.origin, '页面地址', 200);
+  if (!isLoopbackOrigin(target)) {
+    throw new AppError('INVALID_INPUT', '回归测试只允许打开本机回环页面。');
+  }
+  return target;
+}
+
+/** 只跑选中的回归用例；不落批次报告。 */
+async function handleRegressionRun({ origin, token }: ApiContext, body: unknown): Promise<unknown> {
+  const payload = objectValue(body, '回归执行');
+  const target = regressionOrigin(origin, payload);
+  const only = caseIdsOf(payload.caseIds);
+  if (only === undefined || only.length === 0)
+    throw new AppError('INVALID_INPUT', '没有选中用例。');
+  const rows = await runRegressionCases(only, { origin: target, timeoutMs: 60_000, token });
+  return { rows };
+}
+
+/** 跑一次全量回归并落一份批次报告。 */
+async function handleRegressionFull(
+  { origin, token }: ApiContext,
+  body: unknown
+): Promise<unknown> {
+  const payload = objectValue(body, '全量回归');
+  const target = regressionOrigin(origin, payload);
+  return await runFullRegression({ origin: target, timeoutMs: 60_000, token });
 }
 
 /** GET 响应：由 HTTP 层按类型写回。 */
@@ -445,6 +504,7 @@ const GET_TABLE: [string, GetHandler][] = [
     API_PATHS.evalProgress,
     context => ({ kind: 'json', body: sessionOf(context).evalProgressView() })
   ],
+  [API_PATHS.interactionHistory, () => ({ kind: 'json', body: history() })],
   [API_PATHS.visualCases, () => ({ kind: 'json', body: visualCatalog() })],
   [
     API_PATHS.interactionCases,
@@ -459,6 +519,32 @@ const GET_TABLE: [string, GetHandler][] = [
       kind: 'json',
       body: visualProgress({ sessionOnly: url.searchParams.get('session') === '1' })
     })
+  ],
+  [API_PATHS.regressionCases, () => ({ kind: 'json', body: regressionCatalog() })],
+  [API_PATHS.regressionProgress, () => ({ kind: 'json', body: regressionProgress() })],
+  [
+    API_PATHS.regressionReports,
+    ({ url }) => {
+      const id = url.searchParams.get('id');
+      if (id === null || id === '') return { kind: 'json', body: { reports: listReports() } };
+      const found = readReport(id);
+      return found === undefined
+        ? { kind: 'text', status: 404, body: '找不到这份回归报告。' }
+        : { kind: 'json', body: found };
+    }
+  ],
+  [
+    API_PATHS.regressionScene,
+    ({ url }) => {
+      const caseId = url.searchParams.get('case') ?? '';
+      if (!/^[A-Za-z0-9@_-]+$/.test(caseId)) {
+        return { kind: 'text', status: 400, body: '示例图参数不合法。' };
+      }
+      const bytes = sceneImage(caseId);
+      return bytes === undefined
+        ? { kind: 'text', status: 404, body: '还没有场景示例图。' }
+        : { kind: 'png', bytes };
+    }
   ],
   [
     API_PATHS.visualBaseline,
