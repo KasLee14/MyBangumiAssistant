@@ -1,12 +1,12 @@
 /**
  * 回归侧栏
  *
- * 职责：按回归用例与分析报告分区导航，底部固定全量回归入口。
+ * 职责：按模板、组件、用户流程与执行记录分区导航，底部固定全量回归入口。
  * 边界：只发起执行，结果与报告由主区展示。
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
-import type { RegressionCaseView } from '@bgm/contract';
+import type { RegressionCatalogView } from '@bgm/contract';
 
 import { loadCatalog, startFullRun, useRegressionRun } from '../../utils/regressionData';
 
@@ -20,34 +20,30 @@ interface RegressionNavProps {
 
 /** 回归侧栏 */
 export function RegressionNav({ current, onNavigate }: RegressionNavProps): ReactNode {
-  const [cases, setCases] = useState<readonly RegressionCaseView[]>([]);
+  const [catalog, setCatalog] = useState<RegressionCatalogView | null>(null);
   const run = useRegressionRun();
   useEffect(() => {
     let alive = true;
     void loadCatalog()
       .then(next => {
-        if (alive) setCases(next.cases);
+        if (alive) setCatalog(next);
       })
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, []);
-  const countOf = (test: (item: RegressionCaseView) => boolean): number =>
-    cases.filter(test).length;
-  const total = cases.length;
+  const scenarios = catalog?.scenarios ?? [];
+  const countOf = (kind: string): number =>
+    scenarios.filter(scene => scene.moduleKind === kind).length;
   const items = [
-    {
-      key: 'component',
-      label: '组件用例',
-      count: countOf(item => item.category === 'replay' || item.category === 'live')
-    },
-    { key: 'mock', label: '模板交互', count: countOf(item => item.category === 'mock') },
-    { key: 'flow', label: '用户流程', count: countOf(item => item.category === 'flow') },
+    { key: 'template', label: '模板', count: countOf('template') },
+    { key: 'component', label: '组件', count: countOf('component') },
+    { key: 'flow', label: '用户流程', count: countOf('flow') },
     { key: 'history', label: '执行记录', count: 0 }
   ];
   const done = run.progress?.done ?? 0;
-  const planned = run.progress?.total ?? total;
+  const planned = run.progress?.total ?? catalog?.cases.length ?? 0;
   return (
     <>
       <nav className="regNav">
@@ -74,19 +70,18 @@ export function RegressionNav({ current, onNavigate }: RegressionNavProps): Reac
             onClick={() => onNavigate(item.key)}
           >
             {item.label}
-            {item.count === 0 ? null : <small>{item.count}</small>}
           </button>
         ))}
       </nav>
       <div className="regEnd">
         <div className="regEndHead">
           <b>全量回归</b>
-          <small>共 {total} 条</small>
+          <small>共 {catalog?.cases.length ?? 0} 条用例</small>
         </div>
         <button
           type="button"
           className="regPrimary regFull"
-          disabled={run.running || total === 0}
+          disabled={run.running || scenarios.length === 0}
           onClick={() => void startFullRun()}
         >
           {run.running ? '全量回归中 · ' + done + '/' + planned : '运行全量回归'}

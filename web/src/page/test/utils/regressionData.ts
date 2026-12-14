@@ -1,7 +1,7 @@
 /**
  * 回归数据与执行
  *
- * 职责：读用例目录、最近结果与批次报告，并推进全量回归进度。
+ * 职责：读目录、检查项最近结果与批次报告，发起检查项执行与全量回归。
  * 边界：只调宿主接口，不在前端判定结果或拼报告。
  */
 import { useSyncExternalStore } from 'react';
@@ -9,9 +9,12 @@ import { useSyncExternalStore } from 'react';
 import type {
   InteractionRecordView,
   RegressionCatalogView,
+  RegressionCheckResultView,
+  RegressionCheckRunView,
   RegressionProgressView,
   RegressionReportListView,
   RegressionReportView,
+  RegressionResultsView,
   RegressionResultView
 } from '@bgm/contract';
 
@@ -20,9 +23,11 @@ import {
   fetchRegressionProgress,
   fetchRegressionReport,
   fetchRegressionReports,
+  fetchRegressionResults,
   fetchScenarioHistory,
   runFullRegression,
-  runRegressionCases
+  runRegressionCases,
+  runRegressionChecks
 } from '../../../utils/api';
 
 /** 进度轮询间隔 */
@@ -45,6 +50,11 @@ export function loadHistory(): Promise<InteractionRecordView[]> {
   return fetchScenarioHistory();
 }
 
+/** 读检查项最近结果：交互历史与视觉产物 */
+export function loadResults(): Promise<RegressionResultsView> {
+  return fetchRegressionResults();
+}
+
 /** 读批次报告清单 */
 export function loadReports(): Promise<RegressionReportListView> {
   return fetchRegressionReports();
@@ -55,10 +65,28 @@ export function loadReport(id: string): Promise<RegressionReportView> {
   return fetchRegressionReport(id);
 }
 
-/** 跑选中的用例并取回结果行 */
+/** 跑选中的原始用例并取回结果行 */
 export async function runCases(ids: readonly string[]): Promise<RegressionResultView[]> {
   const view = await runRegressionCases([...ids]);
   return view.rows;
+}
+
+/** 跑选中的检查项并取回检查项结果 */
+export function runChecks(ids: readonly string[]): Promise<RegressionCheckRunView> {
+  return runRegressionChecks([...ids]);
+}
+
+/** 检查项结果按检查项 ID 合并，较新的覆盖较旧的 */
+export function mergeResults(
+  base: ReadonlyMap<string, RegressionCheckResultView>,
+  rows: readonly RegressionCheckResultView[]
+): Map<string, RegressionCheckResultView> {
+  const next = new Map(base);
+  for (const row of rows) {
+    const old = next.get(row.checkId);
+    if (old === undefined || row.at >= old.at) next.set(row.checkId, row);
+  }
+  return next;
 }
 
 /** 全量回归的界面状态 */

@@ -6,11 +6,18 @@
   min-height: 0;
   padding: 24px 28px 48px;
   overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* 回归页不显示滚动条 */
+.regPage::-webkit-scrollbar {
+  display: none;
 }
 
 /* 主体内容限宽且不压缩；遮罩是整屏浮层，用 where 排除且不抬权重 */
 .regPage > :where(:not(.regOverlay)) {
   flex: none;
+  align-self: center;
   max-width: 1300px;
   margin-inline: auto;
   width: 100%;
@@ -1095,6 +1102,432 @@
   background: var(--bgm-warn);
 }
 
+/* 页面顶部连续比例条 */
+.regRatio {
+  display: flex;
+  height: 6px;
+  margin: 8px 0 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bgm-text-disabled);
+}
+
+/* 比例条分段 */
+.regRatio i {
+  display: block;
+  height: 100%;
+}
+
+/* 比例条通过段 */
+.regRatio i[data-tone='pass'] {
+  width: var(--reg-pass, 0%);
+  background: var(--bgm-success);
+}
+
+/* 比例条失败段 */
+.regRatio i[data-tone='error'] {
+  width: var(--reg-fail, 0%);
+  background: var(--bgm-danger);
+}
+
+/* 场景详情的检查项分类 */
+.regCheckGroup {
+  margin-bottom: 20px;
+  color: var(--side-ink);
+  font: 13px/1.55 var(--bgm-font);
+}
+
+/* 分类标题 */
+.regCheckGroup h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 9px;
+  font: 650 14px/1.5 var(--bgm-font);
+}
+
+/* 分类图标 */
+.regCheckGroup h3 svg {
+  color: var(--side-accent);
+}
+
+/* 分类标题后的延伸线 */
+.regCheckGroup h3::after {
+  flex: 1;
+  height: 1px;
+  margin-left: 5px;
+  background: var(--app-hairline);
+  content: '';
+}
+
+/* 检查项卡片 */
+.regUnit {
+  overflow: hidden;
+  border: 1px solid var(--app-hairline);
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* 检查项之间留白 */
+.regUnit + .regUnit {
+  margin-top: 7px;
+}
+
+/* 展开后的检查项 */
+.regUnit[data-open='true'] {
+  border-color: #ebced1;
+  box-shadow: 0 3px 9px #58222e07;
+}
+
+/* 检查项行 */
+.regCheckRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+/* 检查项名称按钮 */
+.regCheckName {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 折叠箭头 */
+.regCheckName svg {
+  flex: none;
+  color: var(--side-muted);
+  transition: transform 0.14s;
+}
+
+/* 展开后的箭头 */
+.regCheckName[aria-expanded='true'] svg {
+  color: var(--side-accent);
+  transform: rotate(90deg);
+}
+
+/* 名称悬停 */
+.regCheckName:hover {
+  color: var(--side-accent);
+}
+
+/* 状态与运行按钮 */
+.regRunState,
+.regRunOne {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* 状态文案 */
+.regRunState {
+  color: var(--side-muted);
+  font-size: 12px;
+}
+
+/* 状态圆点 */
+.regRunState i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b8b8be;
+}
+
+/* 通过状态点 */
+.regRunState i[data-tone='pass'] {
+  background: var(--bgm-success);
+}
+
+/* 失败状态点 */
+.regRunState i[data-tone='error'] {
+  background: var(--bgm-danger);
+}
+
+/* 阻塞状态点 */
+.regRunState i[data-tone='changed'] {
+  background: var(--bgm-warn);
+}
+
+/* 运行按钮 */
+.regRunOne {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--side-tint);
+  color: var(--side-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+/* 运行按钮悬停 */
+.regRunOne:hover {
+  background: #fbe0e3;
+}
+
+/* 运行按钮禁用 */
+.regRunOne:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 二级步骤 */
+.regSubsteps {
+  margin: 0;
+  padding: 14px 15px 15px;
+  border-top: 1px solid #f4e9ea;
+  background: linear-gradient(115deg, #fdf8f8, #fcfafb);
+  list-style: none;
+}
+
+/* 一条步骤 */
+.regSubsteps > li {
+  position: relative;
+  padding-left: 30px;
+  overflow-wrap: anywhere;
+}
+
+/* 步骤之间 */
+.regSubsteps > li + li {
+  margin-top: 16px;
+}
+
+/* 步骤连线 */
+.regSubsteps > li:not(:last-child)::before {
+  position: absolute;
+  top: 24px;
+  bottom: -13px;
+  left: 10px;
+  width: 1px;
+  background: #ead9dc;
+  content: '';
+}
+
+/* 步骤序号 */
+.regNumber {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 21px;
+  height: 21px;
+  border: 1px solid #efd0d5;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--side-accent);
+  font: 600 12px/19px var(--bgm-font);
+  text-align: center;
+}
+
+/* 步骤动作 */
+.regSubsteps strong {
+  font-weight: 600;
+}
+
+/* 观察点 */
+.regObservations {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  color: #66616a;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* 一条观察点 */
+.regObservations span {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+/* 观察点圆点 */
+.regObservations span::before {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #bd9fa6;
+  content: '';
+  transform: translateY(-2px);
+}
+
+/* 失败事实 */
+.regSubsteps em {
+  display: block;
+  margin-top: 6px;
+  color: var(--bgm-danger);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* 视觉三图大图 */
+.regLargePic {
+  display: block;
+  width: 100%;
+  height: clamp(165px, 29vh, 315px);
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 9px;
+  background: #faf8f8;
+  color: var(--side-ink);
+  cursor: zoom-in;
+}
+
+/* 大图禁用 */
+.regLargePic:disabled {
+  cursor: default;
+}
+
+/* 大图图片 */
+.regLargeImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 大图空态 */
+.regLargeImage[data-empty='true'] {
+  display: grid;
+  place-items: center;
+  color: var(--side-muted);
+  font: var(--app-font-tiny);
+}
+
+/* 三图缩略图 */
+.regFilm {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+/* 缩略图按钮 */
+.regFilm button {
+  padding: 5px 4px 8px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--side-ink);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 选中缩略图 */
+.regFilm button[aria-pressed='true'] {
+  border-color: var(--side-accent);
+  color: var(--side-accent);
+}
+
+/* 缩略图图框 */
+.regFilm button span {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  margin-bottom: 5px;
+  overflow: hidden;
+}
+
+/* 缩略图 */
+.regFilmImage {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* 缩略图空态 */
+.regFilmImage[data-empty='true'] {
+  color: var(--side-muted);
+  font-size: 11px;
+}
+
+/* 三图底部审批行 */
+.regEvidenceFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* 多视觉检查切换 */
+.regVisualPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+/* 输入参数折叠 */
+.regArgsFold {
+  margin-top: 6px;
+}
+
+/* 输入参数标题 */
+.regArgsFold summary {
+  color: var(--side-muted);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 放大层 */
+.regZoom {
+  position: relative;
+  width: 90vw;
+  height: 85vh;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  cursor: zoom-out;
+}
+
+/* 放大层关闭按钮 */
+.regZoomClose {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 4px 9px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--side-ink);
+  font: var(--app-font-tiny);
+  cursor: pointer;
+}
+
+/* 放大层遮罩 */
+.regZoom::backdrop {
+  background: #0008;
+}
+
+/* 放大图片 */
+.regZoomImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 放大空态 */
+.regZoomImage[data-empty='true'] {
+  display: grid;
+  place-items: center;
+  color: var(--side-muted);
+}
+
 /* 移动端切换条 */
 .regPhone {
   display: none;
@@ -1213,5 +1646,33 @@
     position: sticky;
     left: 0;
     background: #fff;
+  }
+}
+
+@media (max-width: 520px) {
+  /* 检查项行 */
+  .regCheckRow {
+    gap: 7px;
+    padding: 7px;
+  }
+
+  /* 运行按钮 */
+  .regRunOne {
+    padding: 5px 6px;
+  }
+
+  /* 运行按钮图标 */
+  .regRunOne svg {
+    display: none;
+  }
+
+  /* 步骤区 */
+  .regSubsteps {
+    padding: 12px;
+  }
+
+  /* 分类标题 */
+  .regCheckGroup h3 {
+    font-size: 13px;
   }
 }

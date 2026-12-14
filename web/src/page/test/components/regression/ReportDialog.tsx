@@ -105,7 +105,7 @@ export function ReportDialog({ report, cases, onOpen, onClose }: ReportDialogPro
     };
   });
   const facts = [
-    ['用例总数', summary.total],
+    ['原始用例数', summary.total],
     ['通过', summary.passed],
     ['失败', summary.failed],
     ['阻塞', summary.blocked]
@@ -132,6 +132,7 @@ export function ReportDialog({ report, cases, onOpen, onClose }: ReportDialogPro
         </>
       }
     >
+      <p className="regSubtle">统计单位为原始执行用例；场景级统计见回归看板。</p>
       <div className="regSummary">
         <div>
           <small>通过率</small>

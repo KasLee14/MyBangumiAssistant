@@ -74,12 +74,14 @@ function caseOf(value: string | null): LabCase {
   return found === undefined ? 'default' : found.key;
 }
 
-/** 取回归页分区，旧链接的参数归到新页面 */
+/** 取回归页分区，旧链接归到新页面 */
 function suiteOf(value: string | null): string {
-  const next = value === 'replay' || value === 'live' || value === 'coverage' ? 'component' : value;
-  if (next === 'component' || next === 'mock' || next === 'flow') return next;
-  if (next === 'history') return next;
-  return 'component';
+  if (value === 'mock' || value === 'template') return 'template';
+  if (value === 'flow') return 'flow';
+  if (value === 'history') return 'history';
+  if (value === 'component' || value === 'replay' || value === 'live' || value === 'coverage')
+    return 'component';
+  return 'template';
 }
 
 /** 测试页 */

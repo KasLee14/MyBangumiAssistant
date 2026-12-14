@@ -42,6 +42,7 @@ export function RunRecords({ reports, loading, onOpen }: RunRecordsProps): React
     <>
       <div className="regTop">
         <h2>执行记录</h2>
+        <p className="regSubtle">每次全量回归落一份报告；统计单位是原始执行用例。</p>
       </div>
       {loading ? (
         <p className="regHint">正在读记录…</p>
@@ -55,7 +56,7 @@ export function RunRecords({ reports, loading, onOpen }: RunRecordsProps): React
                 <th>回归批次</th>
                 <th>结果</th>
                 <th>通过率</th>
-                <th>通过 / 总数</th>
+                <th>通过 / 原始用例</th>
                 <th>失败</th>
                 <th>阻塞</th>
                 <th>耗时</th>
@@ -82,7 +83,7 @@ export function RunRecords({ reports, loading, onOpen }: RunRecordsProps): React
                         {report.blocked > 0 ? <i data-status="blocked" /> : null}
                       </span>
                     </td>
-                    <td data-label="通过 / 总数">
+                    <td data-label="通过 / 原始用例">
                       {report.passed} / {report.total}
                     </td>
                     <td data-label="失败">{report.failed}</td>

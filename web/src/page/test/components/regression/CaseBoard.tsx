@@ -1,32 +1,33 @@
 /**
- * 回归用例面板
+ * 回归场景看板
  *
- * 职责：按业务组件、模板或用户流程分组列出场景卡，支持筛选与批量执行。
- * 边界：只渲染传入的用例与状态；执行由页面发起。
+ * 职责：按模块分组列出场景卡，做场景级筛选、统计与批量执行。
+ * 边界：只渲染传入的场景与状态；执行由页面发起。
  */
 import { useMemo, useState, type ReactNode } from 'react';
 
-import type { RegressionCaseView, RegressionStatus } from '@bgm/contract';
+import type { RegressionCheckView, RegressionScenarioView, RegressionStatus } from '@bgm/contract';
 
 import { sceneUrlOf } from '../../../../utils/api';
 import {
-  caseTitle,
-  CATEGORY_TEXT,
-  componentGroups,
+  checkKindsText,
+  countScenes,
   failingCount,
-  flowGroups,
-  mockGroups,
+  scenarioGroups,
+  sceneMatches,
+  sourcesSummary,
+  sourcesText,
   STATUS_TEXT,
-  type CaseGroupView
+  type RegressionSuite
 } from '../../utils/regression';
-import { Bars, StatusDot } from './parts';
+import { Bars, RatioStrip, StatusDot } from './parts';
 
 /** 页面标题 */
-const SUITES = {
-  component: '组件用例',
-  mock: '模板交互',
+const SUITES: Readonly<Record<RegressionSuite, string>> = {
+  template: '模板',
+  component: '组件',
   flow: '用户流程'
-} as const;
+};
 
 /** 状态筛选 */
 type Filter = RegressionStatus | 'all';
@@ -37,33 +38,23 @@ type Source = 'all' | 'replay' | 'live';
 /** 面板属性 */
 interface CaseBoardProps {
   /** 页面 */
-  suite: keyof typeof SUITES;
-  /** 当前页面用例 */
-  cases: readonly RegressionCaseView[];
+  suite: RegressionSuite;
+  /** 当前页面场景 */
+  scenarios: readonly RegressionScenarioView[];
   /** 是否正在执行 */
   busy: boolean;
-  /** 取用例状态 */
-  statusOf: (view: RegressionCaseView) => RegressionStatus;
+  /** 取场景状态 */
+  statusOf: (scene: RegressionScenarioView) => RegressionStatus;
   /** 打开详情 */
-  onOpen: (view: RegressionCaseView) => void;
-  /** 执行一组用例 */
-  onRun: (views: readonly RegressionCaseView[]) => void;
+  onOpen: (scene: RegressionScenarioView) => void;
+  /** 执行一组检查项 */
+  onRun: (checks: readonly RegressionCheckView[]) => void;
 }
 
-/** 按页面聚合 */
-function groupsOf(
-  suite: keyof typeof SUITES,
-  cases: readonly RegressionCaseView[]
-): CaseGroupView[] {
-  if (suite === 'component') return componentGroups(cases);
-  if (suite === 'mock') return mockGroups(cases);
-  return flowGroups(cases);
-}
-
-/** 用例面板 */
+/** 场景看板 */
 export function CaseBoard({
   suite,
-  cases,
+  scenarios,
   busy,
   statusOf,
   onOpen,
@@ -73,36 +64,35 @@ export function CaseBoard({
   const [source, setSource] = useState<Source>('all');
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<string | null>(null);
-  const groups = useMemo(() => groupsOf(suite, cases), [suite, cases]);
   const all = useMemo(
     () =>
-      cases.filter(item => {
-        if (suite === 'component' && source !== 'all' && item.category !== source) return false;
+      scenarios.filter(scene => {
+        if (scene.moduleKind !== suite) return false;
+        if (suite === 'component' && source !== 'all' && !scene.sources.includes(source))
+          return false;
         return true;
       }),
-    [cases, suite, source]
+    [scenarios, suite, source]
   );
-  const matched = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return all.filter(item => {
-      if (filter !== 'all' && statusOf(item) !== filter) return false;
-      if (!needle) return true;
-      return [item.label, item.groupId, item.note].some(text =>
-        text.toLowerCase().includes(needle)
-      );
-    });
-  }, [all, filter, query, statusOf]);
+  const groups = useMemo(() => scenarioGroups(all, suite), [all, suite]);
+  const matched = useMemo(
+    () =>
+      all.filter(
+        scene => (filter === 'all' || statusOf(scene) === filter) && sceneMatches(scene, query)
+      ),
+    [all, filter, query, statusOf]
+  );
   const visible = useMemo(
     () =>
       groups
-        .map(group => ({ ...group, cases: group.cases.filter(item => matched.includes(item)) }))
-        .filter(group => group.cases.length > 0),
+        .map(group => ({
+          ...group,
+          scenarios: group.scenarios.filter(scene => matched.includes(scene))
+        }))
+        .filter(group => group.scenarios.length > 0),
     [groups, matched]
   );
-  const counts = FILTERS.map(key => ({
-    key,
-    count: key === 'all' ? all.length : all.filter(item => statusOf(item) === key).length
-  }));
+  const counts = countScenes(all, statusOf);
   const openKey = collapsed;
   return (
     <>
@@ -110,33 +100,25 @@ export function CaseBoard({
         <h3>{SUITES[suite]}</h3>
         <span className="testRecordFacts">
           <span>
-            共 <b>{all.length}</b> 条
+            共 <b>{counts.all}</b> 个场景
           </span>
-          <span className="testRecordPass">
-            {all.filter(item => statusOf(item) === 'ok').length} 通过
-          </span>
-          <span className="testRecordFail">
-            {all.filter(item => statusOf(item) === 'fail').length} 失败
-          </span>
-          {all.filter(item => statusOf(item) === 'blocked').length > 0 ? (
-            <span className="regBlocked">
-              {all.filter(item => statusOf(item) === 'blocked').length} 阻塞
-            </span>
-          ) : null}
+          <span className="testRecordPass">{counts.ok} 通过</span>
+          <span className="testRecordFail">{counts.fail} 失败</span>
+          {counts.blocked > 0 ? <span className="regBlocked">{counts.blocked} 阻塞</span> : null}
         </span>
       </div>
-      <Bars statuses={all.map(item => statusOf(item))} />
+      <RatioStrip statuses={all.map(scene => statusOf(scene))} />
       <div className="regFilterLine">
         <div className="testCaseFilters">
-          {counts.map(item => (
+          {FILTERS.map(key => (
             <button
-              key={item.key}
+              key={key}
               type="button"
               className="paramBtn"
-              aria-pressed={filter === item.key}
-              onClick={() => setFilter(item.key)}
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
             >
-              {item.key === 'all' ? '全部' : STATUS_TEXT[item.key]} {item.count}
+              {key === 'all' ? '全部 ' + counts.all : STATUS_TEXT[key] + ' ' + counts[key]}
             </button>
           ))}
         </div>
@@ -160,14 +142,14 @@ export function CaseBoard({
           type="search"
           className="paramInput"
           placeholder="搜索名称或标识"
-          aria-label="搜索用例"
+          aria-label="搜索场景"
           value={query}
           onChange={event => setQuery(event.target.value)}
         />
       </div>
       {visible.length === 0 ? (
         <p className="regEmpty">
-          暂无符合条件的用例。
+          暂无符合条件的场景。
           <button
             type="button"
             className="paramBtn"
@@ -181,75 +163,77 @@ export function CaseBoard({
         </p>
       ) : (
         visible.map(group => {
-          const failing = failingCount(group.cases, statusOf);
-          const pending = group.cases.filter(item => statusOf(item) === 'todo').length;
+          const groupCounts = countScenes(group.scenarios, statusOf);
+          const failing = failingCount(group.scenarios, statusOf);
+          const open = openKey === group.key;
           return (
-            <section key={group.key} className="regGroup" data-open={openKey === group.key}>
+            <section key={group.key} className="regGroup" data-open={open}>
               <button
                 type="button"
                 className="testRecordGroup regGroupHead"
                 data-bad={failing > 0}
-                data-active={openKey === group.key}
-                aria-expanded={openKey === group.key}
-                onClick={() => setCollapsed(openKey === group.key ? null : group.key)}
+                data-active={open}
+                aria-expanded={open}
+                onClick={() => setCollapsed(open ? null : group.key)}
               >
                 <span className="testRecordGroupName">
                   <strong>{group.name}</strong>
                   <span>{group.sub}</span>
                 </span>
-                <Bars statuses={group.cases.map(item => statusOf(item))} />
+                <Bars statuses={group.scenarios.map(scene => statusOf(scene))} />
                 <span className="testRecordGroupCounts">
-                  <span>{group.cases.length} 条</span>
+                  <span>{groupCounts.all} 个场景</span>
                   <span className={failing > 0 ? 'testRecordFail' : ''}>
                     {failing > 0
                       ? failing + ' 未通过'
-                      : pending > 0
-                        ? pending + ' 未运行'
+                      : groupCounts.todo > 0
+                        ? groupCounts.todo + ' 未运行'
                         : '全部通过'}
                   </span>
                 </span>
-                <span className="testRecordGo">{openKey === group.key ? '收起' : '展开'}</span>
+                <span className="testRecordGo">{open ? '收起' : '展开'}</span>
               </button>
-              {openKey === group.key ? (
+              {open ? (
                 <>
                   <div className="regSceneTools">
                     <span className="regSubtle">
-                      {suite === 'component'
-                        ? '样本回放 ' +
-                          group.cases.filter(item => item.category === 'replay').length +
-                          '　真实请求 ' +
-                          group.cases.filter(item => item.category === 'live').length
-                        : '共 ' + group.cases.length + ' 条'}
+                      {groupCounts.all} 个场景 ·{' '}
+                      {sourcesSummary([
+                        ...new Set(group.scenarios.flatMap(scene => scene.sources))
+                      ])}
                     </span>
                     <span className="regSp" />
                     <button
                       type="button"
                       className="paramBtn"
                       disabled={busy}
-                      onClick={() => onRun(group.cases)}
+                      onClick={() => onRun(group.scenarios.flatMap(scene => scene.checks))}
                     >
                       运行本组
                     </button>
                   </div>
                   <div className="regGallery">
-                    {group.cases.map(item => {
-                      const status = statusOf(item);
+                    {group.scenarios.map(scene => {
+                      const status = statusOf(scene);
                       return (
-                        <article key={item.id} className="regScene">
+                        <article key={scene.id} className="regScene">
                           <button
                             type="button"
                             className="regShot"
                             title="查看详情"
-                            onClick={() => onOpen(item)}
+                            onClick={() => onOpen(scene)}
                           >
-                            {item.hasScene ? (
-                              <img src={sceneUrlOf(item.id)} alt={item.label + ' 场景示例'} />
-                            ) : (
+                            {scene.sceneCaseId === undefined ? (
                               <span className="regSceneMissing">无截图</span>
+                            ) : (
+                              <img
+                                src={sceneUrlOf(scene.sceneCaseId)}
+                                alt={scene.label + ' 场景示例'}
+                              />
                             )}
                           </button>
                           <div className="regSceneTitle">
-                            <strong>{caseTitle(item)}</strong>
+                            <strong>{scene.label}</strong>
                             <span className="regSp" />
                             <span className="regState" data-status={status}>
                               <StatusDot status={status} />
@@ -257,16 +241,22 @@ export function CaseBoard({
                             </span>
                           </div>
                           <div className="regSceneFoot">
-                            <span className="regSubtle">{CATEGORY_TEXT[item.category]}</span>
+                            <span className="regSubtle">
+                              {checkKindsText(scene) || sourcesText(scene.sources)}
+                            </span>
                             <span className="regSp" />
-                            <button type="button" className="paramBtn" onClick={() => onOpen(item)}>
+                            <button
+                              type="button"
+                              className="paramBtn"
+                              onClick={() => onOpen(scene)}
+                            >
                               详情
                             </button>
                             <button
                               type="button"
                               className="paramBtn paramAccent"
                               disabled={busy}
-                              onClick={() => onRun([item])}
+                              onClick={() => onRun(scene.checks)}
                             >
                               {status === 'todo' ? '运行' : '重跑'}
                             </button>

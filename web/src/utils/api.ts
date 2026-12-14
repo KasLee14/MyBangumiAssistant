@@ -8,9 +8,11 @@ import {
   API_PATHS,
   type InteractionRecordView,
   type RegressionCatalogView,
+  type RegressionCheckRunView,
   type RegressionProgressView,
   type RegressionReportListView,
   type RegressionReportView,
+  type RegressionResultsView,
   type RegressionResultView
 } from '@bgm/contract';
 
@@ -442,6 +444,11 @@ export function fetchRegressionCases(): Promise<RegressionCatalogView> {
   return get(API_PATHS.regressionCases);
 }
 
+/** 恢复的检查项最近结果 */
+export function fetchRegressionResults(): Promise<RegressionResultsView> {
+  return get(API_PATHS.regressionResults);
+}
+
 /** 全量回归进度 */
 export function fetchRegressionProgress(): Promise<RegressionProgressView> {
   return get(API_PATHS.regressionProgress);
@@ -463,6 +470,12 @@ export function runRegressionCases(caseIds: string[]): Promise<{ rows: Regressio
   return post<typeof payload, { rows: RegressionResultView[] }>(API_PATHS.regressionRun, payload);
 }
 
+/** 跑选中的检查项；不落批次报告 */
+export function runRegressionChecks(checkIds: string[]): Promise<RegressionCheckRunView> {
+  const payload = { checkIds, origin: window.location.origin };
+  return post<typeof payload, RegressionCheckRunView>(API_PATHS.regressionRun, payload);
+}
+
 /** 跑一次全量回归并落一份报告 */
 export function runFullRegression(): Promise<RegressionReportView> {
   return post(API_PATHS.regressionFull, { origin: window.location.origin });
@@ -471,4 +484,28 @@ export function runFullRegression(): Promise<RegressionReportView> {
 /** 用例场景示例图地址 */
 export function sceneUrlOf(caseId: string): string {
   return '.' + API_PATHS.regressionScene + '?case=' + encodeURIComponent(caseId);
+}
+
+/** 视觉基线图地址 */
+export function visualBaselineUrl(component: string, caseId: string): string {
+  return (
+    '.' +
+    API_PATHS.visualBaseline +
+    '?component=' +
+    encodeURIComponent(component) +
+    '&id=' +
+    encodeURIComponent(caseId)
+  );
+}
+
+/** 视觉执行产物地址 */
+export function visualImageUrl(runId: string, name: string): string {
+  return (
+    '.' +
+    API_PATHS.visualImage +
+    '?run=' +
+    encodeURIComponent(runId) +
+    '&name=' +
+    encodeURIComponent(name)
+  );
 }

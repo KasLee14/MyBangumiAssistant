@@ -1,27 +1,31 @@
 /**
  * 回归工作台
  *
- * 职责：装配用例面板、执行记录与报告弹窗，发起执行并刷新状态。
+ * 职责：装配场景看板、执行记录与报告弹窗，发起检查项执行并刷新状态。
  * 边界：结果与报告都由宿主给出；页面只展示与触发。
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type {
-  InteractionRecordView,
-  RegressionCaseView,
+  RegressionCatalogView,
+  RegressionCheckResultView,
+  RegressionCheckView,
   RegressionReportSummaryView,
   RegressionReportView,
   RegressionResultView,
+  RegressionScenarioView,
   RegressionStatus
 } from '@bgm/contract';
 
-import { caseStatus, latestOf, recordStatus } from '../utils/regression';
+import { approveVisualBaseline } from '../../../utils/api';
+import { archiveResultOf, resultOfCheck, sceneStatusOf } from '../utils/regression';
 import {
   loadCatalog,
-  loadHistory,
   loadReport,
   loadReports,
-  runCases,
+  loadResults,
+  mergeResults,
+  runChecks,
   startFullRun,
   useRegressionRun
 } from '../utils/regressionData';
@@ -30,68 +34,12 @@ import { CaseDetail } from './regression/CaseDetail';
 import { ReportDialog } from './regression/ReportDialog';
 import { RunRecords } from './regression/RunRecords';
 
-/** 一页用例 */
-type Suite = 'component' | 'mock' | 'flow';
-
 /** 详情状态 */
 interface DetailState {
-  /** 当前用例 */
-  view: RegressionCaseView;
+  /** 当前场景 */
+  scene: RegressionScenarioView;
   /** 从报告打开时带上那次快照 */
   archive: RegressionResultView | null;
-}
-
-/** 详情里的结论 */
-interface DetailFacts {
-  /** 结论 */
-  status: RegressionStatus;
-  /** 逐步骤结果 */
-  steps: RegressionResultView['steps'];
-  /** 失败说明 */
-  message?: string;
-  /** 耗时 */
-  ms: number;
-  /** 完成时间 */
-  at: number;
-}
-
-/** 取一条用例的展示事实：历史快照优先，其次最近一次执行 */
-function factsOf(
-  view: RegressionCaseView,
-  archive: RegressionResultView | null,
-  records: readonly InteractionRecordView[],
-  reportRows: readonly RegressionResultView[]
-): DetailFacts {
-  if (archive !== null) {
-    return {
-      status: archive.status,
-      steps: archive.steps,
-      ms: archive.ms,
-      at: archive.at,
-      ...(archive.message === undefined ? {} : { message: archive.message })
-    };
-  }
-  const record = latestOf(view.id, records);
-  const report = reportRows.find(item => item.caseId === view.id);
-  if (record !== undefined && (report === undefined || record.at >= report.at)) {
-    return {
-      status: recordStatus(record),
-      steps: record.steps,
-      ms: record.ms,
-      at: record.at,
-      ...(record.message === undefined ? {} : { message: record.message })
-    };
-  }
-  if (report !== undefined) {
-    return {
-      status: report.status,
-      steps: report.steps,
-      ms: report.ms,
-      at: report.at,
-      ...(report.message === undefined ? {} : { message: report.message })
-    };
-  }
-  return { status: 'todo', steps: [], ms: 0, at: 0 };
 }
 
 /** 回归工作台属性 */
@@ -102,38 +50,66 @@ interface RegressionProps {
   onNavigate: (suite: string) => void;
 }
 
+/** 报告行对应的场景；目录里没有时按报告行兜底 */
+function sceneOfRow(
+  row: RegressionResultView,
+  scenarios: readonly RegressionScenarioView[]
+): RegressionScenarioView {
+  const found = scenarios.find(scene => scene.checks.some(check => check.caseId === row.caseId));
+  if (found !== undefined) return found;
+  return {
+    id: 'archive:' + row.caseId,
+    moduleId: 'archive',
+    moduleKind: row.category === 'flow' ? 'flow' : 'component',
+    moduleKey: row.groupId,
+    label: row.label,
+    note: '这条用例已不在当前清单里，只保留那次执行的结论。',
+    sources: ['sample'],
+    checks: [
+      {
+        id: row.caseId + '#archive',
+        kind: 'interaction',
+        title: row.label,
+        source: 'sample',
+        caseId: row.caseId,
+        steps: []
+      }
+    ],
+    args: {}
+  };
+}
+
+/** 归档行的整体状态 */
+function archiveStatus(row: RegressionResultView): RegressionStatus {
+  return row.status;
+}
+
 /** 回归工作台 */
 export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
   const run = useRegressionRun();
-  const [cases, setCases] = useState<readonly RegressionCaseView[] | null>(null);
-  const [records, setRecords] = useState<readonly InteractionRecordView[]>([]);
-  const [reportRows, setReportRows] = useState<readonly RegressionResultView[]>([]);
+  const [catalog, setCatalog] = useState<RegressionCatalogView | null>(null);
+  const [stored, setStored] = useState<readonly RegressionCheckResultView[]>([]);
+  const [live, setLive] = useState<ReadonlyMap<string, RegressionCheckResultView>>(() => new Map());
   const [reports, setReports] = useState<readonly RegressionReportSummaryView[]>([]);
   const [busy, setBusy] = useState(false);
   const [loadingReports, setLoadingReports] = useState(true);
   const [problem, setProblem] = useState('');
   const [detail, setDetail] = useState<DetailState | null>(null);
   const [report, setReport] = useState<RegressionReportView | null>(null);
+  const [runningChecks, setRunningChecks] = useState<ReadonlySet<string>>(() => new Set());
   const finished = useRef(0);
 
-  /** 重新读目录、最近结果与批次报告 */
+  /** 重新读目录、检查项结果与批次报告 */
   const reload = useCallback(async (): Promise<void> => {
-    const [catalog, history, list] = await Promise.all([
+    const [nextCatalog, results, list] = await Promise.all([
       loadCatalog(),
-      loadHistory(),
+      loadResults(),
       loadReports()
     ]);
-    setCases(catalog.cases);
-    setRecords(history);
+    setCatalog(nextCatalog);
+    setStored(results.results);
     setReports(list.reports);
     setLoadingReports(false);
-    const newest = list.reports[0];
-    if (newest === undefined) {
-      setReportRows([]);
-      return;
-    }
-    const latest = await loadReport(newest.id).catch(() => null);
-    setReportRows(latest?.rows ?? []);
   }, []);
 
   useEffect(() => {
@@ -157,27 +133,53 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
   }, [run.finishedAt, reload, onNavigate]);
 
   const statusOf = useCallback(
-    (view: RegressionCaseView): RegressionStatus => caseStatus(view, records, reportRows),
-    [records, reportRows]
+    (scene: RegressionScenarioView): RegressionStatus => sceneStatusOf(scene, live, stored),
+    [live, stored]
   );
 
-  /** 执行一组用例，完成后刷新状态 */
+  const resultOf = useCallback(
+    (check: RegressionCheckView): RegressionCheckResultView | undefined =>
+      resultOfCheck(check, live, stored),
+    [live, stored]
+  );
+
+  /** 执行一组检查项，完成后合并本次结果并刷新持久化结果 */
   const execute = useCallback(
-    async (views: readonly RegressionCaseView[]): Promise<void> => {
-      if (!views.length) return;
+    async (checks: readonly RegressionCheckView[]): Promise<void> => {
+      if (checks.length === 0 || busy) return;
       setBusy(true);
       setProblem('');
+      setRunningChecks(new Set(checks.map(check => check.id)));
       try {
-        await runCases(views.map(view => view.id));
-        await reload();
+        const result = await runChecks(checks.map(check => check.id));
+        setLive(previous => mergeResults(previous, result.results));
+        const next = await loadResults();
+        setStored(next.results);
       } catch (error) {
         setProblem(error instanceof Error ? error.message : String(error));
       } finally {
+        setRunningChecks(new Set());
         setBusy(false);
       }
     },
-    [reload]
+    [busy]
   );
+
+  /** 批准一次视觉结果为基线 */
+  const approve = useCallback(async (check: RegressionCheckView, runId: string): Promise<void> => {
+    try {
+      const result = await approveVisualBaseline(check.caseId, runId);
+      if (!result.ok) {
+        setProblem(result.message ?? '批准失败。');
+        return;
+      }
+      setProblem('');
+      const next = await loadResults();
+      setStored(next.results);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    }
+  }, []);
 
   const openReport = useCallback(async (id: string): Promise<void> => {
     try {
@@ -187,17 +189,29 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
     }
   }, []);
 
-  const all = useMemo(() => cases ?? [], [cases]);
-  const page = suite === 'history' ? suite : (suite as Suite);
-  const boardCases = useMemo(() => {
-    if (page === 'component')
-      return all.filter(item => item.category === 'replay' || item.category === 'live');
-    if (page === 'mock') return all.filter(item => item.category === 'mock');
-    if (page === 'flow') return all.filter(item => item.category === 'flow');
-    return all;
-  }, [all, page]);
-  const detailFacts =
-    detail === null ? null : factsOf(detail.view, detail.archive, records, reportRows);
+  const page =
+    suite === 'history'
+      ? 'history'
+      : suite === 'template' || suite === 'flow'
+        ? suite
+        : 'component';
+  const scenarios = useMemo(() => catalog?.scenarios ?? [], [catalog]);
+  const detailResultOf = useCallback(
+    (check: RegressionCheckView): RegressionCheckResultView | undefined => {
+      if (detail !== null && detail.archive !== null) {
+        const archived = archiveResultOf(check, detail.archive);
+        if (archived !== undefined) return archived;
+      }
+      return resultOf(check);
+    },
+    [detail, resultOf]
+  );
+  const detailStatus: RegressionStatus =
+    detail === null
+      ? 'todo'
+      : detail.archive !== null
+        ? archiveStatus(detail.archive)
+        : statusOf(detail.scene);
   const active = busy || run.running;
   return (
     <div className="regPage">
@@ -208,7 +222,8 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
       )}
       {run.running ? (
         <p role="status" className="regRunLine">
-          全量回归进行中 · {run.progress?.done ?? 0}/{run.progress?.total ?? all.length}
+          全量回归进行中 · {run.progress?.done ?? 0}/
+          {run.progress?.total ?? catalog?.cases.length ?? 0}
           ，报告会在这批结束后生成。
         </p>
       ) : null}
@@ -218,8 +233,8 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
           value={page}
           onChange={event => onNavigate(event.target.value)}
         >
-          <option value="component">组件用例</option>
-          <option value="mock">模板交互</option>
+          <option value="template">模板</option>
+          <option value="component">组件</option>
           <option value="flow">用户流程</option>
           <option value="history">执行记录</option>
         </select>
@@ -227,18 +242,18 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
         <button
           type="button"
           className="regPrimary"
-          disabled={active || cases === null}
+          disabled={active || catalog === null}
           onClick={() => void startFullRun()}
         >
           {run.running
             ? '全量回归中 · ' +
               (run.progress?.done ?? 0) +
               '/' +
-              (run.progress?.total ?? all.length)
+              (run.progress?.total ?? catalog?.cases.length ?? 0)
             : '运行全量回归'}
         </button>
       </div>
-      {cases === null ? (
+      {catalog === null ? (
         <p className="regHint">正在读用例…</p>
       ) : page === 'history' ? (
         <RunRecords reports={reports} loading={loadingReports} onOpen={id => void openReport(id)} />
@@ -246,58 +261,36 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
         <CaseBoard
           key={page}
           suite={page}
-          cases={boardCases}
+          scenarios={scenarios}
           busy={active}
           statusOf={statusOf}
-          onOpen={view => setDetail({ view, archive: null })}
-          onRun={views => void execute(views)}
+          onOpen={scene => setDetail({ scene, archive: null })}
+          onRun={checks => void execute(checks)}
         />
       )}
       {report === null ? null : (
         <ReportDialog
           key={report.summary.id}
           report={report}
-          cases={all}
-          onOpen={row => setDetail({ view: viewOfDetail(row, all), archive: row })}
+          cases={catalog?.cases ?? []}
+          onOpen={row => setDetail({ scene: sceneOfRow(row, scenarios), archive: row })}
           onClose={() => setReport(null)}
         />
       )}
-      {detail === null || detailFacts === null ? null : (
+      {detail === null ? null : (
         <CaseDetail
-          key={detail.view.id + (detail.archive?.at ?? '')}
-          view={detail.view}
-          status={detailFacts.status}
-          steps={detailFacts.steps}
-          message={detailFacts.message}
-          ms={detailFacts.ms}
-          at={detailFacts.at}
+          key={detail.scene.id + (detail.archive?.at ?? '')}
+          scene={detail.scene}
+          status={detailStatus}
+          resultOf={detailResultOf}
+          runningOf={check => runningChecks.has(check.id)}
+          busy={active}
           archive={detail.archive !== null}
-          running={active}
-          onRun={() => void execute([detail.view])}
+          onRun={checks => void execute(checks)}
+          onApprove={(check, runId) => void approve(check, runId)}
           onClose={() => setDetail(null)}
         />
       )}
     </div>
-  );
-}
-
-/** 报告行对应的当前用例；目录里已没有时按报告行兜底 */
-function viewOfDetail(
-  row: RegressionResultView,
-  cases: readonly RegressionCaseView[]
-): RegressionCaseView {
-  const found = cases.find(item => item.id === row.caseId);
-  return (
-    found ?? {
-      id: row.caseId,
-      category: row.category,
-      groupId: row.groupId,
-      scope: 'component',
-      label: row.label,
-      note: '这条用例已不在当前清单里，只保留那次执行的结论。',
-      steps: row.steps.map(step => step.label),
-      args: {},
-      hasScene: false
-    }
   );
 }
