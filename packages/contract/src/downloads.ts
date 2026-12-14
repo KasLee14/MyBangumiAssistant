@@ -209,6 +209,16 @@ export interface DownloadRevealView {
   message: string | null;
 }
 
+/** 移出一条任务的结果 */
+export interface DownloadRemoveView {
+  /** 是否已从记录里移除 */
+  removed: boolean;
+  /** 是否同时删除了 qBittorrent 任务 */
+  removedTask: boolean;
+  /** 状态说明；成功为 null */
+  message: string | null;
+}
+
 /** 修改订阅下载规则 */
 export interface SubscriptionUpdatePayload {
   /** Bangumi 条目 ID */

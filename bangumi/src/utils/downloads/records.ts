@@ -137,6 +137,15 @@ export function upsertRecord(agentDir: string, record: DownloadRecord): Download
   return next;
 }
 
+/** 删除一条记录；返回是否真的删掉 */
+export function removeRecord(agentDir: string, releaseId: string): boolean {
+  const records = readRecords(agentDir);
+  const next = records.filter(record => record.releaseId !== releaseId);
+  if (next.length === records.length) return false;
+  writeRecords(agentDir, next);
+  return true;
+}
+
 /** 按 Info Hash 找一条已提交记录 */
 export function findByHash(
   records: readonly DownloadRecord[],

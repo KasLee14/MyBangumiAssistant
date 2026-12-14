@@ -164,6 +164,7 @@ export function planDownloads(
 ): DownloadPlan {
   const scoped = candidates.filter(candidate => {
     if (candidate.episodeNumber === null) return false;
+    if (context.ignoredReleaseIds.has(candidate.release.releaseId)) return false;
     if (!matchesRule(candidate, config)) return false;
     if (config.scope === 'latest' && context.firstRun) return true;
     return inScope(candidate, config, new Set(config.baselineReleaseIds));

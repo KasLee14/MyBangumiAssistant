@@ -33,6 +33,8 @@ export interface QbGateway {
   pause(hashes: readonly string[]): Promise<void>;
   /** 继续任务 */
   resume(hashes: readonly string[]): Promise<void>;
+  /** 删除任务；deleteFiles 决定是否连文件一起删 */
+  delete(hashes: readonly string[], deleteFiles: boolean): Promise<void>;
 }
 
 /** 按设置造 qB 网关 */
@@ -70,6 +72,8 @@ export interface PlanContext {
   records: readonly DownloadRecord[];
   /** qBittorrent 中现存的 hash，小写十六进制 */
   activeHashes: ReadonlySet<string>;
+  /** 用户已移出的资源 ID */
+  ignoredReleaseIds: ReadonlySet<string>;
   /** 规则是否还没跑过首次检查 */
   firstRun: boolean;
 }

@@ -7,6 +7,7 @@ import {
   type CustomProviderView,
   type DownloadAddView,
   type DownloadConnectionView,
+  type DownloadRemoveView,
   type DownloadRevealView,
   type DownloadScope,
   type DownloadSettingsPayload,
@@ -124,6 +125,7 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.downloadResume, handleDownloadResume],
   [API_PATHS.downloadRetry, handleDownloadRetry],
   [API_PATHS.downloadReveal, handleDownloadReveal],
+  [API_PATHS.downloadRemove, handleDownloadRemove],
   [API_PATHS.evalRun, handleEvalRun],
   [API_PATHS.visualRun, handleVisualRun],
   [API_PATHS.visualApprove, handleVisualApprove],
@@ -529,6 +531,20 @@ async function handleDownloadReveal(
 ): Promise<DownloadRevealView> {
   const payload = objectValue(body, '查看保存目录');
   return sessions.services.revealDownload(textValue(payload.releaseId, '资源 ID', 120));
+}
+
+/** 移出一条任务；是否删文件由弹窗里的勾选项决定。 */
+async function handleDownloadRemove(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<DownloadRemoveView> {
+  const payload = objectValue(body, '移出任务');
+  const deleteFiles =
+    payload.deleteFiles === undefined ? false : booleanValue(payload.deleteFiles, '删除文件');
+  return await sessions.services.removeDownload(
+    textValue(payload.releaseId, '资源 ID', 120),
+    deleteFiles
+  );
 }
 
 /** 删除订阅；只删本地记录。 */

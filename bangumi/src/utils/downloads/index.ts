@@ -23,6 +23,13 @@ export {
   normalizeInfoHash
 } from './dedupe.js';
 export {
+  clearIgnored,
+  ignoreRelease,
+  ignoredIdsOf,
+  readIgnored,
+  type IgnoredRelease
+} from './ignored.js';
+export {
   flattenCandidates,
   inScope,
   matchesKeywords,
@@ -34,7 +41,7 @@ export {
   releaseViewOf,
   scopeLabel
 } from './matcher.js';
-export { readRecords, upsertRecord, writeRecords } from './records.js';
+export { readRecords, removeRecord, upsertRecord, writeRecords } from './records.js';
 export { DownloadScheduler } from './scheduler.js';
 export { DownloadsService, type DownloadsServiceOptions } from './service.js';
 export type {

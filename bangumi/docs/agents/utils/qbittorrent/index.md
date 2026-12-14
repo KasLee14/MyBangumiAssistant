@@ -10,7 +10,7 @@
 
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
-| `bangumi/src/utils/qbittorrent/client.ts` | `QbClient`：`test()` / `add()` / `list()` / `pause()` / `resume()`，登录去重、SID 缓存、403/401 重登一次、超时与网络错误翻译成中文 `AppError`；停启接口按 qB 5.x 的 `stop/start` 优先、旧版 `pause/resume` 兜底 | 改认证、请求重试、添加任务、任务字段或停启 |
+| `bangumi/src/utils/qbittorrent/client.ts` | `QbClient`：`test()` / `add()` / `list()` / `pause()` / `resume()` / `delete()`，登录去重、SID 缓存、403/401 重登一次、超时与网络错误翻译成中文 `AppError`；停启接口按 qB 5.x 的 `stop/start` 优先、旧版 `pause/resume` 兜底；删除任务用 `/api/v2/torrents/delete`，`deleteFiles` 由调用方决定 | 改认证、请求重试、添加任务、任务字段、停启或删除 |
 | `bangumi/src/utils/qbittorrent/settings.ts` | `readDownloadSettings` / `writeDownloadSettings` / `settingsFromPayload` / `readQbPassword` / `writeQbPassword` / `normalizeBaseUrl` | 改设置文件、密码存储或地址校验 |
 | `bangumi/src/utils/qbittorrent/downloads.ts` | `sanitizeFolderName` / `folderNameFor` / `prepareSavePath` / `isInsideRoot`：Windows 非法字符、保留名、路径越界与建目录 | 改番名目录、保存路径规则 |
 | `bangumi/src/utils/qbittorrent/torrents.ts` | `progressOf`：qB 状态名压成 `submitted` / `downloading` / `completed` / `paused` / `failed` | 改任务状态映射 |
@@ -36,4 +36,4 @@
 
 ## 边界
 
-不覆盖：订阅规则、去重与调度（[downloads](../downloads/index.md)）；订阅文件读写（[web](../web/index.md)）；启动或停止 qBittorrent 进程、删除任务、系统通知与云盘转存。停启只做单任务暂停与继续，不改全局队列参数。
+不覆盖：订阅规则、去重与调度（[downloads](../downloads/index.md)）；订阅文件读写（[web](../web/index.md)）；启动或停止 qBittorrent 进程、系统通知与云盘转存。停启只做单任务暂停与继续，不改全局队列参数；删除只由 downloads 域的「移出」调用，是否连带删文件由调用方传入的勾选项决定。

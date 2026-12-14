@@ -214,6 +214,23 @@ export class QbClient {
     await this.action(['/api/v2/torrents/start', '/api/v2/torrents/resume'], hashes, '继续');
   }
 
+  /** 删除任务；deleteFiles 决定是否连文件一起删 */
+  async delete(hashes: readonly string[], deleteFiles: boolean): Promise<void> {
+    if (hashes.length === 0) throw new AppError('INVALID_INPUT', '没有指定要删除的任务。');
+    const body = new URLSearchParams({
+      hashes: hashes.join('|'),
+      deleteFiles: deleteFiles ? 'true' : 'false'
+    });
+    const response = await this.request('/api/v2/torrents/delete', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: body.toString()
+    });
+    if (!response.ok) {
+      throw new AppError('QB_HTTP_ERROR', `qBittorrent 删除任务失败（HTTP ${response.status}）。`);
+    }
+  }
+
   /** 依次尝试候选接口，第一个非 404 的结果算数 */
   private async action(
     paths: readonly string[],

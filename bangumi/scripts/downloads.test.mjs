@@ -81,7 +81,7 @@ function ruleOf(overrides = {}) {
 
 /** 造一份 qB 假网关 */
 function fakeQb(options = {}) {
-  const calls = { add: [], list: 0, pause: [], resume: [] };
+  const calls = { add: [], list: 0, pause: [], resume: [], delete: [] };
   const torrents = [];
   let failAdds = options.failAdds ?? 0;
   return {
@@ -132,6 +132,12 @@ function fakeQb(options = {}) {
         calls.resume.push([...hashes]);
         for (const torrent of torrents) {
           if (hashes.includes(torrent.hash)) torrent.state = 'downloading';
+        }
+      },
+      async delete(hashes, deleteFiles) {
+        calls.delete.push({ hashes: [...hashes], deleteFiles });
+        for (let index = torrents.length - 1; index >= 0; index -= 1) {
+          if (hashes.includes(torrents[index].hash)) torrents.splice(index, 1);
         }
       }
     }
@@ -244,6 +250,7 @@ test('指定字幕组不在展示前三也能命中', () => {
     bgmId: 1,
     records: [],
     activeHashes: new Set(),
+    ignoredReleaseIds: new Set(),
     firstRun: true
   });
   assert.deepEqual(
@@ -264,6 +271,7 @@ test('多个字幕组的同一集只规划一个版本', () => {
     bgmId: 1,
     records: [],
     activeHashes: new Set(),
+    ignoredReleaseIds: new Set(),
     firstRun: true
   });
   assert.equal(plan.candidates.length, 1);
@@ -295,7 +303,7 @@ test('系列编号对照把本季集数换算成绝对集数', () => {
   const plan = planDownloads(
     configFromRule(ruleOf({ scope: 'from', startEpisode: 59 }), [], null, null),
     candidates,
-    { bgmId: 1, records: [], activeHashes: new Set(), firstRun: true }
+    { bgmId: 1, records: [], activeHashes: new Set(), ignoredReleaseIds: new Set(), firstRun: true }
   );
   assert.equal(plan.candidates.length, 1);
 });
@@ -744,6 +752,82 @@ test('保存目录不在下载根目录内时只回路径不打开', async () =>
     assert.equal(inside.path, record.savePath);
     assert.equal(inside.opened, true);
     assert.deepEqual(box.revealed, [record.savePath]);
+  } finally {
+    box.close();
+  }
+});
+
+test('移出已完成任务时删 qB 任务但保留文件', async () => {
+  const box = sandbox(
+    resourcesOf([{ slug: 'a', name: 'A', items: [releaseOf('rel_done', 1, 'A')] }])
+  );
+  try {
+    await box.service.addSubscription({ bgmId: 40, name: '测试番' });
+    const added = await box.service.addManual(40, 'rel_done');
+    const torrent = box.qb.torrents.find(item => item.hash === added.record.infoHash);
+    torrent.state = 'uploading';
+    torrent.progress = 1;
+    const view = await box.service.view();
+    assert.equal(view.records[0].status, 'completed');
+    const result = await box.service.remove('rel_done', false);
+    assert.equal(result.removed, true);
+    assert.equal(result.removedTask, true);
+    assert.equal(result.message, null);
+    assert.equal(box.qb.calls.delete.length, 1);
+    assert.equal(box.qb.calls.delete[0].deleteFiles, false);
+    assert.equal(readRecords(box.agentDir).length, 0);
+  } finally {
+    box.close();
+  }
+});
+
+test('移出未完成任务时按勾选删除文件', async () => {
+  const box = sandbox(
+    resourcesOf([{ slug: 'a', name: 'A', items: [releaseOf('rel_half', 1, 'A')] }])
+  );
+  try {
+    await box.service.addSubscription({ bgmId: 41, name: '测试番' });
+    await box.service.addManual(41, 'rel_half');
+    const result = await box.service.remove('rel_half', true);
+    assert.equal(result.removedTask, true);
+    assert.equal(box.qb.calls.delete[0].deleteFiles, true);
+    assert.equal(readRecords(box.agentDir).length, 0);
+  } finally {
+    box.close();
+  }
+});
+
+test('移出不勾选删除时保留未完成文件', async () => {
+  const box = sandbox(
+    resourcesOf([{ slug: 'a', name: 'A', items: [releaseOf('rel_keepfiles', 1, 'A')] }])
+  );
+  try {
+    await box.service.addSubscription({ bgmId: 43, name: '测试番' });
+    await box.service.addManual(43, 'rel_keepfiles');
+    const result = await box.service.remove('rel_keepfiles', false);
+    assert.equal(result.removedTask, true);
+    assert.equal(box.qb.calls.delete[0].deleteFiles, false);
+    assert.equal(readRecords(box.agentDir).length, 0);
+  } finally {
+    box.close();
+  }
+});
+
+test('移出自动下载的资源后检查不再加回', async () => {
+  const base = [releaseOf('rel_again', 1, 'A')];
+  const box = sandbox(resourcesOf([{ slug: 'a', name: 'A', items: base }]));
+  try {
+    await box.service.addSubscription({
+      bgmId: 42,
+      name: '测试番',
+      download: ruleOf({ scope: 'from', startEpisode: 1 })
+    });
+    assert.equal(box.qb.calls.add.length, 1);
+    const result = await box.service.remove('rel_again', false);
+    assert.equal(result.removed, true);
+    const checked = await box.service.checkSubscription(42);
+    assert.equal(checked.added, 0);
+    assert.equal(box.qb.calls.add.length, 1);
   } finally {
     box.close();
   }

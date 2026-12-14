@@ -13,10 +13,11 @@
 | `bangumi/src/utils/downloads/config.ts` | 订阅快照、下载规则/配置规整、`baseSubscriptionItem` | 改订阅字段兼容或快照裁剪 |
 | `bangumi/src/utils/downloads/matcher.ts` | `parseEpisode` / `flattenCandidates` / `matchesRule` / `planDownloads` / `previewReleases` / `optionsOf` | 改集数识别、筛选、范围与预览 |
 | `bangumi/src/utils/downloads/dedupe.ts` | 磁力与种子 Info Hash、Base32 归一、`hashSetOf` | 改种子级去重 |
-| `bangumi/src/utils/downloads/records.ts` | `bgm-download-records.json` 读写与按 `releaseId` 覆盖；带 `image` / `resolution` / `size` / `failureStage` | 改记录格式或上限 |
+| `bangumi/src/utils/downloads/ignored.ts` | `bgm-download-ignored.json` 读写：`ignoreRelease` / `ignoredIdsOf` / `clearIgnored`；上限 500 条按加入时间淘汰 | 改已移出资源的记录或自动检查的跳过范围 |
+| `bangumi/src/utils/downloads/records.ts` | `bgm-download-records.json` 读写与按 `releaseId` 覆盖、删除；带 `image` / `resolution` / `size` / `failureStage` | 改记录格式或上限 |
 | `bangumi/src/utils/downloads/reveal.ts` | 在系统文件管理器里定位保存目录；只打开已存在目录 | 改打开目录的方式 |
 | `bangumi/src/utils/downloads/scheduler.ts` | 启动检查与定时检查，关闭时清理定时器 | 改检查节奏 |
-| `bangumi/src/utils/downloads/service.ts` | `DownloadsService`：订阅新增/改规则/立即检查/手动刷新/单条检查/**未订阅的手动下载**/**资源列表**/**暂停/继续/重试/定位目录**/进度同步/调度 | 改整条下载链路 |
+| `bangumi/src/utils/downloads/service.ts` | `DownloadsService`：订阅新增/改规则/立即检查/手动刷新/单条检查/**未订阅的手动下载**/**资源列表**/**暂停/继续/重试/移出/定位目录**/进度同步/调度 | 改整条下载链路 |
 | `bangumi/src/utils/downloads/types.ts` | 候选、qB 网关、订阅存储注入与计划形状 | 改内部依赖 |
 | `bangumi/src/utils/downloads/index.ts` | 域出口 | 跨域引用 |
 
@@ -57,6 +58,12 @@
 - **规则**：暂停 / 继续先调 qB，再按 qB 的 `list()` 结果回写状态；重试先看 qB 里是否已有该 hash 的任务（有就继续，没有就重新提交）；qB 里找不到的任务标记 `failed` 且 `failureStage='task'`。`paused` 也纳入每轮同步，外部恢复能被动看到。
 - **为什么**：只在本地改状态会让界面与下载器脱节，用户以为暂停了其实还在下。
 
+**8. 移出先删任务再删记录，移出的资源不再自动加回。**
+
+- **规则**：移出时按 hash 调 qB 删除任务，是否连带删除文件由调用方传入（弹窗里的「同时删除本地文件」勾选项，未完成默认勾选、已完成默认不勾）；qB 不可达时仍删本机记录并回一句提示；随后删记录、把 `releaseId` 写进 `bgm-download-ignored.json`。自动检查规划时跳过已移出的资源；删除订阅时清掉该订阅的移出记录。
+- **为什么**：只删记录会让 qB 任务在后台继续跑，界面以为停了；不记忽略，开启自动下载的订阅下一轮就把同一集加回来。
+- **后果**：忽略表按 500 条上限淘汰；手动重新下载不受忽略表限制。
+
 ## 边界
 
-不覆盖：qB HTTP 细节（[qbittorrent](../qbittorrent/index.md)）；订阅文件读写与 HTTP 命令（[web](../web/index.md)）；前端海报墙与进度条（`web/src/page/mainPage/`）；扫描本地文件、自动启动 qB、云盘转存、删除任务与系统通知。
+不覆盖：qB HTTP 细节（[qbittorrent](../qbittorrent/index.md)）；订阅文件读写与 HTTP 命令（[web](../web/index.md)）；前端海报墙与进度条（`web/src/page/mainPage/`）；扫描本地文件、自动启动 qB、云盘转存与系统通知。

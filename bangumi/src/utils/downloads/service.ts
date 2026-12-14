@@ -12,6 +12,7 @@ import type {
   DownloadAddView,
   DownloadConnectionView,
   DownloadRecord,
+  DownloadRemoveView,
   DownloadRevealView,
   DownloadSettingsPayload,
   DownloadSettingsView,
@@ -53,8 +54,9 @@ import {
   withSnapshot
 } from './config.js';
 import { hashSetOf, infoHashOfMagnet, infoHashOfTorrent } from './dedupe.js';
+import { ignoredIdsOf, ignoreRelease } from './ignored.js';
 import { flattenCandidates, optionsOf, planDownloads, previewReleases } from './matcher.js';
-import { readRecords, upsertRecord, writeRecords } from './records.js';
+import { readRecords, removeRecord, upsertRecord, writeRecords } from './records.js';
 import { isDirectory, revealFolder } from './reveal.js';
 import { DownloadScheduler } from './scheduler.js';
 import type {
@@ -475,6 +477,30 @@ export class DownloadsService {
     return await this.queue(this.targetOf(record.bgmId), candidate, record.source);
   }
 
+  /** 移出一条任务：删本机记录，并尽量删掉 qBittorrent 里的任务 */
+  async remove(releaseId: string, deleteFiles: boolean): Promise<DownloadRemoveView> {
+    const record = this.requireRecord(releaseId);
+    let removedTask = false;
+    let message: string | null = null;
+    if (record.infoHash !== null && this.configured()) {
+      try {
+        const client = await this.client();
+        await client.delete([record.infoHash], deleteFiles);
+        this.markConnected(null);
+        removedTask = true;
+      } catch (error) {
+        this.markFailed(error);
+        message = `已从列表移除，但 qBittorrent 里的任务没能删掉：${messageOf(error)}`;
+      }
+    } else if (!this.configured()) {
+      message = '还没有配置 qBittorrent，只移除了本机记录。';
+    }
+    removeRecord(this.agentDir, releaseId);
+    ignoreRelease(this.agentDir, record.bgmId, releaseId);
+    this.store.notify();
+    return { removed: true, removedTask, message };
+  }
+
   /** 在文件管理器里定位一条任务的保存目录 */
   reveal(releaseId: string): DownloadRevealView {
     const record = this.requireRecord(releaseId);
@@ -705,6 +731,7 @@ export class DownloadsService {
       bgmId: payload.bgmId,
       records: readRecords(this.agentDir),
       activeHashes: new Set(),
+      ignoredReleaseIds: new Set(),
       firstRun: config.initializedAt === null
     });
     const additions = plan.candidates.length;
@@ -783,6 +810,7 @@ export class DownloadsService {
       bgmId: item.bgmId,
       records,
       activeHashes,
+      ignoredReleaseIds: ignoredIdsOf(this.agentDir, item.bgmId),
       firstRun: config.initializedAt === null
     });
     let added = 0;

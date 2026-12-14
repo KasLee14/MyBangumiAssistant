@@ -39,6 +39,7 @@ export const API_PATHS = {
   downloadResume: '/api/downloads/resume',
   downloadRetry: '/api/downloads/retry',
   downloadReveal: '/api/downloads/reveal',
+  downloadRemove: '/api/downloads/remove',
   sessions: '/api/sessions',
   commands: '/api/commands',
   catalogRefresh: '/api/catalog/refresh',

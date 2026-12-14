@@ -14,6 +14,7 @@ import type {
   CustomProviderView,
   DownloadAddView,
   DownloadConnectionView,
+  DownloadRemoveView,
   DownloadRevealView,
   DownloadSettingsPayload,
   DownloadSettingsView,
@@ -39,6 +40,7 @@ import type {
 } from '@bgm/contract';
 
 import {
+  clearIgnored,
   DownloadsService,
   publicSubscription,
   type SubscriptionStore
@@ -174,10 +176,13 @@ export class WebServices {
     return publicSubscription(item);
   }
 
-  /** 删除订阅；返回是否真的删掉。 */
+  /** 删除订阅；返回是否真的删掉，并清掉这条订阅的移出记录。 */
   removeSubscription(bgmId: number): boolean {
     const removed = removeSubscription(this.agentDir, bgmId);
-    if (removed) this.notifySubscriptions();
+    if (removed) {
+      clearIgnored(this.agentDir, bgmId);
+      this.notifySubscriptions();
+    }
     return removed;
   }
 
@@ -235,6 +240,11 @@ export class WebServices {
   /** 在文件管理器里定位保存目录。 */
   revealDownload(releaseId: string): DownloadRevealView {
     return this.downloadsService.reveal(releaseId);
+  }
+
+  /** 移出一条任务；删本机记录并尽量删掉 qBittorrent 任务。 */
+  removeDownload(releaseId: string, deleteFiles: boolean): Promise<DownloadRemoveView> {
+    return this.downloadsService.remove(releaseId, deleteFiles);
   }
 
   /** 用已保存的设置检查一次连接；不改任何配置。 */
