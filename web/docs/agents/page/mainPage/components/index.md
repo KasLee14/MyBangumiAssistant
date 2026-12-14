@@ -15,10 +15,10 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `Shell.tsx` | 主界面外壳：**唯一的装配点**；从 store 取数、按槽位交给组件，业务逻辑只收在「首屏入口与追问胶囊共用的发送回调」与「三种收尾行」两处：会话打开失败优先、其次消息未送达、最后连接中断（重连中 / 已断开），三者的重试分别走重开会话、重发原文与重建事件流；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合、收尾行优先级或重试入口；加一个新的界面区域 |
-| `LaunchFrame.tsx` | 从首页启动时播放一次 2.2 秒开屏，主界面同步挂载，过渡时禁用底层交互。点击或 Esc 跳过，减少动态效果时直接进入 | `web/src/page/mainPage/components/shell/LaunchFrame.tsx` | 改启动时机或跳过行为 |
+| `LaunchFrame.tsx` | 从首页启动时播放一次 2.2 秒开屏，主界面同步挂载，过渡时禁用底层交互；图标飞向侧栏标题，落点、缩放、圆角与投影在挂载时从侧栏图标实测（`--launch-*` 变量），侧栏布局变了也不用补开屏的数字。点击或 Esc 跳过，减少动态效果时直接进入 | `web/src/page/mainPage/components/shell/LaunchFrame.tsx` | 改启动时机、落点测量或跳过行为 |
 | `Brand.tsx` | 开屏与侧栏共用的图标和字标 | `web/src/page/mainPage/components/shell/Brand.tsx` | 改品牌内容 |
-| `Sidebar.tsx` | 侧栏：品牌（双击进测试页 `/test`）· 双行标题与实时连接状态 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并取消会话高亮）** / 分组会话列表 / **固定在列表下方、底栏上方的「已归档」区块** / 底部入口行（工具管理入口与设置入口）。列表与归档各自独立滚动；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），并记下旧选中行位置交给 `useSelectionFlight` 播一段粉色底飞移动画；置顶、取消置顶、归档、恢复由 `useSortFlip` 按 `offsetTop` 做 FLIP，跨列表时按变更前滚动位置生成横移淡出副本，动画被中断时由延时清理收回临时标记；会话行悬停时行尾时间淡出、更多按钮淡入，菜单打开或键盘聚焦期间保持按钮可见，触摸设备只显示按钮，重复点击或锚点滚出列表时关闭菜单；「已归档」计数常驻，展开用网格行过渡；点会话或新对话会先关闭主页；未发送的草稿会话只在**当前**时以「新对话」占位行显示在最前（无时间、无菜单）；会话行用原生 `title` 说明全名，不再弹悬停卡 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档区块、选中/排序动画或菜单开合 |
-| `useSidebarMotion.ts` | 侧栏动效：`useSelectionFlight` 在点击前后记录旧行矩形，切换后在目标行上放一块与行同尺寸的粉色背景并从旧位置滑到新位置，飞行期间行自身不画底色、结束后同帧恢复；`useSortFlip` 只在 `version`（置顶 / 归档 / 排序 / 展开状态）变化时重排一次，用 `offsetTop` 比较避免动画中的 transform 影响测量，跨面板时生成 `.navFlight` 副本飞向目标并淡出，同时给行加临时标记、用延时兜底清理 | `web/src/page/mainPage/components/shell/useSidebarMotion.ts` | 改选中背景飞行、置顶归档的布局过渡或中断清理 |
+| `Sidebar.tsx` | 侧栏：品牌（静态标识，不带页面入口）· 双行标题与实时连接状态 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并取消会话高亮）** / 分组会话列表 / **固定在列表下方、底栏上方的「已归档」区块** / 底部入口行（只有设置入口）。列表与归档各自独立滚动；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），并记下旧选中行位置交给 `useSelectionFlight` 播一段粉色底飞移动画；置顶、取消置顶、归档、恢复由 `useSortFlip` 按 `offsetTop` 做 FLIP，跨列表时按变更前滚动位置生成横移淡出副本，动画被中断时由延时清理收回临时标记；会话行悬停时行尾时间淡出、更多按钮淡入，菜单打开或键盘聚焦期间保持按钮可见，触摸设备只显示按钮，重复点击或锚点滚出列表时关闭菜单；「已归档」计数常驻，展开用网格行过渡；点会话或开启新对话会先关闭主页；草稿会话（`blank`）不进列表，`useSortFlip` 的结构版本按可见行派生，首条消息发出后新行按 FLIP 入场；会话行用原生 `title` 说明全名，不再弹悬停卡 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档区块、选中/排序动画或菜单开合 |
+| `useSidebarMotion.ts` | 侧栏动效：`useSelectionFlight` 在点击前后记录旧行矩形，切换后在目标行上放一块与行同尺寸的粉色背景并从旧位置滑到新位置，飞行期间行自身不画底色、结束后同帧恢复；`useSortFlip` 只在 `version`（可见行结构：分组与行 id、置顶 / 归档）变化时重排一次，用 `offsetTop` 比较避免动画中的 transform 影响测量，新行淡入上移、已有行按位移 tween，跨面板时生成 `.navFlight` 副本飞向目标并淡出，同时给行加临时标记、用延时兜底清理 | `web/src/page/mainPage/components/shell/useSidebarMotion.ts` | 改选中背景飞行、置顶归档的布局过渡或中断清理 |
 | `SessionRow.tsx` | 会话行：`.appNavItem` 容器 + 标题 / 时间行 + 行尾「···」按钮；行高 38、圆角 10、标题单行省略，时间与按钮靠 CSS 变量互斥；不挂入场动画，位置变化全部交给 FLIP | `web/src/page/mainPage/components/shell/SessionRow.tsx` | 改单行会话的标题、时间或更多按钮 |
 | `SessionMenu.tsx` | 会话行的更多菜单浮窗：portal 到 body 后 fixed 定位在触发按钮旁（右侧放不下就翻到左侧、上下同理），含「置顶 / 取消置顶」与「归档 / 取消归档」；打开时聚焦第一项，`closing` 期间加 `data-leaving` 播放退场，开合与回调由侧栏给 | `web/src/page/mainPage/components/shell/SessionMenu.tsx` | 改菜单项、定位、开合或浮窗样式 |
 | `CollapseBubbles.tsx` | 收起态左上角两个独立胶囊：「展开侧栏」与「开启新对话」；不带品牌 Logo、不是常驻窄图标栏，绝对定位在 `.appFrame` 上、只在收起态可见，展开完成后延迟淡出 | `web/src/page/mainPage/components/shell/CollapseBubbles.tsx` | 改收起态入口 |
@@ -40,7 +40,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Modal.tsx` | 居中弹窗的共享表面：内容骨架（标题 / 副标题 / 内容 / 动作行）＋ Esc 关闭；由 `InlineDialogContext` 决定自己画不画遮罩——设置与评估用例由 `DialogStage` 统一提供一层连续的遮罩，主页面板之外（如主页账号弹窗）仍自己包遮罩；**不参与退场调度** | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架或 Esc 行为 |
+| `Modal.tsx` | 居中弹窗的共享表面：内容骨架（标题 / 副标题 / 内容 / 动作行）＋ Esc 关闭；由 `InlineDialogContext` 决定自己画不画遮罩——设置与评估用例由 `DialogStage` 统一提供一层连续的遮罩，主页面板之外（如主页账号弹窗）仍自己包遮罩，且非 inline 的遮罩用 portal 挂到 `body`（内容区的入场动画会创建包含块，就地挂载会把遮罩裁成内容区大小）；**不参与退场调度** | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架、遮罩挂载点或 Esc 行为 |
 | `SettingsDialog.tsx` | 设置弹窗：一组同款卡片（模型配置 / 模型选择 / 我的 Bangumi 账号 / 下载设置）+ 一张「回答后推荐追问」开关卡；无可用模型时点「模型选择」只弹提示、不跳转 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置卡片、图标、入口或追问开关 |
 | `DownloadSettingsDialog.tsx` / `DownloadSettings.css` | 「下载设置」弹窗：qBittorrent 地址、用户名、密码、下载根目录、分类、自动检查间隔与启动检查；测试连接与保存；密码只显示「已保存」占位。**未读到数据时先出同结构的骨架屏**（标题 / 关闭按钮 / 连接行 / 各字段 / 两个开关 / 说明 / 按钮全部按最终布局占位，`inert` 不可操作，不带默认值），失败在同一骨架尺寸上盖重试层，缓存命中直接出真实表单；骨架与表单共用一组尺寸，换入时不触发外框二次变形 | `web/src/page/mainPage/components/dialog/DownloadSettingsDialog.tsx` | 改下载设置表单、连接状态、自动检查配置或加载骨架 |
 | `SettingList.tsx` | 设置卡片的同款外壳（`SettingList` / `SettingRow`）：图标、标题、行尾放大箭头；另含开关卡片 `SettingToggle`（`role="switch"`） | `web/src/page/mainPage/components/dialog/SettingList.tsx` | 改卡片形态、箭头或开关卡 |
@@ -58,7 +58,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `DialogStage.tsx` | 设置与评估用例弹窗的挂载点：**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；尺寸过渡交给 `dialogGeometry`（见下行），不再在提交期自己测量 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
-| `dialogGeometry.ts` | 弹窗几何：`useDialogGeometry` 用 `MutationObserver` 盯住表面内容替换、用 `resize` 兜住视口变化，按 `offset`/computed 布局尺寸从「当前可见尺寸」过渡到目标尺寸（295ms、`cubic-bezier(.32,0,.18,1)`）；过渡期给表面加 `data-sizing` 关掉面板滚动条，结束恢复；打断时先取当前动画的真实尺寸再重启，关闭即取消并清缓存 | `web/src/page/mainPage/components/overlays/dialogGeometry.ts` | 改弹窗尺寸过渡、打断或退化策略 |
+| `dialogGeometry.ts` | 弹窗几何：`useDialogGeometry` 用 `MutationObserver` 盯住表面内容替换、用 `resize` 兜住视口变化，按 `offset`/computed 布局尺寸从「当前可见尺寸」过渡到目标尺寸（295ms、`cubic-bezier(.32,0,.18,1)`）；打断时先取当前动画的真实尺寸再重启，关闭即取消并清缓存 | `web/src/page/mainPage/components/overlays/dialogGeometry.ts` | 改弹窗尺寸过渡、打断或退化策略 |
 | `Toast.tsx` | 一次性提示（toast）：内容来自 `ui.notice`，普通提示 4 秒、带撤销入口的 5.8 秒后自动清除；撤销由 `actions.undoNotice()` 还原对应的置顶 / 归档，连续操作只保留最新一条，不堆叠 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态、撤销入口或停留时间 |
 
 ### hero/ —— 首屏
@@ -78,14 +78,14 @@
 | `MeHeader.tsx` | 标题区：`我的 Bangumi`、最近同步时间、刷新钮、分隔线、**qBittorrent 状态胶囊**（圆点 + 文字 + 设置图标；`connected/failed/idle/off` 四态，未配置与未检测都是中性色）、头像钮；头像加载失败回退首字 | `web/src/page/mainPage/components/me/MeHeader.tsx` | 改标题区、下载器状态胶囊或头像 |
 | `MeTabs.tsx` | 分类导航：四个分类与计数、当前分类的主题色文字、**用 CSS 变量定位的滑动下划线**（`ResizeObserver` 跟随侧栏展开/收起重测）、右侧搜索框（可清空，隐藏浏览器自带清空钮） | `web/src/page/mainPage/components/me/MeTabs.tsx` | 改分类、计数、下划线或搜索框 |
 | `MePosterCard.tsx` | 单张海报：封面（复用共享 `Poster`，悬停放大 1.04 与底部遮罩「查看资源」）、标题（单行省略，`title` 给全名）、状态行（任务优先：集数 + 状态 + 实时百分比，否则年份或「更新至第 N 集」）与订阅钮（`订阅 / 已订阅 / 自动`）；窄到 154px 时隐藏状态图标 | `web/src/page/mainPage/components/me/MePosterCard.tsx` | 改单张海报的封面、状态行或订阅钮 |
-| `MeQueue.tsx` | 下载分类：四个筛选（全部 / 进行中 / 失败 / 已完成，含计数）、「添加下载」、未配置与连接失败两条就地提示（后者带「重试 / 检查设置」）、空状态 | `web/src/page/mainPage/components/me/MeQueue.tsx` | 改下载筛选、队列头部或提示 |
-| `MeTaskRow.tsx` | 一条任务：封面 + 番剧名 + 集数 + 字幕组/分辨率/体积、状态与细进度条（下载中主题色、暂停灰、完成绿）、按状态给暂停/继续/重试/查看保存目录，行内错误与保存路径就地展示 | `web/src/page/mainPage/components/me/MeTaskRow.tsx` | 改任务行信息层级或任务操作 |
+| `MeQueue.tsx` | 下载分类：四个筛选（全部 / 进行中 / 失败 / 已完成，含计数）、「添加下载」、未配置与连接失败两条就地提示（后者带「重试 / 检查设置」）、空状态；把 `task:` 与 `remove:` 两个忙碌键分发给任务行 | `web/src/page/mainPage/components/me/MeQueue.tsx` | 改下载筛选、队列头部或提示 |
+| `MeTaskRow.tsx` | 一条任务：封面 + 番剧名 + 集数 + 字幕组/分辨率/体积、状态与细进度条（下载中主题色、暂停灰、完成绿）、按状态给暂停/继续/重试/查看保存目录，行尾固定一个移出按钮；暂停/继续/重试与移出在请求期间立即把图标换成旋转的加载图标并禁用；移出先弹共享 `Modal` 确认——只有「取消 / 删除」两个按钮，另有一个「同时删除本地文件」勾选项（未完成默认勾选、已完成默认不勾），删除按钮按勾选结果删任务与文件；行内只留错误，不再显示保存路径 | `web/src/page/mainPage/components/me/MeTaskRow.tsx` | 改任务行信息层级、任务操作或移出确认 |
 | `MeSheet.tsx` | 右侧抽屉壳：`position: fixed` 遮罩 + 面板（宽 495px，窄屏近满屏）、进退场过渡、Esc 退栈、焦点锁在面板内并在关闭后还给触发元素 | `web/src/page/mainPage/components/me/MeSheet.tsx` | 改抽屉出场、宽度、焦点或 Esc 行为 |
 | `MeResourcePanel.tsx` | 番剧资源详情：番剧信息（封面、中文名、原名与年份、添加订阅/订阅设置、检查更新、Bangumi 条目外链）、订阅摘要、字幕组/分辨率筛选、按集归组的资源列表（同集其他版本折叠、`aria-expanded` 平滑展开）、未收录 / 无发布 / 筛选为空 / 读取失败各有说明 | `web/src/page/mainPage/components/me/MeResourcePanel.tsx` | 改资源详情、筛选或空状态 |
 | `MeReleaseRow.tsx` | 一条资源：集数、字幕组 + 分辨率、字幕类型与体积、复制磁力、下载或当前任务状态（失败给重试）；按钮在提交期间显示「添加中…」并禁用 | `web/src/page/mainPage/components/me/MeReleaseRow.tsx` | 改资源行或下载按钮状态 |
 | `MeSubscribePanel.tsx` | 订阅表单：番剧小封面与已发布集数、仅订阅/自动下载分段、自动下载才展开的字幕组/分辨率/字幕类型/保存目录/下载范围/起始集/关键词、**防抖且带序号防竞态的匹配预览**（命中数、本次新增数、跳过数、样例按集去重）、取消订阅二次确认；底部粘底操作按状态显示订阅/保存/保存并检查 | `web/src/page/mainPage/components/me/MeSubscribePanel.tsx` | 改订阅规则、预览或底部操作 |
 | `MeChoosePanel.tsx` | 选择番剧：收藏与订阅合并后的列表，点一行进入资源详情 | `web/src/page/mainPage/components/me/MeChoosePanel.tsx` | 改添加下载的选片列表 |
-| `MeIcons.tsx` | 本页线性图标集（下载、暂停、重试、检查、时钟、警示、加号、箭头、关闭、调节、同步、搜索、目录、链接、铃铛、服务器），24 viewBox、`currentColor` | `web/src/page/mainPage/components/me/MeIcons.tsx` | 加一枚本页图标 |
+| `MeIcons.tsx` | 本页线性图标集（下载、暂停、重试、检查、时钟、警示、加号、箭头、关闭、调节、同步、搜索、目录、链接、铃铛、服务器、加载、移出），24 viewBox、`currentColor` | `web/src/page/mainPage/components/me/MeIcons.tsx` | 加一枚本页图标 |
 
 ### eval/ —— 测试台
 
@@ -100,7 +100,7 @@
 
 - 过程胶囊在新文案和展开箭头提交后测量自然宽度。连续切换时先读当前动画宽度，再取消旧动画并从该宽度过渡。
 
-- 下载任务搜索与状态筛选叠加，切换分类清空搜索。抽屉打开下载设置时保留表单并暂停抽屉键盘交互。首次读取设置失败应展示重试，连接参数改变后旧检测结果失效。资源重试与任务行共用忙碌状态，订阅预览只展示当前规则的结果。
+- 下载任务搜索与状态筛选叠加，切换分类清空搜索。抽屉打开下载设置时保留表单并暂停抽屉键盘交互。首次读取设置失败应展示重试，连接参数改变后旧检测结果失效。资源重试与任务行共用忙碌状态，订阅预览只展示当前规则的结果。移出必须经确认弹窗，弹窗只有「取消 / 删除」两个按钮，是否删文件由「同时删除本地文件」勾选项决定（未完成默认勾选、已完成默认不勾）。
 
 ### 技术边界
 
