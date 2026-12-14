@@ -69,11 +69,11 @@
     appLaunchFade 290ms ease-in-out 970ms forwards;
 }
 
-/* 图标中心从窗口中央移到两种侧栏共用的落点 */
+/* 图标中心从窗口中央移到侧栏图标的落点 */
 .appLaunchFlight {
   position: absolute;
-  top: 33px;
-  left: 34px;
+  top: var(--launch-y, 33px);
+  left: var(--launch-x, 34px);
   width: 128px;
   height: 128px;
   margin: -64px;
@@ -92,6 +92,13 @@
     0 10px 20px -10px #e564935c,
     0 4px 7px #1615260d;
   animation: appLaunchLift 485ms var(--app-ease-out) both;
+}
+
+/* 落地前把圆角与投影收到侧栏图标的样子 */
+.appLaunch[data-docked] .appLaunchTile {
+  animation:
+    appLaunchLift 485ms var(--app-ease-out) both,
+    appLaunchSettle 300ms ease-in-out 1510ms both;
 }
 
 /* 开屏大图 */
@@ -293,14 +300,24 @@
 }
 @keyframes appLaunchDock {
   from {
-    transform: translate(calc(50vw - 34px), calc(50vh - 75px));
+    transform: translate(
+      calc(50vw - var(--launch-x, 34px)),
+      calc(50vh - 42px - var(--launch-y, 33px))
+    );
     translate: 0 0;
   }
   50% {
     translate: 0 -54px;
   }
   to {
-    transform: translate(0, 0) scale(0.28125);
+    transform: translate(0, 0) scale(var(--launch-scale, 0.28125));
     translate: 0 0;
+  }
+}
+
+@keyframes appLaunchSettle {
+  to {
+    border-radius: var(--launch-radius);
+    box-shadow: var(--launch-shadow);
   }
 }
