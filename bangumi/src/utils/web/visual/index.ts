@@ -12,7 +12,6 @@ import type {
   VisualProgressView,
   VisualRecordCaseView,
   VisualRecordGroupView,
-  VisualRecordListView,
   VisualRecordSummaryView,
   VisualRecordView,
   VisualRunView
@@ -30,10 +29,8 @@ import {
   begin,
   hasBaseline,
   latestRunOf,
-  listRecords,
   newRecordId,
   progress,
-  readRecord,
   readRunFile,
   record,
   settle,
@@ -215,16 +212,6 @@ export function approveVisual(
     return { ok: false, message: `找不到这次执行的截图：${runId}/actual.png。` };
   writeBaseline(def.component, def.id, bytes);
   return { ok: true };
-}
-
-/** 记录清单：按时间倒序的摘要 */
-export function visualRecords(): VisualRecordListView {
-  return { records: listRecords() };
-}
-
-/** 读一份记录；ID 不存在时返回 undefined */
-export function visualRecord(id: string): VisualRecordView | undefined {
-  return readRecord(id);
 }
 
 /** 用某条用例最近一次执行的结果重建基线；CLI 的 approve 走它。 */

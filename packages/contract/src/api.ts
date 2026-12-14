@@ -57,7 +57,6 @@ export const API_PATHS = {
   visualApprove: '/api/visual/approve',
   visualBaseline: '/api/visual/baseline',
   visualImage: '/api/visual/image',
-  visualRecords: '/api/visual/records',
   regressionSession: '/api/regression/session',
   regressionSample: '/api/regression/sample',
   interactionHistory: '/api/interaction/history',

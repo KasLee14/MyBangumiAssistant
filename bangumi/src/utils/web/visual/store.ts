@@ -8,12 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type {
-  VisualProgressView,
-  VisualRecordSummaryView,
-  VisualRecordView,
-  VisualRunView
-} from '@bgm/contract';
+import type { VisualProgressView, VisualRecordView, VisualRunView } from '@bgm/contract';
 
 /** 仓库根：编译后本文件在 `bangumi/dist/src/utils/web/visual/`，上六级回到根。 */
 const ROOT = resolve(fileURLToPath(new URL('../../../../../../', import.meta.url)));
@@ -141,16 +136,6 @@ export function writeRecord(record: VisualRecordView): void {
   mkdirSync(recordRoot(), { recursive: true });
   writeFileSync(path, JSON.stringify(record, null, 2));
   pruneRecords();
-}
-
-/** 列记录摘要：目录名即时间序，倒序返回 */
-export function listRecords(): VisualRecordSummaryView[] {
-  if (!existsSync(recordRoot())) return [];
-  return readdirSync(recordRoot())
-    .filter(name => name.endsWith('.json'))
-    .map(name => readRecord(name.slice(0, -5))?.summary)
-    .filter((item): item is VisualRecordSummaryView => item !== undefined)
-    .sort((left, right) => (left.id < right.id ? 1 : -1));
 }
 
 /** 读一份记录 */

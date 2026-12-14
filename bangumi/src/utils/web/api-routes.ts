@@ -57,9 +57,7 @@ import {
   runVisualCases,
   VISUAL_TIMEOUT_MS,
   visualCatalog,
-  visualProgress,
-  visualRecord,
-  visualRecords
+  visualProgress
 } from './visual/index.js';
 import { readBaseline, readRunFile } from './visual/store.js';
 
@@ -800,17 +798,6 @@ const GET_TABLE: [string, GetHandler][] = [
       return bytes === undefined
         ? { kind: 'text', status: 404, body: '还没有基线图。' }
         : { kind: 'png', bytes };
-    }
-  ],
-  [
-    API_PATHS.visualRecords,
-    ({ url }) => {
-      const id = url.searchParams.get('id');
-      if (id === null || id === '') return { kind: 'json', body: visualRecords() };
-      const found = visualRecord(id);
-      return found === undefined
-        ? { kind: 'text', status: 404, body: '找不到这份测试记录。' }
-        : { kind: 'json', body: found };
     }
   ],
   [

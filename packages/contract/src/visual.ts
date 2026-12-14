@@ -221,9 +221,3 @@ export interface VisualRecordView {
   /** 逐条结论，与执行顺序一致 */
   cases: VisualRecordCaseView[];
 }
-
-/** 记录清单。 */
-export interface VisualRecordListView {
-  /** 按时间倒序的记录 */
-  records: VisualRecordSummaryView[];
-}
