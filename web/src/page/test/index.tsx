@@ -1,7 +1,7 @@
 /**
  * 测试页
  *
- * 职责：装配模板工作台、组件工作台与用例弹窗。
+ * 职责：装配模板工作台、组件工作台与回归页。
  * 边界：预览与请求分开，回归结果由宿主判定。
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -16,15 +16,6 @@ import { Segment } from '../../components/segment';
 import { TEMPLATE_CASES, TEMPLATE_PREVIEWS } from '../../components/views';
 import type { TemplatePreview } from '../../components/views';
 import { useActions, useAppSelector, useResponsiveCollapse } from '../../store';
-import type { VisualCaseView, VisualCatalogView, VisualRunView } from '../../types/protocol';
-import {
-  approveVisualBaseline,
-  fetchVisualCases,
-  fetchVisualProgress,
-  forgetVisualCases,
-  runVisualRegression
-} from '../../utils/api';
-import { CaseDialog } from './components/CaseDialog';
 import { LabKindList } from './components/lab/LabKindList';
 import { LabTemplateList } from './components/lab/LabTemplateList';
 import { LabParams } from './components/LabParams';
@@ -35,7 +26,6 @@ import { TemplateParams } from './components/TemplateParams';
 import { TemplateWorkbench } from './components/TemplateWorkbench';
 import { LAB_CASES, LAB_VIEWS } from './constants/labViews';
 import type { LabCase, LabView } from './types/lab';
-import { isBad, staleCount } from './utils/cases';
 import { cloneSample } from './utils/labPayload';
 
 /** 工作台视图 */
@@ -47,9 +37,6 @@ const TABS = [
 
 /** 首屏选中的种类 */
 const INITIAL_KIND: ToolResultKind = 'subject_search';
-
-/** 进度轮询间隔 */
-const POLL_MS = 700;
 
 /** 取查询串里的视图，非法值回落组件工作台 */
 function tabOf(value: string | null): string {
@@ -117,140 +104,18 @@ export function TestPage(): ReactNode {
     value: cloneSample(templateSample)
   }));
   const templateProps = templateEdit.id === editKey ? templateEdit.value : templateSample;
-
-  const [catalog, setCatalog] = useState<VisualCatalogView | null>(null);
-  /** 本次打开页面后的执行结果；不读历史，刷新后为空 */
-  const [runs, setRuns] = useState<readonly VisualRunView[]>([]);
-  const [running, setRunning] = useState(false);
-  const [dialogId, setDialogId] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   /** 右侧参数面板是否展开 */
   const [panelOpen, setPanelOpen] = useState(true);
 
+  const loadPayload = useCallback((view: LabView) => {
+    setPayload(cloneSample(view.sample));
+  }, []);
+
   useEffect(() => {
     if (labView === undefined) return;
-    setPayload(cloneSample(labView.sample));
+    loadPayload(labView);
     setSource('本地样本');
-  }, [labView]);
-
-  useEffect(() => {
-    let alive = true;
-    void fetchVisualCases()
-      .then(nextCatalog => {
-        if (alive) setCatalog(nextCatalog);
-      })
-      .catch((error: unknown) => {
-        if (alive) setProblem(error instanceof Error ? error.message : String(error));
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!running) return;
-    let alive = true;
-    const tick = (): void => {
-      void fetchVisualProgress(true)
-        .then(next => {
-          if (!alive) return;
-          setRuns(next.runs);
-          setRunning(next.running);
-        })
-        .catch(() => {
-          /* 单次失败不算错。 */
-        });
-    };
-    tick();
-    const timer = setInterval(tick, POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [running]);
-
-  const groups = useMemo(() => catalog?.groups ?? [], [catalog]);
-  /** 全部用例里没通过的条数，给「跑全部用例」用 */
-  const stale = useMemo(() => staleCount(groups, runs), [groups, runs]);
-  /** 当前种类的视觉用例；自检用例不属于任何组件，不列进来 */
-  const kindCases = useMemo(
-    () =>
-      groups
-        .flatMap(group => group.cases)
-        .filter(item => item.kind === kind && item.component !== 'SelfCheck'),
-    [groups, kind]
-  );
-  /** 当前模板自己的视觉用例；按 id 前缀认领，宿主那边登记 */
-  const templateCases = useMemo(
-    () =>
-      groups
-        .flatMap(group => group.cases)
-        .filter(item => item.id.startsWith(`template-${template.id}@`)),
-    [groups, template]
-  );
-  const templateCaseGroups = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const item of TEMPLATE_CASES[template.id] ?? []) {
-      map.set(`template-${template.id}@${item.key}`, item.group);
-    }
-    return map;
-  }, [template]);
-  /** 弹窗要展示的用例 */
-  const dialogCase = useMemo(
-    () =>
-      dialogId === null
-        ? undefined
-        : groups.flatMap(group => group.cases).find(item => item.id === dialogId),
-    [groups, dialogId]
-  );
-  /** 弹窗要展示的结果：取本次执行 */
-  const dialogRun = useMemo(() => {
-    if (dialogCase === undefined) return undefined;
-    return runs.find(run => run.caseId === dialogCase.id);
-  }, [dialogCase, runs]);
-
-  const refreshCatalog = useCallback(async (): Promise<void> => {
-    forgetVisualCases();
-    const next = await fetchVisualCases().catch(() => null);
-    if (next !== null) setCatalog(next);
-  }, []);
-
-  const start = useCallback(
-    async (caseIds?: readonly string[]): Promise<void> => {
-      if (running) return;
-      setRunning(true);
-      setProblem(null);
-      try {
-        const result = await runVisualRegression({
-          ...(caseIds === undefined ? {} : { caseIds: [...caseIds] }),
-          origin: window.location.origin,
-          reset: caseIds === undefined
-        });
-        setRuns(result.runs);
-      } catch (error) {
-        setProblem(error instanceof Error ? error.message : String(error));
-      } finally {
-        setRunning(false);
-        await refreshCatalog();
-      }
-    },
-    [running, refreshCatalog]
-  );
-
-  const approve = useCallback(
-    async (item: VisualCaseView, runId: string): Promise<void> => {
-      try {
-        const result = await approveVisualBaseline(item.id, runId);
-        if (!result.ok) setProblem(result.message ?? '批准失败。');
-        else setProblem(null);
-      } catch (error) {
-        setProblem(error instanceof Error ? error.message : String(error));
-      } finally {
-        await refreshCatalog();
-      }
-    },
-    [refreshCatalog]
-  );
+  }, [labView, loadPayload]);
 
   const update = (mutate: (next: URLSearchParams) => void): void => {
     setParams(currentParams => {
@@ -282,14 +147,6 @@ export function TestPage(): ReactNode {
     });
   };
 
-  const selectTemplateCase = (key: string): void => {
-    update(p => {
-      p.set('tab', 'template');
-      p.set('template', template.id);
-      p.set('templateCase', key);
-    });
-  };
-
   const selectSuite = (key: string): void => {
     update(p => {
       p.set('suite', key);
@@ -298,7 +155,7 @@ export function TestPage(): ReactNode {
 
   const resetLab = (): void => {
     if (labView === undefined) return;
-    setPayload(cloneSample(labView.sample));
+    loadPayload(labView);
     update(p => {
       p.delete('case');
     });
@@ -351,11 +208,6 @@ export function TestPage(): ReactNode {
         )}
       </aside>
       <main className="appConversation testMain">
-        {problem === null ? null : (
-          <div className="testNotice">
-            <p className="testProblem">{problem}</p>
-          </div>
-        )}
         {tab === 'regression' ? (
           <Regression suite={suite} onNavigate={selectSuite} />
         ) : tab === 'lab' && labView !== undefined ? (
@@ -374,9 +226,6 @@ export function TestPage(): ReactNode {
                 schema={resultSchema}
                 payload={payload}
                 state={labCase}
-                cases={kindCases}
-                runs={runs}
-                busy={running}
                 onPayload={setPayload}
                 onState={next => {
                   update(p => {
@@ -384,27 +233,6 @@ export function TestPage(): ReactNode {
                   });
                 }}
                 onReset={resetLab}
-                onRunCase={id => {
-                  void start([id]);
-                }}
-                onRunAll={() => {
-                  void start(kindCases.map(item => item.id));
-                }}
-                onRunFailed={() => {
-                  const failed = kindCases.filter(item => isBad(item, runs)).map(item => item.id);
-                  void start(failed);
-                }}
-                onRunAllCases={() => {
-                  void start();
-                }}
-                allStale={stale}
-                onInspect={setDialogId}
-                onPreview={item => {
-                  update(p => {
-                    p.set('kind', item.kind);
-                    p.set('case', item.case);
-                  });
-                }}
                 onCollapse={collapsePanel}
               />
             )}
@@ -420,32 +248,8 @@ export function TestPage(): ReactNode {
               <TemplateParams
                 schema={templateSchema}
                 props={templateProps}
-                cases={templateCases}
-                caseGroups={templateCaseGroups}
-                runs={runs}
-                busy={running}
                 onProps={changeTemplateProps}
                 onReset={resetTemplate}
-                onRunCase={id => {
-                  void start([id]);
-                }}
-                onRunAll={() => {
-                  void start(templateCases.map(item => item.id));
-                }}
-                onRunFailed={() => {
-                  const failed = templateCases
-                    .filter(item => isBad(item, runs))
-                    .map(item => item.id);
-                  void start(failed);
-                }}
-                onRunAllCases={() => {
-                  void start();
-                }}
-                allStale={stale}
-                onInspect={setDialogId}
-                onPreview={item => {
-                  selectTemplateCase(item.case);
-                }}
                 onCollapse={collapsePanel}
               />
             )}
@@ -465,22 +269,6 @@ export function TestPage(): ReactNode {
           </div>
         ) : null}
       </main>
-      {dialogCase === undefined ? null : (
-        <CaseDialog
-          item={dialogCase}
-          run={dialogRun}
-          busy={running}
-          onClose={() => {
-            setDialogId(null);
-          }}
-          onRun={() => {
-            void start([dialogCase.id]);
-          }}
-          onApprove={() => {
-            if (dialogRun !== undefined) void approve(dialogCase, dialogRun.runId);
-          }}
-        />
-      )}
       <div className="appCollapseBubbles">
         <button
           type="button"
