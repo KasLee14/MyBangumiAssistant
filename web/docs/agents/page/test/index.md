@@ -33,7 +33,7 @@
 | `components/regression/parts.tsx` | 共用小组件：状态徽标、状态点、逐条色条与弹窗外壳 | `web/src/page/test/components/regression/parts.tsx` | 改状态样式或弹窗外壳 |
 | `utils/regression.ts` | 用例派生：品类与状态文案、分组、卡片标题、时间与耗时文案 | `web/src/page/test/utils/regression.ts` | 改状态口径或分组显示 |
 | `utils/regressionData.ts` | 回归取数与全量执行状态：目录缓存、批次报告、进度轮询、单次执行 | `web/src/page/test/utils/regressionData.ts` | 改取数、缓存或执行状态 |
-| `styles/regression.css` | 回归页皮肤：侧栏分区、记录头与小计卡、场景卡、详情分栏与窄屏布局 | `web/src/page/test/styles/regression.css` | 改回归页样式 |
+| `styles/regression.css` | 回归页皮肤：侧栏分区、记录头与小计卡、场景卡、详情分栏与窄屏布局；两个弹窗挂在本页内容列里，内容限宽规则要排除遮罩（`.regOverlay` 是整屏浮层） | `web/src/page/test/styles/regression.css` | 改回归页样式 |
 | `components/LabStream.tsx` | 两个工作台共用的聊天流外壳：预览区与底部输入卡；组件工作台挂 `data-lab-preview`，模板工作台挂 `data-template-preview`；不再渲染标题与种类行 | `web/src/page/test/components/LabStream.tsx` | 改聊天流布局或输入卡 |
 | `components/LabWorkbench.tsx` | 组件工作台主区：把当前种类与载荷交给 `LabPreview` | `web/src/page/test/components/LabWorkbench.tsx` | 改组件工作台的预览入口 |
 | `components/LabParams.tsx` | 组件工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；参数页顶部是边界状态（下拉 + 左右切换按钮），下面按结果接口 schema 平铺载荷字段 | `web/src/page/test/components/LabParams.tsx` | 改组件工作台的页签或用例交互 |

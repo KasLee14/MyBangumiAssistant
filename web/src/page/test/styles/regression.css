@@ -8,8 +8,8 @@
   overflow-y: auto;
 }
 
-/* 主体内容限宽且不压缩 */
-.regPage > * {
+/* 主体内容限宽且不压缩；遮罩是整屏浮层，用 where 排除且不抬权重 */
+.regPage > :where(:not(.regOverlay)) {
   flex: none;
   max-width: 1300px;
   margin-inline: auto;
