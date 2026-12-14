@@ -5,9 +5,9 @@
  * 边界：不持有实现；默认值由创建方决定，工具清单由调用方注入。
  */
 import type { BangumiClient } from '../../bangumi/index.js';
-import type { AutoProxyManager } from '../../bangumi/proxy.js';
 import type { PromptNoteRule, PromptSection } from '../../contract/prompt.js';
 import type { BangumiTool } from '../../contract/tool.js';
+import type { AutoProxyManager } from '../../proxy/index.js';
 import type { SessionTitleGenerator } from '../session/index.js';
 
 export interface BangumiExtensionConfig {

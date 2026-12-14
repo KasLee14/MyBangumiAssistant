@@ -4,8 +4,8 @@ import {
   type Response as UndiciResponse
 } from 'undici';
 
+import { AutoProxyManager } from '../proxy/index.js';
 import { BangumiError } from './errors.js';
-import { AutoProxyManager } from './proxy.js';
 
 export const BGM_V0_ORIGIN = 'https://api.bgm.tv';
 export const BGM_P1_ORIGIN = 'https://next.bgm.tv';

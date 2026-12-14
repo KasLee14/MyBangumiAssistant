@@ -22,16 +22,17 @@
 |---|---|---|---|
 | [prompt](prompt/index.md) | 系统提示词七段与十二个工具契约（调用后才披露），含十种展示意图清单 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
 | [tools](tools/index.md) | 工具面：10 个查询工具与 2 个本地订阅工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
-| [utils](utils/index.md) | 宿主底层：11 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
+| [utils](utils/index.md) | 宿主底层：12 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 
-### utils 的 11 个域
+### utils 的 12 个域
 
 **每域一个目录、一篇 `index.md`**，由 [utils 入口](utils/index.md) 索引；这里是速查，细节以各篇为准。
 
 | 域 | 含义 | 场景 |
 |---|---|---|
 | [agent](utils/agent/index.md) | Pi 会话装配：扩展、运行时与会话标题 | 改注册顺序、改模型请求、改可见工具 |
-| [bangumi](utils/bangumi/index.md) | 只读数据域：客户端、代理、错误、归一与实体投影 | 改上游请求、加错误码、改字段投影 |
+| [bangumi](utils/bangumi/index.md) | 只读数据域：客户端、错误、归一与实体投影 | 改上游请求、加错误码、改字段投影 |
+| [proxy](utils/proxy/index.md) | 代理策略：环境变量、系统代理与直连的判定 | 改代理发现顺序、排查走没走代理 |
 | [anibt](utils/anibt/index.md) | AniBT 只读资源：按 bgmId 查字幕组与最近 30 条资源 | 改订阅资源查询、换供源、加筛选 |
 | [mikan](utils/mikan/index.md) | 蜜柑计划只读搜索：搜索页抓取与解析 | 改蜜柑搜索、站点改版后修选择器 |
 | [qbittorrent](utils/qbittorrent/index.md) | 本机 qBittorrent：登录、任务、设置与密码存储 | 改连接、添加下载、任务状态或密码 |

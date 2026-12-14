@@ -86,4 +86,4 @@
 
 ## 边界
 
-不覆盖：系统提示词的路由文案（[prompt](../prompt/index.md)）；HTTP 客户端、代理、错误码与实体投影（[bangumi](../utils/bangumi/index.md)）；声明到 Pi 定义的投影（[agent](../utils/agent/index.md)）；工具目录与过程区呈现（[launcher](../utils/launcher/index.md)、[web](../utils/web/index.md)）。
+不覆盖：系统提示词的路由文案（[prompt](../prompt/index.md)）；HTTP 客户端、错误码与实体投影（[bangumi](../utils/bangumi/index.md)）、代理判定（[proxy](../utils/proxy/index.md)）；声明到 Pi 定义的投影（[agent](../utils/agent/index.md)）；工具目录与过程区呈现（[launcher](../utils/launcher/index.md)、[web](../utils/web/index.md)）。

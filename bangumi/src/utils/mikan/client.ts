@@ -11,7 +11,7 @@ import {
 } from 'undici';
 
 import { BangumiError } from '../bangumi/errors.js';
-import { AutoProxyManager } from '../bangumi/proxy.js';
+import { AutoProxyManager } from '../proxy/index.js';
 import { parseSearchHtml } from './parse.js';
 import type { MikanSearchResult } from './types.js';
 

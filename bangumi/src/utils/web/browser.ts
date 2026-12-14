@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { chromium } from 'playwright-core';
 
-import { AutoProxyManager } from '../bangumi/proxy.js';
+import { AutoProxyManager } from '../proxy/index.js';
 
 /** 各平台 Playwright 缓存里 Chromium 的相对路径。 */
 function binaryIn(dir: string): string | undefined {

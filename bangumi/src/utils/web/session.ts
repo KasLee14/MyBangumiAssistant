@@ -40,9 +40,9 @@ import type {
 } from '@bgm/contract';
 
 import { BangumiClient } from '../bangumi/index.js';
-import { AutoProxyManager } from '../bangumi/proxy.js';
 import type { BangumiTool } from '../contract/tool.js';
 import { AppError, assistantErrorDiagnostic, type ErrorDiagnostic } from '../error/index.js';
+import { AutoProxyManager } from '../proxy/index.js';
 import { credentialValues, redact, sessionDisplayName } from '../text/index.js';
 import { exceptionErrorView } from './error-view.js';
 import {

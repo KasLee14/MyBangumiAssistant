@@ -21,7 +21,7 @@ export interface HostContext {
   sessionDir: string;
   sessionManager: SessionManager;
   timeoutMs: number;
-  /** 注入 Pi 的 fetch 传输；代理判定在 bangumi/proxy.ts，与数据域共用同一实例 */
+  /** 注入 Pi 的 fetch 传输；代理判定在 utils/proxy/proxy.ts，与数据域共用同一实例 */
   transport: ReturnType<typeof createPiTransport>;
   /** 入口注入的工具面事实；装配与分派只透传，不认识具体工具 */
   capability: HostCapability;

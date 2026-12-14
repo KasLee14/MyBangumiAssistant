@@ -2,12 +2,12 @@
  * Pi 模型请求的 HTTP 传输
  *
  * 职责：把自动代理实例适配成 Pi 需要的 fetch：按目标 URL 取对应 dispatcher。
- * 边界：不解析协议、不改进程环境；代理策略与 dispatcher 缓存都在 bangumi/proxy.ts。
+ * 边界：不解析协议、不改进程环境；代理策略与 dispatcher 缓存都在 utils/proxy/proxy.ts。
  */
 import type { FetchFunction } from '@earendil-works/pi-ai';
 import { fetch } from 'undici';
 
-import type { AutoProxyManager } from '../../bangumi/proxy.js';
+import type { AutoProxyManager } from '../../proxy/index.js';
 
 /** 与数据域共用同一个自动代理实例，避免两套代理行为分裂。 */
 export function createPiTransport(proxyManager: AutoProxyManager): {

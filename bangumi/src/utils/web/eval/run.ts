@@ -18,8 +18,8 @@ import type {
 
 import type { BangumiClientOptions } from '../../bangumi/client.js';
 import { BangumiClient, BangumiError } from '../../bangumi/index.js';
-import { AutoProxyManager } from '../../bangumi/proxy.js';
 import type { BangumiTool } from '../../contract/tool.js';
+import { AutoProxyManager } from '../../proxy/index.js';
 import { budgetRows } from './budgets.js';
 import { runChecks, type CheckContext } from './checks.js';
 import { FIXTURES } from './fixtures.js';

@@ -11,8 +11,8 @@ import {
 } from 'undici';
 
 import { BangumiError } from '../bangumi/errors.js';
-import { AutoProxyManager } from '../bangumi/proxy.js';
 import { AppError } from '../error/index.js';
+import { AutoProxyManager } from '../proxy/index.js';
 import type { AnibtGroup, AnibtRelease, AnibtResources, AnibtSeriesRange } from './types.js';
 
 /** AniBT 站点根地址 */
