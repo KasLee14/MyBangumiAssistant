@@ -38,7 +38,7 @@
 
 ## 触发方式
 
-- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。根 `npm run check` 先跑 `npm run check:host` 与 `npm run test:host`（宿主下载域 23 条假 qB 用例），再跑本链，最后补其余三包的 lint 与根 `format:check`。
+- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。根 `npm run check` 先跑 `npm run check:host` 与 `npm run test:host`（宿主下载域 34 条假 qB 用例），再跑本链，最后补其余三包的 lint 与根 `format:check`。
 - **单步**：`npm run lint` / `typecheck` / `test` / `check:comments` / `format:check` / `build`，改哪一层跑哪一步。
 - **绕开 npm**：`node tools/check-comments.mjs [子路径]`、`npx prettier --check src`（在 web/ 下）可直接跑。
 - **CI**：`.github/workflows/quality.yml` 在 pull_request 与 push main 时跑 `npm ci` 与 `npm run check`（含宿主下载用例、四包 lint、web 六步与根 format:check）。

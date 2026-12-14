@@ -16,7 +16,7 @@
 4. 改「多个会话怎么登记与切换」→ `session-manager.ts`。
 5. 改过程区工具卡片的标题与结果 → `tool-view.ts`；呈现规格不在这里，由 `installToolCatalog` 注入。
 6. 改静态资源托管与安全头 → `static-assets.ts` / `http-response.ts`。
-7. 外部（`launcher/`、`tools/impl/local/`）要用本目录的能力 → 只从 `index.ts` 引，不按内部文件路径引。
+7. 外部（`bangumi/src/utils/launcher/`、`bangumi/src/tools/impl/local/`）要用本目录的能力 → 只从 `bangumi/src/utils/web/index.ts` 引，不按内部文件路径引。
 
 ## 索引
 

@@ -41,4 +41,4 @@
 
 ## 边界
 
-不覆盖：工具声明与载荷裁剪（[tools](../../tools/index.md)）；系统提示词路由（[prompt](../../prompt/index.md)）；前端视图（`web/src/components/views/impl/ReleaseList/`）。
+不覆盖：工具声明与载荷裁剪（[tools](../../tools/index.md)）；系统提示词路由（[prompt](../../prompt/index.md)）；前端视图（`web/src/components/views/template-cards/release-rows/`）。

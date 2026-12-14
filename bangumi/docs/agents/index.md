@@ -12,7 +12,7 @@
 
 ## 质量门禁
 
-宿主与 web、contract、desktop 共用 `packages/eslint-config`：`npm run lint --workspace bangumi` 跑 TS 类型感知 + Node 全局规则，`npm run typecheck --workspace bangumi` 跑 `tsc`，`npm run test:host` 跑下载域 23 条假 qB 用例；格式化由根 `npm run format:check` 统一检查。改 `bangumi/src/**` 后至少跑这三条，提交前由 CI 跑全量 lint、format 与两端检查链。文档断链与过期说法不会被脚本拦住。
+宿主与 web、contract、desktop 共用 `packages/eslint-config`：`npm run lint --workspace bangumi` 跑 TS 类型感知 + Node 全局规则，`npm run typecheck --workspace bangumi` 跑 `tsc`，`npm run test:host` 跑下载域 34 条假 qB 用例；格式化由根 `npm run format:check` 统一检查。改 `bangumi/src/**` 后至少跑这三条，提交前由 CI 跑全量 lint、format 与两端检查链。文档断链与过期说法不会被脚本拦住。
 
 ## 索引
 

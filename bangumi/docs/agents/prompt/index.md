@@ -24,7 +24,7 @@
 5. 改「工具结果里的标签与数据边界」→ `parts/instructions.ts` 的 `TOOL_RESULT_PROTOCOL`。
 6. 改「有哪些展示意图、标记语法与选择原则」→ `parts/view.ts` 的 `SHOW_CATALOG`；意图名、中文名与一句能力在 `packages/contract/src/show.ts` 的 `SHOW_INTENTS` / `SHOW_SPECS`。
 7. 改「答案形状（正文给判断、展示给数据、什么时候用自然段、什么时候分条）」→ `parts/view.ts` 的 `ANSWER_SHAPE`。
-8. 改单个工具的输出口径与示例 → `tools/<工具>.ts`；改契约的排版（首句、`口径：`、`示例：`）→ `tools/render.ts`。
+8. 改单个工具的输出口径与示例 → `bangumi/src/prompt/tools/<工具>.ts`；改契约的排版（首句、`口径：`、`示例：`）→ `bangumi/src/prompt/tools/render.ts`。
 9. 改「按结果追加的短提示」→ `parts/notes.ts` 的 `PROMPT_NOTES`。
 10. 要确认模型实际收到什么，直接看 `BANGUMI_SYSTEM_PROMPT` 的渲染结果，不要跳着拼七段。
 
