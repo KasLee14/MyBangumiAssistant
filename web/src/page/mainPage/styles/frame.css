@@ -1015,18 +1015,13 @@ body {
   padding: 7px 5px 16px 8px;
 }
 
-/* 双击进入测试页的品牌按钮 */
+/* 侧栏品牌行 */
 .appSidebarBrand {
   display: flex;
   flex: 1;
   min-width: 0;
   gap: 10px;
   align-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  text-align: left;
   white-space: nowrap;
   color: #242330;
 }

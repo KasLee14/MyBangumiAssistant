@@ -137,10 +137,8 @@ export class Journey {
     const input = page.locator('#composer-input');
     if (!this.turn)
       await page
-        .locator('.appNavRow[data-current=true] .appNavTitle')
-        .filter({ hasText: '新对话' })
-        .first()
-        .waitFor({ state: 'attached', timeout: 10000 });
+        .locator('#composer-input:not([disabled])')
+        .waitFor({ state: 'visible', timeout: 10000 });
     await input.click();
     await page.keyboard.insertText(step.input);
     if ((await input.inputValue()) !== step.input) throw new Error('输入框未保留本轮消息');

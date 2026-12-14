@@ -624,11 +624,6 @@
   transform: translate(-50%, 0);
 }
 
-/* 左下角提示避开侧栏裁切 */
-.appSidebarFooter .appIconButton:first-child[data-tip]::after {
-  left: 100%;
-}
-
 /* 顶部图标按钮的提示放在下方 */
 .appSidebarTop .appIconButton[data-tip]::after {
   bottom: auto;

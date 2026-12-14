@@ -5,17 +5,15 @@
  * 边界：不做分档判定，分档在 relativeTime。
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
-import { PATH } from '../../../../constants/paths';
 import { useActions, useAppSelector } from '../../../../store';
 import type { SessionOptionView } from '../../../../types/protocol';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { orderSessions } from '../../utils/orderSessions';
 import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { BrandIcon, BrandName } from './Brand';
-import { ArchiveIcon, EditIcon, GearIcon, MeIcon, WrenchIcon } from './icons';
+import { ArchiveIcon, EditIcon, GearIcon, MeIcon } from './icons';
 import { SessionMenu } from './SessionMenu';
 import { SessionRow } from './SessionRow';
 import { useSelectionFlight, useSortFlip, type SelectionOrigin } from './useSidebarMotion';
@@ -39,7 +37,6 @@ const MOVING_MS = 480;
 /** 侧栏 */
 export function Sidebar(): ReactNode {
   const actions = useActions();
-  const navigate = useNavigate();
   const sessions = useAppSelector(state => state.catalog.sessions);
   const sessionId = useAppSelector(state => state.stream.sessionId);
   const connection = useAppSelector(state => state.stream.connection);
@@ -138,14 +135,6 @@ export function Sidebar(): ReactNode {
 
   const ordered = useMemo(() => orderSessions(sessions), [sessions]);
 
-  const draft = useMemo(
-    () =>
-      ordered.find(
-        session => session.id === (pendingSessionId ?? sessionId) && session.blank === true
-      ),
-    [ordered, pendingSessionId, sessionId]
-  );
-
   const groups = useMemo(() => {
     const buckets = new Map<string, SessionOptionView[]>(
       SESSION_GROUP_ORDER.map(label => [label, []])
@@ -178,9 +167,9 @@ export function Sidebar(): ReactNode {
     return rows;
   }, [archived, ordered]);
 
-  const version = `${pinned.join(',')}|${archived.join(',')}|${ordered
-    .map(session => session.id)
-    .join(',')}|${archivedRows.length}`;
+  const version = `${groups
+    .map(group => `${group.label}:${group.items.map(session => session.id).join(',')}`)
+    .join('|')}|${archivedRows.map(session => session.id).join(',')}`;
   useSortFlip({ container: sidebar, movingId, version });
 
   const metaOf = (session: SessionOptionView): string => {
@@ -222,17 +211,7 @@ export function Sidebar(): ReactNode {
   return (
     <aside className="appSidebar" inert={collapsed} ref={sidebar}>
       <div className="appSidebarTop">
-        <button
-          type="button"
-          className="appBrandAction appSidebarBrand"
-          title="双击进入测试页"
-          onDoubleClick={() => {
-            void navigate(PATH.test);
-          }}
-          onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') void navigate(PATH.test);
-          }}
-        >
+        <div className="appSidebarBrand">
           <BrandIcon />
           <span className="appSidebarIdentity">
             <BrandName />
@@ -240,7 +219,7 @@ export function Sidebar(): ReactNode {
               {CONNECTION_LABEL[connection]}
             </span>
           </span>
-        </button>
+        </div>
         <button
           type="button"
           className="appIconButton"
@@ -282,26 +261,11 @@ export function Sidebar(): ReactNode {
       </nav>
 
       <div className="appSidebarScroll">
-        {draft === undefined ? null : (
-          <button
-            type="button"
-            className="appNavRow"
-            data-current={currentId === draft.id}
-            title="当前新对话：发送第一条消息后才会进入历史"
-            onClick={() => {
-              resume(draft);
-            }}
-          >
-            <span className="appNavTitle">新对话</span>
-          </button>
-        )}
         {groups.length === 0 ? (
-          draft === undefined ? (
-            <div className="appEmpty">
-              <div className="appEmptyTitle">还没有会话</div>
-              <div className="appEmptyHint">点上面的「开启新对话」，或者直接在输入框里提问。</div>
-            </div>
-          ) : null
+          <div className="appEmpty">
+            <div className="appEmptyTitle">还没有会话</div>
+            <div className="appEmptyHint">点上面的「开启新对话」，或者直接在输入框里提问。</div>
+          </div>
         ) : (
           groups.map(group => (
             <Fragment key={group.label}>
@@ -375,19 +339,6 @@ export function Sidebar(): ReactNode {
         <button
           type="button"
           className="appIconButton"
-          data-tip="Agent 配置"
-          title="Agent 配置"
-          aria-label="Agent 配置"
-          onClick={() => {
-            void navigate(PATH.agent);
-          }}
-        >
-          <WrenchIcon />
-        </button>
-        <button
-          type="button"
-          className="appIconButton"
-          data-tip="设置"
           title="设置"
           aria-label="设置"
           onClick={() => {

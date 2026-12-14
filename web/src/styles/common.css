@@ -1,21 +1,3 @@
-/* 品牌行：可点，双击进实验室 */
-.appBrandAction {
-  cursor: pointer;
-  user-select: none;
-  border-radius: var(--app-radius-control);
-}
-
-/* 品牌行悬停转主色 */
-.appBrandAction:hover {
-  color: var(--bgm-primary);
-}
-
-/* 品牌行键盘焦点环 */
-.appBrandAction:focus-visible {
-  outline: 2px solid var(--bgm-primary);
-  outline-offset: 2px;
-}
-
 /* 玻璃浮起层：全站唯一来源 */
 .appGlass {
   background: var(--app-glass-fill);
