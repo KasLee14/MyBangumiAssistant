@@ -4,60 +4,54 @@
 
 `/test` 是**开发期的测试页**，三个视图用侧栏顶部的胶囊切换，共用同一套外壳（左侧栏 + 主区）：
 
-- **模板**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧的「参数」页按接口 schema 顺序平铺字段：标量与枚举给输入框或下拉框，对象与数组给可格式化的 JSON 框，必填标星、可选字段用右侧复选框控制是否传入，每行都能折叠。初始值取 `template-samples.ts`，指定 `?templateCase=<key>` 时取 `template-cases.ts` 的用例参数。切到「视觉用例」可以预览宿主按 `template-<模板 id>@<key>` 登记的用例。
-- **组件**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧的「参数」页顶部提供边界状态下拉框和循环切换按钮，下面按 `ToolResultMap[kind]` 生成与模板共用的平铺表单。「视觉用例」页按 `kind` 列出当前组件的用例，排除自检。`?tab=lab&kind=subject_search&case=empty` 可直接定位种类与边界状态。
-- **用例弹窗**：从任一工作台用例页的「对比」打开，**一张审计式用例卡**。头部是等宽用例 ID 与结论圆点、大标题、`场景：用例` chip 与结论徽标；视觉回归面板并排展示基准图、本次截图与差异图（每张图白框居中、下方标尺寸、点击看原图；差异图有变化处标红、底色压暗，一处差异都没有时是原亮度的灰度基准图），下面一行差异像素、占比与阈值 chip；断言面板逐条给圆形勾 / 叉徽与「说明、选择器 → 期望、实测」，失败行淡红底、整块描红，末尾是可折叠步骤。底部动作条：复制用例 ID、批准说明、批准为基线、再跑一次。点遮罩、按 Esc 或点右上角关闭。只显示本次打开后的结果，刷新即清空。
+- **模板**（`?tab=template`）：左侧按 4 组列出 12 个模板；主区是主界面同款聊天流（底部带同款输入卡，仅预览不发送），按当前模板渲染示例参数；右侧的「参数」页按接口 schema 顺序平铺字段：标量与枚举给输入框或下拉框，对象与数组给可格式化的 JSON 框，必填标星、可选字段用右侧复选框控制是否传入，每行都能折叠。初始值取 `template-samples.ts`，指定 `?templateCase=<key>` 时取 `template-cases.ts` 的用例参数。
+- **组件**（`?tab=lab`）：左侧按分组列出 18 种 `result.kind`；主区聊天流渲染该种类的组件预览；右侧的「参数」页顶部提供边界状态下拉框和循环切换按钮，下面按 `ToolResultMap[kind]` 生成与模板共用的平铺表单。`?tab=lab&kind=subject_search&case=empty` 可直接定位种类与边界状态。组件页可以编辑载荷，或通过「发起真实请求」调用预设工具。失败保留原预览并标明错误。模拟边界与真实数据来源分别标记。
+- **回归**（`?tab=regression`）：侧栏分「回归用例」（模板、组件、用户流程）与「分析与报告」（执行记录）两组，底部固定全量回归入口。页面按**场景**组织：模块 → 场景 → 检查项 → 原始用例。模板与组件按注册表顺序聚合业务模块，用户流程各自成组；分组默认收起，展开后是场景卡网格（场景示例图、场景名、状态、检查类型摘要、详情与运行）。顶部是连续比例条（绿=通过、红=失败、其余灰），下面按场景计数与筛选；组件页另有样本回放 / 真实请求来源筛选。点卡片打开左右分栏详情：左边视觉三图（基线 / 本次 / 差异，可切换、可放大）或场景示例，右边按断言、视觉、交互分组的检查项卡片，步骤默认收起、点击展开、单项可运行；底栏是场景整体状态与运行场景。`suite=template|component|flow|history`；旧链接的 `mock` 归到模板、`replay` / `live` / `coverage` 归到组件。报告弹窗按原始用例统计，默认只看未通过项，历史报告只读。
 
-- **回归**（`?tab=regression`）：侧栏分「回归用例」（组件用例、模板交互、用户流程）与「分析与报告」（执行记录）两组，底部固定全量回归入口。组件用例按业务组件聚合，样本回放与真实请求是筛选条件；模板交互按模板聚合；用户流程各自成组。分组默认收起，面板头部只给标题、状态计数与筛选，展开后才能单条运行或运行整组。每条用例带一张场景示例图，点开是左右分栏详情：左侧场景示例，右侧验证步骤、失败原因与实际结果、输入参数。单条与分组运行只刷新状态；只有全量回归会在宿主落一份批次报告，执行记录只列报告。`suite=component|mock|flow|history`；旧链接的 `replay` / `live` / `coverage` 归到组件用例。报告弹窗给通过率、总数、通过与失败阻塞数、五类执行情况，默认只看未通过项，历史报告只读。
-- 组件参数页可以编辑载荷，或通过「发起真实请求」调用预设工具。失败保留原预览并标明错误。模拟边界与真实数据来源分别标记。流程会使用当前模型，产生调用成本，执行后释放独立内存会话。
+两个工作台的右侧面板只有「参数」一页，页签行最右可收起。工作台不再承担视觉用例浏览与执行职责：正式用例、场景、执行结果与三图都在回归页，工作台只保留参数编辑、样本与载荷预览、真实请求、边界状态切换和面板折叠。
 
-两个工作台的「视觉用例」页用分段色条展示每条用例的状态，可筛选全部、通过、失败与待跑。组件用例按宿主声明的场景分组；模板用例按用例表里的 `group` 分组，取值是这条用例主变的顶层 prop（`layout`、`items`、`footer` 等），没改 props 的基准用例归「基准」，组序按接口 schema 的字段顺序、基准组在前。分组头和参数面板的字段行共用同一个折叠组件（箭头、标题、右侧计数/动作），点标题即可收起或展开；**分组默认收起**，标题字体两端一致。点击行切换主区预览，行尾可以运行单条或打开对比弹窗。底部「运行本组」执行当前模板或组件的所有用例，「仅跑未通过」只执行已有失败结果的条目，「跑全部用例」覆盖所有组。筛选只影响显示范围。
+两个工作台的主区预览由 `TemplateStage` 或 `ToolResultView` 渲染；组件工作台挂 `data-lab-preview`，模板工作台挂 `data-template-preview`，执行器依赖这两个钩子与参数面板的 `data-*` 属性，改 URL 参数或钩子要同步视觉执行器。
 
-两个工作台的右侧面板都能在页签行最右收起，收起时列宽过渡到 0、面板整体右移滑出（与左侧侧栏收起同一套手感），主区右上角出现同款玻璃气泡「参数」，点它展开。主区不再渲染标题、种类与状态行，当前条目靠左侧列表高亮识别。
-
-侧栏顶部是视图胶囊（`Segment` 的 `sm` 档，三个两字视图挤在一排），下面用一条发丝线隔开该视图自己的列表：模板是模板列表，组件是种类列表，回归是回归分区导航。外壳（白底、边缘投影、可收起）与 agent 页同款。
-
-执行、截图、像素比对与基线读写都在宿主（`bangumi/src/utils/web/visual/`），页面只发起请求并轮询进度。
+执行、截图、像素比对与基线读写都在宿主（`bangumi/src/utils/web/visual/`），页面只发起请求并渲染。回归的场景映射、检查项结果与执行计划在 `bangumi/src/utils/web/regression/`。
 
 ## 索引
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 页面装配：侧栏三个视图胶囊、模板与组件状态、用例弹窗与轮询；外壳复用 `.appFrame` / `.appConversation` | `web/src/page/test/index.tsx` | 改页面骨架、视图切换、弹窗或执行流程 |
-| `components/Regression.tsx` | 回归页装配：读目录、最近结果与批次报告，跑选中用例，串起用例面板、记录与两个弹窗 | `web/src/page/test/components/Regression.tsx` | 改回归页骨架、数据刷新或执行入口 |
-| `components/regression/RegressionNav.tsx` | 回归侧栏：回归用例/分析与报告分区、条数、底部全量入口与进度 | `web/src/page/test/components/regression/RegressionNav.tsx` | 改侧栏分区或全量入口 |
-| `components/regression/CaseBoard.tsx` | 用例面板：按业务组件、模板或流程分组，场景卡、筛选与分组执行 | `web/src/page/test/components/regression/CaseBoard.tsx` | 改用例分组、筛选或场景卡 |
-| `components/regression/CaseDetail.tsx` | 用例详情：左场景示例，右验证步骤、失败原因、期望实际与输入参数 | `web/src/page/test/components/regression/CaseDetail.tsx` | 改用例详情分栏 |
-| `components/regression/RunRecords.tsx` | 执行记录：全量回归批次表（结果、通过率、失败、阻塞、耗时、报告） | `web/src/page/test/components/regression/RunRecords.tsx` | 改执行记录表 |
-| `components/regression/ReportDialog.tsx` | 全量报告：通过率、五类执行情况、未通过明细与历史快照入口 | `web/src/page/test/components/regression/ReportDialog.tsx` | 改报告内容或筛选 |
-| `components/regression/parts.tsx` | 共用小组件：状态徽标、状态点、逐条色条与弹窗外壳 | `web/src/page/test/components/regression/parts.tsx` | 改状态样式或弹窗外壳 |
-| `utils/regression.ts` | 用例派生：品类与状态文案、分组、卡片标题、时间与耗时文案 | `web/src/page/test/utils/regression.ts` | 改状态口径或分组显示 |
-| `utils/regressionData.ts` | 回归取数与全量执行状态：目录缓存、批次报告、进度轮询、单次执行 | `web/src/page/test/utils/regressionData.ts` | 改取数、缓存或执行状态 |
-| `styles/regression.css` | 回归页皮肤：侧栏分区、记录头与小计卡、场景卡、详情分栏与窄屏布局；两个弹窗挂在本页内容列里，内容限宽规则要排除遮罩（`.regOverlay` 是整屏浮层） | `web/src/page/test/styles/regression.css` | 改回归页样式 |
+| `index.tsx` | 页面装配：侧栏三个视图胶囊、模板与组件状态、参数面板展开与收起；回归页只装配 `Regression` | `web/src/page/test/index.tsx` | 改页面骨架、视图切换或工作台参数 |
+| `components/Regression.tsx` | 回归页装配：读目录与检查项结果，跑检查项，串起场景看板、执行记录与两个弹窗 | `web/src/page/test/components/Regression.tsx` | 改回归页骨架、数据刷新或执行入口 |
+| `components/regression/RegressionNav.tsx` | 回归侧栏：模板 / 组件 / 用户流程 / 执行记录、场景条数与底部全量入口 | `web/src/page/test/components/regression/RegressionNav.tsx` | 改侧栏分区或全量入口 |
+| `components/regression/CaseBoard.tsx` | 场景看板：按模块分组、场景卡、连续比例条、场景级筛选与批量执行 | `web/src/page/test/components/regression/CaseBoard.tsx` | 改用例分组、筛选或场景卡 |
+| `components/regression/CaseDetail.tsx` | 场景详情：左三图或场景示例，右按断言 / 视觉 / 交互展开检查项；含放大层与基线批准入口 | `web/src/page/test/components/regression/CaseDetail.tsx` | 改场景详情分栏或检查项交互 |
+| `components/regression/RunRecords.tsx` | 执行记录：全量回归批次表（结果、通过率、失败、阻塞、耗时、报告），标注统计单位为原始用例 | `web/src/page/test/components/regression/RunRecords.tsx` | 改执行记录表 |
+| `components/regression/ReportDialog.tsx` | 全量报告：通过率、五类执行情况、未通过明细与历史快照入口；只读 | `web/src/page/test/components/regression/ReportDialog.tsx` | 改报告内容或筛选 |
+| `components/regression/parts.tsx` | 共用小组件：状态徽标、状态点、逐条色条、连续比例条、检查类别图标与弹窗外壳 | `web/src/page/test/components/regression/parts.tsx` | 改状态样式或弹窗外壳 |
+| `utils/regression.ts` | 模块与场景分组、名称派生、搜索匹配、来源摘要与旧报告兼容 | `web/src/page/test/utils/regression.ts` | 改分组顺序、搜索或文案 |
+| `utils/regressionState.ts` | 场景状态优先级、检查项结果合并、统计、比例条百分比与失败步骤定位 | `web/src/page/test/utils/regressionState.ts` | 改状态口径、结果合并或统计 |
+| `utils/regressionData.ts` | 回归取数与执行：目录、检查项最近结果、批次报告、检查项执行与全量进度 | `web/src/page/test/utils/regressionData.ts` | 改取数、缓存或执行状态 |
+| `styles/regression.css` | 回归页皮肤：侧栏分区、记录头与小计卡、场景卡、连续比例条、场景详情、检查项卡片、三图与放大层；两个弹窗挂在本页内容列里，内容限宽规则要排除遮罩（`.regOverlay` 是整屏浮层） | `web/src/page/test/styles/regression.css` | 改回归页样式 |
 | `components/LabStream.tsx` | 两个工作台共用的聊天流外壳：预览区与底部输入卡；组件工作台挂 `data-lab-preview`，模板工作台挂 `data-template-preview`；不再渲染标题与种类行 | `web/src/page/test/components/LabStream.tsx` | 改聊天流布局或输入卡 |
 | `components/LabWorkbench.tsx` | 组件工作台主区：把当前种类与载荷交给 `LabPreview` | `web/src/page/test/components/LabWorkbench.tsx` | 改组件工作台的预览入口 |
-| `components/LabParams.tsx` | 组件工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；参数页顶部是边界状态（下拉 + 左右切换按钮），下面按结果接口 schema 平铺载荷字段 | `web/src/page/test/components/LabParams.tsx` | 改组件工作台的页签或用例交互 |
+| `components/LabParams.tsx` | 组件工作台右侧面板：参数页顶部是边界状态（下拉 + 左右切换按钮），下面按结果接口 schema 平铺载荷字段 | `web/src/page/test/components/LabParams.tsx` | 改组件工作台的参数与请求入口 |
 | `components/TemplateWorkbench.tsx` | 模板工作台主区：把当前模板与参数交给 `TemplateStage`，并包 `ContentErrorBoundary` | `web/src/page/test/components/TemplateWorkbench.tsx` | 改模板工作台的预览入口或兜底 |
-| `components/TemplateParams.tsx` | 模板工作台右侧面板：「参数 / 视觉用例」两页，页签行最右可收起；参数页按接口 schema 平铺字段 | `web/src/page/test/components/TemplateParams.tsx` | 改模板参数面板或用例展示 |
-| `components/lab/LabPanelTabs.tsx` | 两个右侧面板共用的页签行：「参数 / 视觉用例」两枚下划线页签（选中项带粉色下划线、用例页签带条数）与最右的收起钮；收起钮与左侧侧栏的折叠钮同款（`PanelIcon` + 同一套悬停态） | `web/src/page/test/components/lab/LabPanelTabs.tsx` | 改参数面板页签或收起钮 |
-| `components/lab/LabCaseList.tsx` | 用例状态条、筛选、分组（可折叠）、单条与批量操作 | `web/src/page/test/components/lab/LabCaseList.tsx` | 改用例列表与动作 |
-| `components/lab/FoldSection.tsx` | 折叠分区：箭头 + 标题 + 右侧动作/计数，参数字段行与用例分组共用 | `web/src/page/test/components/lab/FoldSection.tsx` | 改折叠头样式或展开交互 |
+| `components/TemplateParams.tsx` | 模板工作台右侧面板：参数页按接口 schema 平铺字段 | `web/src/page/test/components/TemplateParams.tsx` | 改模板参数面板 |
+| `components/lab/LabPanelTabs.tsx` | 两个右侧面板共用的标题行：「参数」与最右的收起钮 | `web/src/page/test/components/lab/LabPanelTabs.tsx` | 改参数面板标题或收起钮 |
+| `components/lab/FoldSection.tsx` | 折叠分区：箭头 + 标题 + 右侧动作/计数，参数字段行共用 | `web/src/page/test/components/lab/FoldSection.tsx` | 改折叠头样式或展开交互 |
 | `components/lab/LabList.tsx` | 共用导航列表：按分组列出条目、高亮当前项；种类挂 `data-lab-kind`，模板挂 `data-lab-template` | `web/src/page/test/components/lab/LabList.tsx` | 改左侧列表的分组与选中 |
 | `components/lab/LabKindList.tsx` | 组件工作台侧栏：把 18 种结果交给 `LabList` | `web/src/page/test/components/lab/LabKindList.tsx` | 改种类列表 |
 | `components/lab/LabTemplateList.tsx` | 模板工作台侧栏：把 12 个模板交给 `LabList` | `web/src/page/test/components/lab/LabTemplateList.tsx` | 改模板列表 |
 | `components/lab/LabPreview.tsx` | 把载荷与边界状态装配成假 `ToolItemView`，交给 `ToolResultView`（`data-lab-preview` 钩子） | `web/src/page/test/components/lab/LabPreview.tsx` | 改组件预览的装配方式或失败文案 |
 | `components/lab/SchemaForm.tsx` | 共用参数表单：字段平铺、标量控件、复杂值 JSON 框、折叠与可选字段开关；字段行用 `FoldSection` | `web/src/page/test/components/lab/SchemaForm.tsx` | 改字段控件与折叠行为 |
-| `components/lab/LabIcon.tsx` | 右栏操作图标 | `web/src/page/test/components/lab/LabIcon.tsx` | 改右栏图标 |
+| `components/lab/LabIcon.tsx` | 右栏参数图标 | `web/src/page/test/components/lab/LabIcon.tsx` | 改右栏图标 |
 | `types/paramSchema.ts` | 参数 schema 形状：字段、类型节点、枚举、数组项与对象字段 | `web/src/page/test/types/paramSchema.ts` | 改解析器与表单之间的契约 |
 | `virtual.d.ts` | `virtual:template-schemas` 与 `virtual:result-schemas` 的虚拟模块声明 | `web/src/page/test/virtual.d.ts` | 改虚拟模块类型 |
 | `web/tools/parse-view-schemas.mjs` | 构建期解析器：扫描模板 `types.ts` 与 contract `ToolResultMap`，用 TypeScript checker 生成 schema；由 Vite 插件以虚拟模块注入 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增接口 |
 | `constants/labViews.ts` | 引用共享 `PREVIEW_VIEWS`，并列出 5 种边界状态 | `web/src/page/test/constants/labViews.ts` | 改边界状态选项 |
 | `types/lab.ts` | 转发共享 `PreviewView` 为 `LabView`，并定义 `LabCase` | `web/src/page/test/types/lab.ts` | 改工作台的数据形状 |
 | `utils/labPayload.ts` | `isRecord` 与 `cloneSample`（示例深拷贝，避免表单改到模块常量） | `web/src/page/test/utils/labPayload.ts` | 改示例拷贝或对象收窄 |
-| `components/CaseDialog.tsx` | 用例弹窗：一张审计式用例卡（头部 ID / 标题 / 结论、视觉面板三图与差异 chip、断言面板勾叉卡行与折叠步骤、底部动作条）；截图可点开原图，遮罩、Esc 与右上角都可关闭 | `web/src/page/test/components/CaseDialog.tsx` | 改弹窗布局、断言卡行或动作 |
-| `utils/cases.tsx` | 用例派生：状态词、圆点用色（自检反向）、分组与未通过计数 | `web/src/page/test/utils/cases.tsx` | 改状态文案、圆点或分组 |
+| `utils/regressionState.test.ts` | 回归状态纯函数测试：状态优先级、结果合并、统计口径、比例条与失败步骤定位 | `web/src/page/test/utils/regressionState.test.ts` | 加状态口径回归用例 |
 | `styles/lab.css` | 测试页侧栏与参数面板皮肤：种类/模板列表、字段行、JSON 框、可选开关、原始参数与固定底栏 | `web/src/page/test/styles/lab.css` | 改测试页侧栏与参数面板皮肤 |
-| `styles/test.css` | 测试页框架：侧栏视图胶囊、参数面板（白底、左边缘投影、下划线页签、收起滑出）、两个工作台的聊天流与用例弹窗（遮罩、卡面、断言卡行） | `web/src/page/test/styles/test.css` | 改测试页皮肤 |
+| `styles/test.css` | 测试页框架：侧栏视图胶囊、参数面板（白底、左边缘投影、下划线页签、收起滑出）、两个工作台的聊天流 | `web/src/page/test/styles/test.css` | 改测试页皮肤 |
 | `web/src/components/views/preview/templates.tsx` | 模板工作台登记：`TemplatePreview`、`TEMPLATE_PREVIEWS` 与 `TemplateStage`，负责 12 个模板的渲染入口 | `web/src/components/views/preview/templates.tsx` | 加 / 改模板工作台的模板表或渲染入口 |
 | `web/src/components/views/preview/template-cases.ts` | 模板用例表：按模板 id 给出视觉回归用的参数变体、分组键、标题与说明（当前覆盖全部 12 个模板） | `web/src/components/views/preview/template-cases.ts` | 加 / 改模板用例参数或分组 |
 | `web/src/components/views/preview/template-samples.ts` | 12 份模板示例 props（按模板 props 类型注解） | `web/src/components/views/preview/template-samples.ts` | 改模板示例参数 |
@@ -65,9 +59,9 @@
 
 ## 规则
 
-**1. 用例弹窗只发起与展示，不自己算差异。**
+**1. 视觉详情只展示，不自己算差异。**
 
-- **规则**：执行、截图、像素比对、基线读写都在宿主；页面只调 `fetchVisualCases` / `runVisualRegression` / `fetchVisualProgress` / `approveVisualBaseline` 并渲染。基线按平台分目录；执行器固定有头、按 2x 设备像素比截图。断言清单、选择器与期望文案都来自清单下发的 `asserts`，页面只按顺序把结果对上去，不自己拼断言文案、也不重算通过与否。弹窗只从用例页的「对比」打开，不落 URL：刷新后关闭，执行结果也随之清空。
+- **规则**：执行、截图、像素比对、基线读写都在宿主；页面只调 `fetchRegressionResults` / `runRegressionChecks` / `approveVisualBaseline` 并渲染。基线按平台分目录；执行器固定有头、按 2x 设备像素比截图。三图地址由 `VisualRunView` 的 `runId` 与 `baseline` / `actual` / `diff` 文件名拼出，不按文件名猜、也不拿其他场景的结果。历史报告没有 `visual` 引用时显示「历史未保存截图」，不静默替换成最新结果。
 - **为什么**：浏览器侧既没有稳定的渲染环境，也没有平台基线；在前端算一份只会和宿主的口径分叉。
 - **后果**：前端自算折扣（比如拿 `html2canvas`）会得到与基线不可比的图，红灯绿灯都不作数。
 
@@ -106,18 +100,42 @@
 
 **8. 只有全量回归落批次报告。**
 
-- **规则**：报告由宿主在 `/api/regression/full` 结束时写进 `runtime/interaction/reports/`，保留最近 20 份；单条与分组走 `/api/regression/run`，只刷新状态、不写报告，也不回写已有报告。页面读 `/api/regression/reports` 列清单、按 `?id=` 取快照；报告里的分组名按用例 ID 回当前目录取名，目录里没有的用报告里存下的标题。批次之间的状态取「最近一次」：交互用例看 `/api/interaction/history`，视觉用例看最新一份报告。
-- **为什么**：报告是那一次执行的证据，之后的任何执行都不该改动它；把单条结果也写成报告会让「执行记录」既多又不可比。
+- **规则**：报告由宿主在 `/api/regression/full` 结束时写进 `runtime/interaction/reports/`，保留最近 20 份；单条、检查项与分组走 `/api/regression/run`，只返回结果、不写报告，也不回写已有报告。页面的状态恢复走 `/api/regression/results`：交互用例看 `runtime/interaction/history.json`，视觉用例扫 `runtime/visual/<runId>/meta.json`，按检查项 ID 取最近一次。单次执行返回的结果按 `at` 与持久化结果合并，较新的覆盖较旧的。批次报告按原始用例统计，场景看板按场景统计，两处分母不同，界面必须标注。
+- **为什么**：报告是那一次执行的证据，之后的任何执行都不该改动它；把单条结果也写成报告会让「执行记录」既多又不可比。单次执行的视觉结果只更新内存与产物，不冒充历史。
 - **后果**：前端或单条接口一旦顺手落盘，历史批次会被追平或混入不完整结果，红灯绿灯都不再对应某一次完整执行。
 
 **9. 场景示例图由脚本从本地预览页生成。**
 
-- **规则**：`npm run scene:shots -- --origin <本机地址>` 按用例路径（模板页或组件页）截 `[data-template-preview]` / `[data-lab-preview]`，写到 `web/visual/scenes/<用例 id>.png`，已存在的跳过、`--force` 重截；视觉用例直接用已批准的基线，不另存。示例图是场景示意，不是执行证据，详情里标注「预览样本 · 非执行截图」，执行截图仍走视觉记录。
+- **规则**：`npm run scene:shots -- --origin <本机地址>` 按用例路径（模板页或组件页）截 `[data-template-preview]` / `[data-lab-preview]`，写到 `web/visual/scenes/<用例 id>.png`，已存在的跳过、`--force` 重截；视觉用例直接用已批准的基线，不另存。场景卡的图取该场景的 `sceneCaseId`（视觉用例取基线、交互用例取示例图），没有就显示「无截图」。示例图是场景示意，不是执行证据；执行截图与三图仍由视觉产物提供。
 - **为什么**：示例图要在仓库里可维护、可审查；拿它冒充本次执行截图会让红灯有了假证据。
 - **后果**：改模板或预览布局后不重截，示例图会停在旧样子；执行截图一旦混进 scenes，之后没人分得清哪张是证据。
 
+**10. 场景身份稳定，映射可审计。**
+
+- **规则**：四层身份固定为 模块 → 场景 → 检查项 → 原始用例。场景 ID 是 `<模块类别>:<模块键>:<场景键>`，检查项 ID 是 `<原始用例 ID>#<类别>`，两者都不含展示名称；改名只改文案，不改 ID 与历史关联。场景映射由宿主 `regression/scenarios.ts` 显式登记与派生：视觉用例按 `@` 后的用例键成场景，交互用例按模板用例键归入同一场景，样本回放与真实请求按变体拆开，用户流程各自成场景，`template-switch` 归到 `workbench` 模块。新增用例后必须跑 `npm run regression:audit`（内含场景映射审计）与 `npm run test:regression`；未映射、未知模块、失效引用、重复映射都会报错。
+- **为什么**：场景是用户管理测试的单位，原始用例是执行单位；没有稳定 ID，改名或重排就会把历史结果串到别的场景。
+- **后果**：按标题相似或文件顺序自动合并，会把不同数据前提的用例并成一个场景，红灯绿灯都不再对应同一个业务事实。
+
+**11. 执行计划去重，检查项结论互相独立。**
+
+- **规则**：场景、模块与全量执行都先按检查项建计划，同一原始用例一次执行里只跑一次（视觉用例的断言与视觉检查共享同一次截图）。断言与视觉各出各的结论：DOM 断言失败而截图一致时断言失败、视觉通过；断言通过而截图不同时视觉失败。缺基线按阻塞处理，不当作通过。场景状态按失败 → 阻塞 → 未运行 → 通过判断，任一检查失败或未运行，场景都不显示通过。单独运行一个检查项时只更新该检查项，不覆盖其他检查的已有结果。
+- **为什么**：一次执行里重复跑同一条视觉用例既慢又会让产物与结果对不上；把两类结论合成一个状态，界面就分不清是行为错了还是画面变了。
+- **后果**：合并结论会让「视觉通过、断言失败」在卡片上显示成「视觉失败」，三图与断言证据互相矛盾。
+
+**12. 统计口径分开。**
+
+- **规则**：回归看板的标题、筛选、比例条与模块计数都以**场景**为单位；执行记录与报告以**原始用例**为单位，并在表头与摘要里写明「原始用例」。一个场景多项检查里只有一项失败时，失败场景数只加一。来源筛选按场景实际覆盖的来源匹配，不把视觉用例强行归入样本回放。
+- **为什么**：两个分母混用会让「通过率」既不是场景通过率也不是用例通过率，用户无法判断进度。
+- **后果**：同一屏出现 164 与 144 两个「总数」却不说明单位，筛选后的比例条也会失去既有含义。
+
+**13. 三图与基线审批只走正式产物。**
+
+- **规则**：左栏三图分别取 `VisualRunView.baseline` / `actual` / `diff` 对应的产物地址；未运行时展示基线并给「待运行」，无基线时给「还没有基线」。批准基线是人工操作，只在有本次截图且非历史快照时出现，提示「批准会用本次截图覆盖基线」；页面不自动批准、不覆盖基线。点击大图打开放大层，放大层打开时按一次 Escape 只关放大层，再按一次才关场景详情。
+- **为什么**：截图与差异图是这次执行的证据，必须与 `runId` 绑定；自动批准会让基线随环境漂移，回归失去意义。
+- **后果**：拿最近一次其他场景的截图或模板示例冒充，执行记录与页面展示会互相矛盾。
+
 ## 边界
 
-不覆盖：模板与业务组件的实现（`web/src/components/views/`，用例只登记参数与判定）；结果容器与四态（`web/src/components/views/ToolResultView.tsx`）；视觉执行器、基线图与用例数据（`bangumi/src/utils/web/visual/`）；回归执行、批次报告与场景示例图（`bangumi/src/utils/web/regression/`、`web/visual/scenes/`）；路由与路径常量（`web/src/router/`、`web/src/constants/paths.ts`）。回归记录由宿主保存；批准基线走宿主接口，不在前端写文件。
+不覆盖：模板与业务组件的实现（`web/src/components/views/`，用例只登记参数与判定）；结果容器与四态（`web/src/components/views/ToolResultView.tsx`）；视觉执行器、基线图与用例数据（`bangumi/src/utils/web/visual/`）；回归场景映射、检查项结果、执行计划与批次报告（`bangumi/src/utils/web/regression/`、`web/visual/scenes/`）；路由与路径常量（`web/src/router/`、`web/src/constants/paths.ts`）。回归记录由宿主保存；批准基线走宿主接口，不在前端写文件。
 
-视觉回归命令是 `npm run check:visual`（跑并比对）与 `npm run visual:approve`（重跑并重建基线），两者都不进 `npm run check`。
+视觉回归命令是 `npm run check:visual`（跑并比对）与 `npm run visual:approve`（重跑并重建基线），两者都不进 `npm run check`。回归映射审计与单测是仓库根的 `npm run regression:audit` 与 `npm run test:regression`。
