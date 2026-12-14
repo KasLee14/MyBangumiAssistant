@@ -69,7 +69,6 @@ export function useDialogGeometry(
 
     /** 从当前可见尺寸过渡到新尺寸 */
     const run = (node: HTMLElement, from: SurfaceSize, to: SurfaceSize): void => {
-      node.setAttribute('data-sizing', 'true');
       const next = node.animate(
         [
           { width: `${from.width}px`, height: `${from.height}px` },
@@ -92,7 +91,6 @@ export function useDialogGeometry(
           cancelAnimationFrame(frame.current);
           frame.current = 0;
         }
-        node.removeAttribute('data-sizing');
       };
     };
 
@@ -103,7 +101,6 @@ export function useDialogGeometry(
       const running = animation.current !== null;
       const from = running ? visual.current : stable.current;
       release();
-      node.removeAttribute('data-sizing');
       const natural = sizeOf(node);
       if (natural.width <= 0) return;
       stable.current = natural;

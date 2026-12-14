@@ -76,12 +76,16 @@
   gap: 18px;
   padding: 20px;
   overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
-/* 尺寸过渡期间不出现滚动条，避免它在动画里反复进出 */
-.modalSurface[data-sizing='true'] .dlgPane {
-  overflow-y: hidden;
+/* 弹窗内滚动区不显示滚动条，左右空隙保持对称 */
+.modalSurface * {
+  scrollbar-width: none;
+}
+
+/* WebKit 引擎下同样隐藏弹窗滚动条 */
+.modalSurface *::-webkit-scrollbar {
+  display: none;
 }
 
 /* 标题区 */

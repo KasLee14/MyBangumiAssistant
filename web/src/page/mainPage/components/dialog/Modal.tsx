@@ -5,6 +5,7 @@
  * 边界：不做退场调度，调度在 DialogStage。
  */
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 /** 是否由外层统一提供遮罩 */
 export const InlineDialogContext = createContext(false);
@@ -85,7 +86,7 @@ export function Modal({
 
   if (inline) return surface;
 
-  return (
+  return createPortal(
     <div
       className="modalOverlay"
       role="presentation"
@@ -94,6 +95,7 @@ export function Modal({
       }}
     >
       {surface}
-    </div>
+    </div>,
+    document.body
   );
 }
