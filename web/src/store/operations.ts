@@ -10,6 +10,8 @@ import type {
   CustomProviderView,
   DownloadAddView,
   DownloadConnectionView,
+  DownloadRecordStatus,
+  DownloadRemoveView,
   DownloadRevealView,
   DownloadSettingsPayload,
   DownloadSettingsView,
@@ -54,6 +56,7 @@ import {
   refreshSubscriptions as refreshSubscriptionsRequest,
   rememberSession,
   removeCustomProvider as removeCustomProviderRequest,
+  removeDownload as removeDownloadRequest,
   removeSubscription as removeSubscriptionRequest,
   resumeDownload as resumeDownloadRequest,
   resumeSession as resumeSessionRequest,
@@ -138,6 +141,23 @@ const catalogRefreshNotice = (result: CatalogRefreshView): string | null => {
   return `已更新模型目录：新增 ${result.added} 个、移除 ${result.removed} 个模型${failed}。`;
 };
 
+/** 下载动作的忙碌时长下限，避免加载态一闪而过 */
+const MIN_DOWNLOAD_BUSY_MS = 400;
+
+/** 等 qBittorrent 落地任务状态的上限 */
+const TASK_SETTLE_MS = 4_000;
+
+/** 跑一个下载动作并补足忙碌时长下限 */
+const withMinBusy = async <T>(work: Promise<T>): Promise<T> => {
+  const startedAt = Date.now();
+  try {
+    return await work;
+  } finally {
+    const left = MIN_DOWNLOAD_BUSY_MS - (Date.now() - startedAt);
+    if (left > 0) await new Promise(resolve => setTimeout(resolve, left));
+  }
+};
+
 /** 每个 store 的会话切换请求序号 */
 const selectionRequests = new WeakMap<AppStore, number>();
 /** 每个 store 是否正在新建会话 */
@@ -201,6 +221,8 @@ export interface Actions {
   retryDownload(releaseId: string): Promise<DownloadAddView>;
   /** 在文件管理器里定位保存目录 */
   revealDownload(releaseId: string): Promise<DownloadRevealView>;
+  /** 移出一条任务 */
+  removeDownload(releaseId: string, deleteFiles: boolean): Promise<DownloadRemoveView>;
   /** 修改订阅的自动下载规则 */
   updateSubscriptionDownload(
     bgmId: number,
@@ -634,6 +656,21 @@ export function createActions(store: AppStore): Actions {
     return pending;
   };
 
+  /** 等一条记录变成目标状态；超时交给下一轮轮询 */
+  const waitForRecordStatus = async (
+    releaseId: string,
+    wanted: DownloadRecordStatus,
+    timeoutMs: number
+  ): Promise<void> => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const record = state().me.downloads?.records.find(item => item.releaseId === releaseId);
+      if (record?.status === wanted) return;
+      await new Promise(resolve => setTimeout(resolve, 500));
+      await loadDownloads(true, true);
+    }
+  };
+
   /** 用已保存的设置检查一次连接，并把结果写回下载视图 */
   const checkDownloadConnection = async (): Promise<DownloadConnectionView> => {
     dispatch(meBusy('status', true));
@@ -684,9 +721,16 @@ export function createActions(store: AppStore): Actions {
   const pauseDownload = async (releaseId: string): Promise<DownloadTaskView> => {
     dispatch(meBusy(`task:${releaseId}`, true));
     try {
-      const result = await pauseDownloadRequest(releaseId);
-      await loadDownloads(true, true);
-      return result;
+      return await withMinBusy(
+        (async () => {
+          const result = await pauseDownloadRequest(releaseId);
+          await loadDownloads(true, true);
+          if (result.message === null && result.record.status !== 'paused') {
+            await waitForRecordStatus(releaseId, 'paused', TASK_SETTLE_MS);
+          }
+          return result;
+        })()
+      );
     } finally {
       dispatch(meBusy(`task:${releaseId}`, false));
     }
@@ -696,9 +740,16 @@ export function createActions(store: AppStore): Actions {
   const resumeDownload = async (releaseId: string): Promise<DownloadTaskView> => {
     dispatch(meBusy(`task:${releaseId}`, true));
     try {
-      const result = await resumeDownloadRequest(releaseId);
-      await loadDownloads(true, true);
-      return result;
+      return await withMinBusy(
+        (async () => {
+          const result = await resumeDownloadRequest(releaseId);
+          await loadDownloads(true, true);
+          if (result.message === null && result.record.status !== 'downloading') {
+            await waitForRecordStatus(releaseId, 'downloading', TASK_SETTLE_MS);
+          }
+          return result;
+        })()
+      );
     } finally {
       dispatch(meBusy(`task:${releaseId}`, false));
     }
@@ -708,9 +759,13 @@ export function createActions(store: AppStore): Actions {
   const retryDownload = async (releaseId: string): Promise<DownloadAddView> => {
     dispatch(meBusy(`task:${releaseId}`, true));
     try {
-      const result = await retryDownloadRequest(releaseId);
-      await loadDownloads(true, true);
-      return result;
+      return await withMinBusy(
+        (async () => {
+          const result = await retryDownloadRequest(releaseId);
+          await loadDownloads(true, true);
+          return result;
+        })()
+      );
     } finally {
       dispatch(meBusy(`task:${releaseId}`, false));
     }
@@ -723,6 +778,25 @@ export function createActions(store: AppStore): Actions {
       return await revealDownloadRequest(releaseId);
     } finally {
       dispatch(meBusy(`task:${releaseId}`, false));
+    }
+  };
+
+  /** 移出一条任务；记录删除后刷新列表 */
+  const removeDownload = async (
+    releaseId: string,
+    deleteFiles: boolean
+  ): Promise<DownloadRemoveView> => {
+    dispatch(meBusy(`remove:${releaseId}`, true));
+    try {
+      return await withMinBusy(
+        (async () => {
+          const result = await removeDownloadRequest(releaseId, deleteFiles);
+          await loadDownloads(true, true);
+          return result;
+        })()
+      );
+    } finally {
+      dispatch(meBusy(`remove:${releaseId}`, false));
     }
   };
 
@@ -832,6 +906,7 @@ export function createActions(store: AppStore): Actions {
     resumeDownload,
     retryDownload,
     revealDownload,
+    removeDownload,
     updateSubscriptionDownload,
     checkSubscriptionNow,
     loadSubscriptionOptions,

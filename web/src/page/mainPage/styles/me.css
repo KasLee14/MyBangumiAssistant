@@ -175,6 +175,17 @@
   animation: meSpin 0.9s linear infinite;
 }
 
+/* 旋转中的文字按钮图标 */
+.meSoftBtn[data-spin='true'] svg {
+  animation: meSpin 0.9s linear infinite;
+}
+
+/* 危险图标按钮悬停 */
+.meIconBtn[data-danger='true']:hover:not(:disabled) {
+  background: var(--bgm-danger-soft);
+  color: var(--me-warn);
+}
+
 @keyframes meSpin {
   to {
     transform: rotate(1turn);
@@ -760,6 +771,36 @@ button.meState {
   background: var(--bgm-danger-soft);
 }
 
+/* 危险按钮禁用 */
+.meDangerBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 弹窗勾选行 */
+.meCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bgm-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* 勾选框 */
+.meCheck input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--bgm-primary);
+  cursor: pointer;
+}
+
+/* 勾选框禁用 */
+.meCheck input:disabled {
+  cursor: default;
+}
+
 /* 空状态 */
 .meEmpty {
   display: flex;
@@ -931,7 +972,7 @@ button.meState {
 /* 一条任务 */
 .meTask {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 26%) 84px;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 26%) auto;
   align-items: center;
   gap: 18px;
   padding: 16px 2px;
@@ -1086,6 +1127,7 @@ button.meState {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 4px;
 }
 
 /* 描边小按钮 */
@@ -1122,15 +1164,6 @@ button.meState {
   width: 30px;
   height: 30px;
   color: var(--me-dim);
-}
-
-/* 保存目录路径 */
-.meTaskPath {
-  grid-column: 1 / -1;
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-  color: var(--me-grey);
-  font-size: 12px;
 }
 
 /* 行内错误 */
@@ -1981,7 +2014,7 @@ button.meState {
 
   /* 压缩任务栅格 */
   .meTask {
-    grid-template-columns: minmax(0, 1fr) 128px 64px;
+    grid-template-columns: minmax(0, 1fr) 128px auto;
     gap: 10px;
   }
 

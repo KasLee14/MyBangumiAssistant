@@ -1,7 +1,7 @@
 /**
  * 下载任务行
  *
- * 职责：展示一个任务的进度，并提供暂停、继续、重试与定位目录。
+ * 职责：展示一个任务的进度，并提供暂停、继续、重试、定位目录与移出。
  * 边界：动作直接走操作层，行内错误只留在本行。
  */
 import { useState, type CSSProperties, type ReactNode } from 'react';
@@ -10,6 +10,7 @@ import { useActions } from '../../../../store';
 import type { DownloadRecord } from '../../../../types/protocol';
 import { formatPercent, recordStatusLabel } from '../../utils/downloadStatus';
 import { episodeLabel, sizeLabel, toneOf } from '../../utils/meLibrary';
+import { Modal } from '../dialog/Modal';
 import { MeIcon } from './MeIcons';
 
 /** 取错误文案 */
@@ -22,20 +23,31 @@ function suffixOf(record: DownloadRecord): string {
 }
 
 /** 一个任务 */
-export function MeTaskRow({ record, busy }: { record: DownloadRecord; busy: boolean }): ReactNode {
+export function MeTaskRow({
+  record,
+  busy,
+  removing
+}: {
+  record: DownloadRecord;
+  busy: boolean;
+  removing: boolean;
+}): ReactNode {
   const actions = useActions();
   const [error, setError] = useState<string | null>(null);
-  const [path, setPath] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [deleteFiles, setDeleteFiles] = useState(false);
   const tone = toneOf(record.status);
   const percent = formatPercent(record.progress);
+  const finished = record.status === 'completed';
+  const locked = busy || removing;
   const meta = [
     record.groupName ?? '未知字幕组',
     record.resolution ?? '',
     sizeLabel(record.size)
   ].filter(item => item !== '');
+
   const run = (task: () => Promise<string | null>): void => {
     setError(null);
-    setPath(null);
     void task()
       .then(message => {
         if (message !== null) setError(message);
@@ -44,6 +56,33 @@ export function MeTaskRow({ record, busy }: { record: DownloadRecord; busy: bool
         setError(messageOf(failure));
       });
   };
+
+  /** 打开这一集的保存目录 */
+  const reveal = (): void => {
+    setError(null);
+    void actions
+      .revealDownload(record.releaseId)
+      .then(view => {
+        if (view.message !== null) setError(view.message);
+      })
+      .catch(failure => {
+        setError(messageOf(failure));
+      });
+  };
+
+  /** 确认后移出；已完成任务由用户决定是否删文件 */
+  const remove = async (deleteFiles: boolean): Promise<void> => {
+    setError(null);
+    try {
+      const result = await actions.removeDownload(record.releaseId, deleteFiles);
+      setConfirming(false);
+      if (result.message !== null) actions.notice(result.message);
+    } catch (failure) {
+      setConfirming(false);
+      setError(messageOf(failure));
+    }
+  };
+
   return (
     <div className="meTask" data-tone={tone}>
       <div className="meTaskMain">
@@ -83,33 +122,36 @@ export function MeTaskRow({ record, busy }: { record: DownloadRecord; busy: bool
           <button
             type="button"
             className="meIconBtn"
-            title="暂停下载"
-            aria-label="暂停下载"
-            disabled={busy}
+            title={busy ? '正在暂停' : '暂停下载'}
+            aria-label={busy ? '正在暂停' : '暂停下载'}
+            disabled={locked}
+            data-spin={busy}
             onClick={() => {
               run(async () => (await actions.pauseDownload(record.releaseId)).message);
             }}
           >
-            <MeIcon name="pause" size={16} />
+            {busy ? <MeIcon name="loader" size={16} /> : <MeIcon name="pause" size={16} />}
           </button>
         ) : record.status === 'paused' ? (
           <button
             type="button"
             className="meIconBtn"
-            title="继续下载"
-            aria-label="继续下载"
-            disabled={busy}
+            title={busy ? '正在继续' : '继续下载'}
+            aria-label={busy ? '正在继续' : '继续下载'}
+            disabled={locked}
+            data-spin={busy}
             onClick={() => {
               run(async () => (await actions.resumeDownload(record.releaseId)).message);
             }}
           >
-            <MeIcon name="play" size={16} />
+            {busy ? <MeIcon name="loader" size={16} /> : <MeIcon name="play" size={16} />}
           </button>
         ) : record.status === 'failed' ? (
           <button
             type="button"
             className="meSoftBtn"
-            disabled={busy}
+            disabled={locked}
+            data-spin={busy}
             onClick={() => {
               run(async () => {
                 const result = await actions.retryDownload(record.releaseId);
@@ -119,8 +161,8 @@ export function MeTaskRow({ record, busy }: { record: DownloadRecord; busy: bool
               });
             }}
           >
-            <MeIcon name="retry" size={14} />
-            重试
+            <MeIcon name={busy ? 'loader' : 'retry'} size={14} />
+            {busy ? '重试中' : '重试'}
           </button>
         ) : record.status === 'completed' ? (
           <button
@@ -128,19 +170,8 @@ export function MeTaskRow({ record, busy }: { record: DownloadRecord; busy: bool
             className="meIconBtn"
             title="查看保存目录"
             aria-label="查看保存目录"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              void actions
-                .revealDownload(record.releaseId)
-                .then(view => {
-                  setPath(view.path);
-                  if (view.message !== null) setError(view.message);
-                })
-                .catch(failure => {
-                  setError(messageOf(failure));
-                });
-            }}
+            disabled={locked}
+            onClick={reveal}
           >
             <MeIcon name="folder" size={16} />
           </button>
@@ -149,9 +180,70 @@ export function MeTaskRow({ record, busy }: { record: DownloadRecord; busy: bool
             <MeIcon name="clock" size={15} />
           </span>
         )}
+        <button
+          type="button"
+          className="meIconBtn"
+          data-danger="true"
+          title={removing ? '正在移出' : '移出下载'}
+          aria-label={removing ? '正在移出' : '移出下载'}
+          disabled={locked}
+          data-spin={removing}
+          onClick={() => {
+            setDeleteFiles(!finished);
+            setConfirming(true);
+          }}
+        >
+          {removing ? <MeIcon name="loader" size={16} /> : <MeIcon name="trash" size={16} />}
+        </button>
       </div>
-      {path === null ? null : <p className="meTaskPath">{path}</p>}
       {error === null ? null : <p className="meTaskError">{error}</p>}
+      {confirming ? (
+        <Modal
+          title="移出下载"
+          onClose={() => {
+            if (!removing) setConfirming(false);
+          }}
+        >
+          <p className="dlgHint">
+            {finished
+              ? `《${record.title}》已经下载完成。移出后会从下载列表移除。`
+              : `《${record.title}》还没有下载完成。移出后会从下载列表移除。`}
+          </p>
+          <label className="meCheck">
+            <input
+              type="checkbox"
+              checked={deleteFiles}
+              disabled={removing}
+              onChange={event => {
+                setDeleteFiles(event.target.checked);
+              }}
+            />
+            <span>同时删除本地文件</span>
+          </label>
+          <div className="dlgActions dlgActionsEnd">
+            <button
+              type="button"
+              className="dlgBtn dlgBtnGhost"
+              disabled={removing}
+              onClick={() => {
+                setConfirming(false);
+              }}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              className="meDangerBtn"
+              disabled={removing}
+              onClick={() => {
+                void remove(deleteFiles);
+              }}
+            >
+              {removing ? '移出中…' : '删除'}
+            </button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

@@ -25,7 +25,9 @@ export type MeIconName =
   | 'folder'
   | 'link'
   | 'bell'
-  | 'server';
+  | 'server'
+  | 'loader'
+  | 'trash';
 
 /** 图标路径 */
 const PATHS: Record<MeIconName, string> = {
@@ -47,7 +49,9 @@ const PATHS: Record<MeIconName, string> = {
   link: 'M9 15l6-6M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3m-4-8 3-3a4.25 4.25 0 0 1 6 6l-3 3',
   bell: 'M4 17h16c-2-2-2-3-2-7a6 6 0 0 0-12 0c0 4 0 5-2 7Zm6 3c1 1 3 1 4 0',
   server:
-    'M5 4h14q2 0 2 2v3q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM5 13h14q2 0 2 2v3q0 2-2 2H5q-2 0-2-2v-3q0-2 2-2ZM7 7.5h1M7 16.5h1'
+    'M5 4h14q2 0 2 2v3q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM5 13h14q2 0 2 2v3q0 2-2 2H5q-2 0-2-2v-3q0-2 2-2ZM7 7.5h1M7 16.5h1',
+  loader: 'M12 3a9 9 0 1 0 9 9',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'
 };
 
 /** 一枚图标 */

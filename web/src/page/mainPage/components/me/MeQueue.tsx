@@ -122,6 +122,7 @@ export function MeQueue({
               key={record.releaseId}
               record={record}
               busy={busyKeys.has(`task:${record.releaseId}`)}
+              removing={busyKeys.has(`remove:${record.releaseId}`)}
             />
           ))}
         </div>

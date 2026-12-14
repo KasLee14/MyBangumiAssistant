@@ -27,6 +27,7 @@ import type {
   DownloadAddPayload,
   DownloadAddView,
   DownloadConnectionView,
+  DownloadRemoveView,
   DownloadRevealView,
   DownloadSettingsPayload,
   DownloadSettingsView,
@@ -265,6 +266,17 @@ export function retryDownload(releaseId: string): Promise<DownloadAddView> {
 /** 在文件管理器里定位保存目录 */
 export function revealDownload(releaseId: string): Promise<DownloadRevealView> {
   return post<DownloadTaskPayload, DownloadRevealView>(API_PATHS.downloadReveal, { releaseId });
+}
+
+/** 移出一条任务；deleteFiles 决定是否连文件一起删 */
+export function removeDownload(
+  releaseId: string,
+  deleteFiles: boolean
+): Promise<DownloadRemoveView> {
+  return post<DownloadTaskPayload & { deleteFiles: boolean }, DownloadRemoveView>(
+    API_PATHS.downloadRemove,
+    { releaseId, deleteFiles }
+  );
 }
 
 /** 修改订阅的自动下载规则 */
