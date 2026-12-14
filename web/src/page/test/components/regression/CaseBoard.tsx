@@ -40,8 +40,6 @@ interface CaseBoardProps {
   suite: keyof typeof SUITES;
   /** 当前页面用例 */
   cases: readonly RegressionCaseView[];
-  /** 只看这个业务组件或模板 */
-  focus?: string | null;
   /** 是否正在执行 */
   busy: boolean;
   /** 取用例状态 */
@@ -66,7 +64,6 @@ function groupsOf(
 export function CaseBoard({
   suite,
   cases,
-  focus = null,
   busy,
   statusOf,
   onOpen,
@@ -76,18 +73,14 @@ export function CaseBoard({
   const [source, setSource] = useState<Source>('all');
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<string | null>(null);
-  const scoped = useMemo(
-    () => (focus === null ? cases : cases.filter(item => item.groupId === focus)),
-    [cases, focus]
-  );
-  const groups = useMemo(() => groupsOf(suite, scoped), [suite, scoped]);
+  const groups = useMemo(() => groupsOf(suite, cases), [suite, cases]);
   const all = useMemo(
     () =>
-      scoped.filter(item => {
+      cases.filter(item => {
         if (suite === 'component' && source !== 'all' && item.category !== source) return false;
         return true;
       }),
-    [scoped, suite, source]
+    [cases, suite, source]
   );
   const matched = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -132,9 +125,6 @@ export function CaseBoard({
           ) : null}
         </span>
       </div>
-      {focus === null ? null : (
-        <p className="regHint">仅看 {groups[0]?.name ?? focus}，点左侧导航回到全部。</p>
-      )}
       <Bars statuses={all.map(item => statusOf(item))} />
       <div className="regFilterLine">
         <div className="testCaseFilters">

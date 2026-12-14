@@ -5,7 +5,6 @@
  * 边界：只读目录，不写文件；载荷与用例结果由页面持有。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 
 import { REGRESSION_INPUTS, RESULT_SPECS, type ToolResultKind } from '@bgm/contract';
 
@@ -161,12 +160,6 @@ export function LabParams({
                   >
                     发起真实请求
                   </button>
-                  <Link
-                    className="paramBtn"
-                    to={'/test?tab=regression&suite=component&target=' + kind}
-                  >
-                    业务回归
-                  </Link>
                   <span role="status" data-regression-source="">
                     {pending ? '请求中' : source}
                     {state !== 'default' ? ' · 模拟边界' : ''}

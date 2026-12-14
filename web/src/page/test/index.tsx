@@ -291,7 +291,6 @@ export function TestPage(): ReactNode {
   const selectSuite = (key: string): void => {
     update(p => {
       p.set('suite', key);
-      p.delete('target');
     });
   };
 
@@ -356,7 +355,7 @@ export function TestPage(): ReactNode {
           </div>
         )}
         {tab === 'regression' ? (
-          <Regression suite={suite} target={params.get('target')} onNavigate={selectSuite} />
+          <Regression suite={suite} onNavigate={selectSuite} />
         ) : tab === 'lab' && labView !== undefined ? (
           <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <LabWorkbench view={labView} payload={payload} state={labCase} />
@@ -417,7 +416,6 @@ export function TestPage(): ReactNode {
               </aside>
             ) : (
               <TemplateParams
-                template={template.id}
                 schema={templateSchema}
                 props={templateProps}
                 cases={templateCases}

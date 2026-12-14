@@ -98,14 +98,12 @@ function factsOf(
 interface RegressionProps {
   /** 当前页面 */
   suite: string;
-  /** 只看某个业务组件或模板 */
-  target: string | null;
   /** 切页 */
   onNavigate: (suite: string) => void;
 }
 
 /** 回归工作台 */
-export function Regression({ suite, target, onNavigate }: RegressionProps): ReactNode {
+export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
   const run = useRegressionRun();
   const [cases, setCases] = useState<readonly RegressionCaseView[] | null>(null);
   const [records, setRecords] = useState<readonly InteractionRecordView[]>([]);
@@ -246,10 +244,9 @@ export function Regression({ suite, target, onNavigate }: RegressionProps): Reac
         <RunRecords reports={reports} loading={loadingReports} onOpen={id => void openReport(id)} />
       ) : (
         <CaseBoard
-          key={page + (target ?? '')}
+          key={page}
           suite={page}
           cases={boardCases}
-          focus={target}
           busy={active}
           statusOf={statusOf}
           onOpen={view => setDetail({ view, archive: null })}

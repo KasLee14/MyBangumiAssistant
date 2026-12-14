@@ -5,7 +5,6 @@
  * 边界：只改模板参数，不解释结果载荷。
  */
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 
 import type { VisualCaseView, VisualRunView } from '../../../types/protocol';
 import type { ParamSchema } from '../types/paramSchema';
@@ -15,8 +14,6 @@ import { SchemaForm } from './lab/SchemaForm';
 
 /** 模板参数面板入参 */
 export interface TemplateParamsProps {
-  /** 模板标识 */
-  readonly template: string;
   /** 接口 schema */
   readonly schema: ParamSchema;
   /** 当前模板参数 */
@@ -53,7 +50,6 @@ export interface TemplateParamsProps {
 
 /** 模板工作台右侧面板 */
 export function TemplateParams({
-  template,
   schema,
   props,
   cases,
@@ -83,11 +79,6 @@ export function TemplateParams({
       {tab === 'params' ? (
         <div className="testLabSideBody">
           <SchemaForm
-            leading={
-              <Link className="paramBtn" to={'/test?tab=regression&suite=mock&target=' + template}>
-                交互回归
-              </Link>
-            }
             key={schema.interface}
             schema={schema}
             value={props}
