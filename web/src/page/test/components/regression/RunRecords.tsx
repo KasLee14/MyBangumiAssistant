@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { RegressionReportSummaryView } from '@bgm/contract';
 
-import { durationText, STATUS_TEXT, timeText } from '../../utils/regression';
+import { durationText, timeText } from '../../utils/regression';
 import { StatusPill } from './parts';
 
 /** 小色条的三段比例 */
@@ -42,9 +42,7 @@ export function RunRecords({ reports, loading, onOpen }: RunRecordsProps): React
     <>
       <div className="regTop">
         <h2>执行记录</h2>
-        <span>全量回归 · {reports.length} 次</span>
       </div>
-      <p className="regHint">仅保留全量回归报告。单条、分组和当前列表运行均不写入记录。</p>
       {loading ? (
         <p className="regHint">正在读记录…</p>
       ) : reports.length === 0 ? (
@@ -106,7 +104,6 @@ export function RunRecords({ reports, loading, onOpen }: RunRecordsProps): React
           </table>
         </div>
       )}
-      <p className="regHint">{STATUS_TEXT.ok}只代表那一次的结果；基线由人工批准，报告不可修改。</p>
     </>
   );
 }

@@ -63,8 +63,6 @@ import type {
   ToolCatalogView,
   VisualCatalogView,
   VisualProgressView,
-  VisualRecordListView,
-  VisualRecordView,
   VisualRunView
 } from '../types/protocol';
 
@@ -410,16 +408,6 @@ export function approveVisualBaseline(
     API_PATHS.visualApprove,
     { caseId, runId }
   );
-}
-
-/** 读测试记录清单：按时间倒序 */
-export function fetchVisualRecords(): Promise<VisualRecordListView> {
-  return get<VisualRecordListView>(API_PATHS.visualRecords);
-}
-
-/** 读一份测试记录 */
-export function fetchVisualRecord(id: string): Promise<VisualRecordView> {
-  return get<VisualRecordView>(`${API_PATHS.visualRecords}?id=${encodeURIComponent(id)}`);
 }
 
 /** 打开事件流，返回关闭函数 */

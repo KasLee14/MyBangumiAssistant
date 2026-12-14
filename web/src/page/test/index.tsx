@@ -16,19 +16,11 @@ import { Segment } from '../../components/segment';
 import { TEMPLATE_CASES, TEMPLATE_PREVIEWS } from '../../components/views';
 import type { TemplatePreview } from '../../components/views';
 import { useActions, useAppSelector, useResponsiveCollapse } from '../../store';
-import type {
-  VisualCaseView,
-  VisualCatalogView,
-  VisualRecordSummaryView,
-  VisualRecordView,
-  VisualRunView
-} from '../../types/protocol';
+import type { VisualCaseView, VisualCatalogView, VisualRunView } from '../../types/protocol';
 import {
   approveVisualBaseline,
   fetchVisualCases,
   fetchVisualProgress,
-  fetchVisualRecord,
-  fetchVisualRecords,
   forgetVisualCases,
   runVisualRegression
 } from '../../utils/api';
@@ -37,9 +29,6 @@ import { LabKindList } from './components/lab/LabKindList';
 import { LabTemplateList } from './components/lab/LabTemplateList';
 import { LabParams } from './components/LabParams';
 import { LabWorkbench } from './components/LabWorkbench';
-import { RecordDetail } from './components/records/RecordDetail';
-import { RecordList } from './components/records/RecordList';
-import { RecordOverview } from './components/records/RecordOverview';
 import { Regression } from './components/Regression';
 import { RegressionNav } from './components/regression/RegressionNav';
 import { TemplateParams } from './components/TemplateParams';
@@ -53,8 +42,7 @@ import { cloneSample } from './utils/labPayload';
 const TABS = [
   { value: 'template', label: '模板' },
   { value: 'lab', label: '组件' },
-  { value: 'regression', label: '回归' },
-  { value: 'records', label: '记录' }
+  { value: 'regression', label: '回归' }
 ];
 
 /** 首屏选中的种类 */
@@ -65,7 +53,7 @@ const POLL_MS = 700;
 
 /** 取查询串里的视图，非法值回落组件工作台 */
 function tabOf(value: string | null): string {
-  if (value === 'regression' || value === 'template' || value === 'records') return value;
+  if (value === 'regression' || value === 'template') return value;
   return 'lab';
 }
 
@@ -88,10 +76,9 @@ function caseOf(value: string | null): LabCase {
 
 /** 取回归页分区，旧链接的参数归到新页面 */
 function suiteOf(value: string | null): string {
-  const next =
-    value === 'replay' || value === 'live' ? 'component' : value === 'coverage' ? 'matrix' : value;
+  const next = value === 'replay' || value === 'live' || value === 'coverage' ? 'component' : value;
   if (next === 'component' || next === 'mock' || next === 'flow') return next;
-  if (next === 'matrix' || next === 'history') return next;
+  if (next === 'history') return next;
   return 'component';
 }
 
@@ -137,12 +124,6 @@ export function TestPage(): ReactNode {
   const [problem, setProblem] = useState<string | null>(null);
   /** 右侧参数面板是否展开 */
   const [panelOpen, setPanelOpen] = useState(true);
-  /** 测试记录清单；只在记录页用 */
-  const [recordList, setRecordList] = useState<readonly VisualRecordSummaryView[]>([]);
-  /** 当前打开的记录详情 */
-  const [record, setRecord] = useState<VisualRecordView | null>(null);
-  const recordId = params.get('record');
-  const groupKey = params.get('group');
 
   useEffect(() => {
     if (labView === undefined) return;
@@ -163,45 +144,6 @@ export function TestPage(): ReactNode {
       alive = false;
     };
   }, []);
-
-  /** 重新读记录清单：进记录页与跑完全量时各读一次 */
-  const refreshRecords = useCallback(async (): Promise<void> => {
-    const next = await fetchVisualRecords().catch(() => null);
-    if (next !== null) setRecordList(next.records);
-  }, []);
-
-  useEffect(() => {
-    if (tab === 'records') void refreshRecords();
-  }, [tab, refreshRecords]);
-
-  useEffect(() => {
-    if (recordId === null) {
-      setRecord(null);
-      return;
-    }
-    let alive = true;
-    void fetchVisualRecord(recordId)
-      .then(next => {
-        if (alive) setRecord(next);
-      })
-      .catch(() => {
-        if (alive) setRecord(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [recordId]);
-
-  useEffect(() => {
-    if (tab !== 'records' || recordId !== null) return;
-    const first = recordList[0];
-    if (first === undefined) return;
-    setParams(current => {
-      const next = new URLSearchParams(current);
-      next.set('record', first.id);
-      return next;
-    });
-  }, [tab, recordId, recordList, setParams]);
 
   useEffect(() => {
     if (!running) return;
@@ -259,26 +201,11 @@ export function TestPage(): ReactNode {
         : groups.flatMap(group => group.cases).find(item => item.id === dialogId),
     [groups, dialogId]
   );
-  /** 记录页当前打开的分组；URL 里的键不在记录里时回落总览 */
-  const activeGroup = useMemo(
-    () => record?.summary.groups.find(item => item.key === groupKey) ?? null,
-    [record, groupKey]
-  );
-  /** 用例 ID 到清单项的索引，记录页的「详情」按钮用它判断还能不能开 */
-  const caseIndex = useMemo(
-    () => new Map(groups.flatMap(group => group.cases).map(item => [item.id, item])),
-    [groups]
-  );
-  /** 清单里还能找到这条用例吗 */
-  const findCase = (caseId: string): VisualCaseView | undefined => caseIndex.get(caseId);
-  /** 弹窗要展示的结果：优先本次执行，其次记录里的那次 */
+  /** 弹窗要展示的结果：取本次执行 */
   const dialogRun = useMemo(() => {
     if (dialogCase === undefined) return undefined;
-    return (
-      runs.find(run => run.caseId === dialogCase.id) ??
-      record?.cases.find(item => item.caseId === dialogCase.id)?.run
-    );
-  }, [dialogCase, runs, record]);
+    return runs.find(run => run.caseId === dialogCase.id);
+  }, [dialogCase, runs]);
 
   const refreshCatalog = useCallback(async (): Promise<void> => {
     forgetVisualCases();
@@ -303,10 +230,9 @@ export function TestPage(): ReactNode {
       } finally {
         setRunning(false);
         await refreshCatalog();
-        if (caseIds === undefined) await refreshRecords();
       }
     },
-    [running, refreshCatalog, refreshRecords]
+    [running, refreshCatalog]
   );
 
   const approve = useCallback(
@@ -362,30 +288,10 @@ export function TestPage(): ReactNode {
     });
   };
 
-  const selectRecord = (id: string): void => {
-    update(p => {
-      p.set('tab', 'records');
-      p.set('record', id);
-      p.delete('group');
-    });
-  };
-
   const selectSuite = (key: string): void => {
     update(p => {
       p.set('suite', key);
       p.delete('target');
-    });
-  };
-
-  const selectGroup = (key: string): void => {
-    update(p => {
-      p.set('group', key);
-    });
-  };
-
-  const backToOverview = (): void => {
-    update(p => {
-      p.delete('group');
     });
   };
 
@@ -435,8 +341,6 @@ export function TestPage(): ReactNode {
           <RegressionNav current={suite} onNavigate={selectSuite} />
         ) : tab === 'lab' ? (
           <LabKindList views={LAB_VIEWS} current={kind} onSelect={selectKind} />
-        ) : tab === 'records' ? (
-          <RecordList records={recordList} current={recordId} onSelect={selectRecord} />
         ) : (
           <LabTemplateList
             templates={TEMPLATE_PREVIEWS}
@@ -453,28 +357,6 @@ export function TestPage(): ReactNode {
         )}
         {tab === 'regression' ? (
           <Regression suite={suite} target={params.get('target')} onNavigate={selectSuite} />
-        ) : tab === 'records' ? (
-          <div className="testRecordsBody">
-            {record === null ? (
-              recordList.length === 0 ? (
-                <p className="testRecordsEmpty">
-                  还没有测试记录。回到「模板工作台」或「组件工作台」，点「跑全部用例」，跑完就会在这里留一份。
-                </p>
-              ) : (
-                <p className="testRecordsEmpty">正在读记录…</p>
-              )
-            ) : activeGroup === null ? (
-              <RecordOverview record={record} onOpenGroup={selectGroup} />
-            ) : (
-              <RecordDetail
-                record={record}
-                group={activeGroup}
-                findCase={findCase}
-                onBack={backToOverview}
-                onOpen={setDialogId}
-              />
-            )}
-          </div>
         ) : tab === 'lab' && labView !== undefined ? (
           <div className="testLabBody" data-panel={panelOpen ? 'open' : 'closed'}>
             <LabWorkbench view={labView} payload={payload} state={labCase} />
@@ -569,7 +451,7 @@ export function TestPage(): ReactNode {
             )}
           </div>
         )}
-        {tab !== 'records' && !panelOpen ? (
+        {(tab === 'lab' || tab === 'template') && !panelOpen ? (
           <div className="testPanelBubbles">
             <button
               type="button"

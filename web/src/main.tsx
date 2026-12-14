@@ -38,7 +38,6 @@ import './page/tools/styles/tools.css';
 import './page/agent/styles/agent.css';
 import './page/test/styles/lab.css';
 import './page/test/styles/test.css';
-import './page/test/styles/records.css';
 import './page/test/styles/regression.css';
 
 /** 挂载容器 */

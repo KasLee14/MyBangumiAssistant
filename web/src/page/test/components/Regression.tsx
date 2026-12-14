@@ -1,7 +1,7 @@
 /**
  * 回归工作台
  *
- * 职责：装配用例面板、覆盖矩阵、执行记录与报告弹窗，发起执行并刷新状态。
+ * 职责：装配用例面板、执行记录与报告弹窗，发起执行并刷新状态。
  * 边界：结果与报告都由宿主给出；页面只展示与触发。
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -27,7 +27,6 @@ import {
 } from '../utils/regressionData';
 import { CaseBoard } from './regression/CaseBoard';
 import { CaseDetail } from './regression/CaseDetail';
-import { CoverageMatrix } from './regression/CoverageMatrix';
 import { ReportDialog } from './regression/ReportDialog';
 import { RunRecords } from './regression/RunRecords';
 
@@ -191,7 +190,7 @@ export function Regression({ suite, target, onNavigate }: RegressionProps): Reac
   }, []);
 
   const all = useMemo(() => cases ?? [], [cases]);
-  const page = suite === 'matrix' || suite === 'history' ? suite : (suite as Suite);
+  const page = suite === 'history' ? suite : (suite as Suite);
   const boardCases = useMemo(() => {
     if (page === 'component')
       return all.filter(item => item.category === 'replay' || item.category === 'live');
@@ -203,7 +202,7 @@ export function Regression({ suite, target, onNavigate }: RegressionProps): Reac
     detail === null ? null : factsOf(detail.view, detail.archive, records, reportRows);
   const active = busy || run.running;
   return (
-    <div className="testRecordsBody regPage">
+    <div className="regPage">
       {problem === '' ? null : (
         <p role="alert" className="testRecordFail regProblem">
           {problem}
@@ -224,7 +223,6 @@ export function Regression({ suite, target, onNavigate }: RegressionProps): Reac
           <option value="component">组件用例</option>
           <option value="mock">模板交互</option>
           <option value="flow">用户流程</option>
-          <option value="matrix">覆盖矩阵</option>
           <option value="history">执行记录</option>
         </select>
         <span className="regSp" />
@@ -244,12 +242,6 @@ export function Regression({ suite, target, onNavigate }: RegressionProps): Reac
       </div>
       {cases === null ? (
         <p className="regHint">正在读用例…</p>
-      ) : page === 'matrix' ? (
-        <CoverageMatrix
-          cases={all}
-          statusOf={statusOf}
-          onOpen={view => setDetail({ view, archive: null })}
-        />
       ) : page === 'history' ? (
         <RunRecords reports={reports} loading={loadingReports} onOpen={id => void openReport(id)} />
       ) : (

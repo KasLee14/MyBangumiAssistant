@@ -21,11 +21,11 @@ import {
 } from '../../utils/regression';
 import { Bars, StatusDot } from './parts';
 
-/** 页面标题与说明 */
+/** 页面标题 */
 const SUITES = {
-  component: { title: '组件用例', hint: '按业务组件聚合；样本回放验业务规则，真实请求核对上游。' },
-  mock: { title: '模板交互', hint: '按模板聚合；验证点击、键盘操作、链接跳转与状态恢复。' },
-  flow: { title: '用户流程', hint: '跨组件业务路径；每条使用独立会话，会调用当前模型。' }
+  component: '组件用例',
+  mock: '模板交互',
+  flow: '用户流程'
 } as const;
 
 /** 状态筛选 */
@@ -106,19 +106,15 @@ export function CaseBoard({
         .filter(group => group.cases.length > 0),
     [groups, matched]
   );
-  const failed = all.filter(item => {
-    const status = statusOf(item);
-    return status === 'fail' || status === 'blocked';
-  });
   const counts = FILTERS.map(key => ({
     key,
     count: key === 'all' ? all.length : all.filter(item => statusOf(item) === key).length
   }));
-  const openKey = visible[0] === undefined ? null : (collapsed ?? visible[0].key);
+  const openKey = collapsed;
   return (
     <>
       <div className="testRecordHead regHead">
-        <h3>{SUITES[suite].title}</h3>
+        <h3>{SUITES[suite]}</h3>
         <span className="testRecordFacts">
           <span>
             共 <b>{all.length}</b> 条
@@ -135,30 +131,7 @@ export function CaseBoard({
             </span>
           ) : null}
         </span>
-        <span className="regSp" />
-        <div className="testCaseDock regDock">
-          <button
-            type="button"
-            className="testCaseDockAction"
-            disabled={busy || failed.length === 0}
-            onClick={() => onRun(failed)}
-          >
-            仅跑未通过 · {failed.length}
-          </button>
-          <button
-            type="button"
-            className="testCaseDockPrimary"
-            disabled={busy || matched.length === 0}
-            onClick={() => onRun(matched)}
-          >
-            {busy ? '执行中…' : '运行当前列表'}
-          </button>
-        </div>
       </div>
-      <p className="regHint">{SUITES[suite].hint}</p>
-      <p className="regHint">
-        状态取最近一次执行或最近一份全量报告，历史通过不代表本次变更已验证。
-      </p>
       {focus === null ? null : (
         <p className="regHint">仅看 {groups[0]?.name ?? focus}，点左侧导航回到全部。</p>
       )}
@@ -228,7 +201,7 @@ export function CaseBoard({
                 data-bad={failing > 0}
                 data-active={openKey === group.key}
                 aria-expanded={openKey === group.key}
-                onClick={() => setCollapsed(openKey === group.key ? '' : group.key)}
+                onClick={() => setCollapsed(openKey === group.key ? null : group.key)}
               >
                 <span className="testRecordGroupName">
                   <strong>{group.name}</strong>

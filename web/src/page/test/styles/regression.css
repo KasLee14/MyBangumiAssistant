@@ -3,7 +3,9 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 0;
   padding: 24px 28px 48px;
+  overflow-y: auto;
 }
 
 /* 主体内容限宽且不压缩 */
@@ -141,11 +143,6 @@
   margin-top: 10px;
 }
 
-/* 全量入口提示 */
-.regEndHint {
-  line-height: 1.6;
-}
-
 /* 侧栏错误 */
 .regProblem {
   margin: 8px 0 0;
@@ -161,13 +158,6 @@
 .regSp {
   flex: 1;
   min-width: 0;
-}
-
-/* 头部动作区 */
-.regDock {
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 /* 页面说明 */
@@ -277,6 +267,124 @@
   height: 32px;
   border-radius: 8px;
   background: #fff;
+}
+
+/* 通过计数 */
+.testRecordPass {
+  color: var(--bgm-success);
+}
+
+/* 失败计数 */
+.testRecordFail {
+  color: var(--bgm-danger);
+}
+
+/* 面板头部 */
+.testRecordHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 2px 6px;
+}
+
+/* 面板标题 */
+.testRecordHead h3 {
+  margin: 0;
+  color: var(--bgm-text-strong);
+  font: 600 15px/1.3 var(--bgm-font);
+}
+
+/* 头部计数行 */
+.testRecordFacts {
+  display: flex;
+  gap: 16px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 计数值 */
+.testRecordFacts b {
+  color: var(--bgm-text-muted);
+  font-weight: 500;
+}
+
+/* 分组行 */
+.testRecordGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-card);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 分组行有失败时描红 */
+.testRecordGroup[data-bad='true'] {
+  border-color: var(--bgm-danger-border);
+}
+
+/* 分组行悬停 */
+.testRecordGroup:hover {
+  border-color: var(--bgm-primary);
+}
+
+/* 分组名与副标题 */
+.testRecordGroupName {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 分组名 */
+.testRecordGroupName strong {
+  color: var(--bgm-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 分组副标题 */
+.testRecordGroupName span {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 分组计数 */
+.testRecordGroupCounts {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+}
+
+/* 展开提示 */
+.testRecordGo {
+  margin-left: 14px;
+  color: var(--bgm-primary);
+  font: var(--app-font-tiny);
+}
+
+/* 状态点 */
+.testRecordDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bgm-text-disabled);
+}
+
+/* 通过状态点 */
+.testRecordDot[data-status='pass'] {
+  background: var(--bgm-success);
+}
+
+/* 失败状态点 */
+.testRecordDot[data-status='error'] {
+  background: var(--bgm-danger);
 }
 
 /* 分组卡 */
@@ -887,29 +995,6 @@
   font: 600 17px/1.4 var(--bgm-font);
 }
 
-/* 页面标题旁的计数 */
-.regTop span {
-  color: var(--bgm-text-weak);
-  font: var(--app-font-tiny);
-}
-
-/* 工具行 */
-.regTools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-/* 工具行搜索框 */
-.regTools .paramInput {
-  max-width: 220px;
-  height: 32px;
-  border-radius: 8px;
-  background: #fff;
-}
-
 /* 表格外框 */
 .regTableWrap {
   width: 100%;
@@ -966,35 +1051,6 @@
   font: 11px/1.4 var(--bgm-mono);
 }
 
-/* 矩阵后几列居中 */
-.regMatrix th:not(:first-child),
-.regMatrix td:not(:first-child) {
-  width: 17%;
-  text-align: center;
-}
-
-/* 矩阵数量按钮 */
-.regCell {
-  padding: 5px 13px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--bgm-primary-soft);
-  color: var(--bgm-primary-text);
-  font: 500 12px/1.5 var(--bgm-font);
-  cursor: pointer;
-}
-
-/* 矩阵数量按钮悬停 */
-.regCell:hover {
-  background: color-mix(in srgb, var(--bgm-primary-text) 18%, #fff);
-}
-
-/* 空项 */
-.regMissing {
-  color: var(--bgm-text-weak);
-  font: var(--app-font-tiny);
-}
-
 /* 记录表行高 */
 .regHistory td {
   height: 64px;
@@ -1037,41 +1093,6 @@
 .regMiniBar i[data-status='blocked'] {
   flex: var(--reg-blocked, 1);
   background: var(--bgm-warn);
-}
-
-/* 矩阵抽屉列表 */
-.regPickList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* 矩阵抽屉一行 */
-.regPickRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 11px 8px;
-  border: 0;
-  border-bottom: 1px solid var(--app-hairline);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* 矩阵抽屉悬停 */
-.regPickRow:hover {
-  background: var(--test-well);
-}
-
-/* 矩阵抽屉名称 */
-.regPickName {
-  flex: 1;
-  min-width: 0;
-  color: var(--bgm-text-strong);
-  font: var(--app-font-note);
-  overflow-wrap: anywhere;
 }
 
 /* 移动端切换条 */

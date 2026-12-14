@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 回归侧栏
  *
  * 职责：按回归用例与分析报告分区导航，底部固定全量回归入口。
@@ -44,7 +44,6 @@ export function RegressionNav({ current, onNavigate }: RegressionNavProps): Reac
     },
     { key: 'mock', label: '模板交互', count: countOf(item => item.category === 'mock') },
     { key: 'flow', label: '用户流程', count: countOf(item => item.category === 'flow') },
-    { key: 'matrix', label: '覆盖矩阵', count: 0 },
     { key: 'history', label: '执行记录', count: 0 }
   ];
   const done = run.progress?.done ?? 0;
@@ -84,10 +83,6 @@ export function RegressionNav({ current, onNavigate }: RegressionNavProps): Reac
           <b>全量回归</b>
           <small>共 {total} 条</small>
         </div>
-        <p>
-          {total - countOf(item => item.category === 'visual')} 条交互用例 ·{' '}
-          {countOf(item => item.category === 'visual')} 条视觉用例
-        </p>
         <button
           type="button"
           className="regPrimary regFull"
@@ -96,7 +91,6 @@ export function RegressionNav({ current, onNavigate }: RegressionNavProps): Reac
         >
           {run.running ? '全量回归中 · ' + done + '/' + planned : '运行全量回归'}
         </button>
-        <p className="regEndHint">含真实请求与用户流程，会消耗模型额度。</p>
         {run.problem === '' ? null : <p className="regProblem">{run.problem}</p>}
       </div>
     </>
