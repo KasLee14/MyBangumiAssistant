@@ -43,3 +43,10 @@ export const CHARACTER_TYPE_LABELS: Record<number, string> = {
   3: '舰船',
   4: '组织'
 };
+
+export const SUBTITLE_LABELS: Record<string, string> = {
+  EXTERNAL: '外挂字幕',
+  INTERNAL: '内封字幕',
+  EMBEDDED: '内嵌字幕',
+  NONE: '无字幕'
+};

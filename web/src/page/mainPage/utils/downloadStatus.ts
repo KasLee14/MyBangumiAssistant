@@ -9,6 +9,7 @@ import type {
   DownloadRecordStatus,
   SubscriptionDownloadConfig
 } from '../../../types/protocol';
+import { subtitleLabel } from './meLibrary';
 
 /** 状态中文名 */
 export function downloadStatusLabel(status: DownloadRecordStatus): string {
@@ -28,16 +29,6 @@ export function recordStatusLabel(record: DownloadRecord): string {
 /** 进度百分比文案 */
 export function formatPercent(progress: number): string {
   return `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
-}
-
-/** 字幕类型中文名 */
-function subtitleLabel(value: string | null): string {
-  if (value === null) return '不限字幕';
-  if (value === 'EXTERNAL') return '外挂字幕';
-  if (value === 'INTERNAL') return '内封字幕';
-  if (value === 'EMBEDDED') return '内嵌字幕';
-  if (value === 'NONE') return '无字幕';
-  return value;
 }
 
 /** 下载规则摘要 */

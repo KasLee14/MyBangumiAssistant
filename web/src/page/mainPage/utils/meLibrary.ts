@@ -4,6 +4,8 @@
  * 职责：把收藏、订阅与记录压成海报墙与资源列表。
  * 边界：只读入参，不发请求也不改状态。
  */
+import { SUBTITLE_LABELS } from '@bgm/contract';
+
 import type {
   DownloadRecord,
   MyCollectionItem,
@@ -91,11 +93,7 @@ export function sizeLabel(bytes: number | null): string {
 /** 字幕类型中文名 */
 export function subtitleLabel(value: string | null): string {
   if (value === null || value === '') return '不限字幕';
-  if (value === 'EXTERNAL') return '外挂字幕';
-  if (value === 'INTERNAL') return '内封字幕';
-  if (value === 'EMBEDDED') return '内嵌字幕';
-  if (value === 'NONE') return '无字幕';
-  return value;
+  return SUBTITLE_LABELS[value] ?? value;
 }
 
 /** 集数文案 */
