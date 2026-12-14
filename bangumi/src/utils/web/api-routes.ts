@@ -44,8 +44,10 @@ import {
   readReport,
   regressionCatalog,
   progress as regressionProgress,
+  regressionResults,
   runFullRegression,
   runRegressionCases,
+  runRegressionChecks,
   sceneImage
 } from './regression/index.js';
 import type { WebSessionManager } from './session-manager.js';
@@ -652,10 +654,15 @@ function regressionOrigin(origin: string, body: Record<string, unknown>): string
   return target;
 }
 
-/** 只跑选中的回归用例；不落批次报告。 */
+/** 只跑选中的检查项或原始用例；不落批次报告。 */
 async function handleRegressionRun({ origin, token }: ApiContext, body: unknown): Promise<unknown> {
   const payload = objectValue(body, '回归执行');
   const target = regressionOrigin(origin, payload);
+  const checkIds = caseIdsOf(payload.checkIds);
+  if (checkIds !== undefined) {
+    if (checkIds.length === 0) throw new AppError('INVALID_INPUT', '没有选中检查项。');
+    return await runRegressionChecks(checkIds, { origin: target, timeoutMs: 60_000, token });
+  }
   const only = caseIdsOf(payload.caseIds);
   if (only === undefined || only.length === 0)
     throw new AppError('INVALID_INPUT', '没有选中用例。');
@@ -761,6 +768,7 @@ const GET_TABLE: [string, GetHandler][] = [
     })
   ],
   [API_PATHS.regressionCases, () => ({ kind: 'json', body: regressionCatalog() })],
+  [API_PATHS.regressionResults, () => ({ kind: 'json', body: { results: regressionResults() } })],
   [API_PATHS.regressionProgress, () => ({ kind: 'json', body: regressionProgress() })],
   [
     API_PATHS.regressionReports,

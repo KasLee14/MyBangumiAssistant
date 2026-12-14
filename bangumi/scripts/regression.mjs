@@ -8,6 +8,7 @@ import { audit } from '../../.agents/skills/regression-testing/scripts/audit.mjs
 import { parseTemplateSchemas } from '../../web/tools/parse-view-schemas.mjs';
 import { blocked } from '../dist/src/utils/web/interaction/history.js';
 import { INTERACTION_CASES, runInteractionCases } from '../dist/src/utils/web/interaction/index.js';
+import { auditScenarios, regressionCatalog } from '../dist/src/utils/web/regression/index.js';
 import { VISUAL_CASES } from '../dist/src/utils/web/visual/cases.js';
 import { isLoopbackOrigin, runVisualCases } from '../dist/src/utils/web/visual/index.js';
 
@@ -96,6 +97,14 @@ function report() {
     '尚无独立用户流程的结果种类',
     kinds.filter(k => !Object.values(profile.flows).flat().includes(k)).join(', ')
   );
+  const { scenarios } = regressionCatalog();
+  const mapping = auditScenarios({ scenarios, templates: Object.keys(profile.templates) });
+  if (mapping.length) {
+    console.error('场景映射问题', mapping);
+    process.exitCode = 1;
+  } else {
+    console.log('场景映射', scenarios.length, '个场景，全部原始用例可追溯');
+  }
 }
 if (args.includes('--audit')) report();
 else {

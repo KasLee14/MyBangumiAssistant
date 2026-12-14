@@ -64,6 +64,7 @@ export const API_PATHS = {
   interactionRun: '/api/interaction/run',
   regressionCases: '/api/regression/cases',
   regressionRun: '/api/regression/run',
+  regressionResults: '/api/regression/results',
   regressionFull: '/api/regression/full',
   regressionProgress: '/api/regression/progress',
   regressionReports: '/api/regression/reports',

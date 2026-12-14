@@ -21,6 +21,7 @@ import {
 } from '../interaction/index.js';
 import { VISUAL_CASES, type VisualCaseDef } from '../visual/index.js';
 import { hasBaseline, readBaseline, repoRoot } from '../visual/store.js';
+import { buildScenarios } from './scenarios.js';
 
 /** 场景示例图目录 */
 export function sceneRoot(): string {
@@ -86,13 +87,13 @@ function visualView(def: VisualCaseDef): RegressionCaseView {
   };
 }
 
-/** 全部回归用例：交互在前、视觉在后 */
+/** 全部回归用例：交互在前、视觉在后；场景从同一份用例派生 */
 export function regressionCatalog(): RegressionCatalogView {
   const cases: RegressionCaseView[] = [
     ...INTERACTION_CASES.map(interactionView),
     ...VISUAL_CASES.filter(def => def.component !== 'SelfCheck').map(visualView)
   ];
-  return { cases };
+  return { cases, scenarios: buildScenarios(hasScene) };
 }
 
 /** 取用例示例图：交互取截图目录，视觉取已批准的基线图 */
