@@ -122,6 +122,8 @@ export interface VisualRunView {
   caseId: string;
   /** 产物目录名，取截图与差异图时带上 */
   runId: string;
+  /** 执行开始时间；旧产物没有这个字段 */
+  at?: number;
   /** 判定状态 */
   status: VisualStatus;
   /** 视觉结论；断言失败不影响它 */

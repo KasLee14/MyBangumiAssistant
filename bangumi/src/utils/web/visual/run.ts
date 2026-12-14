@@ -323,6 +323,7 @@ export async function executeVisualCase(
       return {
         caseId: def.id,
         runId,
+        at: startedAt,
         status: asserts.failed ? 'error' : 'pass',
         durationMs: Date.now() - startedAt,
         scale: SCALE,
@@ -345,6 +346,7 @@ export async function executeVisualCase(
       return {
         caseId: def.id,
         runId,
+        at: startedAt,
         status: 'error',
         visualStatus: 'error',
         durationMs: Date.now() - startedAt,
@@ -367,6 +369,7 @@ export async function executeVisualCase(
       return {
         caseId: def.id,
         runId,
+        at: startedAt,
         status: asserts.failed ? 'error' : 'missing',
         visualStatus: 'missing',
         durationMs: Date.now() - startedAt,
