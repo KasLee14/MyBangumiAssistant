@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 
-import { Poster } from '../../../../components/views/parts/Poster';
+import { Poster } from '../../../../components/poster';
 import { formatPercent, recordStatusLabel } from '../../utils/downloadStatus';
 import {
   episodeLabel,

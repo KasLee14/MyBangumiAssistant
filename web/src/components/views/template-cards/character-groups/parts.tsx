@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from 'react';
 
+import { Poster } from '../../../poster';
 import { TypeTag } from '../../parts/Badges';
-import { Poster } from '../../parts/Poster';
 import type { CharacterGroupItem, CharacterNote } from './types';
 
 /** 组头：名与条数 */

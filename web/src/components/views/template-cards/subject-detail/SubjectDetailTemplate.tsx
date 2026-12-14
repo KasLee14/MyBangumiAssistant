@@ -6,11 +6,11 @@
  */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 
+import { Poster } from '../../../poster';
 import { countText, scoreText } from '../../format';
 import { RankTag, Stars, TypeTag } from '../../parts/Badges';
 import { KvRows } from '../../parts/KvRows';
 import { Bar, MetaRow, Section } from '../../parts/Meta';
-import { Poster } from '../../parts/Poster';
 import { SiteFooter } from '../../parts/SiteLink';
 import type {
   DetailCollectStats,

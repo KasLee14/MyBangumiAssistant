@@ -6,10 +6,10 @@
  */
 import type { ReactNode } from 'react';
 
+import { Poster } from '../../../poster';
 import { scoreText } from '../../format';
 import { ScoreBar, ScoreChip } from '../../parts/Badges';
 import { Card, CardGrid } from '../../parts/Card';
-import { Poster } from '../../parts/Poster';
 import { SiteFooter } from '../../parts/SiteLink';
 import type { SubjectCardItem, SubjectCardsTemplateProps } from './types';
 

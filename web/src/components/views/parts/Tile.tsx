@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 
-import { Poster } from './Poster';
+import { Poster } from '../../poster';
 
 /** 砖块入参 */
 export interface TileProps {

@@ -7,7 +7,7 @@
 import { memo, useRef, type ReactNode } from 'react';
 
 import type { MessageBlock } from '../../types/protocol';
-import { useFreshGlyph } from '../motion/useFreshGlyph';
+import { useFreshGlyph } from '../motion';
 import type { ViewPool } from '../views';
 import { AssistantBody } from './AssistantBody';
 

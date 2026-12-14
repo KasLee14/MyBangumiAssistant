@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from 'react';
 
+import { Poster } from '../../../poster';
 import { Stars } from '../../parts/Badges';
-import { Poster } from '../../parts/Poster';
 import { SiteFooter } from '../../parts/SiteLink';
 import type { CollectionRowItem, CollectionRowsTemplateProps } from './types';
 

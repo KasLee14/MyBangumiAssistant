@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import type { MessageBlock, ToolItemView, ToolResultKind } from '@bgm/contract';
 
 import { Markdown } from '../content';
-import { BlockReveal } from '../motion/BlockReveal';
+import { BlockReveal } from '../motion';
 import {
   entityNamesOf,
   isMissing,

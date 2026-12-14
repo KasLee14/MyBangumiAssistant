@@ -6,7 +6,7 @@
  */
 import { useState, type ReactNode } from 'react';
 
-import { readImage, type Reading } from '../../content';
+import { readImage, type Reading } from '../content';
 
 /** 封面形状 */
 export type PosterShape =

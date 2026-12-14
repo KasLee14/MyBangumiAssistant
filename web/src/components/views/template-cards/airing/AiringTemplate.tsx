@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from 'react';
 
+import { Poster } from '../../../poster';
 import { scoreText } from '../../format';
-import { Poster } from '../../parts/Poster';
 import { SiteFooter } from '../../parts/SiteLink';
 import type { AiringDay, AiringItem, AiringTemplateProps } from './types';
 

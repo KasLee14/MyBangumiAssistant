@@ -4,7 +4,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分八块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面侧栏与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
+本层分九块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面侧栏与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
 
 ## 索引
 
@@ -44,7 +44,6 @@
 | `show/consume.ts` | 正文裁重：`pruneRepeatedLines` 把只由「已展示实体名 + 评分/排名/声优/日期等字段」构成的名单行整行删除，带判断词（是/最/比/因为…）的行保留；没有开关，默认裁剪 | `web/src/components/views/show/consume.ts` | 改重复名单行的判定 |
 | `ToolResultView.tsx` | 容器：失败显示「工具中文名 + 调用失败：原因」、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界；成功路径的 `.viewBlock` 挂 `.appCard`，正文、过程区、实验室、agent 页四个入口共用同一张展示卡 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
-| `parts/Poster.tsx` | 封面：八种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`/`portrait`，详情 `cover`，立绘 `figure`，档案相框 `frame`），`align="top"` 时裁切对齐顶部；加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/views/parts/Poster.tsx` | 改封面形状、裁切对齐或加载/兜底状态 |
 | `parts/Card.tsx` | 卡片骨架与卡片网格：`Card` 统一 `vCard` 结构（封面叠层、名称、副行、事实插槽、补充行），`CardGrid` 出四列 `.vGrid`；作品卡片模板用 | `web/src/components/views/parts/Card.tsx` | 改卡片结构、封面叠层或卡片共用面 |
 | `parts/Tile.tsx` | 头像砖与砖网格：`Tile` 统一竖版 2:3 封面（`cover` 顶部对齐）、名称与副行，`TileGrid` 出六列 `.vTileGrid`（窄屏四列）；头像砖模板用 | `web/src/components/views/parts/Tile.tsx` | 改头像砖结构、列数或封面裁切 |
 | `parts/Badges.tsx` | 类型标签（完整文案，按作品类型配色）、类型文本、排名标签 `Rank N`、评分数字与评分条、五星评分 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分、排名或五星的形态 |
@@ -94,6 +93,15 @@
 
 
 
+### poster/ —— 封面
+
+`web/src/components/poster/` 放跨页面复用的封面渲染：工具结果视图与我的页海报墙共用。入口 `index.ts` 只导出 `Poster` 与它的形状类型。
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `Poster.tsx` | 封面：八种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`/`portrait`，详情 `cover`，立绘 `figure`，档案相框 `frame`），`align="top"` 时裁切对齐顶部；加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/poster/Poster.tsx` | 改封面形状、裁切对齐或加载/兜底状态 |
+| `index.ts` | 入口：`Poster`、`PosterProps`、`PosterShape` | `web/src/components/poster/index.ts` | 跨页面引用封面 |
+
 ### conversation/ —— 会话、轮次与过程区
 
 分三组：**会话容器**（滚动与轮次导航）、**轮次与流式**（一个轮次怎么拼、流式期画什么）、**过程区**（思考与工具行）。
@@ -132,10 +140,11 @@
 
 ### motion/ —— 动效封装
 
-`web/src/components/motion/` 放跨页面复用的动效件；只被主界面消费的动效在 `web/src/page/mainPage/components/` 里。全部由 CSS 与原生 API 实现，不引第三方动画库，节奏统一取 `constants/motion.ts` 与 `--app-dur-*` / `--app-ease-*`。
+`web/src/components/motion/` 放跨页面复用的动效件；只被主界面消费的动效在 `web/src/page/mainPage/components/` 里。全部由 CSS 与原生 API 实现，不引第三方动画库，节奏统一取 `constants/motion.ts` 与 `--app-dur-*` / `--app-ease-*`。入口 `index.ts` 只导出被跨目录使用的 `BlockReveal` 与 `useFreshGlyph`，外部按目录引用，不写内部文件名。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
+| `index.ts` | 入口：`BlockReveal`、`useFreshGlyph` | `web/src/components/motion/index.ts` | 跨目录引用动效 |
 | `BlockReveal.tsx` | 内容块进入滚动视口时淡入上移，只播一次 | `web/src/components/motion/BlockReveal.tsx` | 改内容块入场（现用于 `MessageBlocks`，流式期不挂） |
 | `useFreshGlyph.ts` | 末字高亮：每次正文增长后找最后一个文本节点的最后一个字素，登记成 `::highlight(freshGlyph)`；减少动效或浏览器不支持时跳过，流式结束即删除 | `web/src/components/motion/useFreshGlyph.ts` | 改刚出现的字的颜色过渡或兼容降级 |
 | `StatNumber.tsx` | 统计主数字逐位滚动到目标值；卡片退场后暂无消费方，保留为通用动效件 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动 |

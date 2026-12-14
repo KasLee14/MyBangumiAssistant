@@ -6,9 +6,9 @@
  */
 import type { ReactNode } from 'react';
 
+import { Poster } from '../../../poster';
 import { KvRows } from '../../parts/KvRows';
 import { Section } from '../../parts/Meta';
-import { Poster } from '../../parts/Poster';
 import { SiteFooter } from '../../parts/SiteLink';
 import type { DossierTemplateProps } from './types';
 
