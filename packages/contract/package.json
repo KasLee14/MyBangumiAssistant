@@ -17,8 +17,5 @@
   },
   "devDependencies": {
     "@bgm/eslint-config": "*"
-  },
-  "dependencies": {
-    "zod": "4.6.5"
   }
 }
