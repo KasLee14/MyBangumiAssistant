@@ -46,7 +46,10 @@ interface CaseDetailProps {
   /** 执行一组检查项 */
   onRun: (checks: readonly RegressionCheckView[]) => void;
   /** 批准一次视觉结果为基线 */
-  onApprove: (check: RegressionCheckView, runId: string) => void;
+  onApprove: (
+    check: RegressionCheckView,
+    runId: string
+  ) => Promise<{ ok: boolean; message?: string }>;
   /** 关闭 */
   onClose: () => void;
 }
@@ -161,11 +164,18 @@ function VisualEvidence({
   run: VisualRunView | undefined;
   archive: boolean;
   busy: boolean;
-  onApprove: (check: RegressionCheckView, runId: string) => void;
+  onApprove: (
+    check: RegressionCheckView,
+    runId: string
+  ) => Promise<{ ok: boolean; message?: string }>;
 }): ReactNode {
   const [selected, setSelected] = useState(0);
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
   const [zoom, setZoom] = useState(false);
+  const [approvalRunId, setApprovalRunId] = useState('');
+  const [approvalMessage, setApprovalMessage] = useState('');
+  const [approvalOk, setApprovalOk] = useState(false);
+  const [approving, setApproving] = useState(false);
   const dialog = useRef<HTMLDialogElement | null>(null);
   const component = visualCheck?.component;
   const baselineSrc =
@@ -185,6 +195,17 @@ function VisualEvidence({
   const markBroken = (key: string): void => {
     setBroken(previous => new Set(previous).add(key));
   };
+  const approve = async (check: RegressionCheckView, runId: string): Promise<void> => {
+    setApproving(true);
+    setApprovalMessage('');
+    const result = await onApprove(check, runId);
+    setApproving(false);
+    setApprovalRunId(runId);
+    setApprovalOk(result.ok);
+    setApprovalMessage(
+      result.ok ? '已批准为基线；重跑后按新基线判定。' : (result.message ?? '批准失败。')
+    );
+  };
   useEffect(() => {
     const node = dialog.current;
     if (node === null) return;
@@ -193,6 +214,9 @@ function VisualEvidence({
   }, [zoom]);
   const ratio = run?.diffRatio === undefined ? null : (run.diffRatio * 100).toFixed(2) + '%';
   const currentId = IMAGE_LABELS[selected] ?? 'image';
+  const approvalCurrent = approvalRunId === (run?.runId ?? '');
+  const approvalNote = approvalCurrent ? approvalMessage : '';
+  const approved = approvalCurrent && approvalOk;
   return (
     <section className="testPanel regScenePanel">
       <div className="testPanelHead">
@@ -240,15 +264,19 @@ function VisualEvidence({
       </div>
       {run === undefined || archive || visualCheck === undefined ? null : (
         <div className="regEvidenceFoot">
-          <span className="regSubtle">批准会用本次截图覆盖基线。</span>
+          <span className="regSubtle" role="status">
+            {approvalNote === '' ? '批准会用本次截图覆盖基线。' : approvalNote}
+          </span>
           <span className="regSp" />
           <button
             type="button"
             className="paramBtn"
-            disabled={busy || run.actual === undefined}
-            onClick={() => onApprove(visualCheck, run.runId)}
+            disabled={busy || approving || approved || run.actual === undefined}
+            onClick={() => {
+              void approve(visualCheck, run.runId);
+            }}
           >
-            批准本次截图为基线
+            {approved ? '已批准为基线' : approving ? '批准中…' : '批准本次截图为基线'}
           </button>
         </div>
       )}

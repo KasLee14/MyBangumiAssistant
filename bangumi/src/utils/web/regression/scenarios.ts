@@ -168,7 +168,7 @@ const COMPONENT_POINTS: Readonly<Record<ToolResultKind, readonly string[]>> = {
   subject_persons: ['演职员按职位分组', '人名与返回数据一致'],
   episodes: ['章节网格数量与编号与返回一致'],
   calendar: ['放送表按星期分组', '放送卡数量与返回一致'],
-  releases: ['资源行数量与返回一致', '标题链接指向返回的资源页'],
+  releases: ['资源卡按偏好展示版本', '底部版本总数与返回一致'],
   user_collections: ['收藏行数量与返回一致', '作品链接与返回一致'],
   person_search: ['人物砖数量与返回一致', '每块都链接到对应人物页'],
   character_search: ['角色砖数量与返回一致', '每块都链接到对应角色页']
@@ -176,7 +176,7 @@ const COMPONENT_POINTS: Readonly<Record<ToolResultKind, readonly string[]>> = {
 
 /** 链接目标的中文名 */
 function linkTarget(href: string): string {
-  if (href.includes('mikanani.me')) return '资源页';
+  if (href.includes('anibt.net')) return '资源页';
   if (href.includes('/character/')) return '角色主页';
   if (href.includes('/person/')) return '人物主页';
   if (href.includes('/subject/')) return '作品页';
@@ -388,13 +388,13 @@ function attach(draft: DraftScene, check: RegressionCheckView): void {
 function addVisual(
   drafts: Map<string, DraftScene>,
   def: VisualCaseDef,
-  hasScene: (caseId: string) => boolean
+  hasImage: (caseId: string) => boolean
 ): void {
   if (def.component === 'SelfCheck') return;
   const moduleKind: RegressionModuleKind = def.template === undefined ? 'component' : 'template';
   const moduleKey = def.template ?? def.kind;
   const sceneKey = SCENE_ALIAS[def.id] ?? visualSceneKey(def);
-  const sceneCaseId = def.shot !== 'none' || hasScene(def.id) ? def.id : undefined;
+  const sceneCaseId = hasImage(def.id) ? def.id : undefined;
   const draft = draftOf(drafts, moduleKind, moduleKey, sceneKey, {
     label: def.label,
     note: def.note,
@@ -410,9 +410,9 @@ function addVisual(
 function addInteraction(
   drafts: Map<string, DraftScene>,
   item: InteractionCase,
-  hasScene: (caseId: string) => boolean
+  hasImage: (caseId: string) => boolean
 ): void {
-  const sceneCaseId = hasScene(item.id) ? item.id : undefined;
+  const sceneCaseId = hasImage(item.id) ? item.id : undefined;
   if (item.mode === 'flow') {
     const draft = draftOf(drafts, 'flow', item.id, item.id, {
       label: item.label,
@@ -490,10 +490,10 @@ function toView(draft: DraftScene): RegressionScenarioView {
 }
 
 /** 全部场景：模板在前、组件其次、用户流程在后 */
-export function buildScenarios(hasScene: (caseId: string) => boolean): RegressionScenarioView[] {
+export function buildScenarios(hasImage: (caseId: string) => boolean): RegressionScenarioView[] {
   const drafts = new Map<string, DraftScene>();
-  for (const def of VISUAL_CASES) addVisual(drafts, def, hasScene);
-  for (const item of INTERACTION_CASES) addInteraction(drafts, item, hasScene);
+  for (const def of VISUAL_CASES) addVisual(drafts, def, hasImage);
+  for (const item of INTERACTION_CASES) addInteraction(drafts, item, hasImage);
   return [...drafts.values()]
     .map(toView)
     .sort(

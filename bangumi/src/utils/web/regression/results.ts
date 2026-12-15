@@ -32,16 +32,35 @@ function checksByCase(): Map<string, RegressionCheckView[]> {
   return map;
 }
 
-/** 每个用例最近一次执行：只扫一遍产物目录 */
-function latestRuns(): Map<string, VisualRunView> {
-  const map = new Map<string, VisualRunView>();
+/** 运行目录名里的开始时间 */
+function runStartedAt(runId: string): number {
+  const match = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(runId);
+  if (match === null) return 0;
+  return Date.UTC(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4]),
+    Number(match[5]),
+    Number(match[6])
+  );
+}
+
+/** 每个用例最近一次执行：按运行目录名取最新 */
+function latestRuns(): Map<string, { run: VisualRunView; at: number }> {
+  const found = new Map<string, { name: string; run: VisualRunView }>();
   const root = runRoot();
-  if (!existsSync(root)) return map;
+  if (!existsSync(root)) return new Map();
   for (const name of readdirSync(root)) {
     const meta = readRunMeta(name);
     if (meta === undefined) continue;
-    const old = map.get(meta.caseId);
-    if (old === undefined || (meta.at ?? 0) >= (old.at ?? 0)) map.set(meta.caseId, meta);
+    const old = found.get(meta.caseId);
+    if (old === undefined || name > old.name) found.set(meta.caseId, { name, run: meta });
+  }
+  const map = new Map<string, { run: VisualRunView; at: number }>();
+  for (const [caseId, item] of found) {
+    const at = item.run.at ?? runStartedAt(item.name);
+    map.set(caseId, { run: item.run.at === undefined ? { ...item.run, at } : item.run, at });
   }
   return map;
 }
@@ -76,10 +95,9 @@ export function regressionResults(): RegressionCheckResultView[] {
     if (def.component === 'SelfCheck') continue;
     const checks = byCase.get(def.id);
     if (checks === undefined) continue;
-    const run = runs.get(def.id);
-    if (run === undefined) continue;
-    const at = run.at ?? 0;
-    for (const check of checks) put(visualCheckResult(check, run, at));
+    const found = runs.get(def.id);
+    if (found === undefined) continue;
+    for (const check of checks) put(visualCheckResult(check, found.run, found.at));
   }
   return [...latest.values()];
 }

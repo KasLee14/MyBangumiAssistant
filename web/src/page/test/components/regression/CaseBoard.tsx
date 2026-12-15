@@ -29,6 +29,21 @@ const SUITES: Readonly<Record<RegressionSuite, string>> = {
   flow: '用户流程'
 };
 
+/** 场景卡示例图 */
+function SceneThumb({ scene }: { scene: RegressionScenarioView }): ReactNode {
+  const [broken, setBroken] = useState(false);
+  if (scene.sceneCaseId === undefined || broken) {
+    return <span className="regSceneMissing">无截图</span>;
+  }
+  return (
+    <img
+      src={sceneUrlOf(scene.sceneCaseId)}
+      alt={scene.label + ' 场景示例'}
+      onError={() => setBroken(true)}
+    />
+  );
+}
+
 /** 状态筛选 */
 type Filter = RegressionStatus | 'all';
 
@@ -223,14 +238,7 @@ export function CaseBoard({
                             title="查看详情"
                             onClick={() => onOpen(scene)}
                           >
-                            {scene.sceneCaseId === undefined ? (
-                              <span className="regSceneMissing">无截图</span>
-                            ) : (
-                              <img
-                                src={sceneUrlOf(scene.sceneCaseId)}
-                                alt={scene.label + ' 场景示例'}
-                              />
-                            )}
+                            <SceneThumb scene={scene} />
                           </button>
                           <div className="regSceneTitle">
                             <strong>{scene.label}</strong>

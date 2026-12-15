@@ -87,13 +87,20 @@ function visualView(def: VisualCaseDef): RegressionCaseView {
   };
 }
 
+/** 是否有可用的场景示例图 */
+function hasSceneImage(caseId: string): boolean {
+  if (hasScene(caseId)) return true;
+  const def = VISUAL_CASES.find(item => item.id === caseId);
+  return def !== undefined && def.shot !== 'none' && hasBaseline(def.component, def.id);
+}
+
 /** 全部回归用例：交互在前、视觉在后；场景从同一份用例派生 */
 export function regressionCatalog(): RegressionCatalogView {
   const cases: RegressionCaseView[] = [
     ...INTERACTION_CASES.map(interactionView),
     ...VISUAL_CASES.filter(def => def.component !== 'SelfCheck').map(visualView)
   ];
-  return { cases, scenarios: buildScenarios(hasScene) };
+  return { cases, scenarios: buildScenarios(hasSceneImage) };
 }
 
 /** 取用例示例图：交互取截图目录，视觉取已批准的基线图 */

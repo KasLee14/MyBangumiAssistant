@@ -166,20 +166,24 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
   );
 
   /** 批准一次视觉结果为基线 */
-  const approve = useCallback(async (check: RegressionCheckView, runId: string): Promise<void> => {
-    try {
-      const result = await approveVisualBaseline(check.caseId, runId);
-      if (!result.ok) {
-        setProblem(result.message ?? '批准失败。');
-        return;
+  const approve = useCallback(
+    async (
+      check: RegressionCheckView,
+      runId: string
+    ): Promise<{ ok: boolean; message?: string }> => {
+      try {
+        const result = await approveVisualBaseline(check.caseId, runId);
+        if (!result.ok) return { ok: false, message: result.message ?? '批准失败。' };
+        setProblem('');
+        const next = await loadResults();
+        setStored(next.results);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: error instanceof Error ? error.message : String(error) };
       }
-      setProblem('');
-      const next = await loadResults();
-      setStored(next.results);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
-    }
-  }, []);
+    },
+    []
+  );
 
   const openReport = useCallback(async (id: string): Promise<void> => {
     try {
@@ -287,7 +291,7 @@ export function Regression({ suite, onNavigate }: RegressionProps): ReactNode {
           busy={active}
           archive={detail.archive !== null}
           onRun={checks => void execute(checks)}
-          onApprove={(check, runId) => void approve(check, runId)}
+          onApprove={(check, runId) => approve(check, runId)}
           onClose={() => setDetail(null)}
         />
       )}
