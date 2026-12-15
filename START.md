@@ -237,6 +237,8 @@ npm run package:app -- --dir
 
 打包会先重建三端产物，再把宿主、前端产物、契约包与宿主的生产依赖放进 `resources/runtime/host`，最后由 electron-builder 生成 NSIS 安装包。默认按当前用户安装、不要求管理员权限，安装时可以选择目录。
 
+安装包只保留 Electron 的 `zh-CN`、`zh-TW`、`en-US` 三种语言资源；NSIS 安装器语言与 Web 界面不受影响。宿主运行目录只对 `bangumi/dist`、`packages/contract/dist` 和生产依赖的递归复制跳过调试映射、TypeScript 声明（含其映射）与 `*.tsbuildinfo`；`web/dist`、`package.json`、普通 `.ts`、未知 `.map`、运行 JS、清单、JSON、WASM、原生文件与许可证保留。开发启动不经过这层过滤，行为不变。
+
 - 安装包：`desktop/dist-package/BangumiAssistant-Setup-<版本>.exe`
 - 未打包目录：`desktop/dist-package/win-unpacked/`
 

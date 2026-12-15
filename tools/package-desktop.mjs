@@ -19,6 +19,8 @@ import { createRequire } from 'node:module';
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { runtimeCopyFilter } from './package-filters.mjs';
+
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const stageRoot = join(root, 'runtime', 'package', 'host');
 /** electron-builder 会跳过 extraResources 根目录下的 node_modules，宿主应用放在下一层。 */
@@ -56,9 +58,14 @@ function findNpmCli() {
 }
 
 /** 复制一个文件或目录；目标父目录按需创建。 */
-function copy(source, target) {
+function copy(source, target, filter) {
   mkdirSync(dirname(target), { recursive: true });
-  cpSync(source, target, { recursive: true, force: true, dereference: true });
+  cpSync(source, target, {
+    recursive: true,
+    force: true,
+    dereference: true,
+    ...(filter ? { filter } : {})
+  });
 }
 
 /**
@@ -111,16 +118,16 @@ function stageHost(npmCli) {
   rmSync(stageRoot, { recursive: true, force: true });
   mkdirSync(appRoot, { recursive: true });
 
-  copy(join(root, 'bangumi', 'dist'), join(appRoot, 'bangumi', 'dist'));
+  copy(join(root, 'bangumi', 'dist'), join(appRoot, 'bangumi', 'dist'), runtimeCopyFilter);
   copy(join(root, 'bangumi', 'package.json'), join(appRoot, 'bangumi', 'package.json'));
   copy(join(root, 'web', 'dist'), join(appRoot, 'web', 'dist'));
   const contractTarget = join(appRoot, 'node_modules', '@bgm', 'contract');
   copy(join(root, 'packages', 'contract', 'package.json'), join(contractTarget, 'package.json'));
-  copy(join(root, 'packages', 'contract', 'dist'), join(contractTarget, 'dist'));
+  copy(join(root, 'packages', 'contract', 'dist'), join(contractTarget, 'dist'), runtimeCopyFilter);
 
   const dependencies = productionDependencies(npmCli);
   for (const source of dependencies) {
-    copy(source, join(appRoot, relative(root, source)));
+    copy(source, join(appRoot, relative(root, source)), runtimeCopyFilter);
   }
   const entry = join(appRoot, 'bangumi', 'dist', 'src', 'main.js');
   const index = join(appRoot, 'web', 'dist', 'index.html');

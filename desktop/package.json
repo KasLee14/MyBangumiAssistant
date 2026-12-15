@@ -26,6 +26,11 @@
       "!shell/*.test.mjs"
     ],
     "electronDist": "../node_modules/electron/dist",
+    "electronLanguages": [
+      "zh-CN",
+      "zh-TW",
+      "en-US"
+    ],
     "extraResources": [
       {
         "from": "../assets/icon/app-icon.ico",
