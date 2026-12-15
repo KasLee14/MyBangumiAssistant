@@ -3,7 +3,7 @@ import type { AgentSessionRuntime, Args, SessionManager } from '@earendil-works/
 
 import type { createPiTransport } from '../agent/index.js';
 import type { HostCapability, ToolCatalog } from '../contract/tool.js';
-import type { WebSessionManager } from '../web/index.js';
+import type { WebServices, WebSessionManager } from '../web/index.js';
 import { resolveEntry } from './entry.js';
 import { ensureDirs, openSession, openTransport, sessionPaths } from './setup/index.js';
 import type { LauncherOptions, WebOptions } from './types.js';
@@ -20,6 +20,8 @@ export interface HostContext {
   agentDir: string;
   sessionDir: string;
   sessionManager: SessionManager;
+  /** 工具面与 Web 共用的业务服务槽位；首个运行时建好后填入 */
+  servicesRef: { current: WebServices | undefined };
   timeoutMs: number;
   /** 注入 Pi 的 fetch 传输；代理判定在 utils/proxy/proxy.ts，与数据域共用同一实例 */
   transport: ReturnType<typeof createPiTransport>;
@@ -71,6 +73,8 @@ export async function assembleHost(
     ...dirs,
     /** 会话打开：四种方式（指定 / 内存 / 最近 / 新建）由 Pi 决定，这里是唯一选择点。 */
     sessionManager: openSession(args, dirs.cwd, dirs.sessionDir),
+    /** 业务服务：首个运行时建好后由 runEntry 填入，工具与 Web 共用 */
+    servicesRef: { current: undefined },
     /** 超时设置：Bangumi 请求的毫秒上限。 */
     timeoutMs: options.timeoutMs,
     /** 网络传输：close() 里必须最后一个关掉的东西。 */
@@ -108,6 +112,8 @@ export async function assembleHost(
         else if (host.runtime) await host.runtime.dispose();
         /** 兜底收尾：无论上面成败，都走到这里。 */
       } finally {
+        /** 业务服务最后兜底释放；Web 管理器已释放时这里重复调用无害。 */
+        host.servicesRef.current?.dispose();
         /** 最后关网：dispatcher 关掉后不再有出站请求，所以它必须排在最后。 */
         await host.transport.close();
       }

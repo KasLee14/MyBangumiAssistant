@@ -526,6 +526,12 @@ export interface SubscriptionRelease {
   subtitle: string | null;
   /** 发布时间（毫秒时间戳） */
   publishedAt: number | null;
+  /** 字幕语言，例如简中；仅查询结果附带 */
+  language?: string | null;
+  /** 容器格式，例如 MKV；仅查询结果附带 */
+  format?: string | null;
+  /** 是否命中本次查询的偏好条件；仅查询结果附带 */
+  preferred?: boolean;
 }
 
 /** 订阅状态：正常、已收录但无发布、AniBT 未收录、上次刷新失败。 */

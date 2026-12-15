@@ -16,14 +16,15 @@ export const SHOW_INTENTS = [
   'archive',
   'comments',
   'collections',
-  'entities'
+  'entities',
+  'releases'
 ] as const;
 
 /** 意图名类型：前端形态表与提示词清单都由它对齐 */
 export type ShowIntent = (typeof SHOW_INTENTS)[number];
 
-/** 参数取值形态：id/id 列表/数字由解析侧校验为正整数，name 为用户名，enum 取白名单 */
-export type ShowParamForm = 'id' | 'ids' | 'number' | 'name' | 'enum';
+/** 参数取值形态：id/id 列表/数字由解析侧校验，name 为用户名，enum 取白名单，releaseIds 为资源 ID 列表 */
+export type ShowParamForm = 'id' | 'ids' | 'number' | 'name' | 'enum' | 'releaseIds';
 
 /** 评论流一次最多展示的条数 */
 export const COMMENT_SHOW_LIMIT = 3;
@@ -151,6 +152,16 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
     ],
     atLeastOne: ['subjects', 'persons', 'characters'],
     example: '[[show:entities|subjects=1424,3774]]'
+  },
+  releases: {
+    intent: 'releases',
+    label: '资源版本',
+    summary: '一部作品的资源版本，含字幕组、清晰度、语言、大小与任务状态',
+    params: [
+      { key: 'bgm', form: 'id', required: true },
+      { key: 'ids', form: 'releaseIds', required: false }
+    ],
+    example: '[[show:releases|bgm=1424&ids=release-1,release-2]]'
   }
 };
 

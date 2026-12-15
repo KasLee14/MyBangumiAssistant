@@ -495,14 +495,14 @@ export const NEED_CASES: readonly EvalCaseDef[] = [
   },
   {
     id: 'prompt.need.airing.5',
-    title: '追番：找种子',
+    title: '追番：找下载资源',
     group: NEED.airing,
     mode: 'turn',
-    tool: 'search_releases',
-    turns: ['帮我找《葬送的芙莉莲》的种子。'],
+    tool: 'get_releases',
+    turns: ['帮我找《轻音少女》第 1 集的下载资源，优先 1080p 简中，把版本展示出来。'],
     budgets: MULTI,
-    checks: checksOf(['search_releases'], MULTI),
-    note: '人工复核：releases 没有对应卡片，回答不应出现 [[show:...]] 标记。'
+    checks: [...checksOf(['get_releases'], MULTI), { type: 'show-intent', value: 'releases' }],
+    note: '人工复核：正文用 releases 标记展示资源卡，下载按钮由用户点；回答不应直接声称已添加任务。'
   }
 ];
 

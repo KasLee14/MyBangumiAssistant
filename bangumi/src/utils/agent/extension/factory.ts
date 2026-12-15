@@ -30,7 +30,12 @@ export function createBangumiExtension(config: BangumiExtensionConfig): Extensio
       cache.clear();
     });
     // 声明即注册：清单与注册结果同源，不存在漏注册的第三种状态。
-    const deps = { agentDir: config.agentDir };
+    const deps = {
+      agentDir: config.agentDir,
+      get services() {
+        return config.services?.current;
+      }
+    };
     for (const tool of config.tools)
       pi.registerTool(toolDefinition(tool, scope.client, cache, deps));
   };

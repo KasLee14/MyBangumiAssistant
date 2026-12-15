@@ -6,7 +6,29 @@
  */
 import type * as z from 'zod';
 
-import type { ToolApiView, ToolFamily, ToolResultKind } from '@bgm/contract';
+import type {
+  AgeResolveRequest,
+  AgeResolveResult,
+  DownloadAddView,
+  DownloadConnectionView,
+  DownloadRemoveView,
+  DownloadRevealView,
+  DownloadsView,
+  DownloadTaskView,
+  ResourceListView,
+  SubscriptionCheckView,
+  SubscriptionDownloadRule,
+  SubscriptionItem,
+  SubscriptionOptionsView,
+  SubscriptionPayload,
+  SubscriptionPreviewPayload,
+  SubscriptionPreviewView,
+  SubscriptionRefreshView,
+  SubscriptionsView,
+  ToolApiView,
+  ToolFamily,
+  ToolResultKind
+} from '@bgm/contract';
 
 import type { BangumiClient, JsonRecord } from '../bangumi/index.js';
 import type { PromptNoteRule, PromptSection, ToolContract } from './prompt.js';
@@ -30,6 +52,49 @@ export interface ToolPresentation {
 export interface ToolDeps {
   /** 本机数据目录 */
   readonly agentDir: string;
+  /** 与 Web 共用的一份业务服务；未装配时为空 */
+  readonly services?: ToolServices | undefined;
+}
+
+/** 工具面需要的业务服务集合；WebServices 实现它，工具面只依赖这份接口 */
+export interface ToolServices {
+  /** 读本机订阅与账号 */
+  subscriptionsView(): SubscriptionsView;
+  /** 新增订阅 */
+  addSubscription(payload: SubscriptionPayload): Promise<SubscriptionItem>;
+  /** 删除订阅 */
+  removeSubscription(bgmId: number): boolean;
+  /** 刷新订阅快照 */
+  refreshSubscriptions(limit?: number): Promise<SubscriptionRefreshView>;
+  /** 规则可选值 */
+  subscriptionOptions(bgmId: number): Promise<SubscriptionOptionsView>;
+  /** 规则预览 */
+  subscriptionPreview(payload: SubscriptionPreviewPayload): Promise<SubscriptionPreviewView>;
+  /** 保存并检查规则 */
+  updateSubscriptionDownload(
+    bgmId: number,
+    rule: SubscriptionDownloadRule | null
+  ): Promise<SubscriptionCheckView>;
+  /** 立即检查一条订阅 */
+  checkSubscription(bgmId: number): Promise<SubscriptionCheckView>;
+  /** 下载页数据 */
+  downloadView(): Promise<DownloadsView>;
+  /** 测试已保存的下载连接 */
+  testDownloadConnection(): Promise<DownloadConnectionView>;
+  /** 一部作品当前可获取的资源 */
+  resourceView(bgmId: number): Promise<ResourceListView>;
+  /** 暂停任务 */
+  pauseDownload(releaseId: string): Promise<DownloadTaskView>;
+  /** 继续任务 */
+  resumeDownload(releaseId: string): Promise<DownloadTaskView>;
+  /** 重试失败任务 */
+  retryDownload(releaseId: string): Promise<DownloadAddView>;
+  /** 定位任务目录 */
+  revealDownload(releaseId: string): DownloadRevealView;
+  /** 移出任务；不删除本地文件 */
+  removeDownload(releaseId: string, deleteFiles: boolean): Promise<DownloadRemoveView>;
+  /** 解析 AGE 播放目标 */
+  resolveAge(request: AgeResolveRequest, signal?: AbortSignal): Promise<AgeResolveResult>;
 }
 
 /** 一个工具的全部声明事实：注册、目录与呈现都只从这里投影。 */

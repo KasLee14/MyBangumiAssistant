@@ -4,7 +4,7 @@
 
 这是 `bangumi/`（宿主侧）知识库的**入口文件**。知识库只做两件事：**把 AI 送到该读的文件**、**统一开发风格**；它不是代码的事实源。
 
-宿主是 Node + TypeScript 的 Pi 会话宿主：对外只暴露 10 个只读查询工具与 2 个本地订阅工具（0 个展示工具），内置一个回环 HTTP + SSE 的本地 Web 终端服务端。对话循环、工具协议与会话落盘归 Pi，宿主只做注册与投影。
+宿主是 Node + TypeScript 的 Pi 会话宿主：对外暴露 11 个只读查询工具与 9 个本机订阅、规则和下载工具（0 个展示工具），内置一个回环 HTTP + SSE 的本地 Web 终端服务端。对话循环、工具协议与会话落盘归 Pi，宿主只做注册与投影。
 
 读法三步：在这里判断问题属于哪一层 → 进该篇文档的索引定位到具体文件 → 打开源码交叉验证。
 
@@ -20,8 +20,8 @@
 
 | 文件夹 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| [prompt](prompt/index.md) | 系统提示词七段与十二个工具契约（调用后才披露），含十种展示意图清单 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
-| [tools](tools/index.md) | 工具面：10 个查询工具与 2 个本地订阅工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
+| [prompt](prompt/index.md) | 系统提示词七段与二十个工具契约（调用后才披露），含十一种展示意图清单 | `bangumi/docs/agents/prompt/index.md` | 改人设、改回答方式、改路由说法、改工具契约 |
+| [tools](tools/index.md) | 工具面：11 个查询工具与 9 个本机工具的声明、参数与执行 | `bangumi/docs/agents/tools/index.md` | 加/改工具、改参数、改中文标题 |
 | [utils](utils/index.md) | 宿主底层：12 个功能域的入口与约定 | `bangumi/docs/agents/utils/index.md` | 不知道某段底层在哪、判断某段该放哪一层 |
 
 ### utils 的 12 个域
@@ -34,7 +34,7 @@
 | [bangumi](utils/bangumi/index.md) | 只读数据域：客户端、错误、归一与实体投影 | 改上游请求、加错误码、改字段投影 |
 | [proxy](utils/proxy/index.md) | 代理策略：环境变量、系统代理与直连的判定 | 改代理发现顺序、排查走没走代理 |
 | [anibt](utils/anibt/index.md) | AniBT 只读资源：按 bgmId 查字幕组与最近 30 条资源 | 改订阅资源查询、换供源、加筛选 |
-| [mikan](utils/mikan/index.md) | 蜜柑计划只读搜索：搜索页抓取与解析 | 改蜜柑搜索、站点改版后修选择器 |
+| [age](utils/age/index.md) | AGE 在线播放：搜索页与详情页解析、标题匹配、第一集与详情降级 | 改 AGE 匹配、站点解析或外跳地址限制 |
 | [qbittorrent](utils/qbittorrent/index.md) | 本机 qBittorrent：登录、任务、设置与密码存储 | 改连接、添加下载、任务状态或密码 |
 | [downloads](utils/downloads/index.md) | 下载编排：匹配、三层去重、记录与调度 | 改手动下载、自动追番、去重或范围 |
 | [contract](utils/contract/index.md) | 跨域纯类型：工具声明、目录与注入契约 | 工具面、装配与 Web 三方共用一种形状时 |

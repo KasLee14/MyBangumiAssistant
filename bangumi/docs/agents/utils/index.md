@@ -8,7 +8,7 @@
 
 ## 读法
 
-1. 先按「这是哪一类事」选域：启动参数 → launcher；模型与会话 → agent；HTTP 与 SSE → web；上游数据 → bangumi；代理策略 → proxy；AniBT 资源 → anibt；蜜柑搜索 → mikan；qBittorrent 通信 → qbittorrent；订阅下载编排 → downloads；跨域形状 → contract；错误 → error；字符串脱敏 → text。
+1. 先按「这是哪一类事」选域：启动参数 → launcher；模型与会话 → agent；HTTP 与 SSE → web；上游数据 → bangumi；代理策略 → proxy；AniBT 资源 → anibt；AGE 在线播放 → age；qBittorrent 通信 → qbittorrent；订阅下载编排 → downloads；跨域形状 → contract；错误 → error；字符串脱敏 → text。
 2. 进该域的 `index.md` 定位到文件；域内文件之间直接互相引用是允许的，跨域必须走 `index.ts`。
 3. 判断「这段代码该放哪」用两条硬判据：**它被谁消费**、**它持有什么状态**。不知道时先读 [agent](agent/index.md) 与 [launcher](launcher/index.md) 两篇的装配顺序。
 
@@ -20,7 +20,7 @@
 | [bangumi](bangumi/index.md) | 只读数据域：客户端、错误、归一与实体投影 | 改上游请求、错误码、字段投影 |
 | [proxy](proxy/index.md) | 代理策略：环境变量、系统代理与直连的判定 | 改代理发现顺序、排查走没走代理 |
 | [anibt](anibt/index.md) | AniBT 只读资源：按 bgmId 查字幕组与最近 30 条资源 | 改订阅资源查询、换供源、加筛选 |
-| [mikan](mikan/index.md) | 蜜柑计划只读搜索：抓取搜索页并解析资源 | 改蜜柑搜索、站点改版后修选择器 |
+| [age](age/index.md) | AGE 在线播放：搜索、匹配置信与第一集详情解析 | 改 AGE 匹配、解析或外跳地址限制 |
 | [qbittorrent](qbittorrent/index.md) | qBittorrent Web API：登录、任务、设置与密码存储 | 改连接、添加下载、任务状态或密码 |
 | [downloads](downloads/index.md) | 下载编排：匹配、三层去重、记录与调度 | 改手动下载、自动追番、去重或范围 |
 | [contract](contract/index.md) | 跨域纯类型：工具声明、目录、呈现规格与注入契约 | 工具面与 Web 需要同一种形状时 |
@@ -38,14 +38,14 @@
 
 **2. 依赖单向，叶子不反向。**
 
-- **规则**：`launcher` 可以依赖 `{agent, web, contract, error, text, proxy}`；`agent` 不依赖 `launcher`；`web` 允许依赖 `agent/runtime`、`downloads` 与 `{bangumi, anibt, contract, error, text, proxy}`，但不得进入 `agent/extension/` 内部；`downloads` 依赖 `{anibt, qbittorrent, contract, error}`，**不依赖 web**，订阅存储由 `web` 注入；`qbittorrent` 只依赖 `contract` 与 `error`；`bangumi` 只被工具面与 web 消费，自身不依赖 agent/web/launcher，可依赖 `proxy`；`anibt`、`mikan` 只被 web、downloads 与工具面消费，不依赖 agent/web/launcher，可依赖 `proxy`；`proxy` 不依赖任何业务域，只被 agent、web、anibt、mikan、bangumi 与 launcher 消费；`contract` 只放类型（`@bgm/contract` 与宿主内部纯类型），不含运行时值；`error` 可依赖 `text`；`text` 不依赖任何业务域。
+- **规则**：`launcher` 可以依赖 `{agent, web, contract, error, text, proxy}`；`agent` 不依赖 `launcher`；`web` 允许依赖 `agent/runtime`、`downloads` 与 `{bangumi, anibt, contract, error, text, proxy}`，但不得进入 `agent/extension/` 内部；`downloads` 依赖 `{anibt, qbittorrent, contract, error}`，**不依赖 web**，订阅存储由 `web` 注入；`qbittorrent` 只依赖 `contract` 与 `error`；`bangumi` 只被工具面与 web 消费，自身不依赖 agent/web/launcher，可依赖 `proxy`；`anibt` 只被 web、downloads 与工具面消费，不依赖 agent/web/launcher，可依赖 `proxy`；`age` 只被 web 与工具面消费，不依赖 agent/web/launcher，可依赖 `contract` 与 `proxy`；`proxy` 不依赖任何业务域，只被 agent、web、anibt、bangumi 与 launcher 消费；`contract` 只放类型（`@bgm/contract` 与宿主内部纯类型），不含运行时值；`error` 可依赖 `text`；`text` 不依赖任何业务域。Web 与工具面通过 `ToolServices` 共用同一个 `WebServices` 实例。
 - **为什么**：这条链是装配顺序的镜像；反向即成环，而环上模块的初始化顺序不确定。
 - **后果**：症状随机、`tsc` 未必报错，排障要读初始化顺序。
 
 **3. 不在 `utils/` 根平铺文件；新域必须带 `index.ts`。**
 
 - **规则**：新功能要么进已有域，要么新开一个有明确一句话职责、带 `index.ts` 的域。
-- **为什么**：12 个域已经覆盖了宿主的全部职责，根目录再散文件就退化成杂物袋，「底层不认识工具」这条边界也就没人守了。
+- **为什么**：这些域已经覆盖了宿主的全部职责，根目录再散文件就退化成杂物袋，「底层不认识工具」这条边界也就没人守了。
 
 **4. 工具面不得出现在这一层。**
 

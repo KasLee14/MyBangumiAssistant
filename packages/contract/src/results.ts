@@ -187,12 +187,13 @@ export const RESULT_SPECS = {
     }
   },
   releases: {
-    tool: 'search_releases',
-    label: '蜜柑资源',
-    intent: null,
+    tool: 'get_releases',
+    label: 'AniBT 资源',
+    intent: 'releases',
     site: {
-      templates: ['https://mikanani.me/Home/Search?searchstr={query}'],
-      page: 'https://mikanani.me/Home/Search?searchstr={sourceQuery}'
+      templates: [],
+      page: 'https://anibt.net',
+      fallback: 'https://anibt.net'
     }
   }
 } as const satisfies Record<ToolResultKind, ResultSpec>;

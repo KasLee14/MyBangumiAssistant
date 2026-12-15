@@ -161,5 +161,11 @@ export const FIXTURES: Readonly<Record<string, readonly FixtureRoute[]>> = {
       }
     }
   ],
-  'collections-empty': [{ path: '/v0/users/sai/collections', body: { data: [], total: 0 } }]
+  'collections-empty': [{ path: '/v0/users/sai/collections', body: { data: [], total: 0 } }],
+  'anibt-releases': [
+    {
+      path: '/v0/subjects/1424',
+      body: subject(1424, 'けいおん!', '轻音少女')
+    }
+  ]
 };

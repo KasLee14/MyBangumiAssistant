@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-`AutoProxyManager` 是进程里唯一的代理判定器：按「环境变量 → Windows 系统代理（TTL 15s）→ 直连」的顺序发现代理，并按目标 URL 给出 `ProxyAgent`。Bangumi 客户端、Pi 传输、AniBT、蜜柑、浏览器与评测共用它；实例由 `launcher/setup/network.ts` 的 `proxyManager()` 建一次。
+`AutoProxyManager` 是进程里唯一的代理判定器：按「环境变量 → Windows 系统代理（TTL 15s）→ 直连」的顺序发现代理，并按目标 URL 给出 `ProxyAgent`。Bangumi 客户端、Pi 传输、AniBT、AGE、浏览器与评测共用它；实例由 `launcher/setup/network.ts` 的 `proxyManager()` 建一次。
 
 ## 索引
 

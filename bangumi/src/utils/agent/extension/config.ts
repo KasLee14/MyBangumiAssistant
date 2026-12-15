@@ -6,7 +6,7 @@
  */
 import type { BangumiClient } from '../../bangumi/index.js';
 import type { PromptNoteRule, PromptSection } from '../../contract/prompt.js';
-import type { BangumiTool } from '../../contract/tool.js';
+import type { BangumiTool, ToolServices } from '../../contract/tool.js';
 import type { AutoProxyManager } from '../../proxy/index.js';
 import type { SessionTitleGenerator } from '../session/index.js';
 
@@ -25,6 +25,8 @@ export interface BangumiExtensionConfig {
   generateSessionTitle?: SessionTitleGenerator;
   /** 本人 Bangumi username；每轮读取，null 表示还没配置。 */
   profile?: () => string | null;
+  /** 业务服务槽位：运行时建好后填入，工具执行时读取 */
+  services?: { readonly current?: ToolServices | undefined } | undefined;
   /** 仅用于集成测试，不创建真实网络客户端。 */
   client?: BangumiClient;
   /** 与 launcher 的模型请求共用同一自动代理实例；不注入时客户端自建。 */

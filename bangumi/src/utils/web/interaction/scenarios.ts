@@ -33,7 +33,7 @@ const selectors: Record<ToolResultKind, string> = {
   subject_persons: '.vStaffLine',
   episodes: '.vEpBlock',
   calendar: '.vCalCard',
-  releases: '.vResRow',
+  releases: '.vRelRow',
   user_collections: '.vCollRow',
   person_search: '.vTile',
   character_search: '.vTile'
@@ -51,7 +51,7 @@ function entityUrls(
     case 'person_characters':
       return payload.data.map(item => item.character.url);
     case 'releases':
-      return payload.releases.map(item => item.episodeUrl);
+      return [];
     case 'calendar': {
       const focused = payload.days.find(day => day.weekday.id === payload.focus?.weekday);
       return (focused ? [focused] : payload.days).flatMap(day => {
@@ -219,6 +219,115 @@ export async function componentState(
         'https://bgm.tv/subject/' + item.id
     )
       throw new Error('作品详情名称或链接错误');
+  }
+  if (kind === 'person_search' || kind === 'character_search') {
+    const items = (payload as ToolResultOf<'person_search' | 'character_search'>).data;
+    if ((await rows.count()) !== items.length) throw new Error('头像砖数量不符');
+    for (const [index, item] of items.entries()) {
+      const tile = rows.nth(index);
+      if (
+        (await tile.locator('.vTileName').textContent()) !== item.name ||
+        (await tile.locator('.vTileLink').getAttribute('href')) !== (item.url ?? null)
+      )
+        throw new Error('头像砖映射错误 ' + index);
+    }
+  }
+  if (kind === 'person_details' || kind === 'character_details') {
+    const item = (payload as ToolResultOf<'person_details' | 'character_details'>).data;
+    if (
+      (await root.locator('.vDetailName').textContent()) !== item.name ||
+      (await root.locator('.vDetailNameLink').getAttribute('href')) !== (item.url ?? null)
+    )
+      throw new Error('档案名称或链接错误');
+  }
+  if (kind === 'episode_details') {
+    const item = (payload as ToolResultOf<'episode_details'>).data;
+    if (
+      (await root.locator('.vEpSumNameLink').textContent()) !== item.name ||
+      (await root.locator('.vEpSumNameLink').getAttribute('href')) !== (item.url ?? null)
+    )
+      throw new Error('单集名称或链接错误');
+  }
+  if (kind === 'subject_characters' || kind === 'person_characters') {
+    const dataItems = (payload as ToolResultOf<'subject_characters' | 'person_characters'>).data;
+    const nodes = root.locator('.vCharLead, .vCharLine, .vCharChip');
+    if ((await nodes.count()) !== dataItems.length) throw new Error('角色数量不符');
+    const actualNames = await root
+      .locator('.vCharLeadName, .vCharLineName, .vCharChipName')
+      .evaluateAll(els => els.map(el => el.textContent ?? ''));
+    const tally = new Map<string, number>();
+    for (const name of actualNames) tally.set(name, (tally.get(name) ?? 0) + 1);
+    for (const row of dataItems) {
+      const name = 'character' in row ? row.character.name : row.name;
+      const left = tally.get(name) ?? 0;
+      if (left === 0) throw new Error('角色名称缺失 ' + name);
+      if (left === 1) tally.delete(name);
+      else tally.set(name, left - 1);
+    }
+    if (tally.size > 0) throw new Error('角色名称多余 ' + [...tally.keys()][0]);
+    if (kind === 'person_characters') {
+      const workHrefs = new Set(
+        await root
+          .locator('.vCharLeadWork, .vCharLineWork')
+          .evaluateAll(els => els.map(el => el.getAttribute('href')))
+      );
+      for (const row of (payload as ToolResultOf<'person_characters'>).data) {
+        if (row.subject.url !== null && !workHrefs.has(row.subject.url))
+          throw new Error('配音角色所属作品链接缺失 ' + row.subject.url);
+      }
+    }
+  }
+  if (kind === 'subject_persons') {
+    const items = (payload as ToolResultOf<'subject_persons'>).data;
+    const names = root.locator('.vStaffName');
+    if ((await names.count()) !== items.length) throw new Error('演职员数量不符');
+    const tally = new Map<string, number>();
+    for (const name of await names.evaluateAll(els => els.map(el => el.textContent ?? '')))
+      tally.set(name, (tally.get(name) ?? 0) + 1);
+    for (const item of items) {
+      const left = tally.get(item.name) ?? 0;
+      if (left === 0) throw new Error('演职员缺失 ' + item.name);
+      if (left === 1) tally.delete(item.name);
+      else tally.set(item.name, left - 1);
+    }
+    if (tally.size > 0) throw new Error('演职员多余 ' + [...tally.keys()][0]);
+  }
+  if (kind === 'episodes') {
+    const items = (payload as ToolResultOf<'episodes'>).data;
+    if ((await rows.count()) !== items.length) throw new Error('章节数量不符');
+  }
+  if (kind === 'calendar') {
+    const cal = payload as ToolResultOf<'calendar'>;
+    const title = cal.season !== '' ? cal.season : '每日放送';
+    if ((await root.locator('.vCalHeadTitle').textContent()) !== title)
+      throw new Error('放送表标题不符');
+    const focused = cal.days.find(day => day.weekday.id === cal.focus?.weekday);
+    if (focused !== undefined) {
+      if ((await root.locator('.vCalGrid[data-single="1"]').count()) !== 1)
+        throw new Error('单日模式属性缺失');
+      if ((await rows.count()) !== focused.subjects.length) throw new Error('单日放送数量不符');
+    } else if ((await root.locator('.vCalCol').count()) !== cal.days.length) {
+      throw new Error('周历列数不符');
+    }
+  }
+  if (kind === 'user_collections') {
+    const items = (payload as ToolResultOf<'user_collections'>).data;
+    if ((await rows.count()) !== items.length) throw new Error('收藏数量不符');
+    for (const [index, item] of items.entries()) {
+      const expectedName = 'name' in item.subject ? item.subject.name : '未知条目';
+      if ((await rows.nth(index).locator('.vCollTitleMain').textContent()) !== expectedName)
+        throw new Error('收藏名称映射错误 ' + index);
+    }
+  }
+  if (kind === 'releases') {
+    const rel = payload as ToolResultOf<'releases'>;
+    if ((await root.locator('.vRelCard').count()) !== 1) throw new Error('资源卡未渲染');
+    const rows = root.locator('.vRelRow');
+    if (rel.releases.length === 0) {
+      if ((await rows.count()) !== 0) throw new Error('空结果不该出现资源行');
+    } else if (await rows.first().isHidden()) {
+      throw new Error('资源行不可见');
+    }
   }
   return kind + ' · ' + (await rows.count()) + ' 个展示节点';
 }

@@ -10,6 +10,8 @@ import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 
 import type {
+  AgeResolveRequest,
+  AgeResolveResult,
   CatalogRefreshView,
   CustomProviderView,
   DownloadAddView,
@@ -39,6 +41,7 @@ import type {
   SubscriptionsView
 } from '@bgm/contract';
 
+import { AgeService } from '../age/index.js';
 import {
   clearIgnored,
   DownloadsService,
@@ -96,6 +99,8 @@ export class WebServices {
   private readonly agentDir: string;
   private readonly onSubscriptionsChanged: ((items: SubscriptionItem[]) => void) | undefined;
   private readonly downloadsService: DownloadsService;
+  private readonly ageService = new AgeService();
+  private disposed = false;
 
   constructor(options: WebServicesOptions) {
     this.modelRuntime = options.modelRuntime;
@@ -110,8 +115,10 @@ export class WebServices {
     this.downloadsService.start();
   }
 
-  /** 宿主关闭时清掉自动检查定时器 */
+  /** 宿主关闭时清掉自动检查定时器；重复调用无害 */
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.downloadsService.dispose();
   }
 
@@ -220,6 +227,11 @@ export class WebServices {
   /** 一部番剧当前可获取的全部资源；与订阅无关。 */
   resourceView(bgmId: number): Promise<ResourceListView> {
     return this.downloadsService.resources(bgmId);
+  }
+
+  /** 解析 AGE 搜索或详情；只读第三方站点，不写本地数据。 */
+  resolveAge(request: AgeResolveRequest, signal?: AbortSignal): Promise<AgeResolveResult> {
+    return this.ageService.resolve(request, signal);
   }
 
   /** 暂停一条任务。 */

@@ -8,12 +8,19 @@ import * as z from 'zod';
 
 import type { PromptSection, ToolContract } from '../../utils/contract/prompt.js';
 import type { BangumiTool } from '../../utils/contract/tool.js';
+import { ageContract } from './age.js';
 import { browseSubjectsContract } from './browse-subjects.js';
+import { checkContract } from './check.js';
 import { collectionsContract } from './collections.js';
 import { commentsContract } from './comments.js';
+import { connectionContract } from './connection.js';
 import { detailsContract } from './details.js';
+import { downloadTaskContract } from './download-task.js';
+import { downloadsContract } from './downloads.js';
 import { getCalendarContract } from './get-calendar.js';
 import { manageContract } from './manage.js';
+import { optionsContract } from './options.js';
+import { previewContract } from './preview.js';
 import { relationsContract } from './relations.js';
 import { releasesContract } from './releases.js';
 import { renderToolContract } from './render.js';
@@ -21,21 +28,30 @@ import { searchCharactersContract } from './search-characters.js';
 import { searchPersonsContract } from './search-persons.js';
 import { searchSubjectsContract } from './search-subjects.js';
 import { subscriptionsContract } from './subscriptions.js';
+import { updateContract } from './update.js';
 
-/** 十二个工具的调用约定；键与工具名逐字一致。 */
+/** 二十个工具的调用约定；键与工具名逐字一致。 */
 export const TOOL_CONTRACTS: Readonly<Record<string, ToolContract>> = {
   search_subjects: searchSubjectsContract,
   search_persons: searchPersonsContract,
   search_characters: searchCharactersContract,
-  search_releases: releasesContract,
+  get_releases: releasesContract,
   get_calendar: getCalendarContract,
   browse_subjects: browseSubjectsContract,
   get_details: detailsContract,
   get_relations: relationsContract,
   get_subject_comments: commentsContract,
   get_user_collections: collectionsContract,
+  resolve_age: ageContract,
   get_subscriptions: subscriptionsContract,
-  manage_subscription: manageContract
+  manage_subscription: manageContract,
+  get_subscription_options: optionsContract,
+  preview_subscription: previewContract,
+  update_subscription_rule: updateContract,
+  check_subscription: checkContract,
+  get_downloads: downloadsContract,
+  manage_download: downloadTaskContract,
+  test_download_connection: connectionContract
 };
 
 /** 示例必须是该工具 schema 能解析的合法参数；写错就带病启动，宁可在入口停住。 */

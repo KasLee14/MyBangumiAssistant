@@ -23,8 +23,8 @@ export const collectionsApi: ToolApiView = {
         {
           name: 'username',
           type: 'string',
-          required: true,
-          description: '公开用户名或数字 UID；匿名模式不支持 "-"'
+          required: false,
+          description: '公开用户名或数字 UID；省略时用本机本人账号，匿名模式不支持 "-"'
         },
         {
           name: 'subject_type',

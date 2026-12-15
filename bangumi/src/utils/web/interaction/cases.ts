@@ -68,7 +68,6 @@ const links: readonly [string, string, string | null][] = [
   ['episode-grid', '.vEpBlockLink', null],
   ['airing', '.vCalLink', null],
   ['collection-rows', 'a[href="https://bgm.tv/subject/601"]', 'https://bgm.tv/subject/601'],
-  ['release-rows', '.vResTitleLink', 'https://mikanani.me/Home/Episode/example-1'],
   ['comment-cards', '.vCmtAvatarLink', 'https://bgm.tv/user/demo1'],
   ['subject-detail', '.vDetailNameLink', 'https://bgm.tv/subject/1'],
   ['dossier', '.vDetailNameLink', 'https://bgm.tv/person/1'],
@@ -92,6 +91,18 @@ export const INTERACTION_CASES: readonly InteractionCase[] = [
       }
     ]
   })),
+  {
+    template: 'release-rows',
+    id: 'release-expand',
+    label: '资源卡展开其他版本',
+    note: '默认收起到两个版本，点开后可看到全部版本。',
+    path: '/test?tab=template&template=release-rows',
+    steps: [
+      { kind: 'visible', selector: '.vRelToggle', label: '展开按钮可见' },
+      { kind: 'click', selector: '.vRelToggle', label: '点击查看其他版本' },
+      { kind: 'visible', selector: '.vRelRow:nth-child(4)', label: '第四个版本展开可见' }
+    ]
+  },
   ...Object.keys(REGRESSION_INPUTS).flatMap(key => [
     component(key as ToolResultKind, 'replay'),
     component(key as ToolResultKind, 'live')

@@ -668,7 +668,7 @@ export class DownloadsService {
     return await this.checkWith(item, resources);
   }
 
-  /** 手动刷新前 N 条订阅，并对开启自动下载的项提交任务 */
+  /** 手动刷新前 N 条订阅快照；不提交下载 */
   async refresh(limit = 10): Promise<SubscriptionRefreshView> {
     const items = this.store.read();
     const size = Math.max(1, Math.min(limit, 30));
@@ -677,21 +677,21 @@ export class DownloadsService {
       .slice(0, size);
     let refreshed = 0;
     let failed = 0;
-    let downloaded = 0;
     for (let index = 0; index < targets.length; index += 1) {
       const target = targets[index]!;
       try {
         const resources = await this.fetchResources(target.bgmId);
-        const outcome = await this.checkWith(target, resources);
+        const next = withSnapshot(target, resources, this.now());
+        this.rememberResources(target.bgmId, resources);
+        this.saveItem({ ...next, lastError: null });
         refreshed += 1;
-        downloaded += outcome.added;
       } catch (error) {
         failed += 1;
         this.failItem(target, messageOf(error));
       }
       if (index < targets.length - 1) await delay(CHECK_GAP_MS);
     }
-    return { items: this.store.read(), refreshed, failed, downloaded };
+    return { items: this.store.read(), refreshed, failed, downloaded: 0 };
   }
 
   /** 跑一轮全部自动订阅；上一轮未结束时复用 */

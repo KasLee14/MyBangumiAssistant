@@ -32,16 +32,16 @@
 | `bangumi/src/utils/web/profile.ts` | 本人账号文件 `bangumi-profile.json`（与 models.json 同目录）：`normalizeUsername` 校验字母/数字/下划线、`readProfile` 缺失或损坏按未配置处理、`writeProfile` 传 `null` 表示清除 | 改账号文件格式或校验规则 |
 | `bangumi/src/utils/web/collections.ts` | **本人动画收藏读取**：`readMyCollections(agentDir)` 读本机账号的公开动画在看（`type=3`）与想看（`type=1`），按 50 条一页翻到 300 条上限并投影成 `MyCollectionsView`；同时读一次 `/v0/users/{username}` 取昵称与头像，资料失败时这两个字段为 null 且不影响收藏；未配置账号时返回空列表；每次新建 `BangumiClient` 并在 `finally` 关闭 | 改主页数据来源、条数上限或字段投影 |
 | `bangumi/src/utils/web/subscriptions.ts` | **本地订阅**：读写 `<agentDir>/bgm-subscriptions.json`（`version` + `items`，上限 500），`addSubscription` 先按 bgmId 拉一次 AniBT 存快照再落盘，`refreshSubscriptions` 按上次检查时间从旧到新串行刷新前 N 条、失败保留旧快照并记 `failed`，`removeSubscription` 只删本机记录（`services.ts` 顺带清掉这条订阅的移出记录）；`download` 规则与 `lastError` 随订阅落盘，旧文件缺字段按仅订阅处理；展示快照只留最近 3 条，完整候选由 downloads 域使用 | 改订阅文件格式、刷新策略、状态合并、旧数据兼容 |
-| `bangumi/src/utils/web/api-routes.ts` | **命令表**：`GLOBAL_API_ROUTES` 30 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/subscriptions/add` / `/api/subscriptions/remove` / `/api/subscriptions/refresh` / `/api/subscriptions/update` / `/api/subscriptions/check` / `/api/subscriptions/options` / `/api/subscriptions/preview` / `/api/subscriptions/resources` / `/api/downloads/status` / `/api/downloads/settings` / `/api/downloads/test` / `/api/downloads/add` / `/api/downloads/pause` / `/api/downloads/resume` / `/api/downloads/retry` / `/api/downloads/reveal` / `/api/downloads/remove` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve` / `/api/interaction/run` / `/api/regression/run` / `/api/regression/full` / `/api/regression/sample` / `/api/regression/session`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`），`GET_API_ROUTES` 覆盖只读目录、订阅列表、下载视图、回归目录、检查项最近结果与批次报告；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
+| `bangumi/src/utils/web/api-routes.ts` | **命令表**：`GLOBAL_API_ROUTES` 31 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/subscriptions/add` / `/api/subscriptions/remove` / `/api/subscriptions/refresh` / `/api/subscriptions/update` / `/api/subscriptions/check` / `/api/subscriptions/options` / `/api/subscriptions/preview` / `/api/subscriptions/resources` / `/api/age/resolve` / `/api/downloads/status` / `/api/downloads/settings` / `/api/downloads/test` / `/api/downloads/add` / `/api/downloads/pause` / `/api/downloads/resume` / `/api/downloads/retry` / `/api/downloads/reveal` / `/api/downloads/remove` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve` / `/api/interaction/run` / `/api/regression/run` / `/api/regression/full` / `/api/regression/sample` / `/api/regression/session`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`），`GET_API_ROUTES` 覆盖只读目录、订阅列表、下载视图、回归目录、检查项最近结果与批次报告；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
 | `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `textList` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
 | `bangumi/src/utils/web/tool-view.ts` | 工具调用 → 视图：`installToolCatalog` 注入的目录提供中文标题与摘要字段，未知工具回落「工具调用」；`toolOutcome` 把信封内层载荷透传成 `ToolResultView.data`；失败文案先取 `details.error.message`（带 `code`），取不到时取 `content` 文本首行（clamp 200 字），最后才回落「工具执行失败。」，`details` 是空容器（`{}` / `[]`）时不再被序列化成正文 | 改过程区显示、改失败文案 |
 | `bangumi/src/utils/web/metrics.ts` | **轮次指标的唯一聚合处**：`unionMs` 合并重叠区间，`turnMetrics` 把一轮拆成思考 / 工具 / 模型三段互斥墙钟并算首 token 与最慢工具 | 改分段口径、加一个指标字段 |
 | `bangumi/src/utils/web/eval/index.ts` | **评估器出口**：用例（`cases.ts` 18 条直调 + 8 条冒烟；`prompts.ts` 15 条组件 + 26 条需求）、断言判定（`checks.ts`）、指标预算（`budgets.ts`）、步骤投影（`steps.ts`）、回放数据（`fixtures.ts`）与执行器（`run.ts`）；`/api/eval/cases`、`/api/eval/run` 与 `/api/eval/progress` 都只走它 | 加用例、加断言类型、补回放数据、改步骤粒度 |
-| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，104 条：9 条 SubjectList 容器与行为 + 11 条 SubjectCards 模板形态 + 9 条 Tiles 模板形态 + 11 条 CharacterGroups 模板形态 + 62 条其余模板形态 + 2 条自检；每条断言带一句说明，期望值由 `describeAssert` 统一拼）、浏览器定位、代理与启动（`utils/web/browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度/测试记录（`store.ts`：全量执行落一份记录，保留最近 20 份）、执行器（`run.ts`：先截图再跑断言、断言全跑不早停、视觉与断言两个结论分开回传）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、加模板用例、加断言、改阈值、改执行步骤、改记录保留、排查截图差异 |
+| `bangumi/src/utils/web/visual/` | **视觉回归**：用例（`cases.ts`，121 条：9 条 SubjectList 容器与行为 + 15 条 SubjectCards 模板形态 + 10 条 Tiles 模板形态 + 12 条 CharacterGroups 模板形态 + 73 条其余模板形态 + 2 条自检；每条断言带一句说明，期望值由 `describeAssert` 统一拼）、浏览器定位、代理与启动（`utils/web/browser.ts`）、PNG 编解码（`png.ts`）、YIQ 逐像素比对（`diff.ts`）、基线/产物/进度/测试记录（`store.ts`：全量执行落一份记录，保留最近 20 份）、执行器（`run.ts`：先截图再跑断言、断言全跑不早停、视觉与断言两个结论分开回传）与出口（`index.ts`）。`/api/visual/cases`、`/api/visual/progress`、`/api/visual/baseline`、`/api/visual/image`、`/api/visual/run` 与 `/api/visual/approve` 都只走它 | 加组件用例、加模板用例、加断言、改阈值、改执行步骤、改记录保留、排查截图差异 |
 | `bangumi/src/utils/web/interaction/` | **交互回归**：场景目录、浏览器执行、组件断言、独立会话与步骤记录，页面和 CLI 共用 | 改点击流程、加跳转断言 |
-| `bangumi/src/utils/web/regression/` | **全量回归**：`catalog.ts` 把交互与视觉用例拼成统一清单（品类、聚合键、输入参数、有无示例图）并带上场景；`scenarios.ts` 把原始用例按模块与业务场景聚成检查项（断言 / 视觉 / 交互），场景与检查项 ID 稳定、文案可读，并导出映射审计；`checks.ts` 把底层结果拆成检查项独立结论（缺基线与执行失败按阻塞）；`results.ts` 从交互历史与视觉产物恢复检查项最近结果（一次遍历产物目录）；`reports.ts` 按批次落盘报告（`runtime/interaction/reports/`，保留最近 20 份）并持有执行进度；`run.ts` 按检查项或原始用例执行，同一计划内同一用例只跑一次，单次不写报告；`index.ts` 是对外出口。`/api/regression/cases`、`/api/regression/results`、`/api/regression/progress`、`/api/regression/reports`、`/api/regression/scene`、`/api/regression/run`、`/api/regression/full` 都走它 | 改全量顺序、加品类、加场景、改检查项文案、改报告保留、改示例图位置 |
+| `bangumi/src/utils/web/regression/` | **全量回归**：`catalog.ts` 把交互与视觉用例拼成统一清单（品类、聚合键、输入参数、有无示例图）并带上场景；`scenarios.ts` 把原始用例按模块与业务场景聚成检查项（断言 / 视觉 / 交互），场景与检查项 ID 稳定、文案可读，并导出映射审计；`checks.ts` 把底层结果拆成检查项独立结论（缺基线与执行失败按阻塞）；`results.ts` 从交互历史与视觉产物恢复检查项最近结果（一次遍历产物目录，视觉按运行目录名取最新，旧产物缺少 `at` 也能恢复）；`reports.ts` 按批次落盘报告（`runtime/interaction/reports/`，保留最近 20 份）并持有执行进度；`run.ts` 按检查项或原始用例执行，同一计划内同一用例只跑一次，单次不写报告；`index.ts` 是对外出口。`/api/regression/cases`、`/api/regression/results`、`/api/regression/progress`、`/api/regression/reports`、`/api/regression/scene`、`/api/regression/run`、`/api/regression/full` 都走它 | 改全量顺序、加品类、加场景、改检查项文案、改报告保留、改示例图位置 |
 | `bangumi/src/utils/web/error-view.ts` | `exceptionErrorView`：异常 → 脱敏文本 + 结构化诊断 | 改错误呈现 |
 | `bangumi/src/utils/web/suggest.ts` | **追问推荐**：系统提示词按「能做到的事 / 做不到的事（连提都不要提）+ 合格示例」写、`shouldSuggest()` 判定、`generateSuggestions()` 独立调用与候选解析（对象优先、数组兜底、越界词丢弃）；排除词分两层——`WRITE_OR_PRIVATE`（我的收藏 / 我的评分 / 打分 / 标记 / 想看 / 看过 / 登录 / 账号 / 密码 / 私密 / 私有）与 `OFF_SITE`（官网 / 官方网站 / 前导页 / PV / 预告 / 配信 / 播放 / 下载 / 种子 / 磁力 / bilibili / B站 / 弹幕 / 销量 / 访谈 / 字幕组）；结果写进 `turn` 条目的 `suggestions` | 改推荐提示词、条数上限、截断与过滤 |
 
@@ -140,157 +140,174 @@
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 卡片墙：单条 | `cards-1` | 截图 |
+| 卡片墙：单条 | `cards-1` | 截图 + 2 条断言 |
 | 卡片墙：满四列 | `cards-4` | 截图 |
-| 卡片墙：可选字段全缺 | `cards-empty-fields` | 截图 |
-| 卡片墙：0 分与 0 名次 | `cards-zero-values` | 截图 + 3 条断言 |
+| 卡片墙：可选字段全缺 | `cards-empty-fields` | 截图 + 7 条断言 |
+| 卡片墙：0 分与 0 名次 | `cards-zero-values` | 截图 + 6 条断言 |
 | 卡片墙：五条照排 | `cards-5` | 截图 |
+| 卡片墙：字段组合矩阵 | `cards-field-matrix` | 截图 + 23 条断言 |
+| 卡片墙：超长标题 | `cards-text-edges` | 截图 + 4 条断言 |
 | 清单行：单条 | `rows-1` | 截图 |
 | 清单行：五条 | `rows-5` | 截图 |
-| 清单行：超长标题 | `rows-long-text` | 截图 |
-| 清单行：中文名与原名相同 | `rows-same-name` | 截图 |
-| 空数组 | `empty` | 不截图，2 条断言 |
-| 底部外链 | `footer` | 截图 + 1 条断言 |
+| 清单行：超长标题 | `rows-long-text` | 截图 + 5 条断言 |
+| 清单行：中文名与原名相同 | `rows-same-name` | 截图 + 4 条断言 |
+| 清单行：字段组合矩阵 | `rows-field-matrix` | 截图 + 24 条断言 |
+| 空数组 | `empty` | 不截图，6 条断言 |
+| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 空数组：清单行带页脚 | `empty-rows-footer` | 不截图，6 条断言 |
 
 头像砖（模板 `tiles`，基线分组 `Tiles`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 六块：示例形态 | `default` | 截图 + 4 条断言 |
-| 空数组 | `empty` | 不截图，2 条断言 |
+| 六块：示例形态 | `default` | 截图 + 8 条断言 |
+| 空数组 | `empty` | 不截图，5 条断言 |
 | 单块 | `single` | 截图 + 1 条断言 |
 | 十二块：换行 | `many` | 截图 + 1 条断言 |
-| 副行全空 | `meta-blank` | 截图 + 2 条断言 |
+| 副行全空 | `meta-blank` | 截图 + 3 条断言 |
 | 封面全缺 | `image-blank` | 截图 + 2 条断言 |
-| 链接全缺 | `url-null` | 截图 + 2 条断言 |
-| 超长名称 | `name-long` | 截图 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 3 条断言 |
+| 超长名称 | `name-long` | 截图 + 4 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 10 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 角色分组（模板 `character-groups`，基线分组 `CharacterGroups`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 四组：示例形态 | `default` | 截图 + 7 条断言 |
-| 空数组 | `empty` | 不截图，2 条断言 |
+| 四组：示例形态 | `default` | 截图 + 10 条断言 |
+| 空数组 | `empty` | 不截图，5 条断言 |
 | 单条：一个主角 | `single` | 截图 + 2 条断言 |
 | 十二角色：三组 | `many` | 截图 + 4 条断言 |
-| 定位全缺 | `group-null` | 截图 + 3 条断言 |
-| 说明全为作品 | `note-work` | 截图 + 4 条断言 |
+| 定位全缺 | `group-null` | 截图 + 4 条断言 |
+| 说明全为作品 | `note-work` | 截图 + 6 条断言 |
 | 说明全缺 | `note-null` | 截图 + 3 条断言 |
-| 链接全缺 | `url-null` | 截图 + 2 条断言 |
-| 超长角色名 | `name-long` | 截图 |
-| 主角组换配角 | `lead-switch` | 截图 + 4 条断言 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 5 条断言 |
+| 超长角色名 | `name-long` | 截图 + 3 条断言 |
+| 主角组换配角 | `lead-switch` | 截图 + 6 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 8 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 演职员分组（模板 `staff-groups`，基线分组 `StaffGroups`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 4 条断言 |
-| 空数组 | `empty` | 不截图，2 条断言 |
-| 职位全缺 | `group-null` | 截图 + 2 条断言 |
+| 示例形态 | `default` | 截图 + 9 条断言 |
+| 空数组 | `empty` | 不截图，5 条断言 |
+| 职位全缺 | `group-null` | 截图 + 4 条断言 |
 | 集数全缺 | `eps-missing` | 截图 + 2 条断言 |
-| 链接全缺 | `url-null` | 截图 + 2 条断言 |
-| 超长人名 | `name-long` | 截图 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 3 条断言 |
+| 超长人名 | `name-long` | 截图 + 3 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 8 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 章节网格（模板 `episode-grid`，基线分组 `EpisodeGrid`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 4 条断言 |
-| 空数组 | `empty` | 不截图，1 条断言 |
-| 类型全缺 | `group-null` | 截图 + 2 条断言 |
+| 示例形态 | `default` | 截图 + 8 条断言 |
+| 空数组 | `empty` | 不截图，5 条断言 |
+| 类型全缺 | `group-null` | 截图 + 4 条断言 |
 | 中文名全缺 | `name-cn-missing` | 截图 + 2 条断言 |
-| 链接全缺 | `url-null` | 截图 + 2 条断言 |
-| 超长标题 | `name-long` | 截图 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 3 条断言 |
+| 超长标题 | `name-long` | 截图 + 3 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 11 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 收藏行（模板 `collection-rows`，基线分组 `CollectionRows`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 4 条断言 |
-| 空数组 | `empty` | 不截图，1 条断言 |
+| 示例形态 | `default` | 截图 + 9 条断言 |
+| 空数组 | `empty` | 不截图，4 条断言 |
 | 短评全缺 | `comment-missing` | 截图 + 2 条断言 |
 | 状态全缺 | `status-null` | 截图 + 3 条断言 |
 | 评分全缺 | `rating-null` | 截图 + 2 条断言 |
-| 超长标题 | `name-long` | 截图 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 超长标题 | `name-long` | 截图 + 3 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 9 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
-资源行（模板 `release-rows`，基线分组 `ReleaseRows`）：
+资源卡（模板 `release-rows`，基线分组 `ReleaseRows`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 5 条断言 |
-| 空数组 | `empty` | 不截图，1 条断言 |
-| 语言全缺 | `language-null` | 截图 + 2 条断言 |
-| 分辨率全缺 | `resolution-null` | 截图 + 2 条断言 |
+| 示例形态 | `default` | 截图 + 9 条断言 |
+| 空数组 | `empty` | 不截图，5 条断言 |
+| 语言全缺 | `language-null` | 截图 + 3 条断言 |
+| 分辨率全缺 | `resolution-null` | 截图 + 3 条断言 |
 | 时间全缺 | `time-null` | 截图 + 3 条断言 |
-| 超长标题 | `title-long` | 截图 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 超长字幕组 | `title-long` | 截图 + 3 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 6 条断言 |
 
 评论卡（模板 `comment-cards`，基线分组 `CommentCards`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 4 条断言 |
-| 空数组 | `empty` | 不截图，1 条断言 |
-| 主页全缺 | `home-null` | 截图 + 3 条断言 |
+| 两条长评与短评 | `overflow` | 不截图，3 条断言 |
+| 示例形态 | `default` | 截图 + 15 条断言 |
+| 空数组 | `empty` | 不截图，4 条断言 |
+| 主页全缺 | `home-null` | 截图 + 4 条断言 |
 | 状态全缺 | `status-null` | 截图 + 2 条断言 |
-| 评分全缺 | `rating-null` | 截图 + 2 条断言 |
-| 截断提示全缺 | `cutnote-null` | 截图 + 2 条断言 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
-
-人物档案（模板 `dossier`，基线分组 `Dossier`）：
-
-| 形态 | 用例 | 判定 |
-|---|---|---|
-| 示例形态 | `default` | 截图 + 6 条断言 |
-| 资料行全空 | `empty-rows` | 截图 + 2 条断言 |
-| 简介全缺 | `summary-null` | 截图 + 2 条断言 |
-| 收藏数全缺 | `collects-null` | 截图 + 2 条断言 |
-| 定位全缺 | `facts-null` | 截图 + 2 条断言 |
-| 链接全缺 | `url-null` | 截图 + 2 条断言 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 评分全缺 | `rating-null` | 截图 + 3 条断言 |
+| 截断提示全缺 | `cutnote-null` | 截图 + 3 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 7 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 作品详情（模板 `subject-detail`，基线分组 `SubjectDetail`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 8 条断言 |
-| 主栏区块全空 | `empty-sections` | 截图 + 3 条断言 |
+| 示例形态 | `default` | 截图 + 23 条断言 |
+| 主栏区块全空 | `empty-sections` | 截图 + 4 条断言 |
 | 简介为空串 | `summary-empty` | 截图 + 2 条断言 |
 | 评分全缺 | `score-null` | 截图 + 2 条断言 |
 | 类型标签全缺 | `tag-null` | 截图 + 2 条断言 |
 | 侧栏全缺 | `aside-missing` | 截图 + 2 条断言 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 13 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
+
+人物档案（模板 `dossier`，基线分组 `Dossier`）：
+
+| 形态 | 用例 | 判定 |
+|---|---|---|
+| 示例形态 | `default` | 截图 + 11 条断言 |
+| 资料行全空 | `empty-rows` | 截图 + 3 条断言 |
+| 简介全缺 | `summary-null` | 截图 + 2 条断言 |
+| 收藏数全缺 | `collects-null` | 截图 + 2 条断言 |
+| 定位全缺 | `facts-null` | 截图 + 2 条断言 |
+| 链接全缺 | `url-null` | 截图 + 3 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 7 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 章节摘要（模板 `episode-summary`，基线分组 `EpisodeSummary`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 7 条断言 |
+| 示例形态 | `default` | 截图 + 11 条断言 |
 | 集号全缺 | `number-null` | 截图 + 2 条断言 |
 | 中文名全缺 | `name-cn-missing` | 截图 + 2 条断言 |
-| 元信息全空 | `meta-empty` | 截图 + 2 条断言 |
+| 元信息全空 | `meta-empty` | 截图 + 4 条断言 |
 | 简介全缺 | `summary-null` | 截图 + 2 条断言 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 4 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 放送表（模板 `airing`，基线分组 `Airing`）：
 
 | 形态 | 用例 | 判定 |
 |---|---|---|
-| 示例形态 | `default` | 截图 + 5 条断言 |
-| 单日模式 | `single-mode` | 截图 + 3 条断言 |
-| 每列只留一条 | `cap-1` | 截图 + 2 条断言 |
+| 示例形态 | `default` | 截图 + 8 条断言 |
+| 单日模式 | `single-mode` | 截图 + 4 条断言 |
+| 单日模式：多条不截断 | `single-many` | 截图 + 8 条断言 |
+| 每列只留一条 | `cap-1` | 截图 + 4 条断言 |
 | 评分全缺 | `score-null` | 截图 + 2 条断言 |
-| 空数组 | `empty-days` | 截图 + 3 条断言 |
-| 底部外链 | `footer` | 截图 + 2 条断言 |
+| 空数组 | `empty-days` | 截图 + 5 条断言 |
+| 单日空数组 | `empty-single` | 不截图，4 条断言 |
+| 字段组合矩阵 | `field-matrix` | 截图 + 7 条断言 |
+| 底部外链 | `footer` | 截图 + 4 条断言 |
 
 至此 12 个模板都有形态用例；评论卡补充 overflow 组合用例及两种窗口宽度下的键盘、点击与状态隔离验证。
 
-0 分、0 名次、空串中文名的投影透传另由 `SubjectSearch.test.ts` 断言，视觉层只量形态。
+0 分、0 名次、空串中文名等投影透传由 `web/src/components/views/template-cards/**/cards/*.test.ts` 断言（清单见 `web/docs/agents/checks/test.md`）；模板视觉层另以逐项断言检查字段组合、链接与形态，不是只靠截图。
 
 未覆盖，显式留白：hover 与键盘焦点、窄屏（640 / 900 断点）、深色主题、加载中与流式、封面加载失败态、无障碍角色与可访问名。
 
@@ -306,9 +323,9 @@
 
 - `packages/contract/src/regression.ts` 固定 18 种公开查询输入与四层视图（原始用例、场景、检查项、恢复结果）。`session.ts` 按 RESULT_SPECS 查找注入工具，解析参数、执行并检查结果种类。只接收结果种类，拒绝未知值。`interaction/scenarios.ts` 通过浏览器验证载荷到 DOM 的实体对应及业务规则。回放使用前端结果样本，错误与临界值由显式变体构造。
 - `interaction/cases.ts` 登记模板及工作台交互、组件回放、真实请求与用户流程；`interaction/flow.ts` 从正式输入框发起消息，按轮检查请求、返回身份、可见结果和跨轮关系。`session-manager.ts` 创建独立内存会话，结束后释放，不复用正常草稿。`interaction/history.ts` 保存最近 100 条至 `runtime/interaction/history.json`。
-- `regression/scenarios.ts` 是场景映射的唯一登记处：视觉用例按 `@` 后的用例键成场景；交互用例按模板用例键归入同一场景（长评两个宽度归 `overflow`，链接用例归 `default`）；样本回放与真实请求按变体拆开；`template-switch` 归到 `workbench`；用户流程各自成场景。场景 ID 是 `<模块类别>:<模块键>:<场景键>`，检查项 ID 是 `<原始用例 ID>#<类别>`。当前目录（2026-12）：62 条交互 + 102 条视觉 = 164 条原始用例，聚成 144 个场景、241 个检查项；数量按实际登记算，不写死。
-- `GET /api/regression/cases` 返回原始用例与场景两份视图；`GET /api/regression/results` 恢复每个检查项的最近结果（交互看历史，视觉扫 `runtime/visual/*/meta.json`，一次遍历不按用例逐个扫）。`POST /api/regression/run` 接受 `checkIds` 或 `caseIds`：按检查项执行时同一原始用例一次计划只跑一次（视觉断言与视觉检查共享一次截图），返回 `results` 与本次分发的 `cases`；单条不写批次报告。`POST /api/regression/full` 按固定顺序跑完全部原始用例，结束时写一份批次快照（`runtime/interaction/reports/<批次 id>.json`，保留最近 20 份），中途失败也把已完成部分与未跑项一起落盘。`GET /api/regression/reports` 列清单或按 `id` 取详情，`GET /api/regression/progress` 给全量进度。批次报告按原始用例统计，页面看板按场景统计，两个分母不混。
-- 场景示例图放在 `web/visual/scenes/<用例 id>.png`，由 `npm run scene:shots -- --origin <本机地址>` 生成：模板交互截 `[data-template-preview]`，组件与流程截 `[data-lab-preview]`，已存在跳过、`--force` 重截；视觉用例直接复用已批准基线，不另存。`GET /api/regression/scene?case=<用例 id>` 取图；示例图只作场景示意，执行截图仍由视觉产物保管。
+- `regression/scenarios.ts` 是场景映射的唯一登记处：视觉用例按 `@` 后的用例键成场景；交互用例按模板用例键归入同一场景（长评两个宽度归 `overflow`，链接用例归 `default`）；样本回放与真实请求按变体拆开；`template-switch` 归到 `workbench`；用户流程各自成场景。场景 ID 是 `<模块类别>:<模块键>:<场景键>`，检查项 ID 是 `<原始用例 ID>#<类别>`。当前目录（2026-12）：62 条交互与流程 + 119 条视觉 = 181 条原始用例，聚成 161 个场景、283 个检查项；数量按实际登记算，不写死。
+- `GET /api/regression/cases` 返回原始用例与场景两份视图；`GET /api/regression/results` 恢复每个检查项的最近结果（交互看历史，视觉扫 `runtime/visual/*/meta.json`，一次遍历不按用例逐个扫；视觉最新以运行目录名为准，旧产物缺少 `at` 不再压住新结果）。`POST /api/regression/run` 接受 `checkIds` 或 `caseIds`：按检查项执行时同一原始用例一次计划只跑一次（视觉断言与视觉检查共享一次截图），返回 `results` 与本次分发的 `cases`；单条不写批次报告。`POST /api/regression/full` 按固定顺序跑完全部原始用例，结束时写一份批次快照（`runtime/interaction/reports/<批次 id>.json`，保留最近 20 份），中途失败也把已完成部分与未跑项一起落盘。`GET /api/regression/reports` 列清单或按 `id` 取详情，`GET /api/regression/progress` 给全量进度。批次报告按原始用例统计，页面看板按场景统计，两个分母不混。
+- 场景示例图放在 `web/visual/scenes/<用例 id>.png`，由 `npm run scene:shots -- --origin <本机地址>` 生成：模板交互截 `[data-template-preview]`，组件与流程截 `[data-lab-preview]`，已存在跳过、`--force` 重截；视觉用例直接复用已批准基线，不另存。`GET /api/regression/scene?case=<用例 id>` 取图；只有示例图或已批准基线存在时场景才挂 `sceneCaseId`，视觉用例尚未批准基线时不冒充有图。示例图只作场景示意，执行截图仍由视觉产物保管。
 - 新增用例的维护步骤：① 判断所属模块（模板 / 业务组件 / 用户流程）；② 判断是否已有相同场景（同一模板用例键或同一组件变体）；③ 在 `interaction/cases.ts` 或 `visual/cases.ts` 登记原始用例与输入；④ 场景映射按模块键与场景键自动归组，跨模块或改场景键时在 `scenarios.ts` 的别名表显式登记；⑤ 在 `scenarios.ts` 的文案覆盖表写用户可读的检查项标题、业务步骤与观察点（没有覆盖时用用例标题与断言文案，不生成空泛描述）；⑥ 跑 `npm run regression:audit` 与 `npm run test:regression`；⑦ 需要视觉基线时交由用户人工批准（`npm run visual:approve`），不自动批准。
 - 仓库根执行 `npm run regression:audit` 检查映射（含场景映射审计：未映射、未知模块、失效引用、重复映射），`npm run test:regression` 验证规则、反例、结果映射、像素比对与报告存取。启动开发服务后运行 `npm run regression -- --origin http://127.0.0.1:5173`，按 Git 变更选择回放、交互及视觉，未知范围扩大验证。`--live` 增加对应真实查询，`--full` 包含全部业务场景、视觉和付费模型流程。CLI 报告在 `runtime/interaction/report.json`，审计在 `audit.json`；页面全量报告在 `runtime/interaction/reports`。缺基线保持待批准，不自动写基线。全量报告只证明已登记范围。
 - 通用 Skill 在 `.agents/skills/regression-testing`，项目适配位于 `regression.profile.json` 和 `bangumi/scripts/regression.mjs`。新业务需独立更新需求、模板消费关系和流程清单，并复核审计列出的未关联结果种类。

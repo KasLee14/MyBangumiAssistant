@@ -1,4 +1,5 @@
 /** 阶段 2：建首个运行时，再按入口分派。 */
+import { WebServices } from '../../web/index.js';
 import type { LauncherHost } from '../host.js';
 import { runPiEntry } from './pi.js';
 import { printModels, startRuntime } from './runtime.js';
@@ -8,6 +9,14 @@ import { runWeb } from './web.js';
 export async function runEntry(host: LauncherHost): Promise<number> {
   /** 建运行时：先装配首个运行时并交给宿主登记所有权，Web 新会话之后复用它。 */
   const runtime = await startRuntime(host);
+  /** 业务服务：模型运行时就位后创建，工具面与 Web 接口共用同一份订阅、下载与 AGE 事实。 */
+  host.servicesRef.current ??= new WebServices({
+    agentDir: host.agentDir,
+    modelRuntime: runtime.services.modelRuntime,
+    onSubscriptionsChanged: items => {
+      host.webSessions?.subscriptionsChanged(items);
+    }
+  });
   /** 模型列举：--list-models 只打印清单就结束，不进入任何会话入口。 */
   if (host.args.listModels) {
     /** 清单输出：按可选过滤串把 provider/id 逐行写到 stdout。 */

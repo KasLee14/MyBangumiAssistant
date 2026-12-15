@@ -47,7 +47,7 @@ npm run dev:app
 | `npm run lint:extra` | 补跑 bangumi / contract / desktop 的 lint（`npm run lint` 已含，单独排障用） | — | — |
 | `npm run format` / `format:check` | Prettier 写盘 / 只检查（根目录全量） | — | — |
 | `npm run check:host` | 构建契约 + 宿主 `tsc --noEmit` | 否 | — |
-| `npm run test:host` | 构建宿主后跑下载域 34 条 Node 用例（假 qB，不访问真实网络） | 否 | — |
+| `npm run test:host` | 构建宿主后跑下载域、AGE 与 Agent 业务工具 Node 用例（假 qB/假服务，不访问真实网络） | 否 | — |
 | `npm run check:web` | 构建契约 + 前端六步检查链（lint → typecheck → test → comments → format → build） | 否 | — |
 | `npm run check:eval` | 手动：构建宿主后跑 18 条带回放的契约用例（不访问真实上游、不耗模型额度） | 否 | — |
 | `npm run check:visual` | 构建宿主后跑视觉回归（与基线比对） | 是（视觉基线） | — |

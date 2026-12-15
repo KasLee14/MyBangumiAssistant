@@ -2,9 +2,9 @@
 
 ## 功能介绍
 
-10 个查询工具与 2 个本地订阅工具把 Bangumi、AniBT 与蜜柑计划的公开数据取回宿主，投影成裁剪后的 JSON 交给模型。本文只回答三件事：每个工具取什么、请求哪个接口、能否回链到对应站点的页面。
+11 个查询工具与 9 个本机工具把 Bangumi、AniBT、AGE 与本机订阅/下载器的数据取回宿主，投影成裁剪后的 JSON 交给模型。本文只回答三件事：每个工具取什么、请求哪个接口、能否回链到对应站点的页面。
 
-工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md)、[anibt](../utils/anibt/index.md) 与 [mikan](../utils/mikan/index.md)。除 `search_releases` 抓蜜柑的 HTML 搜索页外，其余查询工具都走 Bangumi 的 JSON API；本地订阅工具读本机文件，只有 `add`/`refresh` 会按 bgmId 请求 AniBT 的 JSON 接口。页面 URL 只是给模型与用户的回链。
+工具声明与参数在 [工具面](index.md)，字段投影在 [bangumi](../utils/bangumi/index.md)、[anibt](../utils/anibt/index.md) 与 [age](../utils/age/index.md)。Bangumi 查询工具走 JSON API；`get_releases` 按 bgmId 走 AniBT 并复用共享资源服务；`resolve_age` 走 AGE 页面解析；本机工具统一调用与 Web 共用的业务服务。页面 URL 只是给模型与用户的回链。
 
 同一份事实也供工具页的 API 视图：各工具目录的 `api.ts` 声明端点、入参、出参与 `resultKind`，经 `launcher/tool-catalog.ts` 投影后由前端直接渲染，浏览器不写第二份。页面地址不写死在 `api.ts`：运行态回链与文档态样例的模板都在 `packages/contract/src/results.ts` 的 `RESULT_SPECS.site`，`api.ts` 只给样例参数（如 `{ subjectId: 1424 }`）。
 
@@ -12,8 +12,8 @@
 
 - `https://api.bgm.tv` 的 v0 接口：`search_subjects`、`search_persons`、`search_characters`、`get_calendar`、`browse_subjects`、`get_details`、`get_relations`、`get_user_collections`。
 - `https://next.bgm.tv` 的 p1 接口：`get_subject_comments` 专用。
-- `https://mikanani.me` 的搜索页：`search_releases` 专用，抓 HTML 而不是 JSON。
-- `https://anibt.net` 的公开 JSON 接口：`get_subscriptions`（`refresh=true`）与 `manage_subscription`（`add`）专用，按 bgmId 查字幕组与最近资源。
+- `https://anibt.net` 的公开 JSON 接口：`get_releases`、`get_subscriptions`（`refresh=true`）、`manage_subscription`（`add`）、规则预览/保存/检查与下载任务服务共用，按 bgmId 查字幕组与最近资源。
+- `https://www.agedm.io` 的搜索页与详情页：`resolve_age` 专用，复用 `utils/age` 的匹配、解析与外跳校验。
 
 ## 索引
 
@@ -22,37 +22,49 @@
 | `search_subjects` | 关键词搜作品，可叠加类型/标签/评分/排名/日期 | `v0/search/subjects`（POST） | 搜索结果页，不是单条详情页 |
 | `search_persons` | 关键词搜现实人物与公司 | `v0/search/persons`（POST） | 人物搜索结果页 |
 | `search_characters` | 关键词搜虚构角色 | `v0/search/characters`（POST） | 角色搜索结果页 |
-| `search_releases` | 按番名搜蜜柑的动画资源种子 | 蜜柑 `/Home/Search?searchstr=`（GET，HTML） | 蜜柑搜索结果页 |
+| `get_releases` | 按作品 ID 查 AniBT 资源版本 | `anibt /api/anime/groups?bgmId=`（GET，JSON，共享资源服务） | AniBT 站点 |
 | `get_calendar` | 当季每日放送表 | `calendar` | `/calendar` |
 | `browse_subjects` | 按类型/年月/排行浏览作品 | `v0/subjects` | `/<类型>/browser` |
 | `get_details` | 单个实体的详细资料 | `v0/{subjects,persons,characters,episodes}/{id}` | 详情页，一对一 |
 | `get_relations` | 作品/人物的关联列表 | `v0/subjects/{id}/{subjects,characters,persons}`、`v0/episodes`、`v0/persons/{id}/{subjects,characters}` | 详情页的关联 tab |
 | `get_subject_comments` | 作品公开吐槽 | `p1/subjects/{id}/comments` | `/subject/{id}/comments` |
 | `get_user_collections` | 用户的公开收藏 | `v0/users/{username}/collections` | `/user/{username}/collections` |
-| `get_subscriptions` | 本机订阅与最新资源 | 本机 `bgm-subscriptions.json`；`refresh=true` 时 `GET /api/anime/groups?bgmId=` | 无站内页；订阅卡片在「我的 Bangumi」 |
+| `resolve_age` | 按作品查 AGE 播放目标或候选 | AGE 搜索页与详情页 | AGE 站点 |
+| `get_subscriptions` | 本机订阅与最新资源快照 | 本机 `bgm-subscriptions.json`；`refresh=true` 只刷新 AniBT 快照 | 无站内页；订阅卡片在「我的 Bangumi」 |
 | `manage_subscription` | 加/删本机订阅 | 只写本机文件；`add` 时拉一次 `GET /api/anime/groups?bgmId=` | 无站内页；订阅卡片在「我的 Bangumi」 |
+| `get_subscription_options` | 规则可选项 | 共享资源服务 | 无站内页 |
+| `preview_subscription` | 规则命中预览 | 共享下载服务只读预览 | 无站内页 |
+| `update_subscription_rule` | 保存规则并检查 | 共享下载服务写本机规则 | 无站内页 |
+| `check_subscription` | 立即检查订阅 | 共享下载服务，可能提交 qB 任务 | 无站内页 |
+| `get_downloads` | 下载任务与连接状态 | 共享下载服务 | 无站内页 |
+| `manage_download` | 暂停/继续/重试/定位/移出 | 共享下载服务；移出不删文件 | 无站内页 |
+| `test_download_connection` | 测试 qB 连接 | 共享下载服务 | 无站内页 |
 
-本地订阅不是 Bangumi 数据：`get_subscriptions` 的 `refresh` 与 `manage_subscription` 的 `add` 会请求 AniBT，其余情况只读本机文件。资源条目带 `releaseId` 与 `magnet`，种子地址由 `https://anibt.net/api/torrent/{releaseId}.torrent` 拼出；`state` 区分 `ok` / `no_resources` / `not_found` / `failed`，失败时保留旧快照。
+本机订阅不是 Bangumi 数据：`get_subscriptions` 的 `refresh` 只刷新快照，不触发自动下载；`check_subscription` 才可能按规则提交任务。资源条目带 `releaseId` 与 `magnet`，种子地址由 `https://anibt.net/api/torrent/{releaseId}.torrent` 拼出；`state` 区分 `ok` / `no_resources` / `not_found` / `failed`，失败时保留旧快照。
 
 “提示词”一节给两样：**模型可见说明**（工具声明里的原文）与一句**会触发它的用户话术**。
 
-## search_releases
+## get_releases
 
-**取什么**：按关键词抓蜜柑计划的搜索页，返回命中的番剧卡片与资源行（标题、字幕组、大小、发布时间、`.torrent` 下载地址、详情页地址）。**这是唯一抓 HTML 的工具**，也是唯一不经过 `utils/bangumi` 的工具。
+**取什么**：按 Bangumi 条目 ID 查询 AniBT 的字幕组与资源版本，返回作品展示信息、集数筛选后的版本、字幕组/分辨率/语言/字幕类型、大小、磁力、偏好标记与分页口径。只保留最近 30 条/字幕组，未订阅作品也能查；不读订阅快照，不提交下载。
 
 **提示词**：
 
-> 模型可见说明：在蜜柑计划（Mikan Project）按关键词搜索动画资源种子：返回命中的番剧条目与资源列表（标题、字幕组、大小、发布时间、种子下载页）。只读，不下载、不登录。
+> 模型可见说明：按 Bangumi 条目 ID 查询 AniBT 可获取的动画资源版本（字幕组、分辨率、字幕语言与类型、大小、发布时间）；只读，不提交下载。先确认 bgmId，再用结果里的 releaseId 引用具体版本。
 >
-> 触发示例：「葬送的芙莉莲哪里能下」「帮我找一下这部番的字幕组种子」。
+> 触发示例：「星海列车第 7 集有哪些下载资源」「帮我找 1080p 简中的版本」。
 
-**请求**（`bangumi/src/utils/mikan/client.ts`）：
+**请求**（`bangumi/src/tools/impl/read/releases/execute.ts` → 共享资源服务）：
 
 ```http
-GET https://mikanani.me/Home/Search?searchstr=%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%8E%B2
+GET https://anibt.net/api/anime/groups?bgmId=3141
 ```
 
-页面没有分页参数，一次返回全部匹配资源；解析在 `parse.ts`，站点改版时会抛 `INVALID_RESPONSE` 而不是静默返回空。搜索结果不含磁力链接，只给种子文件地址与详情页。
+`episode` 是硬筛选；`groupName`/`resolution`/`language`/`subtitle` 是偏好排序，不排除其他版本。`state` 区分事件：`not_found` 未收录、`no_resources` 已收录无发布、`no_match` 本集无资源、`ok` 有结果。正文用 `[[show:releases|bgm=3141&ids=release-1,release-2]]` 引用；同一作品多次筛选用本次结果的 `ids` 区分。模型没有直接添加下载任务的工具，下载由用户在卡片上点具体版本提交。
+
+## resolve_age
+
+**取什么**：按作品信息查询 AGE 在线播放，返回候选或宿主校验过的播放页/详情页地址。`auto` 自动匹配，`search` 只列候选，`select` 解析选定 AGE 条目；不查字幕组资源。请求与解析在 `bangumi/src/utils/age/`。
 
 ## search
 
@@ -206,13 +218,13 @@ GET https://next.bgm.tv/p1/subjects/1424/comments?limit=10&offset=0
 
 ## get_user_collections
 
-**取什么**：指定公开用户名（或数字 UID）的作品收藏列表，含收藏状态、个人评分、个人标签、短评、看到第几集/第几卷、更新时间。
+**取什么**：指定公开用户名（或数字 UID）的作品收藏列表，含收藏状态、个人评分、个人标签、短评、看到第几集/第几卷、更新时间。`username` 省略时读本机本人账号；`query` 按中文名或原名跨页筛选，`matchedTotal` 给出命中总数。
 
 **提示词**：
 
-> 模型可见说明：查询指定 Bangumi 用户名的公开作品收藏列表（无需登录，仅返回该用户公开可见的收藏）。用户说“动画”时传 subject_type=2。
+> 模型可见说明：查询 Bangumi 用户的公开作品收藏列表（无需登录）。省略 username 时用本机设置的本人账号；支持分页、按状态筛选和按中文名/原名跨页查询。用户说“动画”时传 subject_type=2。
 >
-> 触发示例：「看看 sai 的动画收藏」「这个用户看过哪些」「TA 的满分作品」。
+> 触发示例：「看看我的在看」「收藏里那部叫星海列车的」「看看 sai 的动画收藏」「TA 的满分作品」。
 
 **请求**（`bangumi/src/tools/impl/read/collections/execute.ts`）：
 
@@ -222,6 +234,7 @@ GET https://api.bgm.tv/v0/users/sai/collections?subject_type=2&type=3&limit=20&o
 
 - `type`：1 想看 / 2 看过 / 3 在看 / 4 搁置 / 5 抛弃。
 - 匿名模式拒绝 `username="-"`，只接受字母、数字、下划线或数字 UID。
+- 省略 `username` 而本机未绑定时返回 `INVALID_INPUT` 并引导到「我的 Bangumi」或设置里填写；`query` 会按 50 条一页向后扫描直到命中或达到扫描上限。
 
 **页面**：能，对应 `https://bgm.tv/user/sai/collections`。`subject_type` 与 `type` 大致对应页面上的类型与状态 tab。
 

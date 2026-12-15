@@ -2,6 +2,8 @@ import type { IncomingMessage } from 'node:http';
 
 import {
   API_PATHS,
+  type AgeResolveRequest,
+  type AgeResolveResult,
   type CatalogRefreshView,
   type CredentialSaveView,
   type CustomProviderView,
@@ -117,6 +119,7 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.subscriptionOptions, handleSubscriptionOptions],
   [API_PATHS.subscriptionPreview, handleSubscriptionPreview],
   [API_PATHS.subscriptionResources, handleSubscriptionResources],
+  [API_PATHS.ageResolve, handleAgeResolve],
   [API_PATHS.downloadStatus, handleDownloadStatus],
   [API_PATHS.downloadSettings, handleDownloadSettings],
   [API_PATHS.downloadTest, handleDownloadTest],
@@ -490,6 +493,46 @@ async function handleSubscriptionResources(
   return await sessions.services.resourceView(
     integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000)
   );
+}
+
+/** 校验 AGE 解析请求体；只接受明确的三种意图。 */
+function ageResolveRequestOf(body: unknown): AgeResolveRequest {
+  const payload = objectValue(body, 'AGE 解析');
+  const mode = textValue(payload.mode, '查询方式', 16);
+  const bgmId = integerValue(payload.bgmId, 'Bangumi 条目 ID', 1, 10_000_000);
+  if (mode === 'auto') {
+    const nameCn =
+      payload.nameCn === undefined ? '' : textValue(payload.nameCn, '中文名', 200, true);
+    const name = payload.name === undefined ? '' : textValue(payload.name, '原名', 200, true);
+    const year =
+      payload.year === undefined || payload.year === null
+        ? null
+        : integerValue(payload.year, '年份', 1900, 2100);
+    return { mode: 'auto', bgmId, nameCn, name, year };
+  }
+  if (mode === 'search') {
+    return {
+      mode: 'search',
+      bgmId,
+      keyword: textValue(payload.keyword, '关键词', 200, true)
+    };
+  }
+  if (mode === 'select') {
+    const ageId = textValue(payload.ageId, 'AGE 条目 ID', 20);
+    if (!/^\d{1,12}$/.test(ageId)) {
+      throw new AppError('INVALID_INPUT', 'AGE 条目 ID 必须是数字。');
+    }
+    return { mode: 'select', bgmId, ageId };
+  }
+  throw new AppError('INVALID_INPUT', '查询方式只能是 auto、search 或 select。');
+}
+
+/** AGE 在线播放解析；只接收作品标识或关键词，不接收任意地址。 */
+async function handleAgeResolve(
+  { sessions }: ApiContext,
+  body: unknown
+): Promise<AgeResolveResult> {
+  return await sessions.services.resolveAge(ageResolveRequestOf(body));
 }
 
 /** 用已保存的设置检查一次下载器连接。 */

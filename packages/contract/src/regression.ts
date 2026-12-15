@@ -14,7 +14,7 @@ export const REGRESSION_INPUTS = {
   subject_browse: { subject_type: 2, year: 2024 },
   character_search: { keyword: '平沢唯' },
   person_search: { keyword: '豊崎愛生' },
-  releases: { query: '葬送的芙莉莲', limit: 5 },
+  releases: { bgmId: 1424, episode: 1, limit: 5 },
   calendar: { weekday: 1, limit: 5 },
   subject_details: { entity: 'subject', id: 1424 },
   character_details: { entity: 'character', id: 12345 },

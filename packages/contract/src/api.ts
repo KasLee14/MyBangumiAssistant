@@ -30,6 +30,7 @@ export const API_PATHS = {
   subscriptionOptions: '/api/subscriptions/options',
   subscriptionPreview: '/api/subscriptions/preview',
   subscriptionResources: '/api/subscriptions/resources',
+  ageResolve: '/api/age/resolve',
   downloads: '/api/downloads',
   downloadStatus: '/api/downloads/status',
   downloadSettings: '/api/downloads/settings',

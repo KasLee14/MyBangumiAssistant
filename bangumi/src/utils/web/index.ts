@@ -6,6 +6,7 @@
  */
 export { startWebTerminal } from './server.js';
 export { WebSessionManager } from './session-manager.js';
+export { WebServices } from './services.js';
 export { installToolCatalog } from './tool-view.js';
 export { readProfile } from './profile.js';
 export {

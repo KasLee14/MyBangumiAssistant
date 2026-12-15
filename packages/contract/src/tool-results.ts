@@ -9,6 +9,7 @@
  * 注意：所有可能缺失的字段都写成 `| null`，与投影层的实际行为一致——
  *       `formatSubjectSummary` 等函数遇到缺失会给 null 而不是省略字段。
  */
+import type { SubscriptionRelease } from './protocol.js';
 
 /* ============================================================
  * 共享原语
@@ -225,23 +226,72 @@ export interface CalendarDay {
   subjects: SubjectSummary[];
 }
 
-/** 蜜柑命中的一部番剧 */
-export interface MikanBangumiItem {
-  id: string;
-  title: string;
-  coverUrl: string;
-  hasUpdate: boolean;
+/** 资源查询的偏好条件；空值表示不限 */
+export interface ReleasePreference {
+  /** 优先字幕组名 */
+  groupName: string | null;
+  /** 优先分辨率 */
+  resolution: string | null;
+  /** 优先字幕语言 */
+  language: string | null;
+  /** 优先字幕类型 */
+  subtitle: string | null;
 }
 
-/** 蜜柑的一条资源种子 */
-export interface MikanReleaseItem {
-  id: string;
+/** 一组字幕组的可选项 */
+export interface ReleaseGroupOption {
+  /** 字幕组展示名 */
+  name: string;
+  /** 字幕组稳定标识 */
+  slug: string;
+  /** 当前可获取的资源条数 */
+  count: number;
+}
+
+/** AniBT 资源查询结果：卡片与模型共用同一份载荷 */
+export interface ReleasesResult {
+  /** 允许按 JSON 记录传递 */
+  readonly [key: string]: unknown;
+  /** Bangumi 条目 ID */
+  bgmId: number;
+  /** 展示标题；缺元数据时为 #ID */
   title: string;
-  subgroup: string;
-  size: string;
-  pubDate: string;
-  torrentUrl: string;
-  episodeUrl: string;
+  /** 原名 */
+  name: string;
+  /** 中文名 */
+  nameCn: string;
+  /** 封面 */
+  image: string | null;
+  /** 首播年份 */
+  year: number | null;
+  /** ok 有结果、no_resources 已收录无发布、not_found 未收录、no_match 筛选无匹配 */
+  state: 'ok' | 'no_resources' | 'not_found' | 'no_match';
+  /** 本次限定的集数；null 表示未限定 */
+  episode: number | null;
+  /** 返回的资源版本 */
+  releases: SubscriptionRelease[];
+  /** 字幕组选项 */
+  groups: ReleaseGroupOption[];
+  /** 可用分辨率 */
+  resolutions: string[];
+  /** 可用字幕类型 */
+  subtitles: string[];
+  /** 可用字幕语言 */
+  languages: string[];
+  /** 全部资源的集数范围 */
+  episodeRange: { earliest: number | null; latest: number | null };
+  /** 全部资源的条数 */
+  availableCount: number;
+  /** 本次集数筛选后的版本总数 */
+  versionCount: number;
+  /** 命中偏好条件的版本数 */
+  matchedCount: number;
+  /** 本次使用的偏好条件 */
+  preferred: ReleasePreference;
+  /** 分页信息：total 为本次集数的版本数 */
+  page: PageMeta;
+  /** 读取时间 */
+  fetchedAt: number;
 }
 
 /* ============================================================
@@ -371,13 +421,12 @@ export interface ToolResultMap {
     username: string;
     data: UserCollection[];
     page: PageMeta;
+    /** 本次按中文名或原名筛选的关键词；未筛选时省略 */
+    query?: string;
+    /** 跨页筛选命中的总条数；未筛选时省略 */
+    matchedTotal?: number;
   };
-  releases: {
-    query: string;
-    bangumis: MikanBangumiItem[];
-    releases: MikanReleaseItem[];
-    page: PageMeta;
-  };
+  releases: ReleasesResult;
 }
 
 /** 判别键 */

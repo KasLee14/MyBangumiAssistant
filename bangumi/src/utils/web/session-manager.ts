@@ -30,6 +30,8 @@ function inside(root: string, path: string): boolean {
 export interface WebSessionManagerOptions extends Omit<WebSessionOptions, 'runtime'> {
   initial: { runtime: AgentSessionRuntime };
   createRuntime(sessionManager: SessionManager): Promise<AgentSessionRuntime>;
+  /** 由宿主编排创建并与工具面共用的业务服务；省略时自建 */
+  services?: WebServices;
 }
 
 /** 执行生命周期属于会话，浏览器仅选择查看对象；同一会话始终复用一个运行时。 */
@@ -53,13 +55,20 @@ export class WebSessionManager {
 
   constructor(private readonly options: WebSessionManagerOptions) {
     this.initialId = options.initial.runtime.session.sessionId;
-    this.services = new WebServices({
-      agentDir: options.initial.runtime.services.agentDir,
-      modelRuntime: options.initial.runtime.session.modelRuntime,
-      onSubscriptionsChanged: items => {
-        for (const listener of this.subscriptionListeners) listener(items);
-      }
-    });
+    this.services =
+      options.services ??
+      new WebServices({
+        agentDir: options.initial.runtime.services.agentDir,
+        modelRuntime: options.initial.runtime.session.modelRuntime,
+        onSubscriptionsChanged: items => {
+          this.subscriptionsChanged(items);
+        }
+      });
+  }
+
+  /** 订阅变更时通知订阅流监听者 */
+  subscriptionsChanged(items: SubscriptionItem[]): void {
+    for (const listener of this.subscriptionListeners) listener(items);
   }
 
   async start(): Promise<void> {
