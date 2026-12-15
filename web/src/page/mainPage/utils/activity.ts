@@ -12,7 +12,7 @@ const TOOL_STAGE: Readonly<Record<string, string>> = {
   search_subjects: '正在查询动画条目',
   search_characters: '正在查询角色',
   search_persons: '正在查询人物',
-  search_releases: '正在查询资源',
+  get_releases: '正在查询资源',
   get_calendar: '正在获取放送日历',
   browse_subjects: '正在浏览作品',
   get_details: '正在读取条目详情',

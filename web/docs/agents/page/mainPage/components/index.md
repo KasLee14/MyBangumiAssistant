@@ -28,7 +28,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Composer.tsx` | 输入卡 + 命令候选：卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存；提交、中文输入法组合期回车、发送 / 停止图标状态（不可发送 / 可以发送 / 正在发送 / 正在生成 / 正在停止）都在这里；提交时把输入框首行文字位置（或命令项位置）记进 `utils/sendOrigin` 供回显气泡做位移；失败时恢复草稿、重新聚焦并让输入框轻抖一下；连接中断时输入框仍可编辑、发送禁用并提示正在重连；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全或发送反馈 |
+| `Composer.tsx` | 输入卡 + 命令候选：优先使用 CSS field-sizing 随内容增高，不支持时才由 JS 读取 scrollHeight；卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存；提交、中文输入法组合期回车、发送 / 停止图标状态（不可发送 / 可以发送 / 正在发送 / 正在生成 / 正在停止）都在这里；提交时把输入框首行文字位置（或命令项位置）记进 `utils/sendOrigin` 供回显气泡做位移；失败时恢复草稿、重新聚焦并让输入框轻抖一下；连接中断时输入框仍可编辑、发送禁用并提示正在重连；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全或发送反馈 |
 | `ActivityChip.tsx` | 过程胶囊：挂在输入卡左上方的同一实例上，按真实工具与帧状态给阶段文案（正在发送 / 理解问题 / 查询动画条目 / 读取条目详情 / 获取用户收藏 / 查询短评 / 整理结果 / 生成回答 / 正在停止 / 已完成 · N 秒 / 已停止 / 部分结果已返回 / 消息未送达），宽度用 WAAPI 过渡、新旧文案上下互换、三条动态线在完成时切换成对勾，停止与出错时立即给结论；点击可展开对应轮次的过程区，展开状态读 `ui.processOpen`，不自行改写；完成后停留约 1.9 秒、停止与部分结果约 3.3 秒后淡出 | `web/src/page/mainPage/components/composer/ActivityChip.tsx` | 改阶段文案、胶囊外观、停留时长或展开行为 |
 | `ComposerSeat.tsx` | 输入区座位：把输入卡挂在唯一位置 `.appSeat`，按 `sessionId` 重建；写通道退场后不再有接管卡 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 改输入卡的挂载位置或重建时机 |
 | `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
@@ -74,18 +74,19 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `MeView.tsx` | 主页**容器**：读 store、合成海报墙（`libraryTiles` / `subscriptionTiles`）、维护分类 `doing/wish/subs/queue`、搜索、下载筛选与抽屉屏栈；标题区与分类栏交给子组件，抽屉内容按屏渲染。抽屉是「屏栈」——详情 → 订阅设置、选择番剧 → 详情，返回键退栈；`onExited` 清空屏栈，保证退场动画期间内容不闪空；资源列表按 bgmId 就地缓存一次（`loadResource`），切屏不重复请求；有未结束任务时每 4 秒静默轮询 `/api/downloads`；账号弹窗用共享 `Modal` + `ProfileForm` 就地挂载 | `web/src/page/mainPage/components/me/MeView.tsx` | 改主页装配、屏栈、搜索/筛选、轮询或账号入口 |
+| `MeView.tsx` | 主页**容器**：读 store、合成海报墙（`libraryTiles` / `subscriptionTiles`）、维护分类 `doing/wish/subs/queue`、搜索、下载筛选与抽屉屏栈；标题区与分类栏交给子组件，抽屉内容按屏渲染。抽屉是「屏栈」——详情 → 订阅设置、选择番剧 → 详情，返回键退栈；`onExited` 清空屏栈，保证退场动画期间内容不闪空；资源列表按 bgmId 就地缓存一次（`loadResource`），切屏不重复请求；详情以 `bgmId` 重建以清空筛选、选集与排序；有未结束任务时每 4 秒静默轮询 `/api/downloads`；账号弹窗用共享 `Modal` + `ProfileForm` 就地挂载；**AGE 控制器随抽屉生命周期挂载**，打开/关闭抽屉、切换条目、进入订阅设置或打开设置弹窗时调用 `invalidate()`，卸载时 `dispose()` | `web/src/page/mainPage/components/me/MeView.tsx` | 改主页装配、屏栈、搜索/筛选、轮询、AGE 生命周期或账号入口 |
 | `MeHeader.tsx` | 标题区：`我的 Bangumi`、最近同步时间、刷新钮、分隔线、**qBittorrent 状态胶囊**（圆点 + 文字 + 设置图标；`connected/failed/idle/off` 四态，未配置与未检测都是中性色）、头像钮；头像加载失败回退首字 | `web/src/page/mainPage/components/me/MeHeader.tsx` | 改标题区、下载器状态胶囊或头像 |
 | `MeTabs.tsx` | 分类导航：四个分类与计数、当前分类的主题色文字、**用 CSS 变量定位的滑动下划线**（`ResizeObserver` 跟随侧栏展开/收起重测）、右侧搜索框（可清空，隐藏浏览器自带清空钮） | `web/src/page/mainPage/components/me/MeTabs.tsx` | 改分类、计数、下划线或搜索框 |
-| `MePosterCard.tsx` | 单张海报：封面（复用共享 `Poster`，悬停放大 1.04 与底部遮罩「查看资源」）、标题（单行省略，`title` 给全名）、状态行（任务优先：集数 + 状态 + 实时百分比，否则年份或「更新至第 N 集」）与订阅钮（`订阅 / 已订阅 / 自动`）；窄到 154px 时隐藏状态图标 | `web/src/page/mainPage/components/me/MePosterCard.tsx` | 改单张海报的封面、状态行或订阅钮 |
+| `MePosterCard.tsx` | 单张海报：列表前五张立即请求，其余由共享 IntersectionObserver 在接近视口时挂载，支持 scrollMargin 的浏览器提前 360px 预取，已挂载图片保留；封面（复用共享 `Poster`，悬停放大 1.04 与底部遮罩「查看资源」）、标题（单行省略，`title` 给全名）、状态行（任务优先：集数 + 状态 + 实时百分比，否则年份或「更新至第 N 集」）与订阅钮（`订阅 / 已订阅 / 自动`）；窄到 154px 时隐藏状态图标 | `web/src/page/mainPage/components/me/MePosterCard.tsx` | 改单张海报的封面、状态行或订阅钮 |
 | `MeQueue.tsx` | 下载分类：四个筛选（全部 / 进行中 / 失败 / 已完成，含计数）、「添加下载」、未配置与连接失败两条就地提示（后者带「重试 / 检查设置」）、空状态；把 `task:` 与 `remove:` 两个忙碌键分发给任务行 | `web/src/page/mainPage/components/me/MeQueue.tsx` | 改下载筛选、队列头部或提示 |
 | `MeTaskRow.tsx` | 一条任务：封面 + 番剧名 + 集数 + 字幕组/分辨率/体积、状态与细进度条（下载中主题色、暂停灰、完成绿）、按状态给暂停/继续/重试/查看保存目录，行尾固定一个移出按钮；暂停/继续/重试与移出在请求期间立即把图标换成旋转的加载图标并禁用；移出先弹共享 `Modal` 确认——只有「取消 / 删除」两个按钮，另有一个「同时删除本地文件」勾选项（未完成默认勾选、已完成默认不勾），删除按钮按勾选结果删任务与文件；行内只留错误，不再显示保存路径 | `web/src/page/mainPage/components/me/MeTaskRow.tsx` | 改任务行信息层级、任务操作或移出确认 |
 | `MeSheet.tsx` | 右侧抽屉壳：`position: fixed` 遮罩 + 面板（宽 495px，窄屏近满屏）、进退场过渡、Esc 退栈、焦点锁在面板内并在关闭后还给触发元素 | `web/src/page/mainPage/components/me/MeSheet.tsx` | 改抽屉出场、宽度、焦点或 Esc 行为 |
-| `MeResourcePanel.tsx` | 番剧资源详情：番剧信息（封面、中文名、原名与年份、添加订阅/订阅设置、检查更新、Bangumi 条目外链）、订阅摘要、字幕组/分辨率筛选、按集归组的资源列表（同集其他版本折叠、`aria-expanded` 平滑展开）、未收录 / 无发布 / 筛选为空 / 读取失败各有说明 | `web/src/page/mainPage/components/me/MeResourcePanel.tsx` | 改资源详情、筛选或空状态 |
-| `MeReleaseRow.tsx` | 一条资源：集数、字幕组 + 分辨率、字幕类型与体积、复制磁力、下载或当前任务状态（失败给重试）；按钮在提交期间显示「添加中…」并禁用 | `web/src/page/mainPage/components/me/MeReleaseRow.tsx` | 改资源行或下载按钮状态 |
+| `MeResourcePanel.tsx` | 番剧资源详情：白底信息区（左侧竖封面是唯一播放入口，底部压深色渐变与播放图标文案；右侧年份行放 Bangumi 条目外链与箭头，中间单标题，底部珊瑚订阅与浅灰检查更新）、订阅摘要、AGE 区域、可用资源计数与清空筛选、字幕组/分辨率筛选、集数导航与当前集吸顶、集数导航支持鼠标按住横向拖动且不显示滚动条、默认排序/体积升序切换、只渲染选中集的全部版本（复用 `MeReleaseRow`，不再折叠），未收录 / 无发布 / 筛选为空 / 读取失败各有说明；筛选后集数与版本数来自实际数据，选集状态保留仍存在的 key、淘汰后落到首个可用集，清空筛选不回跳旧选择；在线播放不依赖下载器配置、订阅或资源加载状态，无图或坏图仍可播放 | `web/src/page/mainPage/components/me/MeResourcePanel.tsx` | 改资源详情信息区、筛选、选集、排序、空状态或 AGE 入口位置 |
+| `MeAgePanel.tsx`（共享） | AGE 状态展示：匹配中可取消；候选显示真实标题、可信年份/类型与同名 ID，可改词搜索、收起、在 AGE 搜索；空结果显示「未找到对应番剧，试试其他名称。」；失败按超时、访问限制、网络、解析给简短反馈并可重试；已解析显示打开结果、详情页选集提示、被拦截时的手动链接与「重新匹配」；我的页与正文资源卡共用 | `web/src/components/me/MeAgePanel.tsx` | 改 AGE 候选、错误、成功态或收起交互 |
+| `MeReleaseRow.tsx` | 一条资源：字幕组 + 小号分辨率、字幕类型与体积、复制磁力、下载或当前任务状态（失败给重试）；详情里隐藏重复集号占位，下载浅粉、暂停琥珀、进行中蓝色进度、完成绿色，按钮在提交期间显示「添加中…」并禁用，行身份按 `releaseId` 区分 | `web/src/page/mainPage/components/me/MeReleaseRow.tsx` | 改资源行或下载按钮状态 |
 | `MeSubscribePanel.tsx` | 订阅表单：番剧小封面与已发布集数、仅订阅/自动下载分段、自动下载才展开的字幕组/分辨率/字幕类型/保存目录/下载范围/起始集/关键词、**防抖且带序号防竞态的匹配预览**（命中数、本次新增数、跳过数、样例按集去重）、取消订阅二次确认；底部粘底操作按状态显示订阅/保存/保存并检查 | `web/src/page/mainPage/components/me/MeSubscribePanel.tsx` | 改订阅规则、预览或底部操作 |
 | `MeChoosePanel.tsx` | 选择番剧：收藏与订阅合并后的列表，点一行进入资源详情 | `web/src/page/mainPage/components/me/MeChoosePanel.tsx` | 改添加下载的选片列表 |
-| `MeIcons.tsx` | 本页线性图标集（下载、暂停、重试、检查、时钟、警示、加号、箭头、关闭、调节、同步、搜索、目录、链接、铃铛、服务器、加载、移出），24 viewBox、`currentColor` | `web/src/page/mainPage/components/me/MeIcons.tsx` | 加一枚本页图标 |
+| `MeIcons.tsx`（共享） | 线性图标集（下载、暂停、重试、检查、时钟、警示、加号、箭头、关闭、调节、同步、搜索、目录、链接、铃铛、服务器、加载、移出、外链），24 viewBox、`currentColor`；我的页、资源卡与设置弹窗共用 | `web/src/components/icons/MeIcons.tsx` | 加一枚共享图标 |
 
 ### eval/ —— 测试台
 
@@ -99,6 +100,8 @@
 ## 规则
 
 - 过程胶囊在新文案和展开箭头提交后测量自然宽度。连续切换时先读当前动画宽度，再取消旧动画并从该宽度过渡。
+
+- AGE 在线播放状态由 `MeView` 或正文资源卡各自的控制器独立维护，不占用下载资源的加载或错误状态；收起 AGE 区域不重置资源筛选、选集与排序；关闭抽屉、切换条目、进入订阅设置或打开设置弹窗时失效旧请求并清理等待页；外跳前 `ageTarget` 再校验来源、路径与条目 ID。
 
 - 下载任务搜索与状态筛选叠加，切换分类清空搜索。抽屉打开下载设置时保留表单并暂停抽屉键盘交互。首次读取设置失败应展示重试，连接参数改变后旧检测结果失效。资源重试与任务行共用忙碌状态，订阅预览只展示当前规则的结果。移出必须经确认弹窗，弹窗只有「取消 / 删除」两个按钮，是否删文件由「同时删除本地文件」勾选项决定（未完成默认勾选、已完成默认不勾）。
 

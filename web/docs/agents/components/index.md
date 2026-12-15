@@ -4,7 +4,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分九块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面侧栏与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
+本层分十块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面、资源卡与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）、`web/src/components/me/`（AGE 区域，我的页与正文资源卡共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
 
 ## 索引
 
@@ -40,7 +40,7 @@
 | `pool.ts` | 会话数据池：`buildPool` 把条目里的工具结果索引成实体池（同 id 按非空字段合并；`subjectQueries` 记作品来源搜索词，来源映射记来源作品或来源人物；放送表里的作品也按摘要进作品池），出口调 `auditPool` 校验引用完整性并告警一次，`emptyPool` 是空池，`ViewPool` 是池形状，`toolNameForKind` 按 `RESULT_SPECS[kind].tool` 反查工具名。来源映射里 `staffSubjects`、`characterSubjects`、`characterPersons`、`episodeSubjects` 分别记源作品或源人物 | `web/src/components/views/pool.ts` | 加 / 改池字段、合并规则或来源映射 |
 | `show/parse.ts` | 展示标记解析：`splitShowLine` 认整行与行内标记（意图 + `key=value` 参数，允许列表前缀），按 `@bgm/contract` 的 `SHOW_SPECS` 校验意图与参数白名单，非法标记整段丢弃并告警一次；**成对反引号（行内代码）里的示例标记不参与解析**，按普通文本保留 | `web/src/components/views/show/parse.ts` | 改标记语法、参数校验或降级 |
 | `show/pending.ts` | 流式结尾的疑似标记：`maskPendingShow` 把结尾的 `[`、`[[`、`[[s`…`[[show:` 到未闭合的参数整体截住，按已确认的意图给出等待文案（否则 `•••`）；代码围栏与行内代码内不截；流式结束后丢掉半截 `[[show:` 协议残片；`showHintLabel` 是意图文案的唯一来源 | `web/src/components/views/show/pending.ts` | 改等待提示、前缀判定或代码边界 |
-| `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload, dropped? }` 或 `{ missing }`（缺什么数据），`dropped` 是标记里请求了但没取到的条数；`comments` 与 `collections` 都能按标记里的 `ids` 挑（`comments` 最多 3 条）；`entities` 与 `ranked` 在作品同源时把来源搜索词带进载荷，供卡底回链使用；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用；合成载荷按 `ToolResultOf<kind>` 标注，分页用契约的 `syntheticPage` 重建（`total` 只表示这批成员数，不代表上游总数） | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
+| `show/resolve.ts` | 按意图从池取数：`resolveShow` 返回 `{ kind, payload, dropped? }` 或 `{ missing }`（缺什么数据），`dropped` 是标记里请求了但没取到的条数；`comments`、`collections` 与 `releases` 都能按标记里的 `ids` 挑（`comments` 最多 3 条，`releases` 用 `releaseId` 精确引用本次筛选）；`entities` 与 `ranked` 在作品同源时把来源搜索词带进载荷，供卡底回链使用；`entityNamesOf` 收集载荷里的实体名（`name` / `nameCn` / `nickname`），供裁重使用；合成载荷按 `ToolResultOf<kind>` 标注，分页用契约的 `syntheticPage` 重建（`total` 只表示这批成员数，不代表上游总数） | `web/src/components/views/show/resolve.ts` | 加 / 改某个意图的取数与合成载荷 |
 | `show/consume.ts` | 正文裁重：`pruneRepeatedLines` 把只由「已展示实体名 + 评分/排名/声优/日期等字段」构成的名单行整行删除，带判断词（是/最/比/因为…）的行保留；没有开关，默认裁剪 | `web/src/components/views/show/consume.ts` | 改重复名单行的判定 |
 | `ToolResultView.tsx` | 容器：失败显示「工具中文名 + 调用失败：原因」、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界；成功路径的 `.viewBlock` 挂 `.appCard`，正文、过程区、实验室、agent 页四个入口共用同一张展示卡 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
@@ -65,7 +65,7 @@
 | 章节格（`episode-grid/`） | `Episodes` | 章节列表 | 按类型分组，组头带「N 集」，方格内是编号加标题 |
 | 放送表（`airing/`） | `Calendar` | 每日放送 | 七列周历每列取前三，单日聚焦时整日铺开；封面取 `c` 档、评分做右下角胶囊、标题中文优先 |
 | 收藏行（`collection-rows/`） | `UserCollections` | 公开收藏 | 一行一部：封面 + 标题与中文名 + 五星/状态/相对时间 + 短评引语 |
-| 资源行（`release-rows/`） | `Releases` | 蜜柑资源 | 一行一条种子：字幕组/语言/画质标签 + 体积 + 时间 + 标题 + 下载；底部回蜜柑搜索页 |
+| 资源卡（`release-rows/`） | `Releases` | AniBT 资源 | 通栏白卡：头部番名/集数与在线播放、订阅；每行字幕组 + 分辨率/语言标签 + 格式/大小/相对时间，右侧复制磁力与下载/任务按钮；默认收起到两个版本，底部「AniBT · N 个版本」与展开其他版本；旧来源载荷只提示重查 |
 | 评论卡（`comment-cards/`） | `SubjectComments` | 作品评论 | 头像行 + 状态/五星/评分 + 三行折叠正文，截断时提示原文字数 |
 | 详情面板（`subject-detail/`） | `SubjectDetail` | 作品详情 | 主栏头部（评分 + 五星 + 人数·Rank）+ 简介 + 评分分布；侧栏资料与收藏构成 |
 | 档案（`dossier/`） | `PersonDetail` · `CharacterDetail` | 人物详情 · 角色详情 | 左相框 + 右栏：标题旁收藏数、事实行、资料行、简介 |
@@ -87,7 +87,7 @@
 | `subject_persons` | 人物（本身） |
 | `person_search`、`character_search` | 人物 / 角色（本身） |
 | `subject_comments` | **不入**：`author` 不是 `PersonSummary` 形状 |
-| `releases` | **不入**：蜜柑条目没有 bgm id |
+| `releases` | 不写入三张实体表；按 `bgmId` 在 `pool.releases` 保留每次查询结果，供正文按 `releaseId` 引用 |
 
 `buildPool` 出口调 `auditPool`：收藏、声优作品、作品角色里的引用查不到目标实体时告警一次（`[pool] 引用断链…`）。这是「新增结果种类忘了写池」的红灯，也是写 `Writer` 时最容易漏的一步。
 
@@ -99,7 +99,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Poster.tsx` | 封面：八种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`/`portrait`，详情 `cover`，立绘 `figure`，档案相框 `frame`），`align="top"` 时裁切对齐顶部；加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/poster/Poster.tsx` | 改封面形状、裁切对齐或加载/兜底状态 |
+| `Poster.tsx` | 封面：默认原生懒加载，eager 用于海报墙首批图片；八种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`/`portrait`，详情 `cover`，立绘 `figure`，档案相框 `frame`），`align="top"` 时裁切对齐顶部；加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/poster/Poster.tsx` | 改封面形状、裁切对齐或加载/兜底状态 |
 | `index.ts` | 入口：`Poster`、`PosterProps`、`PosterShape` | `web/src/components/poster/index.ts` | 跨页面引用封面 |
 
 ### conversation/ —— 会话、轮次与过程区
@@ -111,7 +111,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.ts` | 会话展示入口：交付 `Stage`、`UserBubble` 与 `RecoveryRow`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
-| `Stage.tsx` | 会话容器：滚动跟随（`useConversationFollow` 的阻尼 rAF，不再每帧 `scrollTo`）、轮次高亮与导航；用户上滚即暂停跟随并浮出「回到最新」；`loading` 只在首帧未到且没有内容时出骨架，`switching` 只延迟淡入一层遮罩、不清空已有正文；内容流按 `sessionId` 作 key，新会话轻微淡入；首屏只挂最近 8 轮，更早的由顶部按钮按需补；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」；`recovery` 槽位承载发送失败与会话打开失败的收尾行；`onRetry` / `onEdit` 透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动跟随、切换过渡、轮次高亮与导航、首屏窗口大小或失败槽位 |
+| `Stage.tsx` | 会话容器：滚动跟随（`useConversationFollow` 的阻尼 rAF，不再每帧 `scrollTo`）、轮次高亮与导航（按单列 DOM 顶边二分定位 30% 高度处的分界，再取分界前最大轮次号）；用户上滚即暂停跟随并浮出「回到最新」；`loading` 只在首帧未到且没有内容时出骨架，`switching` 只延迟淡入一层遮罩、不清空已有正文；内容流按 `sessionId` 作 key，新会话轻微淡入；首屏只挂最近 8 轮，更早的由顶部按钮按需补；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」；`recovery` 槽位承载发送失败与会话打开失败的收尾行；`onRetry` / `onEdit` 透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动跟随、切换过渡、轮次高亮与导航、首屏窗口大小或失败槽位 |
 | `useConversationFollow.ts` | 跟随滚动：`ResizeObserver` 观察内容与容器，rAF 里用阻尼弹簧逼近底部；`wheel` 向上、键盘翻页、拖滚动条与触摸拖动都判定为用户接管并暂停；回到底部、点「回到最新」或新增用户消息时恢复；写滚动位置后记下实际值，用来区分程序滚动与用户滚动；减少动效时直接贴底 | `web/src/components/conversation/useConversationFollow.ts` | 改贴底手感、暂停/恢复跟随的判定或滚动性能 |
 
 #### 轮次与流式

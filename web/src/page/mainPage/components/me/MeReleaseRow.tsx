@@ -6,10 +6,10 @@
  */
 import type { ReactNode } from 'react';
 
+import { MeIcon } from '../../../../components/icons/MeIcons';
 import type { DownloadRecord, SubscriptionRelease } from '../../../../types/protocol';
-import { formatPercent, recordStatusLabel } from '../../utils/downloadStatus';
-import { episodeLabel, sizeLabel, subtitleLabel, toneOf } from '../../utils/meLibrary';
-import { MeIcon } from './MeIcons';
+import { formatPercent, recordStatusLabel } from '../../../../utils/downloadStatus';
+import { episodeLabel, sizeLabel, subtitleLabel, toneOf } from '../../../../utils/meLibrary';
 
 /** 任务状态按钮文案 */
 function taskText(record: DownloadRecord): string {

@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { MeIcon } from '../../../../components/icons/MeIcons';
 import { useActions, useAppSelector } from '../../../../store';
 import type {
   DownloadScope,
@@ -14,8 +15,7 @@ import type {
   SubscriptionPreviewView,
   SubscriptionRelease
 } from '../../../../types/protocol';
-import { subtitleLabel, titleOf, type MeTile } from '../../utils/meLibrary';
-import { MeIcon } from './MeIcons';
+import { subtitleLabel, titleOf, type MeTile } from '../../../../utils/meLibrary';
 
 /** 预览防抖时长 */
 const PREVIEW_DELAY_MS = 280;

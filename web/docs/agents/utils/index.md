@@ -10,11 +10,22 @@
 
 按功能模块分组。
 
+### 共享展示与交互工具
+
+| 文件 | 含义 | 路径 | 场景 |
+|---|---|---|---|
+| `relativeTime.ts` | `relativeTimeLabel` 与 `sessionDayGroup`：会话与资源卡共用的相对时间文案、日历日分档 | `web/src/utils/relativeTime.ts` | 改时间分档或文案 |
+| `meLibrary.ts` | 我的页投影：`titleOf` / `sizeLabel` / `subtitleLabel` / `episodeLabel` / `coverUrl` / `libraryTiles` / `filterReleases` / `groupByEpisode` / `pickEpisodeKey` / `sortReleasesBySize` / `matchesSubscription` / `subscriptionSummary`；正文资源卡复用其中的大小、集数与字幕文案，详情选集与体积排序复用选区保持与稳定排序投影 | `web/src/utils/meLibrary.ts` | 改海报状态行、封面尺寸、资源归组、选区回落、体积排序或订阅摘要 |
+| `downloadStatus.ts` | 下载状态投影：`downloadStatusLabel` / `recordStatusLabel` / `formatPercent` / `ruleSummary` / `latestRecordFor` | `web/src/utils/downloadStatus.ts` | 改任务状态文案或进度 |
+| `age/ageResolve.ts` | AGE 在线播放状态机：候选/失败/成功流转、请求序号、取消、重试与清理 | `web/src/utils/age/ageResolve.ts` | 改 AGE 匹配流程与请求竞态 |
+| `age/ageTarget.ts` | `isAgeTargetUrl` 外跳校验与 `ageSearchLink` 搜索链接 | `web/src/utils/age/ageTarget.ts` | 改 AGE 外跳校验或搜索链接 |
+| `age/ageOpener.ts` | `createAgeOpener`：Web 等待页与 Electron 外链守卫 | `web/src/utils/age/ageOpener.ts` | 改两端外跳行为 |
+
 ### 宿主通信
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线）；下载与订阅规则：`fetchDownloads`、`checkDownloadStatus`、`saveDownloadSettings`、`testDownloadConnection`、`addDownload`、`pauseDownload` / `resumeDownload` / `retryDownload` / `revealDownload` / `removeDownload`、`updateSubscriptionDownload`、`checkSubscription`、`fetchSubscriptionOptions`、`fetchResources`、`previewSubscription` | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、评估用例与进度、下载设置、下载任务控制与订阅规则）；改事件流（SSE）订阅 |
+| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线）；下载与订阅规则：`fetchDownloads`、`checkDownloadStatus`、`saveDownloadSettings`、`testDownloadConnection`、`addDownload`、`pauseDownload` / `resumeDownload` / `retryDownload` / `revealDownload` / `removeDownload`、`updateSubscriptionDownload`、`checkSubscription`、`fetchSubscriptionOptions`、`fetchResources`、`previewSubscription`、AGE 解析 `resolveAge` | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、评估用例与进度、下载设置、下载任务控制与订阅规则、AGE 解析）；改事件流（SSE）订阅 |
 
 ### 命令候选
 

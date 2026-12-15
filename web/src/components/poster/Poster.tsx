@@ -18,6 +18,8 @@ export interface PosterProps {
   src?: string | null | undefined;
   /** 名称，用于兜底状态的可访问名 */
   name: string;
+  /** 优先请求首行封面 */
+  eager?: boolean;
   /** 形状 */
   shape?: PosterShape | undefined;
   /** 立绘不裁切 */
@@ -61,7 +63,7 @@ function posterSrc(src: string | null | undefined): string | null {
 }
 
 /** 封面：加载中转圈，无图与失败出文案 */
-export function Poster({ src, name, shape = 'cover', fit, align }: PosterProps): ReactNode {
+export function Poster({ src, name, shape = 'cover', fit, align, eager }: PosterProps): ReactNode {
   const [outcome, setOutcome] = useState<LoadOutcome>(null);
   const url = posterSrc(src);
   const status = posterState(url, outcome);
@@ -106,7 +108,7 @@ export function Poster({ src, name, shape = 'cover', fit, align }: PosterProps):
           ref={checkComplete}
           src={url}
           alt=""
-          loading="lazy"
+          loading={eager ? 'eager' : 'lazy'}
           decoding="async"
           onLoad={() => {
             settle('ready', url);

@@ -11,7 +11,7 @@ import type {
   MyCollectionItem,
   SubscriptionItem,
   SubscriptionRelease
-} from '../../../types/protocol';
+} from '../types/protocol';
 
 /** 一张海报的数据 */
 export interface MeTile {
@@ -242,6 +242,34 @@ export function groupByEpisode(
     if (rightEpisode !== null) return 1;
     return (right.preferred.publishedAt ?? 0) - (left.preferred.publishedAt ?? 0);
   });
+}
+
+/** 选区仍存在时保持，否则落到首个可用集 */
+export function pickEpisodeKey(groups: readonly MeReleaseGroup[], current: string): string {
+  if (groups.some(group => group.key === current)) return current;
+  return groups[0]?.key ?? '';
+}
+
+/** 按体积升序排列副本，未知或非正数置尾 */
+export function sortReleasesBySize(
+  releases: readonly SubscriptionRelease[]
+): SubscriptionRelease[] {
+  return releases
+    .map((release, index) => ({ release, index }))
+    .sort((left, right) => {
+      const leftSize = left.release.size;
+      const rightSize = right.release.size;
+      const leftValid = leftSize !== null && leftSize > 0;
+      const rightValid = rightSize !== null && rightSize > 0;
+      if (leftValid && rightValid) {
+        if (leftSize !== rightSize) return leftSize - rightSize;
+        return left.index - right.index;
+      }
+      if (leftValid) return -1;
+      if (rightValid) return 1;
+      return left.index - right.index;
+    })
+    .map(item => item.release);
 }
 
 /** 一条资源是否命中订阅规则 */

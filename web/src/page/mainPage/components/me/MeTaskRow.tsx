@@ -6,12 +6,12 @@
  */
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
+import { MeIcon } from '../../../../components/icons/MeIcons';
 import { useActions } from '../../../../store';
 import type { DownloadRecord } from '../../../../types/protocol';
-import { formatPercent, recordStatusLabel } from '../../utils/downloadStatus';
-import { episodeLabel, sizeLabel, toneOf } from '../../utils/meLibrary';
+import { formatPercent, recordStatusLabel } from '../../../../utils/downloadStatus';
+import { episodeLabel, sizeLabel, toneOf } from '../../../../utils/meLibrary';
 import { Modal } from '../dialog/Modal';
-import { MeIcon } from './MeIcons';
 
 /** 取错误文案 */
 const messageOf = (error: unknown): string =>

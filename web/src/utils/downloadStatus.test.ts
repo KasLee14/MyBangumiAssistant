@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { DownloadRecord, SubscriptionDownloadConfig } from '../../../types/protocol';
+import type { DownloadRecord, SubscriptionDownloadConfig } from '../types/protocol';
 import { downloadStatusLabel, formatPercent, latestRecordFor, ruleSummary } from './downloadStatus';
 
 /** 造一条记录 */

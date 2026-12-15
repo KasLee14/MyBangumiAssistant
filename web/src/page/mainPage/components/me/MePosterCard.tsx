@@ -4,10 +4,11 @@
  * 职责：渲染封面、标题与一行状态操作，并派发打开与订阅。
  * 边界：只读 props，不取 store 也不发请求。
  */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { MeIcon, type MeIconName } from '../../../../components/icons/MeIcons';
 import { Poster } from '../../../../components/poster';
-import { formatPercent, recordStatusLabel } from '../../utils/downloadStatus';
+import { formatPercent, recordStatusLabel } from '../../../../utils/downloadStatus';
 import {
   episodeLabel,
   latestEpisodeOf,
@@ -15,8 +16,7 @@ import {
   toneOf,
   yearLabel,
   type MeTile
-} from '../../utils/meLibrary';
-import { MeIcon, type MeIconName } from './MeIcons';
+} from '../../../../utils/meLibrary';
 
 /** 状态图标 */
 const STATUS_ICON: Record<string, MeIconName> = {
@@ -38,18 +38,47 @@ function stateSuffix(tile: MeTile): string {
   return record.failureStage === 'task' ? ' · 出错' : ' · 失败';
 }
 
+/** 登记即将进入滚动视口的海报 */
+const waiting = new WeakMap<Element, () => void>();
+/** 共享海报墙的预取观察器 */
+let observer: IntersectionObserver | undefined;
+
 /** 单张海报 */
 export function MePosterCard({
   tile,
+  eager,
   onOpen,
   onSubscribe,
   onShowDownloads
 }: {
   tile: MeTile;
+  eager: boolean;
   onOpen(): void;
   onSubscribe(): void;
   onShowDownloads(): void;
 }): ReactNode {
+  const card = useRef<HTMLElement>(null);
+  const [nearby, setNearby] = useState(false);
+  useEffect(() => {
+    const node = card.current;
+    if (!node || eager || nearby) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearby(true);
+      return;
+    }
+    const options = { rootMargin: '360px 0px', scrollMargin: '360px 0px' };
+    observer ??= new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) waiting.get(entry.target)?.();
+      }
+    }, options);
+    waiting.set(node, () => setNearby(true));
+    observer.observe(node);
+    return () => {
+      observer?.unobserve(node);
+      waiting.delete(node);
+    };
+  }, [eager, nearby]);
   const title = titleOf(tile);
   const record = tile.record;
   const subscription = tile.subscription;
@@ -63,14 +92,14 @@ export function MePosterCard({
         : `更新至第 ${latest} 集`;
   const subLabel = subscription === null ? '订阅' : auto ? '自动' : '已订阅';
   return (
-    <article className="meTile">
+    <article ref={card} className="meTile">
       <button
         type="button"
         className="mePoster"
         aria-label={`查看《${title}》的资源`}
         onClick={onOpen}
       >
-        <Poster src={tile.image} name={title} />
+        {eager || nearby ? <Poster src={tile.image} name={title} eager={eager} /> : null}
         <span className="mePosterVeil" aria-hidden="true">
           查看资源
           <MeIcon name="right" size={14} />

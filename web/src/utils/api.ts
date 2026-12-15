@@ -18,6 +18,8 @@ import {
 
 import type { StreamHandlers, VisualRunPayload } from '../types/api';
 import type {
+  AgeResolveRequest,
+  AgeResolveResult,
   ApiErrorView,
   CatalogRefreshView,
   ClearCredentialPayload,
@@ -87,11 +89,12 @@ function headers(): Record<string, string> {
 }
 
 /** 发 POST 请求，非 2xx 抛错 */
-async function post<T, R = void>(path: string, body: T): Promise<R> {
+async function post<T, R = void>(path: string, body: T, signal?: AbortSignal): Promise<R> {
   const response = await fetch(`.${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers() },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    ...(signal === undefined ? {} : { signal })
   });
   if (response.ok) return (await response.json()) as R;
   throw await failure(response);
@@ -303,6 +306,14 @@ export function fetchSubscriptionOptions(bgmId: number): Promise<SubscriptionOpt
 /** 一部番剧当前可获取的全部资源；与订阅无关 */
 export function fetchResources(bgmId: number): Promise<ResourceListView> {
   return post<{ bgmId: number }, ResourceListView>(API_PATHS.subscriptionResources, { bgmId });
+}
+
+/** 解析 AGE 在线播放目标；只发送作品标识或关键词 */
+export function resolveAge(
+  request: AgeResolveRequest,
+  signal?: AbortSignal
+): Promise<AgeResolveResult> {
+  return post<AgeResolveRequest, AgeResolveResult>(API_PATHS.ageResolve, request, signal);
 }
 
 /** 规则命中的资源预览 */

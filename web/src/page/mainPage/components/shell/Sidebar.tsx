@@ -9,9 +9,9 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
 import { useActions, useAppSelector } from '../../../../store';
 import type { SessionOptionView } from '../../../../types/protocol';
+import { relativeTimeLabel, sessionDayGroup } from '../../../../utils/relativeTime';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { orderSessions } from '../../utils/orderSessions';
-import { relativeTimeLabel, sessionDayGroup } from '../../utils/relativeTime';
 import { BrandIcon, BrandName } from './Brand';
 import { ArchiveIcon, EditIcon, GearIcon, MeIcon } from './icons';
 import { SessionMenu } from './SessionMenu';

@@ -14,7 +14,7 @@ import {
   type ReactNode
 } from 'react';
 
-import { MeIcon } from './MeIcons';
+import { MeIcon } from '../../../../components/icons/MeIcons';
 
 /** 分类标识 */
 export type MeTab = 'doing' | 'wish' | 'subs' | 'queue';

@@ -11,7 +11,7 @@ import type {
   MyCollectionItem,
   SubscriptionItem,
   SubscriptionRelease
-} from '../../../types/protocol';
+} from '../types/protocol';
 import {
   coverUrl,
   filterReleases,
@@ -19,7 +19,9 @@ import {
   latestEpisodeOf,
   libraryTiles,
   matchesSubscription,
+  pickEpisodeKey,
   sizeLabel,
+  sortReleasesBySize,
   subscriptionSummary,
   titleOf,
   toneOf,
@@ -248,5 +250,49 @@ describe('资源归组', () => {
       filterReleases(releases, { group: '', resolution: '720p' }).map(r => r.releaseId)
     ).toEqual(['b']);
     expect(filterReleases(releases, { group: '丙', resolution: '' })).toEqual([]);
+  });
+
+  it('选集保留仍存在项，淘汰后落到首个集且不改回旧键', () => {
+    const groups = groupByEpisode(
+      [
+        releaseOf({ releaseId: 'n1', episodeNumber: 1 }),
+        releaseOf({ releaseId: 'n2', episodeNumber: 2 }),
+        releaseOf({ releaseId: 'sp', episodeNumber: null, episode: 'SP1' })
+      ],
+      () => 1
+    );
+    expect(pickEpisodeKey(groups, 'n:1')).toBe('n:1');
+    expect(pickEpisodeKey(groups, 'n:99')).toBe('n:2');
+    expect(pickEpisodeKey(groups, '')).toBe('n:2');
+    const narrowed = groups.filter(group => group.key !== 'n:1');
+    expect(pickEpisodeKey(narrowed, 'n:1')).toBe('n:2');
+    expect(pickEpisodeKey(groups, 'n:2')).toBe('n:2');
+    expect(pickEpisodeKey([], 'n:2')).toBe('');
+  });
+
+  it('体积排序按字节稳定升序，未知与非正数置尾且不改源数组', () => {
+    const mb = 1024 * 1024;
+    const releases = [
+      releaseOf({ releaseId: 'gb', size: 1126 * mb }),
+      releaseOf({ releaseId: 'sameA', size: 382 * mb }),
+      releaseOf({ releaseId: 'small', size: 269 * mb }),
+      releaseOf({ releaseId: 'sameB', size: 382 * mb }),
+      releaseOf({ releaseId: 'unknown', size: null }),
+      releaseOf({ releaseId: 'zero', size: 0 }),
+      releaseOf({ releaseId: 'negative', size: -1 }),
+      releaseOf({ releaseId: 'mid', size: 302 * mb })
+    ];
+    const before = releases.map(release => release.releaseId);
+    expect(sortReleasesBySize(releases).map(release => release.releaseId)).toEqual([
+      'small',
+      'mid',
+      'sameA',
+      'sameB',
+      'gb',
+      'unknown',
+      'zero',
+      'negative'
+    ]);
+    expect(releases.map(release => release.releaseId)).toEqual(before);
   });
 });

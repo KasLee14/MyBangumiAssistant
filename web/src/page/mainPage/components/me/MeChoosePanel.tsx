@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from 'react';
 
-import { titleOf, type MeTile } from '../../utils/meLibrary';
-import { MeIcon } from './MeIcons';
+import { MeIcon } from '../../../../components/icons/MeIcons';
+import { titleOf, type MeTile } from '../../../../utils/meLibrary';
 
 /** 选择番剧 */
 export function MeChoosePanel({

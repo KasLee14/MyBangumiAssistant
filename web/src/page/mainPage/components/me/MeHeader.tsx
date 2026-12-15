@@ -6,7 +6,7 @@
  */
 import { useState, type ReactNode } from 'react';
 
-import { MeIcon } from './MeIcons';
+import { MeIcon } from '../../../../components/icons/MeIcons';
 
 /** 下载器状态语气 */
 export type MeChipState = 'connected' | 'failed' | 'idle' | 'off';

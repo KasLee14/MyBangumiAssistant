@@ -5,6 +5,8 @@
  * 边界：不渲染界面，只改 store 与发请求。
  */
 import type {
+  AgeResolveRequest,
+  AgeResolveResult,
   CatalogRefreshView,
   CustomProviderPayload,
   CustomProviderView,
@@ -58,6 +60,7 @@ import {
   removeCustomProvider as removeCustomProviderRequest,
   removeDownload as removeDownloadRequest,
   removeSubscription as removeSubscriptionRequest,
+  resolveAge as resolveAgeRequest,
   resumeDownload as resumeDownloadRequest,
   resumeSession as resumeSessionRequest,
   retryDownload as retryDownloadRequest,
@@ -234,6 +237,8 @@ export interface Actions {
   loadSubscriptionOptions(bgmId: number): Promise<SubscriptionOptionsView>;
   /** 读取一部番剧当前可获取的资源 */
   loadResources(bgmId: number): Promise<ResourceListView>;
+  /** 解析 AGE 在线播放目标 */
+  resolveAge(request: AgeResolveRequest, signal?: AbortSignal): Promise<AgeResolveResult>;
   /** 预览规则命中的资源 */
   previewSubscription(
     bgmId: number,
@@ -846,6 +851,12 @@ export function createActions(store: AppStore): Actions {
   /** 读一部番剧当前可获取的资源 */
   const loadResources = (bgmId: number): Promise<ResourceListView> => fetchResourcesRequest(bgmId);
 
+  /** 解析 AGE 在线播放目标 */
+  const resolveAge = (
+    request: AgeResolveRequest,
+    signal?: AbortSignal
+  ): Promise<AgeResolveResult> => resolveAgeRequest(request, signal);
+
   /** 预览规则命中的资源 */
   const previewSubscription = (
     bgmId: number,
@@ -911,6 +922,7 @@ export function createActions(store: AppStore): Actions {
     checkSubscriptionNow,
     loadSubscriptionOptions,
     loadResources,
+    resolveAge,
     previewSubscription,
     openMe,
     closeMe,

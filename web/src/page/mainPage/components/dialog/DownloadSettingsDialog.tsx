@@ -6,13 +6,13 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { MeIcon } from '../../../../components/icons/MeIcons';
 import { useActions, useAppSelector } from '../../../../store';
 import type {
   DownloadConnectionView,
   DownloadSettingsPayload,
   DownloadsView
 } from '../../../../types/protocol';
-import { MeIcon } from '../me/MeIcons';
 import { Modal } from './Modal';
 import { SecretInput } from './SecretInput';
 import { SettingToggle } from './SettingList';

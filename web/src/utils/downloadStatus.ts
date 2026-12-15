@@ -8,7 +8,7 @@ import type {
   DownloadRecord,
   DownloadRecordStatus,
   SubscriptionDownloadConfig
-} from '../../../types/protocol';
+} from '../types/protocol';
 import { subtitleLabel } from './meLibrary';
 
 /** 状态中文名 */

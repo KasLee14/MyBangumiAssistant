@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { MeIcon } from './MeIcons';
+import { MeIcon } from '../../../../components/icons/MeIcons';
 
 /** 退场时长，与 CSS 一致 */
 const EXIT_MS = 260;

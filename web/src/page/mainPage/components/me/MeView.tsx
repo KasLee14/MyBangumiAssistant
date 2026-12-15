@@ -4,27 +4,37 @@
  * 职责：装配海报墙、下载队列与右侧抽屉，维护分类与搜索。
  * 边界：只读 store；请求与写入都走操作层。
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode
+} from 'react';
 
+import { MeIcon } from '../../../../components/icons/MeIcons';
 import { useActions, useAppSelector } from '../../../../store';
 import type {
   MyCollectionItem,
   ResourceListView,
   SubscriptionRelease
 } from '../../../../types/protocol';
+import { createAgeOpener } from '../../../../utils/age/ageOpener';
+import { createAgeController, type AgeController } from '../../../../utils/age/ageResolve';
 import {
   isLiveRecord,
   libraryTiles,
   subscriptionTiles,
   titleOf,
   type MeTile
-} from '../../utils/meLibrary';
-import { relativeTimeLabel } from '../../utils/relativeTime';
+} from '../../../../utils/meLibrary';
+import { relativeTimeLabel } from '../../../../utils/relativeTime';
 import { Modal } from '../dialog/Modal';
 import { ProfileForm } from '../dialog/ProfileForm';
 import { MeChoosePanel } from './MeChoosePanel';
 import { MeHeader, type MeChipState } from './MeHeader';
-import { MeIcon } from './MeIcons';
 import { MePosterCard } from './MePosterCard';
 import { MeQueue, type MeQueueFilter } from './MeQueue';
 import { MeResourcePanel } from './MeResourcePanel';
@@ -93,6 +103,24 @@ export function MeView(): ReactNode {
   }>({ bgmId: null, loading: false, view: null, error: null });
   const resourceTicket = useRef(0);
   const pageRef = useRef<HTMLDivElement>(null);
+  const ageRef = useRef<AgeController | null>(null);
+  ageRef.current ??= createAgeController({
+    request: (request, signal) => actions.resolveAge(request, signal),
+    opener: createAgeOpener()
+  });
+  const ageController = ageRef.current;
+  const ageState = useSyncExternalStore(
+    ageController.subscribe,
+    ageController.getState,
+    ageController.getState
+  );
+
+  useEffect(
+    () => () => {
+      ageController.dispose();
+    },
+    [ageController]
+  );
 
   /** 切分类时回到顶部，避免短列表停在半空 */
   useEffect(() => {
@@ -184,6 +212,14 @@ export function MeView(): ReactNode {
     loaderRef.current(detailBgmId);
   }, [detailBgmId]);
 
+  useEffect(() => {
+    ageController.invalidate();
+  }, [detailBgmId, ageController]);
+
+  useEffect(() => {
+    if (settingsOpen) ageController.invalidate();
+  }, [settingsOpen, ageController]);
+
   /** 有未结束的任务时按固定间隔刷新进度 */
   useEffect(() => {
     if (!records.some(record => isLiveRecord(record))) return;
@@ -197,6 +233,7 @@ export function MeView(): ReactNode {
 
   /** 打开详情 */
   const openDetail = (bgmId: number): void => {
+    ageController.invalidate();
     setReleaseErrors({});
     setScreens(current => {
       const last = current[current.length - 1];
@@ -207,21 +244,25 @@ export function MeView(): ReactNode {
   };
   /** 打开订阅设置 */
   const openRule = (bgmId: number): void => {
+    ageController.invalidate();
     setScreens(current => [...current, { kind: 'rule', bgmId }]);
     setSheetOpen(true);
   };
   /** 打开选择番剧 */
   const openChoose = (): void => {
+    ageController.invalidate();
     setScreens([{ kind: 'choose' }]);
     setSheetOpen(true);
   };
   /** 关闭抽屉 */
   const closeSheet = (): void => {
+    ageController.invalidate();
     resourceTicket.current += 1;
     setSheetOpen(false);
   };
   /** 返回上一屏 */
   const backSheet = (): void => {
+    ageController.invalidate();
     setScreens(current => (current.length > 1 ? current.slice(0, -1) : current));
     if (screens.length <= 1) closeSheet();
   };
@@ -427,9 +468,10 @@ export function MeView(): ReactNode {
     }
     return (
       <div className="meGrid">
-        {visibleTiles.map(tile => (
+        {visibleTiles.map((tile, index) => (
           <MePosterCard
             key={tile.bgmId}
+            eager={index < 5}
             tile={tile}
             onOpen={() => {
               openDetail(tile.bgmId);
@@ -493,6 +535,7 @@ export function MeView(): ReactNode {
     }
     return (
       <MeResourcePanel
+        key={tile.bgmId}
         tile={tile}
         resources={resource.bgmId === tile.bgmId ? resource.view : null}
         loading={resource.bgmId !== tile.bgmId || resource.loading}
@@ -502,6 +545,7 @@ export function MeView(): ReactNode {
         records={records}
         busyKeys={busyKeys}
         releaseErrors={releaseErrors}
+        age={ageState}
         onReload={() => {
           loadResource(tile.bgmId);
         }}
@@ -510,6 +554,29 @@ export function MeView(): ReactNode {
         }}
         onSubscribe={() => {
           openRule(tile.bgmId);
+        }}
+        onAgePlay={() => {
+          ageController.startAuto({
+            bgmId: tile.bgmId,
+            nameCn: tile.nameCn,
+            name: tile.name,
+            year: tile.year
+          });
+        }}
+        onAgeSearch={keyword => {
+          ageController.search(keyword);
+        }}
+        onAgeSelect={ageId => {
+          ageController.select(ageId);
+        }}
+        onAgeRetry={() => {
+          ageController.retry();
+        }}
+        onAgeRematch={() => {
+          ageController.rematch();
+        }}
+        onAgeCancel={() => {
+          ageController.cancel();
         }}
         onDownload={release => {
           download(tile, release);
