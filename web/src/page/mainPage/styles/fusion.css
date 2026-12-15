@@ -1223,12 +1223,20 @@
   color: #b65766;
 }
 
-/* 感叹号本体 */
-.appRecoveryGlyph::after {
-  content: '!';
-  font:
-    600 11px/1 Arial,
-    sans-serif;
+/* 感叹号图标：SVG 居中，不随行高偏移 */
+.appRecoveryAlertIcon {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* 感叹号的圆点 */
+.appRecoveryAlertIcon circle {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* 收尾提示文字：可换行 */

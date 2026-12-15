@@ -24,7 +24,10 @@ export interface RecoveryRowProps {
 function AlertIcon(): ReactNode {
   return (
     <span className="appRecoveryDot" aria-hidden="true">
-      <span className="appRecoveryGlyph" />
+      <svg className="appRecoveryAlertIcon" viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M5 1.6v4.2" />
+        <circle cx="5" cy="8.4" r="0.9" />
+      </svg>
     </span>
   );
 }
