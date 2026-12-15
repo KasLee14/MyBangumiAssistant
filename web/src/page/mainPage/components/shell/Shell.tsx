@@ -195,10 +195,12 @@ export function Shell(): ReactNode {
               composer={
                 <ComposerSeat
                   prompts={
-                    <PromptPicker
-                      onSend={sendNow}
-                      disabled={!ready || switching || busy || connection !== 'online'}
-                    />
+                    heroPhase ? (
+                      <PromptPicker
+                        onSend={sendNow}
+                        disabled={!ready || switching || busy || connection !== 'online'}
+                      />
+                    ) : null
                   }
                 />
               }

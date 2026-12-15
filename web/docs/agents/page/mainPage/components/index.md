@@ -28,7 +28,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `PromptPicker.tsx` | 内联推荐问题区：30 题按 10 批展示，首屏默认展开第 1 批，可收起/再展开与顺序换批；入口、换批和问题均为原生按钮，入口用 `aria-expanded`，Esc 收起并回焦入口；同一时间只允许一次发送；占位层同时渲染十批供首屏固定高度；复用追问发送回调 | `web/src/page/mainPage/components/composer/PromptPicker.tsx` | 改推荐问题、批次、收起/换批或发送守卫 |
+| `PromptPicker.tsx` | 内联推荐问题区：只在空会话首屏（`selectHeroPhase`）显示，30 题按 10 批展示，默认展开第 1 批，可收起/再展开与顺序换批；入口、换批和问题均为原生按钮，入口用 `aria-expanded`，Esc 收起并回焦入口；同一时间只允许一次发送；占位层同时渲染十批供首屏固定高度；复用追问发送回调 | `web/src/page/mainPage/components/composer/PromptPicker.tsx` | 改推荐问题、批次、收起/换批或发送守卫 |
 | `Composer.tsx` | 输入卡 + 命令候选：推荐区槽位挂在过程胶囊之后、输入卡之前；优先使用 CSS field-sizing 随内容增高，不支持时才由 JS 读取 scrollHeight；卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存；提交、中文输入法组合期回车、发送 / 停止图标状态（不可发送 / 可以发送 / 正在发送 / 正在生成 / 正在停止）都在这里；提交时把输入框首行文字位置（或命令项位置）记进 `utils/sendOrigin` 供回显气泡做位移；失败时恢复草稿、重新聚焦并让输入框轻抖一下；连接中断时输入框仍可编辑、发送禁用并提示正在重连；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全或发送反馈 |
 | `ActivityChip.tsx` | 过程胶囊：挂在输入卡左上方的同一实例上，按真实工具与帧状态给阶段文案（正在发送 / 理解问题 / 查询动画条目 / 读取条目详情 / 获取用户收藏 / 查询短评 / 整理结果 / 生成回答 / 正在停止 / 已完成 · N 秒 / 已停止 / 部分结果已返回 / 消息未送达），宽度用 WAAPI 过渡、新旧文案上下互换、三条动态线在完成时切换成对勾，停止与出错时立即给结论；点击可展开对应轮次的过程区，展开状态读 `ui.processOpen`，不自行改写；完成后停留约 1.9 秒、停止与部分结果约 3.3 秒后淡出 | `web/src/page/mainPage/components/composer/ActivityChip.tsx` | 改阶段文案、胶囊外观、停留时长或展开行为 |
 | `ComposerSeat.tsx` | 输入区座位：把输入卡挂在唯一位置 `.appSeat`，按 `sessionId` 重建；写通道退场后不再有接管卡 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 改输入卡的挂载位置或重建时机 |
