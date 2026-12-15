@@ -1,20 +1,13 @@
 /**
  * 浮层挂载点
  *
- * 职责：承载设置与评估用例弹窗，统一遮罩与进退场。
+ * 职责：承载设置弹窗，统一遮罩与进退场。
  * 边界：不渲染弹窗内容，内容由弹窗提供。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { onDemand } from '../../../../components/onDemand';
-import {
-  evalCaseClosed,
-  selectEvalCaseId,
-  selectSettingsOpen,
-  useActions,
-  useAppDispatch,
-  useAppSelector
-} from '../../../../store';
+import { selectSettingsOpen, useActions, useAppSelector } from '../../../../store';
 import { InlineDialogContext } from '../dialog/Modal';
 import { useDialogGeometry } from './dialogGeometry';
 
@@ -22,14 +15,6 @@ import { useDialogGeometry } from './dialogGeometry';
 const SettingsDialog = onDemand(
   async () => (await import('../dialog/SettingsDialog')).SettingsDialog
 );
-/** 按需加载评估详情 */
-const EvalCaseDialog = onDemand(
-  async () => (await import('../eval/EvalCaseDialog')).EvalCaseDialog
-);
-
-/** 弹窗标识 */
-type DialogId = 'settings' | 'evalCase';
-
 /** 退场时长，与样式里的遮罩动画一致 */
 const EXIT_MS = 190;
 
@@ -41,24 +26,16 @@ function calm(): boolean {
 /** 浮层挂载点 */
 export function DialogStage(): ReactNode {
   const actions = useActions();
-  const dispatch = useAppDispatch();
   const settingsOpen = useAppSelector(selectSettingsOpen);
-  const evalCaseId = useAppSelector(selectEvalCaseId);
   const pane = useAppSelector(state => state.ui.settingsPane);
-  const activeId: DialogId | null = settingsOpen
-    ? 'settings'
-    : evalCaseId === null
-      ? null
-      : 'evalCase';
-
-  const [mounted, setMounted] = useState<DialogId | null>(null);
+  const [mounted, setMounted] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [entered, setEntered] = useState(false);
   const host = useRef<HTMLDivElement>(null);
-  useDialogGeometry(host, mounted !== null, `${mounted ?? ''}:${pane ?? ''}`);
+  useDialogGeometry(host, mounted, `${mounted}:${pane ?? ''}`);
 
   useEffect(() => {
-    if (mounted === null) {
+    if (!mounted) {
       setEntered(false);
       return;
     }
@@ -71,32 +48,29 @@ export function DialogStage(): ReactNode {
   }, [mounted]);
 
   useEffect(() => {
-    if (activeId !== null) {
-      setMounted(activeId);
+    if (settingsOpen) {
+      setMounted(true);
       setLeaving(false);
       return;
     }
-    if (mounted === null) return;
+    if (!mounted) return;
     if (calm()) {
-      setMounted(null);
+      setMounted(false);
       return;
     }
     setLeaving(true);
     const timer = window.setTimeout(() => {
-      setMounted(null);
+      setMounted(false);
       setLeaving(false);
     }, EXIT_MS);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [activeId, mounted]);
+  }, [settingsOpen, mounted]);
 
-  if (mounted === null) return null;
+  if (!mounted) return null;
 
-  const close = (): void => {
-    if (mounted === 'settings') actions.closeSettings();
-    else dispatch(evalCaseClosed());
-  };
+  const close = actions.closeSettings;
 
   return (
     <div
@@ -111,11 +85,7 @@ export function DialogStage(): ReactNode {
       }}
     >
       <InlineDialogContext.Provider value>
-        {mounted === 'settings' ? (
-          <SettingsDialog leaving={leaving} />
-        ) : (
-          <EvalCaseDialog caseId={evalCaseId} />
-        )}
+        <SettingsDialog leaving={leaving} />
       </InlineDialogContext.Provider>
     </div>
   );

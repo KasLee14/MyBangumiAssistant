@@ -10,12 +10,12 @@ import { useAppSelector } from '../../../../store';
 import { Composer } from './Composer';
 
 /** 输入区座位 */
-export function ComposerSeat(): ReactNode {
+export function ComposerSeat({ prompts }: { prompts: ReactNode }): ReactNode {
   const sessionId = useAppSelector(state => state.stream.sessionId);
 
   return (
     <div className="appSeat">
-      <Composer key={sessionId} />
+      <Composer key={sessionId} prompts={prompts} />
     </div>
   );
 }

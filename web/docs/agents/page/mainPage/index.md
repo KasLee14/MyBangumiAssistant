@@ -4,7 +4,7 @@
 
 `web/src/page/mainPage/` 是**主界面**：侧栏 + 对话区两列（C01 删掉顶栏之后的形态），承载会话流、输入区、设置弹窗，以及空会话的首屏引导。侧栏「我的 Bangumi」入口把对话区切换成**主页**（在看 / 想看 / 订阅 / 下载四个分类的海报墙，右侧抽屉承载资源详情、订阅规则与下载选片），聊天视图与主页由 `me.open` 二选一。
 
-它也是**测试台**的宿主页面：右下角的可拖动浮标（`components/eval/`）打开后是按分类分组的用例菜单（共享 `BranchMenu`），点一条弹出双栏弹窗——左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏是指标验收与断言。点「开始执行」后由宿主新建会话、按脚本真实跑对话（主界面能看到逐轮输入与回答），弹窗轮询进度逐轮长出结果；**面板只负责选用例，不显示任何执行结果**。浮标只在主界面挂载（宿主侧能力见 `bangumi/docs/agents/utils/web/index.md`）。
+输入框上方是内联推荐问题区：首屏默认展开第 1 批，共 10 批 30 题，操作行可收起或换一批；点击问题直接发送到当前会话，批次切换与收起不改变首屏标题、说明与输入框位置。
 
 它是**主界面的全局状态消费入口**：事件流、逐字摊平与目录同步三个生命周期订阅，以及主界面的全部 store 读取都发生在本页（侧栏响应式订阅在主界面与 agent 页各挂一次，见 [../../store/index.md](../../store/index.md) 规则 3）；`web/src/components/` 下的共享组件反过来一律 props 驱动（见 [../../components/index.md](../../components/index.md) 规则 1）。
 
@@ -23,7 +23,7 @@
 | 弹窗挂载与卸载、一次性提示 | `web/src/page/mainPage/components/overlays/` | [components](components/index.md) |
 | 空会话首屏引导 | `web/src/page/mainPage/components/hero/` | [components](components/index.md) |
 | 我的 Bangumi 主页（在看 / 想看 / 订阅 / 下载进度 / 账号 / 同步） | `web/src/page/mainPage/components/me/` | [components](components/index.md) |
-| 测试台浮窗（本轮指标、用例列表、执行结果） | `web/src/page/mainPage/components/eval/` | [components](components/index.md) |
+| 推荐问题 | `web/src/page/mainPage/components/composer/PromptPicker.tsx` | [components](components/index.md) |
 | 会话相对时间文案、凭据来源措辞 | `web/src/page/mainPage/utils/` | [utils](utils/index.md) |
 | 页面皮肤（框架 / 输入区 / 弹窗 / 主页） | `web/src/page/mainPage/styles/` | [styles](styles/index.md) |
 | 会话分组顺序 | `web/src/page/mainPage/constants/` | [constants](constants/index.md) |
@@ -43,7 +43,7 @@
 
 **1. 容器组件读 store，展示组件 props 驱动；订阅只挂页面入口，不下沉外壳。**
 
-- **规则**：`Shell` / `Sidebar` / `Composer` / `DialogStage` 这些容器从 store 取数，按槽位把数据与回调交给子组件；`Hero` 与会话流、过程区组件一律 props 驱动，需要写全局状态时由容器注入回调（如 `Hero` 的 `onPick` / `onOpenSettings`）。事件流、逐字摊平、目录同步三个生命周期订阅调用在 `web/src/page/mainPage/index.tsx`，不下沉进外壳；侧栏响应式订阅（`useResponsiveCollapse`）主界面与 agent 页各在页入口挂一次。
+- **规则**：`Shell` / `Sidebar` / `Composer` / `DialogStage` 这些容器从 store 取数，按槽位把数据与回调交给子组件；`Hero` 与会话流、过程区组件一律 props 驱动，需要写全局状态时由容器注入回调（如 `Hero` 的 `onOpenSettings`）。事件流、逐字摊平、目录同步三个生命周期订阅调用在 `web/src/page/mainPage/index.tsx`，不下沉进外壳；侧栏响应式订阅（`useResponsiveCollapse`）主界面与 agent 页各在页入口挂一次。
 - **为什么**：本页是 store 的主消费入口，而 `web/src/components/` 的共享组件不读 store（见 [../../components/index.md](../../components/index.md) 规则 1）——两层分工后，同一批组件才能在实验室预览与真实会话里渲染同一份数据，流式期的重渲染范围也才收得住；订阅驱动的是 store 里的共享状态，与外壳内部结构无关，放进外壳会让外壳的任何一次重挂载都重建事件流（见 [../../store/index.md](../../store/index.md) 规则 3）。
 - **后果**：展示组件一旦自己读 store，它就回不到「同一批组件渲染模拟数据」的状态，实验室与首屏引导都要另写一套，流式期还会出现整树重渲染；订阅下沉则表现为事件流反复重连、流式一半停住。
 

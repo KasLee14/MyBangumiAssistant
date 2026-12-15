@@ -4,7 +4,7 @@
  * 职责：保存弹窗、草稿、侧栏、过程展开与提示。
  * 边界：不做持久化，落盘由 store 订阅负责。
  */
-import type { EvalRunView, SessionOptionView } from '../../types/protocol';
+import type { SessionOptionView } from '../../types/protocol';
 import type { AppAction } from './index';
 
 /** 设置行的子弹窗 */
@@ -58,10 +58,6 @@ export interface UiState {
   drafts: Record<string, string>;
   /** 设置弹窗是否打开 */
   settingsOpen: boolean;
-  /** 正在查看的评估用例；null 表示弹窗关闭 */
-  evalCaseId: string | null;
-  /** 每条用例最近一次的执行结果，按用例 id */
-  evalRuns: Record<string, EvalRunView>;
   /** 用户要去的设置屏 */
   settingsPane: SettingsPane | null;
   /** 屏幕上已渲染的设置屏 */
@@ -96,8 +92,6 @@ export const INITIAL_UI_STATE: UiState = {
   pendingSessionId: null,
   drafts: {},
   settingsOpen: false,
-  evalCaseId: null,
-  evalRuns: {},
   settingsPane: null,
   lastSettingsPane: null,
   collapsed: false,
@@ -124,9 +118,6 @@ export type UiAction =
   | { type: 'ui/switchFailure'; failure: SwitchFailureView | null }
   | { type: 'ui/settingsOpened'; pane: SettingsPane | null }
   | { type: 'ui/settingsClosed' }
-  | { type: 'ui/evalCaseOpened'; caseId: string }
-  | { type: 'ui/evalCaseClosed' }
-  | { type: 'ui/evalRunRecorded'; run: EvalRunView }
   | { type: 'ui/collapsedSet'; collapsed: boolean }
   | { type: 'ui/collapsedToggled' }
   | { type: 'ui/sidebarRestored'; before: NoticeActionView['before'] }
@@ -168,12 +159,6 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
       };
     case 'ui/settingsClosed':
       return { ...state, settingsOpen: false, settingsPane: null };
-    case 'ui/evalCaseOpened':
-      return { ...state, evalCaseId: action.caseId };
-    case 'ui/evalCaseClosed':
-      return state.evalCaseId === null ? state : { ...state, evalCaseId: null };
-    case 'ui/evalRunRecorded':
-      return { ...state, evalRuns: { ...state.evalRuns, [action.run.caseId]: action.run } };
     case 'ui/collapsedSet':
       return state.collapsed === action.collapsed
         ? state

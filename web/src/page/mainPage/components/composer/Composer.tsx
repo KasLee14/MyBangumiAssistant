@@ -52,7 +52,7 @@ function SendingIcon(): ReactNode {
 }
 
 /** 输入卡 */
-export function Composer(): ReactNode {
+export function Composer({ prompts }: { prompts: ReactNode }): ReactNode {
   const actions = useActions();
   const dispatch = useAppDispatch();
   const sessionId = useAppSelector(state => state.stream.sessionId);
@@ -182,6 +182,7 @@ export function Composer(): ReactNode {
   return (
     <div className="appComposerStack">
       <ActivityChip />
+      {prompts}
       <PointerGlow
         className="appGlow"
         glowRadius={26}
@@ -227,7 +228,7 @@ export function Composer(): ReactNode {
                   ? '本轮进行中；结束后可继续输入'
                   : offline
                     ? '连接中断，正在重新连接…'
-                    : '输入作品名或问题，/ 查看命令，Shift+Enter 换行'
+                    : '今天看什么动画呢'
               }
               onChange={event => setDraft(event.target.value)}
               onKeyDown={onKeyDown}
@@ -253,7 +254,7 @@ export function Composer(): ReactNode {
                           ? '连接中断，正在重新连接…'
                           : draft.startsWith('/')
                             ? '↑↓ 选择 · Tab 补全 · Enter 执行'
-                            : 'Enter 发送 · Shift+Enter 换行'}
+                            : null}
               </span>
             </div>
             <div className="appComposerTrailing">

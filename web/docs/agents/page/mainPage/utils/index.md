@@ -8,12 +8,11 @@
 
 ## 索引
 
-改会话顺序读第一行，改浮标拖动与吸附读第二行，改过程胶囊的阶段文案读第三行（见 [../index.md](../index.md) 的「按场景分流」）。
+改会话顺序读第一行，改过程胶囊的阶段文案读第二行（见 [../index.md](../index.md) 的「按场景分流」）。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `orderSessions.ts` | `orderSessions(sessions)`：会话列表的唯一排序，`modified` 倒序、同刻按 `id` 兜底，返回新数组不改入参；侧栏与 `/sessions` 弹窗共用 | `web/src/page/mainPage/utils/orderSessions.ts` | 改会话行顺序 |
-| `evalDrag.ts` | 转发共享浮标几何（`utils/dockGeometry.ts` 的 `clampDock` / `snapDock` / `defaultDock` / `panelPoint`），另保留 `sharesOf`（三段占比，总时长为 0 时全给 0） | `web/src/page/mainPage/utils/evalDrag.ts` | 改测试台专用的三段占比 |
 | `activity.ts` | 过程胶囊文案：`activityOf` 把「是否在途 / 是否停止 / 是否有已显示正文 / 是否有思考 / 本轮工具」映射成一句阶段文案与状态语气，工具名到中文进行时文案有一张表（查条目、读详情、取收藏、查短评等），未知工具退回「正在处理」；`detail` 表示有没有可展开的过程 | `web/src/page/mainPage/utils/activity.ts` | 改胶囊的阶段文案、工具映射或可展开判定 |
 
 ## 规则

@@ -22,7 +22,7 @@ import {
   useAppSelector
 } from '../../../../store';
 import { ComposerSeat } from '../composer/ComposerSeat';
-import { EvalDock } from '../eval/EvalDock';
+import { PromptPicker } from '../composer/PromptPicker';
 import { Hero } from '../hero/Hero';
 import { DialogStage } from '../overlays/DialogStage';
 import { Toast } from '../overlays/Toast';
@@ -71,26 +71,34 @@ export function Shell(): ReactNode {
     [dispatch]
   );
 
-  /** 直接发送一段文本：首屏示例与追问胶囊共用 */
+  /** 直接发送一段文本：推荐问题与追问共用 */
   const sendNow = useCallback(
-    (text: string): void => {
+    (text: string): Promise<void> => {
       if (!ready) {
         actions.notice('会话还在准备，请稍后再发送。');
-        return;
+        return Promise.resolve();
       }
       if (switching) {
         actions.notice('正在切换会话，请稍后再发送。');
-        return;
+        return Promise.resolve();
       }
       if (busy) {
         actions.notice('本轮尚未结束，结束后再发送。');
-        return;
+        return Promise.resolve();
       }
-      void actions.optimisticSend(text).catch(() => {
+      return actions.optimisticSend(text).catch(() => {
         /* 失败已提示 */
       });
     },
     [actions, ready, switching, busy]
+  );
+
+  /** 追问胶囊与重试入口的发送回调 */
+  const sendFromChip = useCallback(
+    (text: string): void => {
+      void sendNow(text);
+    },
+    [sendNow]
   );
 
   /** 把原问题放回输入框，等用户改完再发 */
@@ -121,7 +129,7 @@ export function Shell(): ReactNode {
   const retrySend = useCallback((): void => {
     if (sendFailure === null) return;
     actions.dismissSendFailure();
-    sendNow(sendFailure.text);
+    void sendNow(sendFailure.text);
   }, [actions, sendFailure, sendNow]);
 
   const recovery =
@@ -180,16 +188,23 @@ export function Shell(): ReactNode {
               openMap={openMap}
               onToggleProcess={toggleProcess}
               onToggleRow={toggleProcess}
-              onSendSuggestion={sendNow}
-              onRetry={sendNow}
+              onSendSuggestion={sendFromChip}
+              onRetry={sendFromChip}
               onEdit={editQuestion}
               recovery={recovery}
-              composer={<ComposerSeat />}
+              composer={
+                <ComposerSeat
+                  prompts={
+                    <PromptPicker
+                      onSend={sendNow}
+                      disabled={!ready || switching || busy || connection !== 'online'}
+                    />
+                  }
+                />
+              }
               hero={
                 heroPhase ? (
                   <Hero
-                    sessionId={sessionId}
-                    onPick={sendNow}
                     onOpenSettings={() => {
                       void actions.openSettings(null).catch(() => {
                         /* 失败已提示 */
@@ -213,7 +228,6 @@ export function Shell(): ReactNode {
         </main>
         <CollapseBubbles />
         <DialogStage />
-        <EvalDock />
         <Toast />
       </LaunchFrame>
     </MotionConfig>

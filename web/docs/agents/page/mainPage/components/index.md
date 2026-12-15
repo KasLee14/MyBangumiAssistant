@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-`web/src/page/mainPage/components/` 是主界面**页面专有**的可视组件，按功能模块分七个子目录：`shell/`（外壳）、`composer/`（输入区）、`dialog/`（弹窗）、`overlays/`（浮层挂载）、`hero/`（首屏）、`me/`（我的 Bangumi 主页）、`eval/`（测试台）。
+`web/src/page/mainPage/components/` 是主界面**页面专有**的可视组件，按功能模块分六个子目录：`shell/`（外壳）、`composer/`（输入区）、`dialog/`（弹窗）、`overlays/`（浮层挂载）、`hero/`（首屏）、`me/`（我的 Bangumi 主页）。
 
 判据是「只被主界面消费」——被两个及以上页面消费的组件在 `web/src/components/`（见 [../../../components/index.md](../../../components/index.md)）。本页的容器组件从 store 取数，展示组件 props 驱动（见 [../index.md](../index.md) 规则 1）。
 
@@ -14,7 +14,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Shell.tsx` | 主界面外壳：MeView 在打开时按需加载，加载期保留侧栏与状态提示。**唯一的装配点**；从 store 取数、按槽位交给组件，业务逻辑只收在「首屏入口与追问胶囊共用的发送回调」与「三种收尾行」两处：会话打开失败优先、其次消息未送达、最后连接中断（重连中 / 已断开），三者的重试分别走重开会话、重发原文与重建事件流；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合、收尾行优先级或重试入口；加一个新的界面区域 |
+| `Shell.tsx` | 主界面外壳：MeView 在打开时按需加载，加载期保留侧栏与状态提示。**唯一的装配点**；从 store 取数、按槽位交给组件，业务逻辑只收在「推荐问题与追问胶囊共用的发送回调（返回发送 Promise，供推荐区防止重复提交）」与「三种收尾行」两处：会话打开失败优先、其次消息未送达、最后连接中断（重连中 / 已断开），三者的重试分别走重开会话、重发原文与重建事件流；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合、收尾行优先级或重试入口；加一个新的界面区域 |
 | `LaunchFrame.tsx` | 从首页启动时播放一次 2.2 秒开屏，主界面同步挂载，过渡时禁用底层交互；图标飞向侧栏标题，落点、缩放、圆角与投影在挂载时从侧栏图标实测（`--launch-*` 变量），侧栏布局变了也不用补开屏的数字。点击或 Esc 跳过，减少动态效果时直接进入 | `web/src/page/mainPage/components/shell/LaunchFrame.tsx` | 改启动时机、落点测量或跳过行为 |
 | `Brand.tsx` | 开屏与侧栏共用的图标和字标 | `web/src/page/mainPage/components/shell/Brand.tsx` | 改品牌内容 |
 | `Sidebar.tsx` | 侧栏：品牌（静态标识，不带页面入口）· 双行标题与实时连接状态 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并取消会话高亮）** / 分组会话列表 / **固定在列表下方、底栏上方的「已归档」区块** / 底部入口行（只有设置入口）。列表与归档各自独立滚动；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），并记下旧选中行位置交给 `useSelectionFlight` 播一段粉色底飞移动画；置顶、取消置顶、归档、恢复由 `useSortFlip` 按 `offsetTop` 做 FLIP，跨列表时按变更前滚动位置生成横移淡出副本，动画被中断时由延时清理收回临时标记；会话行悬停时行尾时间淡出、更多按钮淡入，菜单打开或键盘聚焦期间保持按钮可见，触摸设备只显示按钮，重复点击或锚点滚出列表时关闭菜单；「已归档」计数常驻，展开用网格行过渡；点会话或开启新对话会先关闭主页；草稿会话（`blank`）不进列表，`useSortFlip` 的结构版本按可见行派生，首条消息发出后新行按 FLIP 入场；会话行复用右侧 HoverCard 显示全名和时间，菜单打开或排序期间隐藏。会话和归档列表隐藏滚动条并保留滚动 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档区块、选中/排序动画或菜单开合 |
@@ -28,7 +28,8 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Composer.tsx` | 输入卡 + 命令候选：优先使用 CSS field-sizing 随内容增高，不支持时才由 JS 读取 scrollHeight；卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存；提交、中文输入法组合期回车、发送 / 停止图标状态（不可发送 / 可以发送 / 正在发送 / 正在生成 / 正在停止）都在这里；提交时把输入框首行文字位置（或命令项位置）记进 `utils/sendOrigin` 供回显气泡做位移；失败时恢复草稿、重新聚焦并让输入框轻抖一下；连接中断时输入框仍可编辑、发送禁用并提示正在重连；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全或发送反馈 |
+| `PromptPicker.tsx` | 内联推荐问题区：30 题按 10 批展示，首屏默认展开第 1 批，可收起/再展开与顺序换批；入口、换批和问题均为原生按钮，入口用 `aria-expanded`，Esc 收起并回焦入口；同一时间只允许一次发送；占位层同时渲染十批供首屏固定高度；复用追问发送回调 | `web/src/page/mainPage/components/composer/PromptPicker.tsx` | 改推荐问题、批次、收起/换批或发送守卫 |
+| `Composer.tsx` | 输入卡 + 命令候选：推荐区槽位挂在过程胶囊之后、输入卡之前；优先使用 CSS field-sizing 随内容增高，不支持时才由 JS 读取 scrollHeight；卡片由 `PointerGlow` 提供底色与指针跟随辉光；草稿在 store 中按会话保存；提交、中文输入法组合期回车、发送 / 停止图标状态（不可发送 / 可以发送 / 正在发送 / 正在生成 / 正在停止）都在这里；提交时把输入框首行文字位置（或命令项位置）记进 `utils/sendOrigin` 供回显气泡做位移；失败时恢复草稿、重新聚焦并让输入框轻抖一下；连接中断时输入框仍可编辑、发送禁用并提示正在重连；进行中只由右侧停止按钮中止，不绑 Esc | `web/src/page/mainPage/components/composer/Composer.tsx` | 改输入、发送、停止、命令补全或发送反馈 |
 | `ActivityChip.tsx` | 过程胶囊：挂在输入卡左上方的同一实例上，按真实工具与帧状态给阶段文案（正在发送 / 理解问题 / 查询动画条目 / 读取条目详情 / 获取用户收藏 / 查询短评 / 整理结果 / 生成回答 / 正在停止 / 已完成 · N 秒 / 已停止 / 部分结果已返回 / 消息未送达），宽度用 WAAPI 过渡、新旧文案上下互换、三条动态线在完成时切换成对勾，停止与出错时立即给结论；点击可展开对应轮次的过程区，展开状态读 `ui.processOpen`，不自行改写；完成后停留约 1.9 秒、停止与部分结果约 3.3 秒后淡出 | `web/src/page/mainPage/components/composer/ActivityChip.tsx` | 改阶段文案、胶囊外观、停留时长或展开行为 |
 | `ComposerSeat.tsx` | 输入区座位：把输入卡挂在唯一位置 `.appSeat`，按 `sessionId` 重建；写通道退场后不再有接管卡 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 改输入卡的挂载位置或重建时机 |
 | `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
@@ -40,7 +41,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Modal.tsx` | 居中弹窗的共享表面：内容骨架（标题 / 副标题 / 内容 / 动作行）＋ Esc 关闭；由 `InlineDialogContext` 决定自己画不画遮罩——设置与评估用例由 `DialogStage` 统一提供一层连续的遮罩，主页面板之外（如主页账号弹窗）仍自己包遮罩，且非 inline 的遮罩用 portal 挂到 `body`（内容区的入场动画会创建包含块，就地挂载会把遮罩裁成内容区大小）；**不参与退场调度** | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架、遮罩挂载点或 Esc 行为 |
+| `Modal.tsx` | 居中弹窗的共享表面：内容骨架（标题 / 副标题 / 内容 / 动作行）＋ Esc 关闭；由 `InlineDialogContext` 决定自己画不画遮罩——设置由 `DialogStage` 统一提供一层连续的遮罩，主页面板之外（如主页账号弹窗）仍自己包遮罩，且非 inline 的遮罩用 portal 挂到 `body`（内容区的入场动画会创建包含块，就地挂载会把遮罩裁成内容区大小）；**不参与退场调度** | `web/src/page/mainPage/components/dialog/Modal.tsx` | 改所有弹窗共用的表面、骨架、遮罩挂载点或 Esc 行为 |
 | `SettingsDialog.tsx` | 设置弹窗：一组同款卡片（模型配置 / 模型选择 / 我的 Bangumi 账号 / 下载设置）+ 一张「回答后推荐追问」开关卡；无可用模型时点「模型选择」只弹提示、不跳转 | `web/src/page/mainPage/components/dialog/SettingsDialog.tsx` | 改设置卡片、图标、入口或追问开关 |
 | `DownloadSettingsDialog.tsx` / `DownloadSettings.css` | 「下载设置」弹窗：qBittorrent 地址、用户名、密码、下载根目录、分类、自动检查间隔与启动检查；测试连接与保存；密码只显示「已保存」占位。**未读到数据时先出同结构的骨架屏**（标题 / 关闭按钮 / 连接行 / 各字段 / 两个开关 / 说明 / 按钮全部按最终布局占位，`inert` 不可操作，不带默认值），失败在同一骨架尺寸上盖重试层，缓存命中直接出真实表单；骨架与表单共用一组尺寸，换入时不触发外框二次变形 | `web/src/page/mainPage/components/dialog/DownloadSettingsDialog.tsx` | 改下载设置表单、连接状态、自动检查配置或加载骨架 |
 | `SettingList.tsx` | 设置卡片的同款外壳（`SettingList` / `SettingRow`）：图标、标题、行尾放大箭头；另含开关卡片 `SettingToggle`（`role="switch"`） | `web/src/page/mainPage/components/dialog/SettingList.tsx` | 改卡片形态、箭头或开关卡 |
@@ -57,7 +58,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `DialogStage.tsx` | 设置与评估用例弹窗分别按需加载，挂载点保持不变。**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；尺寸过渡交给 `dialogGeometry`（见下行），不再在提交期自己测量 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
+| `DialogStage.tsx` | 设置弹窗按需加载，挂载点保持不变。**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；尺寸过渡交给 `dialogGeometry`（见下行），不再在提交期自己测量 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
 | `dialogGeometry.ts` | 弹窗几何：`useDialogGeometry` 用 `MutationObserver` 盯住表面内容替换、用 `resize` 兜住视口变化，按 `offset`/computed 布局尺寸从「当前可见尺寸」过渡到目标尺寸（295ms、`cubic-bezier(.32,0,.18,1)`）；打断时先取当前动画的真实尺寸再重启，关闭即取消并清缓存 | `web/src/page/mainPage/components/overlays/dialogGeometry.ts` | 改弹窗尺寸过渡、打断或退化策略 |
 | `Toast.tsx` | 页面中央的一次性提示（toast）：内容来自 `ui.notice`，普通提示 4 秒、带撤销入口的 5.8 秒后自动清除；撤销由 `actions.undoNotice()` 还原对应的置顶 / 归档，连续操作只保留最新一条，不堆叠 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态、撤销入口或停留时间 |
 
@@ -65,7 +66,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Hero.tsx` | 首屏引导（空会话）：标题（`WordReveal` 逐词入场）+ 一句能力说明 + 三枚白色轻阴影示例 + 「设置 · 模型与密钥」入口；示例点击时把按钮位置记进 `utils/sendOrigin`（带当前会话 id），由调用方直接发送，用户气泡从示例胶囊的位置飞出 | `web/src/page/mainPage/components/hero/Hero.tsx` | 改空会话首屏 |
+| `Hero.tsx` | 首屏引导（空会话）：标题（`WordReveal` 逐词入场）+ 一句引导提问与查询范围 + 「设置 · 模型与密钥」入口；示例已并入输入区上方的推荐问题区，首屏只保留设置入口 | `web/src/page/mainPage/components/hero/Hero.tsx` | 改空会话首屏 |
 | `WordReveal.tsx` | 标题按词拆开逐词淡入上移，错峰间隔由组件常量决定 | `web/src/page/mainPage/components/hero/WordReveal.tsx` | 改首屏标题入场 |
 
 ### me/ —— 我的 Bangumi 主页
@@ -87,15 +88,6 @@
 | `MeSubscribePanel.tsx` | 订阅表单：番剧小封面与已发布集数、仅订阅/自动下载分段、自动下载才展开的字幕组/分辨率/字幕类型/保存目录/下载范围/起始集/关键词、**防抖且带序号防竞态的匹配预览**（命中数、本次新增数、跳过数、样例按集去重）、取消订阅二次确认；底部粘底操作按状态显示订阅/保存/保存并检查 | `web/src/page/mainPage/components/me/MeSubscribePanel.tsx` | 改订阅规则、预览或底部操作 |
 | `MeChoosePanel.tsx` | 选择番剧：收藏与订阅合并后的列表，点一行进入资源详情 | `web/src/page/mainPage/components/me/MeChoosePanel.tsx` | 改添加下载的选片列表 |
 | `MeIcons.tsx`（共享） | 线性图标集（下载、暂停、重试、检查、时钟、警示、加号、箭头、关闭、调节、同步、搜索、目录、链接、铃铛、服务器、加载、移出、外链），24 viewBox、`currentColor`；我的页、资源卡与设置弹窗共用 | `web/src/components/icons/MeIcons.tsx` | 加一枚共享图标 |
-
-### eval/ —— 测试台
-
-| 文件 | 含义 | 路径 | 场景 |
-|---|---|---|---|
-| `EvalDock.tsx` | 测试台浮标常驻，面板展开时才加载。`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；几何来自共享 `utils/dockGeometry.ts`（`panelPoint` 决定面板摆浮标另一侧），圆钮用共享 `.dockButton` 类 | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
-| `EvalPanel.tsx` | 测试台面板：按**分类**分组列出 49 条对话用例（8 条冒烟 + 15 条组件 + 26 条需求，共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果**；面板壳用共享 `.dockPanel` / `.dockPanelHead` / `.dockPanelBody` 类 | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
-| `EvalCaseDialog.tsx` | 用例详情弹窗（共享 `Modal`，940 宽，窄屏折单栏）：左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏指标验收与断言；「开始执行」后由宿主新建会话跑真实对话，弹窗每 700ms 轮询 `/api/eval/progress` 逐轮长出结果，关闭弹窗不打断执行 | `web/src/page/mainPage/components/eval/EvalCaseDialog.tsx` | 改执行入口、流程展示或结果呈现 |
-| `EvalMetricTable.tsx` | 指标验收表：指标 / 标准 / 本次 / 判定；行来自宿主（标准来自用例预算，实测来自执行结果） | `web/src/page/mainPage/components/eval/EvalMetricTable.tsx` | 改验收表排版或数值格式 |
 
 ## 规则
 

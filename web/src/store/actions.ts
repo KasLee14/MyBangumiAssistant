@@ -8,7 +8,6 @@ import type { ConnectionState } from '../types/api';
 import type {
   CommandOptionView,
   DownloadsView,
-  EvalRunView,
   MessageBlock,
   ModelOptionView,
   MyCollectionsView,
@@ -149,18 +148,6 @@ export const settingsOpened = (pane: SettingsPane | null): UiAction => ({
 });
 /** 关闭设置弹窗 */
 export const settingsClosed = (): UiAction => ({ type: 'ui/settingsClosed' });
-/** 打开一条评估用例的详情弹窗 */
-export const evalCaseOpened = (caseId: string): UiAction => ({
-  type: 'ui/evalCaseOpened',
-  caseId
-});
-/** 关闭评估用例弹窗；执行中的对话不受影响 */
-export const evalCaseClosed = (): UiAction => ({ type: 'ui/evalCaseClosed' });
-/** 记下一条用例最近一次的执行结果 */
-export const evalRunRecorded = (run: EvalRunView): UiAction => ({
-  type: 'ui/evalRunRecorded',
-  run
-});
 /** 设置侧栏收起 */
 export const collapsedSet = (collapsed: boolean): UiAction => ({
   type: 'ui/collapsedSet',

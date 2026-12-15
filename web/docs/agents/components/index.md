@@ -4,7 +4,7 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分十块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面、资源卡与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）、`web/src/components/me/`（AGE 区域，我的页与正文资源卡共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
+本层分十块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面、资源卡与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）、`web/src/components/me/`（AGE 区域，我的页与正文资源卡共用）。
 
 `web/src/components/onDemand.tsx` 为首屏外组件合并加载请求，只缓存模块。打开时加载，成功立即挂载，失败显示重试。会话区用 useView 等待 Turn 就绪后再启用跟随，避免历史消息从顶部滚入。
 
@@ -155,7 +155,7 @@
 
 ### branchMenu/ —— 树形导航
 
-`web/src/components/branchMenu/` 是**分支菜单**：左侧主干 + 每行一条分支线，当前项沿分支描边高亮。原本只服务 agent 配置页，测试台的用例菜单也要用它，因此提到共享层；样式从 `agent.css` 拆出成独立文件。
+`web/src/components/branchMenu/` 是**分支菜单**：左侧主干 + 每行一条分支线，当前项沿分支描边高亮。
 
 选中项**只高亮文字**（主色 + 半粗），不加整块底色——底色会和左侧主干、分支线争视觉。
 
@@ -187,7 +187,7 @@
 
 `web/src/components/hoverCard/` 是**悬停浮窗**：鼠标停在锚点上时，在锚点一侧渲染一张玻璃文本卡。当前只服务共享会话容器的轮次导航（`Stage.tsx`）；侧栏会话行已改为原生 `title` 与行尾操作，不再弹卡。
 
-浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡轮次导航与输入区，也不用处理「指针移入浮窗」的续命逻辑。层级 55 夹在浮标（50）与会话菜单（56）、弹窗（60）之间，弹窗打开时不会浮在其上。
+浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡轮次导航与输入区，也不用处理「指针移入浮窗」的续命逻辑。层级 55 低于会话菜单（56）、弹窗（60）之间，弹窗打开时不会浮在其上。
 
 **触摸不弹卡**：`useHoverCard` 绑的是 `onPointerEnter`，`pointerType === 'touch'` 直接返回；触屏上点行不会留下粘住不消失的信息卡。
 
@@ -195,10 +195,6 @@
 |---|---|---|---|
 | `index.tsx` | 悬停浮窗：`useHoverCard()` 持有锚点与载荷（`bind(value)` 展开到锚点上，离开 80ms 后关闭，快速划过相邻锚点不闪；触摸指针直接跳过），`HoverCard` 用 portal 挂到 body、fixed 定位、按视口四边留白夹紧，`placement` 决定从锚点右侧还是左侧展开；**宽高一律交给 CSS，不做测量**，同一内容每次悬停结果必须一致 | `web/src/components/hoverCard/index.tsx` | 改悬停触发、定位、边界收敛或关闭时机 |
 | `hoverCard.css` | 浮窗材质（叠 `.appGlass`）与三种文本行：`appHoverCardTitle` 单行省略、`appHoverCardMeta` 次要行、`appHoverCardText` 最多四行截断；**宽度上限写在标题与正文两个文字盒上（各 `min(300px, 100vw - 24px)`），容器 `width: max-content` 随内容撑开**——正文可用宽 300 是 12px 字宽的整数倍，最长行贴边，浮窗总宽约 326 | `web/src/components/hoverCard/hoverCard.css` | 改浮窗外观、宽度上限或文本截断 |
-
-### 浮标能力（已迁出）
-
-浮标的几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` 与 `web/src/utils/dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`。`components/` 不再有 `dock/`；主界面测试台直接引 `utils/`。
 
 ## 规则
 

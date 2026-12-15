@@ -2,13 +2,13 @@
 
 ## 功能介绍
 
-`web/src/page/mainPage/styles/` 是主界面专有的皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。`fusion.css` 与 `fusion-dialog.css` 排在 `eval.css` 之后，作为**精修层**最后覆盖主界面与通用弹窗；`meEntry.css` 保留原侧栏入口的顺序，`me.css` 随 MeView 加载，仅用于个人主页。
+`web/src/page/mainPage/styles/` 是主界面专有的皮肤，由 `web/src/main.tsx` 在令牌层之后、`content.css` 之前按固定顺序引入（顺序契约见 [../../../styles/index.md](../../../styles/index.md) 规则 6）。`fusion.css` 与 `fusion-dialog.css` 排在 `prompts.css` 之后，作为**精修层**最后覆盖主界面与通用弹窗；`meEntry.css` 保留原侧栏入口的顺序，`me.css` 随 MeView 加载，仅用于个人主页。
 
-九件都只新增或收敛 `.app*` / `.me*` / `.eval*` 类，不覆写共享原语（前缀分区见 [../../../styles/index.md](../../../styles/index.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
+九件都只新增或收敛本页前缀类（`.app*` / `.me*`；推荐问题保留 Demo 的 `.ideas` / `.ask` 等类），不覆写共享原语（前缀分区见 [../../../styles/index.md](../../../styles/index.md) 规则 3）；令牌一律取自 `web/src/styles/base/`。
 
 ## 索引
 
-按场景找：骨架与会话流看 `frame.css`，输入区看 `composer.css`，会话内提示看 `cards.css`，弹窗看 `modal.css`，测试台看 `eval.css`（见 [../index.md](../index.md) 的「按场景分流」）。
+按场景找：骨架与会话流看 `frame.css`，输入区看 `composer.css`，会话内提示看 `cards.css`，弹窗看 `modal.css`，推荐问题看 `prompts.css`（见 [../index.md](../index.md) 的「按场景分流」）。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | `modal.css` | 弹窗：`.modalOverlay` + `.modalSurface` 共享表面、`modalIn` 入场、`.dlg*` 内容骨架；`.dlgPane` 与弹窗内滚动区不显示滚动条（`scrollbar-width: none` 与 `::-webkit-scrollbar`），左右内距保持对称、内容增减不靠预留区防跳；退场与遮罩连续性由精修层与 `DialogStage` 接管 | `web/src/page/mainPage/styles/modal.css` | 改弹窗表面、入场或表单骨架 |
 | `fusion.css` | 主界面精修层：侧栏（固定整栏宽度、抽屉式收展、白底投影、38 高会话行、时间与更多按钮的 CSS 变量互斥、选中背景飞行、置顶归档的移动高亮、固定归档区、收起态胶囊）、会话流（内容列宽、轮次栈间距、等待遮罩、回到最新、气泡、Markdown 15px/1.94 与 01 编号（原生 list-item 计数器跟随 ol 的 start）、过程头行与网格行展开、行内光标、末字高亮、追问胶囊、收尾提示行、错误与工具报错、输入卡与发送键三态、过程胶囊、toast 与图标提示）、首屏与全部关键帧 | `web/src/page/mainPage/styles/fusion.css` | 改主界面视觉、交互动效或过程胶囊外观；先查这里再看 `frame.css` 的基线 |
 | `fusion-dialog.css` | 弹窗精修层：遮罩暗色与模糊、23 圆角白面、入场 / 退场、二级页内容淡入（只淡入不位移）、开关与设置卡片、下拉与表单错误；表面只过渡透明度与 transform，宽高由 `dialogGeometry` 单独驱动 | `web/src/page/mainPage/styles/fusion-dialog.css` | 改通用弹窗与设置项的外观和动效 |
-| `eval.css` | 测试台的结果与指标部分：三段比例条（宽度由 `--eval-share` 决定）、用例行状态点、结果卡与弹窗内排版；浮标与浮层面板的材质和几何已移到共享 `styles/dock.css` | `web/src/page/mainPage/styles/eval.css` | 改测试台的指标条、结果卡或弹窗内容排版 |
+| `prompts.css` | 推荐问题内联区：问题胶囊、入口操作行、十批测量层、首屏固定高度的叠放网格、active 阶段收起释放、逐题入场动效、窄屏与矮屏适配；首屏仍由 `frame.css` / `fusion.css` 提供主体基线 | `web/src/page/mainPage/styles/prompts.css` | 改推荐问题布局、批次动效或首屏固定高度 |
 
 ## 规则
 
@@ -39,7 +39,7 @@
 ### 改动联动
 
 **2. 主界面外观改动先落在精修层，不改共享原语。**
-- **规则**：主界面与通用弹窗的颜色、间距、圆角、控件状态与动效统一写在 `fusion.css` / `fusion-dialog.css`；`frame.css` / `composer.css` / `modal.css` 保持骨架与基线，不在两处各写一份同义规则。改共享层（`.appGlass`、`.appCard`、令牌）时先确认其它页面是否共用。
+- **规则**：主界面与通用弹窗的颜色、间距、圆角、控件状态与动效统一写在 `fusion.css` / `fusion-dialog.css`；`frame.css` / `composer.css` / `modal.css` 保持骨架与基线，不在两处各写一份同义规则。推荐问题皮肤单独收在 `prompts.css`（排在精修层之前），改它时不要复制到其它皮肤文件。改共享层（`.appGlass`、`.appCard`、令牌）时先确认其它页面是否共用。
 - **为什么**：参考实现本身就是一层覆盖样式；把精修集中在一层，才能保证「改一处全体生效」，也避免同一属性在两份文件里互相压制。
 - **后果**：分散修改会让下一次调整只落到其中一处，表现为同一个按钮在两个入口颜色或动效不同，且很难从文件名判断哪一份生效。
 

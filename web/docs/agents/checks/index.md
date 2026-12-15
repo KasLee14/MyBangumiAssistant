@@ -6,7 +6,7 @@
 
 三端是同一个 npm workspaces monorepo：仓库根的 `npm run check:web` 等价于在 `web/` 下跑 `npm run check`；仓库根 `npm run check` 是「宿主 typecheck + 宿主下载用例 + web 六步 + 其余三包 lint + 根 format:check」。
 
-**评估不在门禁里**：`npm run check:eval`（宿主侧 18 条回放契约用例）与主界面测试台里的对话用例都只手动跑。对话用例要模型与真实上游，跑一次几十秒到两分钟，放进门禁会让每次提交都被额度和网络卡住；摘出来之后，门禁只回答「代码还能不能编译、注释与格式是否合规」这一件事。
+**评估不在门禁里**：`npm run check:eval`（宿主侧 18 条回放契约用例）只手动跑。
 
 规范本身不在这里：注释怎么写看 [code-style/comments](../code-style/comments.md)，脚本目录约定看 [tools](../tools/index.md)。CI 与 pre-commit 的落位见下面「触发方式」。
 

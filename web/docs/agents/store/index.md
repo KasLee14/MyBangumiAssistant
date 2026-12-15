@@ -42,7 +42,7 @@
 | `reducers/me.ts` | 主页切片：是否显示主页（`open`）、收藏拉取中（`loading`）、最近一次 `MyCollectionsView`（`view`）与失败原因（`error`）、本地订阅（`subscriptions`）与读写状态、订阅最近一次读取成功的时间（`subscriptionsAt`）、下载设置与记录（`downloads`）、下载数据加载状态、以及**按键记录的进行中动作 `busy`**（`sync` / `rule:<bgmId>` / `add:<releaseId>` / `task:<releaseId>` / `remove:<releaseId>` / `status`），同一键不会并发 | `web/src/store/reducers/me.ts` | 加 / 改主页、订阅或下载字段与加载状态 |
 | `reducers/stream.ts` | 会话流切片：标量覆盖、条目合并/整体替换（全量帧按 `id + version` 去重，内容没变就沿用旧数组）、乐观回显、**回显落到正式条目的对应关系 `settledEcho`（发送序号 + 条目 id，供用户气泡接力飞行）**、连接状态 `stream.connection` 与中断说明 `stream.failure`；**显示进度与权威正文分开**：全量帧不清空正在逐字显示的正文，增量帧在没有新正文时不改写摊平目标；一次性到达的完整回答在非全量帧里被识别为「突发」，先留空再交给 `pacing` 逐字输出；`stream/restored` 用缓存帧铺底；`INITIAL_SCALARS` 是首帧到达前的占位 | `web/src/store/reducers/stream.ts` | 加 / 改会话流字段；改帧的处理语义与逐字铺底 |
 | `reducers/catalog.ts` | 目录切片：模型、历史会话、提供方、能否保存凭据、**已与本地合并**的命令表；四个字段各由一个局部 action 更新（`catalog/models`、`catalog/providers`、`catalog/sessions` 与 `catalog/sessionsLoaded`、`catalog/commands`） | `web/src/store/reducers/catalog.ts` | 改目录字段或局部更新语义 |
-| `reducers/ui.ts` | 界面切片：切换标记、**正在打开的会话 id**（`pendingSessionId`，侧栏据此当场高亮）、按会话 id 的草稿、设置弹窗的「目标屏 / 已渲染屏」、评估用例弹窗（`evalCaseId`）、侧栏收起、置顶、归档（归档时移出置顶，置顶时移出归档）、过程展开计数、追问开关、**带撤销动作的提示 `notice`**、发送失败 `sendFailure`、会话打开失败 `switchFailure`、事件流重建计数 `streamEpoch` | `web/src/store/reducers/ui.ts` | 改界面状态（弹窗屏、评估弹窗、按会话草稿、侧栏、置顶与归档、过程展开计数、追问开关、收尾提示与失败态） |
+| `reducers/ui.ts` | 界面切片：切换标记、**正在打开的会话 id**（`pendingSessionId`，侧栏据此当场高亮）、按会话 id 的草稿、设置弹窗的「目标屏 / 已渲染屏」、侧栏收起、置顶、归档（归档时移出置顶，置顶时移出归档）、过程展开计数、追问开关、**带撤销动作的提示 `notice`**、发送失败 `sendFailure`、会话打开失败 `switchFailure`、事件流重建计数 `streamEpoch` | `web/src/store/reducers/ui.ts` | 改界面状态（弹窗屏、按会话草稿、侧栏、置顶与归档、过程展开计数、追问开关、收尾提示与失败态） |
 
 ## 规则
 

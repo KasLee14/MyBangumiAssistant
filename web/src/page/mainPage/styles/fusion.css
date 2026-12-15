@@ -1376,39 +1376,6 @@
   line-height: 1.7;
 }
 
-/* 首屏示例：白色轻阴影胶囊 */
-.appHeroSample {
-  padding: 9px 14px;
-  border: 1px solid var(--app-suggest-line);
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: var(--app-suggest-shadow);
-  color: var(--app-suggest-ink);
-  font: 400 13px/19.5px var(--bgm-font);
-  cursor: pointer;
-  transition:
-    color var(--app-dur-hover) ease,
-    background var(--app-dur-hover) ease,
-    border-color var(--app-dur-hover) ease,
-    box-shadow 240ms ease,
-    transform 280ms var(--app-ease-gentle);
-}
-
-/* 首屏示例悬停：浅粉底、抬 2 像素 */
-.appHeroSample:hover {
-  border-color: var(--app-suggest-hover-line);
-  background: var(--app-suggest-hover-fill);
-  color: var(--app-suggest-hover-ink);
-  box-shadow: var(--app-suggest-shadow-hover);
-  transform: translateY(-2px);
-}
-
-/* 首屏示例按下：轻缩 */
-.appHeroSample:active {
-  transform: scale(0.976);
-  transition-duration: 90ms;
-}
-
 /* 首屏设置入口：轻色实心 */
 .appHeroSettings {
   border: 1px solid var(--bgm-primary-deep);

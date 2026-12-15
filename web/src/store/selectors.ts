@@ -17,10 +17,6 @@ export const selectModels = (state: RootState) => state.catalog.models;
 export const selectProviders = (state: RootState) => state.catalog.providers;
 /** 设置弹窗是否打开 */
 export const selectSettingsOpen = (state: RootState) => state.ui.settingsOpen;
-/** 正在查看的评估用例；弹窗关闭时为 null */
-export const selectEvalCaseId = (state: RootState): string | null => state.ui.evalCaseId;
-/** 每条用例最近一次的执行结果，按用例 id */
-export const selectEvalRuns = (state: RootState) => state.ui.evalRuns;
 /** 用户要去的设置屏 */
 export const selectSettingsPane = (state: RootState) => state.ui.settingsPane;
 /** 屏幕上已渲染的设置屏 */

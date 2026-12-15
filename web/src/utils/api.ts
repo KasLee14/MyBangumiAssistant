@@ -38,9 +38,6 @@ import type {
   DownloadsView,
   DownloadTaskPayload,
   DownloadTaskView,
-  EvalCatalogView,
-  EvalProgressView,
-  EvalRunView,
   ModelPayload,
   ModelsView,
   MyCollectionsView,
@@ -364,26 +361,6 @@ export function fetchTools(): Promise<ToolCatalogView> {
 /** 读取宿主提示词目录 */
 export function fetchPrompts(): Promise<PromptCatalogView> {
   return get<PromptCatalogView>(API_PATHS.prompts);
-}
-
-/** 用例清单缓存：同一页面会话内只取一次，面板与弹窗共用 */
-let evalCasesCache: EvalCatalogView | null = null;
-
-/** 读取评估用例清单 */
-export async function fetchEvalCases(): Promise<EvalCatalogView> {
-  if (evalCasesCache !== null) return evalCasesCache;
-  evalCasesCache = await get<EvalCatalogView>(API_PATHS.evalCases);
-  return evalCasesCache;
-}
-
-/** 执行一条评估用例；结果直接返回，不进事件流 */
-export function runEvalCase(caseId: string): Promise<EvalRunView> {
-  return post<{ caseId: string }, EvalRunView>(API_PATHS.evalRun, { caseId });
-}
-
-/** 读当前评估进度：每轮结束多一块，弹窗据此逐轮更新 */
-export function fetchEvalProgress(): Promise<EvalProgressView> {
-  return get<EvalProgressView>(API_PATHS.evalProgress);
 }
 
 /** 视觉用例清单缓存 */

@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-`web/src/utils/` 是**跨页面通用**的工具层，以纯函数为主。它是唯一与宿主通信的地方（`web/src/utils/api.ts`），也承担「宿主下发的条目 → 界面结构」的派生（`web/src/utils/turns.ts` / `web/src/utils/process.ts` / `web/src/utils/turnOutcome.ts` / `web/src/utils/toolViews.ts`）、逐字切分与末字高亮的基础（`web/src/utils/graphemes.ts`）、运行期文案（`runBanner.ts` / `clock.ts`）、少量会话内瞬态（`transcriptCache.ts` / `sendOrigin.ts`）与本地持久化（`web/src/utils/pinnedStorage.ts` / `web/src/utils/suggestPref.ts` / `web/src/utils/evalStorage.ts` / `web/src/utils/meCache.ts`）。
+`web/src/utils/` 是**跨页面通用**的工具层，以纯函数为主。它是唯一与宿主通信的地方（`web/src/utils/api.ts`），也承担「宿主下发的条目 → 界面结构」的派生（`web/src/utils/turns.ts` / `web/src/utils/process.ts` / `web/src/utils/turnOutcome.ts` / `web/src/utils/toolViews.ts`）、逐字切分与末字高亮的基础（`web/src/utils/graphemes.ts`）、运行期文案（`runBanner.ts` / `clock.ts`）、少量会话内瞬态（`transcriptCache.ts` / `sendOrigin.ts`）与本地持久化（`web/src/utils/pinnedStorage.ts` / `web/src/utils/suggestPref.ts` / `web/src/utils/meCache.ts`）。
 
 本层可以被任何层引用（页面、组件、store），但**自己不引用** `web/src/page/` 与 `web/src/components/`——那样会形成逆向引用。
 
@@ -25,7 +25,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`fetchEvalCases`、`fetchEvalProgress`、`runEvalCase`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线）；下载与订阅规则：`fetchDownloads`、`checkDownloadStatus`、`saveDownloadSettings`、`testDownloadConnection`、`addDownload`、`pauseDownload` / `resumeDownload` / `retryDownload` / `revealDownload` / `removeDownload`、`updateSubscriptionDownload`、`checkSubscription`、`fetchSubscriptionOptions`、`fetchResources`、`previewSubscription`、AGE 解析 `resolveAge` | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、评估用例与进度、下载设置、下载任务控制与订阅规则、AGE 解析）；改事件流（SSE）订阅 |
+| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线）；下载与订阅规则：`fetchDownloads`、`checkDownloadStatus`、`saveDownloadSettings`、`testDownloadConnection`、`addDownload`、`pauseDownload` / `resumeDownload` / `retryDownload` / `revealDownload` / `removeDownload`、`updateSubscriptionDownload`、`checkSubscription`、`fetchSubscriptionOptions`、`fetchResources`、`previewSubscription`、AGE 解析 `resolveAge` | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、下载设置、下载任务控制与订阅规则、AGE 解析）；改事件流（SSE）订阅 |
 
 ### 命令候选
 
@@ -62,9 +62,6 @@
 | `suggestPref.ts` | 追问开关的 `localStorage` 读写（`STORAGE_KEY = 'bgm-assistant.suggest-followups'`，存 `on` / `off`），缺省为开 | `web/src/utils/suggestPref.ts` | 改「回答后推荐追问」开关的本地读写 |
 | `sessionCache.ts` | 侧栏会话列表的 `localStorage` 缓存（`STORAGE_KEY = 'bgm-assistant.sessions.v1'`）：只存 `id` / `path` / `name` / `modified` / `messageCount`，带结构版本、7 天时效与 300 条上限；`sessionsSignature` 给出差异签名 | `web/src/utils/sessionCache.ts` | 改首屏列表缓存或差异比较 |
 | `meCache.ts` | 「我的 Bangumi」的 `localStorage` 缓存：收藏视图与订阅列表各一份（键 `bgm-assistant.me-collections.v1` / `bgm-assistant.me-subscriptions.v1`），带结构版本、7 天时效与结构校验；`clearMeCache` 在切换/清除账号时清空 | `web/src/utils/meCache.ts` | 改主页首屏缓存或切账号失效 |
-| `dockGeometry.ts` | 浮标几何：`clampDock`（钳在视口内）、`snapDock`（松手贴最近一侧）、`defaultDock`（右下默认位）、`panelPoint`（面板摆浮标另一侧）、`viewSize` 与尺寸常量 | `web/src/utils/dockGeometry.ts` | 改拖动、吸附、面板定位 |
-| `dockStorage.ts` | 浮标位置读写：`readDockPoint(key)` / `writeDockPoint(key, point)`，解析失败回落 `null` | `web/src/utils/dockStorage.ts` | 改位置存储容错或键策略 |
-| `evalStorage.ts` | 测试台浮标的位置键封装：转发共享 `web/src/utils/dockStorage.ts`，固定键 `bgm-assistant.eval-dock`；面板开合不落盘，每次加载都收起 | `web/src/utils/evalStorage.ts` | 改测试台浮标的位置记忆 |
 
 ## 规则
 
