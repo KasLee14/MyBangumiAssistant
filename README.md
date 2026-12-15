@@ -46,6 +46,18 @@ npm run dev:app
 
 **改 `bangumi/src` 不会热更新**：但它会在重跑 `npm run dev` 时自动重建（按源码时间戳判断，契约变了会连带重编宿主）；跑着的进程不吃新代码，必须重启。只想以构建产物形态启动（不开热更新）用 `npm run web`；更新前端产物用 `npm run build:web`。
 
+### 打包 Windows 安装包
+
+在仓库根目录执行：
+
+```powershell
+npm run package:app
+```
+
+生成的安装包在 `desktop/dist-package/BangumiAssistant-Setup-<版本>.exe`，按当前用户安装、不要求管理员权限，安装后可以直接从开始菜单或桌面快捷方式启动，不需要另外安装 Node.js。只生成未打包目录用 `npm run package:app -- --dir`。源码运行与开发仍要求 Node.js `>=24.14.0 <25`。
+
+打包时若下载 NSIS 构建资源超时，可先设置 `$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"` 后重跑。
+
 首次使用按下一节配置模型，然后直接提问。访问网络不需要手动配代理：宿主按「环境变量 → 系统代理 → 直连」自动发现。
 
 ## 2、配置 API Key

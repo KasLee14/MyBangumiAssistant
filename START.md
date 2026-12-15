@@ -40,6 +40,7 @@ npm run dev:app
 | `npm run build:host` | 先构建契约，再构建宿主 -> `bangumi/dist/src` | 否 | — |
 | `npm run build:web` | 先构建契约，再构建前端 -> `web/dist` | 否 | — |
 | `npm run build:icon` | 从 `assets/icon/app-icon.png` 生成 Windows 多尺寸 ICO 、Web 标签页图标及开屏和标题图标 | 否 | — |
+| `npm run package:app` | 构建三端产物、准备宿主运行目录并生成 Windows NSIS 安装包；加 `-- --dir` 只生成未打包目录 | 否 | — |
 | `npm run web` | 以产物形态起宿主 Web 终端（不开热更新） | 宿主产物 + `web/dist` | 否 |
 | `npm run typecheck` | 契约、宿主与前端依次 `tsc --noEmit` | — | — |
 | `npm run lint` | 四包 ESLint（bangumi / web / contract / desktop） | — | — |
@@ -226,4 +227,26 @@ $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
 npm run setup
 ```
 
-**打包成独立安装包（exe）目前没有做**：宿主依赖 Node 24 运行时、npm 形式的 Pi 包与模型密钥的本地存储，把它们塞进 Electron 产物需要另一套打包与验证，现在桌面端与 Web 端共用同一个 Node 环境。需要分发形态时再单独设计。
+**打包 Windows 安装包**
+
+```powershell
+npm run package:app
+# 只生成未打包目录，不生成安装器
+npm run package:app -- --dir
+```
+
+打包会先重建三端产物，再把宿主、前端产物、契约包与宿主的生产依赖放进 `resources/runtime/host`，最后由 electron-builder 生成 NSIS 安装包。默认按当前用户安装、不要求管理员权限，安装时可以选择目录。
+
+- 安装包：`desktop/dist-package/BangumiAssistant-Setup-<版本>.exe`
+- 未打包目录：`desktop/dist-package/win-unpacked/`
+
+安装包不依赖外部 Node：Electron 主进程复用自带的 Node（`ELECTRON_RUN_AS_NODE`）启动打包进去的宿主，取得宿主的临时访问地址后加载页面，并把这个地址交给导航守卫。关闭窗口或退出应用时会结束宿主进程。宿主运行目录保留 `bangumi/dist`、`web/dist`、`node_modules` 的相对布局，宿主的静态资源路径与契约解析不需要为打包另写一套。
+
+安装形态的 Chromium 缓存使用 Electron 的 userData；Pi 的配置与密钥仍在 `%LOCALAPPDATA%\MyBangumiAssistant-Pi`。需要改 Chromium 数据目录时用 `BGM_APP_DATA_DIR`。打包产物仍可能继承仓库的 Low 完整性标签，导致无法执行；按上文的一次性权限修复处理，打包本身不需要修改仓库 ACL。
+
+打包时 electron-builder 会下载 NSIS 等构建资源；从 GitHub 超时或失败时可先设置镜像再重跑：
+
+```powershell
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"
+npm run package:app
+```

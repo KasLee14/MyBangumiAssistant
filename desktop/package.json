@@ -8,7 +8,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron . --no-sandbox",
-    "package": "electron-builder --dir",
+    "package": "node ../tools/package-desktop.mjs",
+    "package:dir": "node ../tools/package-desktop.mjs --dir",
     "lint": "eslint ."
   },
   "build": {
@@ -27,13 +28,23 @@
       {
         "from": "../assets/icon/app-icon.ico",
         "to": "assets/icon/app-icon.ico"
+      },
+      {
+        "from": "../runtime/package/host",
+        "to": "runtime/host"
       }
     ],
     "win": {
       "target": [
-        "dir"
+        "nsis"
       ],
       "icon": "../assets/icon/app-icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
     }
   },
   "devDependencies": {
