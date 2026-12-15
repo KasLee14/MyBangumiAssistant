@@ -1,0 +1,46 @@
+/* Montserrat 400 */
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/montserrat-regular.woff2) format('woff2');
+}
+
+/* Montserrat 300 */
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url(./fonts/montserrat-light.woff2) format('woff2');
+}
+
+/* Montserrat 500 */
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(./fonts/montserrat-medium.woff2) format('woff2');
+}
+
+/* 字体栈与字号阶梯 */
+:root {
+  --app-line-base: 1.72;
+  --app-font-body: 400 14px/1.72 var(--bgm-font);
+  --app-font-sub: 400 13px/1.5 var(--bgm-font);
+  --app-font-note: 400 12px/1.5 var(--bgm-font);
+  --app-font-tiny: 500 10px/1.5 var(--bgm-font);
+  --app-tracking-title: -0.02em;
+  --app-tracking-num: -0.02em;
+  --app-font-md-h1: 700 21px/30px var(--bgm-font);
+  --app-font-md-h2: 700 19px/28px var(--bgm-font);
+  --app-font-md-h3: 700 18px/26px var(--bgm-font);
+  --app-font-md-h4: 600 14px/24px var(--bgm-font);
+  --bgm-font:
+    'Noto Sans SC', 'SF Pro SC', 'SF Pro Display', 'PingFang SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', 'Lucida Grande', 'Helvetica Neue', Helvetica, Arial, Verdana, sans-serif,
+    'Hiragino Sans GB';
+  --bgm-mono: Menlo, Monaco, Consolas, 'Courier New', 'PingFang SC', 'Microsoft YaHei', monospace;
+}

@@ -1,0 +1,66 @@
+{
+  "name": "bgm-assistant-desktop",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Bangumi 助手的桌面壳：用 Electron 窗口加载 web/ 的前端，不另外实现界面",
+  "author": "bgm-assistant",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "test": "node shell/failure.test.mjs",
+    "package": "node ../tools/package-desktop.mjs",
+    "package:dir": "node ../tools/package-desktop.mjs --dir",
+    "lint": "eslint ."
+  },
+  "build": {
+    "appId": "com.bgm.assistant.desktop",
+    "productName": "BangumiAssistant",
+    "directories": {
+      "output": "dist-package"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "shell/**/*",
+      "!shell/*.test.mjs"
+    ],
+    "electronDist": "../node_modules/electron/dist",
+    "electronLanguages": [
+      "zh-CN",
+      "zh-TW",
+      "en-US"
+    ],
+    "extraResources": [
+      {
+        "from": "../assets/icon/app-icon.ico",
+        "to": "assets/icon/app-icon.ico"
+      },
+      {
+        "from": "../web/public/app-icon.png",
+        "to": "assets/icon/app-icon.png"
+      },
+      {
+        "from": "../runtime/package/host",
+        "to": "runtime/host"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "../assets/icon/app-icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "@bgm/eslint-config": "*",
+    "electron": "44.12.1",
+    "electron-builder": "^26.18.0"
+  }
+}

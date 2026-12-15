@@ -1,0 +1,119 @@
+/**
+ * 结果预览
+ *
+ * 职责：把任一结果种类按示例载荷渲染成视图，供实验室与配置页共用。
+ * 边界：只做装配，不改写载荷字段；示例数据随本目录。
+ */
+import type { ReactNode } from 'react';
+
+import { RESULT_SPECS, TOOL_FAMILY } from '@bgm/contract';
+import type { ToolFamily, ToolResultKind } from '@bgm/contract';
+
+import type { ToolItemView, ToolResultView as ToolResultData } from '../../../types/protocol';
+import { ToolResultView } from '../ToolResultView';
+import calendar from './samples/calendar.json';
+import characterDetails from './samples/character-details.json';
+import characterSearch from './samples/character-search.json';
+import episodeDetails from './samples/episode-details.json';
+import episodes from './samples/episodes.json';
+import personCharacters from './samples/person-characters.json';
+import personDetails from './samples/person-details.json';
+import personSearch from './samples/person-search.json';
+import personSubjects from './samples/person-subjects.json';
+import releases from './samples/releases.json';
+import subjectBrowse from './samples/subject-browse.json';
+import subjectCharacters from './samples/subject-characters.json';
+import subjectComments from './samples/subject-comments.json';
+import subjectDetails from './samples/subject-details.json';
+import subjectPersons from './samples/subject-persons.json';
+import subjectRelations from './samples/subject-relations.json';
+import subjectSearch from './samples/subject-search.json';
+import userCollections from './samples/user-collections.json';
+
+/** 预览种子：种类之外的展示事实 */
+interface PreviewSeed {
+  /** 中文名 */
+  readonly name: string;
+  /** 分组 */
+  readonly unit: string;
+  /** 示例载荷 */
+  readonly sample: unknown;
+}
+
+/** 一个可预览的结果种类 */
+export interface PreviewView extends PreviewSeed {
+  /** 结果种类 */
+  readonly kind: ToolResultKind;
+}
+
+/** 十八种结果：逐种给中文名、分组与示例；漏一种 tsc 就报 */
+const SEEDS = {
+  subject_search: { name: '作品搜索', unit: '条目', sample: subjectSearch },
+  releases: { name: 'AniBT 资源', unit: '条目', sample: releases },
+  subject_browse: { name: '分类浏览', unit: '条目', sample: subjectBrowse },
+  subject_relations: { name: '关联作品', unit: '条目', sample: subjectRelations },
+  person_subjects: { name: '参与作品', unit: '条目', sample: personSubjects },
+  person_search: { name: '人物搜索', unit: '人物与角色', sample: personSearch },
+  subject_persons: { name: '制作人员', unit: '人物与角色', sample: subjectPersons },
+  character_search: { name: '角色搜索', unit: '人物与角色', sample: characterSearch },
+  subject_characters: { name: '角色与声优', unit: '人物与角色', sample: subjectCharacters },
+  person_characters: { name: '配音角色', unit: '人物与角色', sample: personCharacters },
+  calendar: { name: '每日放送', unit: '章节与日历', sample: calendar },
+  episodes: { name: '章节列表', unit: '章节与日历', sample: episodes },
+  episode_details: { name: '单集详情', unit: '章节与日历', sample: episodeDetails },
+  subject_details: { name: '作品详情', unit: '详情', sample: subjectDetails },
+  person_details: { name: '人物详情', unit: '详情', sample: personDetails },
+  character_details: { name: '角色详情', unit: '详情', sample: characterDetails },
+  subject_comments: { name: '作品评论', unit: '评论与收藏', sample: subjectComments },
+  user_collections: { name: '公开收藏', unit: '评论与收藏', sample: userCollections }
+} satisfies Record<ToolResultKind, PreviewSeed>;
+
+/** 十八种可预览结果，按视图单元顺序 */
+export const PREVIEW_VIEWS: readonly PreviewView[] = (Object.keys(SEEDS) as ToolResultKind[]).map(
+  kind => ({ kind, ...SEEDS[kind] })
+);
+
+/** 按种类取预览条目 */
+export function previewViewOf(kind: ToolResultKind): PreviewView | undefined {
+  return PREVIEW_VIEWS.find(view => view.kind === kind);
+}
+
+/** 取结果种类对应的过程区图标族 */
+export function toolFamilyOf(kind: ToolResultKind): ToolFamily {
+  return TOOL_FAMILY[RESULT_SPECS[kind].tool];
+}
+
+/** 组装一条工具行：名字、标题与族都取自结果种类 */
+function itemOf(view: PreviewView, payload: unknown): ToolItemView {
+  const tool = RESULT_SPECS[view.kind].tool;
+  const result: ToolResultData = { blocks: [], isError: false, data: payload };
+  return {
+    id: 1,
+    version: 1,
+    kind: 'tool',
+    turn: 1,
+    step: 1,
+    callId: 'preview',
+    name: tool,
+    title: view.name,
+    family: TOOL_FAMILY[tool],
+    summary: '',
+    state: 'ok',
+    access: 'read',
+    startedAt: 0,
+    endedAt: 0,
+    durationMs: 0,
+    result
+  };
+}
+
+/** 预览区：渲染指定条目与载荷 */
+export function PreviewStage({
+  view,
+  payload
+}: {
+  view: PreviewView;
+  payload?: unknown;
+}): ReactNode {
+  return <ToolResultView item={itemOf(view, payload ?? view.sample)} />;
+}

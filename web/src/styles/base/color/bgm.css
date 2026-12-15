@@ -1,0 +1,30 @@
+/* Bangumi 浅色令牌 */
+:root {
+  --bgm-primary: #ec6570;
+  --bgm-primary-soft: color-mix(in srgb, var(--bgm-primary) 10%, #fff);
+  --bgm-primary-text: color-mix(in srgb, var(--bgm-primary) 62%, #2f2f33);
+  --bgm-primary-deep: color-mix(in srgb, var(--bgm-primary) 72%, #2f2f33);
+  --bgm-on-accent: #fff;
+  --bgm-primary-hover-fill: var(--bgm-primary-deep);
+  --bgm-interactive: #369cf8;
+  --bgm-danger: #c00;
+  --bgm-danger-soft: #fdf1f1;
+  --bgm-danger-border: #e9c4c4;
+  --bgm-success: #4caf50;
+  --bgm-success-border: #cbe3cb;
+  --bgm-warn: #8a6d1f;
+  --bgm-surface: #fff;
+  --bgm-surface-alt: color-mix(in srgb, var(--bgm-primary) 4%, #fff);
+  --bgm-bg: color-mix(in srgb, var(--bgm-primary) 9%, #fff);
+  --bgm-sunken: color-mix(in srgb, var(--bgm-primary) 15%, #fff);
+  --bgm-text: #444;
+  --bgm-text-strong: #333;
+  --bgm-text-muted: #666;
+  --bgm-text-weak: #999;
+  --bgm-text-disabled: #aaa;
+  --bgm-border: color-mix(in srgb, var(--bgm-primary) 36%, #fff);
+  --bgm-border-soft: color-mix(in srgb, var(--bgm-primary) 20%, #fff);
+  --bgm-dotted: color-mix(in srgb, var(--bgm-primary) 30%, #fff);
+  --bgm-input-border: color-mix(in srgb, var(--bgm-primary) 42%, #fff);
+  --bgm-primary-mist: #ffd9d3;
+}

@@ -1,0 +1,2503 @@
+/* 页面容器：撑满对话区并自带滚动 */
+.meView {
+  --me-rose: var(--bgm-primary-text);
+  --me-rose-fill: var(--bgm-primary);
+  --me-line: var(--app-hairline);
+  --me-grey: var(--bgm-text-muted);
+  --me-dim: var(--bgm-text-weak);
+  --me-safe: color-mix(in srgb, var(--bgm-success) 74%, var(--bgm-text-strong));
+  --me-warn: color-mix(in srgb, var(--bgm-danger) 58%, var(--bgm-text-strong));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bgm-surface);
+  color: var(--bgm-text-strong);
+  font: 400 13.5px/1.6 var(--bgm-font);
+  letter-spacing: 0.004em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 滚动页与容器查询基准 */
+.mePage {
+  container: me / inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+/* 抽屉打开时锁住背后滚动 */
+.meView[data-sheet='true'] .mePage {
+  overflow: hidden;
+}
+
+/* 内容列：居中并留出呼吸边距 */
+.meWrap {
+  width: min(1100px, 100% - clamp(44px, 7cqw, 112px));
+  margin: 0 auto;
+  padding: clamp(30px, 4.4cqw, 52px) 0 76px;
+}
+
+/* 标题区 */
+.meHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* 主标题 */
+.meTitle {
+  margin: 0;
+  font: 650 26px/1.4 var(--bgm-font);
+  letter-spacing: -0.026em;
+  color: var(--bgm-text-strong);
+}
+
+/* 顶部工具组 */
+.meTools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+}
+
+/* 最近同步时间 */
+.meStamp {
+  color: var(--me-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 图标按钮 */
+.meIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-control);
+  background: none;
+  color: var(--me-grey);
+  cursor: pointer;
+  transition:
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out),
+    transform 190ms var(--app-ease-out);
+}
+
+/* 图标按钮悬停 */
+.meIconBtn:hover:not(:disabled) {
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+}
+
+/* 图标按钮按下 */
+.meIconBtn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* 图标按钮禁用 */
+.meIconBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 旋转中的图标 */
+.meIconBtn[data-spin='true'] svg {
+  animation: meSpin 0.9s linear infinite;
+}
+
+/* 旋转中的文字按钮图标 */
+.meSoftBtn[data-spin='true'] svg {
+  animation: meSpin 0.9s linear infinite;
+}
+
+/* 危险图标按钮悬停 */
+.meIconBtn[data-danger='true']:hover:not(:disabled) {
+  background: var(--bgm-danger-soft);
+  color: var(--me-warn);
+}
+
+@keyframes meSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* 工具组分隔线 */
+.meDivider {
+  width: 1px;
+  height: 16px;
+  flex: none;
+  background: var(--me-line);
+}
+
+/* 下载器状态胶囊 */
+.meChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--app-hairline-strong);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface);
+  color: var(--bgm-text);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 170ms var(--app-ease-out),
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out);
+}
+
+/* 状态胶囊悬停 */
+.meChip:hover {
+  border-color: color-mix(in srgb, var(--bgm-primary) 34%, transparent);
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+}
+
+/* 状态胶囊里的图标 */
+.meChip svg {
+  color: var(--me-dim);
+}
+
+/* 连接状态圆点 */
+.meChipDot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--me-dim);
+  transition: background 200ms var(--app-ease-out);
+}
+
+/* 已连接圆点 */
+.meChip[data-state='connected'] .meChipDot {
+  background: var(--me-safe);
+}
+
+/* 连接失败圆点 */
+.meChip[data-state='failed'] .meChipDot {
+  background: var(--me-warn);
+}
+
+/* 未配置圆点 */
+.meChip[data-state='off'] .meChipDot {
+  background: var(--bgm-border);
+}
+
+/* 账号头像按钮 */
+.meAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+  font:
+    600 15px/1 Georgia,
+    var(--bgm-font);
+  cursor: pointer;
+  transition:
+    background 170ms var(--app-ease-out),
+    color 170ms var(--app-ease-out);
+}
+
+/* 头像图片铺满 */
+.meAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 头像悬停 */
+.meAvatar:hover {
+  background: color-mix(in srgb, var(--bgm-primary) 22%, transparent);
+}
+
+/* 分类栏与搜索 */
+.meBar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 20px 0 26px;
+  border-bottom: 1px solid var(--me-line);
+}
+
+/* 分类标签组 */
+.meTabs {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(18px, 3cqw, 34px);
+}
+
+/* 单个分类标签 */
+.meTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--me-grey);
+  font: 400 14px/1 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 170ms var(--app-ease-out);
+}
+
+/* 分类计数 */
+.meTab small {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.82;
+}
+
+/* 当前分类 */
+.meTab[aria-selected='true'] {
+  color: var(--me-rose);
+  font-weight: 600;
+}
+
+/* 分类标签悬停 */
+.meTab:hover {
+  color: var(--me-rose);
+}
+
+/* 滑动下划线 */
+.meInk {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: var(--me-ink-width, 0px);
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  color: var(--me-rose);
+  transform: translateX(var(--me-ink-left, 0px));
+  transition:
+    transform 240ms var(--app-ease-out),
+    width 240ms var(--app-ease-out);
+}
+
+/* 搜索框 */
+.meFind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  margin-bottom: 9px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bgm-surface-alt);
+  color: var(--me-dim);
+  transition:
+    background 180ms var(--app-ease-out),
+    border-color 180ms var(--app-ease-out);
+}
+
+/* 搜索框聚焦 */
+.meFind:focus-within {
+  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  background: var(--bgm-surface);
+}
+
+/* 搜索输入 */
+.meFind input {
+  width: 128px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bgm-text);
+  font: 400 12.5px/1 var(--bgm-font);
+  outline: none;
+}
+
+/* 隐藏浏览器自带的清空按钮 */
+.meFind input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* 清空搜索按钮 */
+.meFindClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--me-dim);
+  cursor: pointer;
+}
+
+/* 清空搜索悬停 */
+.meFindClear:hover {
+  color: var(--me-rose);
+}
+
+/* 切分类时内容轻微淡入 */
+.meStage {
+  animation: meStageIn 220ms var(--app-ease-out) both;
+}
+
+@keyframes meStageIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 海报墙栅格 */
+.meGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: clamp(18px, 2.2cqw, 26px);
+  row-gap: 30px;
+}
+
+/* 一张海报 */
+.meTile {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 封面按钮 */
+.mePoster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 13px;
+  background: var(--bgm-surface-alt);
+  box-shadow: var(--app-shadow-card);
+  cursor: pointer;
+  isolation: isolate;
+}
+
+/* 封面圆角跟随容器 */
+.mePoster .vPoster {
+  height: 100%;
+  border-radius: inherit;
+  background: none;
+}
+
+/* 悬停放大封面图 */
+.mePoster:hover .vPoster img,
+.mePoster:focus-visible .vPoster img {
+  transform: scale(1.04);
+}
+
+/* 封面聚焦描边 */
+.mePoster:focus-visible {
+  outline: 2px solid var(--bgm-focus);
+  outline-offset: 3px;
+}
+
+/* 封面内描边 */
+.mePoster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--bgm-text-strong) 8%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* 封面悬停遮罩 */
+.mePosterVeil {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 34px 13px 12px;
+  background: linear-gradient(transparent, rgba(25, 18, 28, 0.76));
+  color: #fff;
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 220ms var(--app-ease-out),
+    transform 290ms var(--app-ease-out);
+}
+
+/* 悬停时露出遮罩 */
+.mePoster:hover .mePosterVeil,
+.mePoster:focus-visible .mePosterVeil {
+  opacity: 1;
+  transform: none;
+}
+
+/* 海报标题 */
+.meName {
+  margin: 11px 0 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bgm-text-strong);
+  font: 600 15px/1.5 var(--bgm-font);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color 160ms var(--app-ease-out);
+}
+
+/* 标题悬停 */
+.meName:hover {
+  color: var(--me-rose);
+}
+
+/* 状态与订阅一行 */
+.meMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 23px;
+  font-size: 12px;
+  color: var(--me-grey);
+}
+
+/* 状态文字或按钮 */
+.meState {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* 有任务时状态可点 */
+button.meState {
+  cursor: pointer;
+}
+
+/* 状态文字省略 */
+.meStateText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 百分比不参与压缩 */
+.meStateNum {
+  flex: none;
+}
+
+/* 状态图标不压缩 */
+.meState svg {
+  flex: none;
+  stroke-width: 2;
+}
+
+/* 下载中语气 */
+.meState[data-tone='active'] {
+  color: var(--me-rose);
+}
+
+/* 已完成语气 */
+.meState[data-tone='done'] {
+  color: var(--me-safe);
+}
+
+/* 失败语气 */
+.meState[data-tone='failed'] {
+  color: var(--me-warn);
+}
+
+/* 订阅按钮 */
+.meSub {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+  padding: 1px 3px;
+  margin-right: -3px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--me-grey);
+  font: 400 12px/1.4 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out);
+}
+
+/* 未订阅的入口用主题色 */
+.meSub[data-on='false'] {
+  color: var(--me-rose);
+}
+
+/* 订阅按钮悬停 */
+.meSub:hover {
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+}
+
+/* 订阅按钮图标 */
+.meSub svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 侧栏收起时给浮动按钮让位 */
+.appFrame[data-sidebar='collapsed'] .meWrap {
+  padding-top: 62px;
+}
+
+/* 通用文字按钮 */
+.mePlain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 31px;
+  padding: 0 11px;
+  border: 1px solid var(--app-hairline-strong);
+  border-radius: 9px;
+  background: var(--bgm-surface);
+  color: var(--bgm-text);
+  font: 400 12.5px/1 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out),
+    border-color 170ms var(--app-ease-out),
+    transform 190ms var(--app-ease-out);
+}
+
+/* 文字按钮悬停 */
+.mePlain:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+}
+
+/* 文字按钮按下 */
+.mePlain:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* 文字按钮禁用 */
+.mePlain:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 主按钮 */
+.mePrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--me-rose-fill);
+  border-radius: 9px;
+  background: var(--me-rose-fill);
+  color: var(--bgm-on-accent);
+  font: 500 13px/1 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 170ms var(--app-ease-out),
+    border-color 170ms var(--app-ease-out),
+    transform 190ms var(--app-ease-out);
+}
+
+/* 主按钮悬停 */
+.mePrimary:hover:not(:disabled) {
+  background: var(--bgm-primary-hover-fill);
+  border-color: var(--bgm-primary-hover-fill);
+}
+
+/* 主按钮按下 */
+.mePrimary:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* 主按钮禁用 */
+.mePrimary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 文字链接按钮 */
+.meLinkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--me-rose);
+  font: 400 12px/1.4 var(--bgm-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* 危险文字按钮 */
+.meDangerText {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--me-warn);
+  font: 400 12px/1.4 var(--bgm-font);
+  cursor: pointer;
+}
+
+/* 危险描边按钮 */
+.meDangerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--me-warn) 46%, transparent);
+  border-radius: 9px;
+  background: var(--bgm-surface);
+  color: var(--me-warn);
+  font: 500 13px/1 var(--bgm-font);
+  cursor: pointer;
+  transition:
+    background 170ms var(--app-ease-out),
+    border-color 170ms var(--app-ease-out);
+}
+
+/* 危险按钮悬停 */
+.meDangerBtn:hover:not(:disabled) {
+  background: var(--bgm-danger-soft);
+}
+
+/* 危险按钮禁用 */
+.meDangerBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 弹窗勾选行 */
+.meCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bgm-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* 勾选框 */
+.meCheck input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--bgm-primary);
+  cursor: pointer;
+}
+
+/* 勾选框禁用 */
+.meCheck input:disabled {
+  cursor: default;
+}
+
+/* 空状态 */
+.meEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 64px 0;
+  color: var(--me-grey);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 空状态文字 */
+.meEmpty p {
+  margin: 0;
+}
+
+/* 区块内空文案 */
+.meEmptyNote {
+  margin: 0;
+  padding: 34px 0;
+  color: var(--me-grey);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 小节说明文字 */
+.meNote {
+  margin: 12px 0 0;
+  color: var(--me-dim);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* 就地错误条 */
+.meInlineError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: var(--me-warn);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* 警告语气错误条 */
+.meInlineError[data-tone='warn'] {
+  color: var(--bgm-warn);
+}
+
+/* 错误条里的操作 */
+.meInlineError button {
+  margin-left: 2px;
+}
+
+/* 就地错误与重试并排 */
+.meInlineBlock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+/* 骨架屏栅格沿用海报墙间距 */
+.meSkeletonTile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 骨架封面 */
+.meSkeletonPoster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 13px;
+  background: linear-gradient(
+    100deg,
+    var(--bgm-surface-alt) 20%,
+    color-mix(in srgb, var(--bgm-primary) 7%, var(--bgm-surface-alt)) 40%,
+    var(--bgm-surface-alt) 60%
+  );
+  background-size: 220% 100%;
+  animation: meShimmer 1.4s ease-in-out infinite;
+}
+
+/* 骨架文字行 */
+.meSkeletonLine {
+  display: block;
+  height: 11px;
+  border-radius: 6px;
+  background: var(--bgm-surface-alt);
+}
+
+/* 短骨架行 */
+.meSkeletonLine[data-short='true'] {
+  width: 52%;
+}
+
+@keyframes meShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* 下载面板 */
+.meQueuePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 下载筛选与添加按钮 */
+.meQueueHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 筛选标签组 */
+.meFilters {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 单个筛选项 */
+.meFilters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--me-grey);
+  font: 400 13px/1 var(--bgm-font);
+  cursor: pointer;
+  transition:
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out);
+}
+
+/* 筛选计数 */
+.meFilters small {
+  color: inherit;
+  font-size: 11.5px;
+  opacity: 0.82;
+}
+
+/* 当前筛选 */
+.meFilters button[data-on='true'] {
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+}
+
+/* 任务列表 */
+.meQueue {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 一条任务 */
+.meTask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 26%) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 2px;
+  border-bottom: 1px solid var(--me-line);
+}
+
+/* 任务信息区 */
+.meTaskMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 任务封面 */
+.meTaskCover {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 62px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--bgm-surface-alt);
+}
+
+/* 任务封面图 */
+.meTaskCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 封面兜底文字 */
+.meTaskFallback {
+  color: var(--me-dim);
+  font: 600 15px/1 var(--bgm-font);
+}
+
+/* 任务文字区 */
+.meTaskText {
+  display: block;
+  min-width: 0;
+}
+
+/* 任务标题 */
+.meTaskText b {
+  display: block;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 任务集数 */
+.meTaskText em {
+  margin-left: 6px;
+  color: var(--me-grey);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* 任务副信息 */
+.meTaskText small {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--me-grey);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 进度区 */
+.meMeter {
+  min-width: 0;
+}
+
+/* 进度文字行 */
+.meMeterText {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+/* 进度状态语气 */
+.meMeterText [data-tone='active'] {
+  color: var(--me-rose);
+}
+
+/* 暂停语气 */
+.meMeterText [data-tone='paused'] {
+  color: var(--me-grey);
+}
+
+/* 完成语气 */
+.meMeterText [data-tone='done'] {
+  color: var(--me-safe);
+}
+
+/* 失败语气 */
+.meMeterText [data-tone='failed'] {
+  color: var(--me-warn);
+}
+
+/* 细进度条 */
+.meBar04 {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bgm-sunken);
+}
+
+/* 进度填充 */
+.meBarFill {
+  display: block;
+  width: var(--me-progress, 0%);
+  height: 100%;
+  border-radius: 4px;
+  background: var(--me-rose-fill);
+  transition: width 560ms var(--app-ease-out);
+}
+
+/* 暂停任务进度条 */
+.meTask[data-tone='paused'] .meBarFill {
+  background: var(--me-dim);
+}
+
+/* 完成状态进度条 */
+.meTask[data-tone='done'] .meBarFill {
+  background: var(--me-safe);
+}
+
+/* 失败说明 */
+.meMeterNote {
+  display: block;
+  margin-top: 6px;
+  color: var(--me-warn);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* 任务操作区 */
+.meOps {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* 描边小按钮 */
+.meSoftBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--app-hairline-strong);
+  border-radius: 9px;
+  background: var(--bgm-surface);
+  color: var(--bgm-text);
+  font: 400 12.5px/1 var(--bgm-font);
+  cursor: pointer;
+  transition:
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out),
+    border-color 170ms var(--app-ease-out);
+}
+
+/* 描边小按钮悬停 */
+.meSoftBtn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+}
+
+/* 等待中的占位 */
+.meWaiting {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--me-dim);
+}
+
+/* 行内错误 */
+.meTaskError {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--me-warn);
+  font-size: 12px;
+}
+
+/* 抽屉根 */
+.meSheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 抽屉遮罩 */
+.meSheetBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(38, 28, 32, 0.22);
+  opacity: 0;
+  transition: opacity 240ms var(--app-ease-out);
+}
+
+/* 抽屉打开时的遮罩 */
+.meSheet[data-shown='true'] .meSheetBackdrop {
+  opacity: 1;
+}
+
+/* 抽屉面板 */
+.meSheetPanel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(495px, 100vw);
+  height: 100dvh;
+  border-radius: 18px 0 0 18px;
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-panel);
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    transform 280ms var(--app-ease-out),
+    opacity 240ms var(--app-ease-out);
+}
+
+/* 抽屉面板入场 */
+.meSheet[data-shown='true'] .meSheetPanel {
+  opacity: 1;
+  transform: none;
+}
+
+/* 抽屉顶栏 */
+.meSheetTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--me-line);
+}
+
+/* 抽屉标题 */
+.meSheetTitle {
+  margin: 0 auto 0 2px;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font: 600 16px/1.4 var(--bgm-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 抽屉正文 */
+.meSheetBody {
+  flex: 1;
+  min-height: 0;
+  padding: 20px 22px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 番剧信息 */
+.meDetail .meIdent {
+  display: grid;
+  grid-template-columns: 93px minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  padding: 2px 0 4px;
+  color: var(--bgm-text-strong);
+}
+
+/* 详情封面播放按钮 */
+.meDetail .meIdentPlay {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bgm-surface-alt);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--bgm-text-strong) 10%, transparent);
+  cursor: pointer;
+  isolation: isolate;
+}
+
+/* 封面图铺满 */
+.meDetail .meIdentPlay img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 小封面首字回退 */
+.meIdentFallback {
+  color: var(--me-dim);
+  font: 600 18px/1 var(--bgm-font);
+}
+
+/* 详情封面首字回退 */
+.meDetail .meIdentFallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 28px;
+}
+
+/* 封面播放遮罩 */
+.meDetail .meIdentPlayText {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 23px 0 9px;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--bgm-text-strong) 88%, transparent) 72%
+  );
+  color: var(--bgm-on-accent);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* 播放入口悬停 */
+.meDetail .meIdentPlay:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+/* 播放入口聚焦 */
+.meDetail .meIdentPlay:focus-visible {
+  outline: 2px solid var(--bgm-primary);
+  outline-offset: 3px;
+}
+
+/* 播放入口禁用 */
+.meDetail .meIdentPlay:disabled {
+  cursor: default;
+}
+
+/* 播放入口加载图标 */
+.meDetail .meIdentPlay[data-spin='true'] svg {
+  animation: meSpin 0.9s linear infinite;
+}
+
+/* 详情文字区 */
+.meDetail .meIdentText {
+  min-width: 0;
+}
+
+/* 年份与条目行 */
+.meDetail .meIdentMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  color: var(--me-grey);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+
+/* 年份 */
+.meDetail .meIdentMeta > span {
+  white-space: nowrap;
+}
+
+/* 条目链接 */
+.meDetail .meIdentLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: inherit;
+  font-size: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* 条目链接悬停 */
+.meDetail .meIdentLink:hover {
+  color: var(--me-rose);
+  text-decoration: underline;
+}
+
+/* 详情标题 */
+.meDetail .meIdentText h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--bgm-text-strong);
+  font: 650 16px/1.46 var(--bgm-font);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+/* 详情动作组 */
+.meDetail .meIdentActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+/* 详情动作按钮 */
+.meDetail .meIdentActions > button {
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bgm-text-strong) 5%, var(--bgm-surface));
+  box-shadow: none;
+  color: var(--bgm-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* 详情主按钮 */
+.meDetail .meIdentActions > .mePrimary {
+  background: var(--me-rose-fill);
+  color: var(--bgm-on-accent);
+  font-weight: 600;
+}
+
+/* 详情动作悬停 */
+.meDetail .meIdentActions > button:hover:not(:disabled) {
+  border: 0;
+  background: color-mix(in srgb, var(--bgm-text-strong) 8%, var(--bgm-surface));
+  color: var(--me-rose);
+}
+
+/* 详情主按钮悬停 */
+.meDetail .meIdentActions > .mePrimary:hover:not(:disabled) {
+  background: var(--bgm-primary-hover-fill);
+  color: var(--bgm-on-accent);
+}
+
+/* 详情动作按下 */
+.meDetail .meIdentActions > button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+/* 检查图标旋转 */
+.meDetail .meIdentActions [data-spin='true'] svg {
+  animation: meSpin 0.9s linear infinite;
+}
+
+/* AGE 在线播放区域 */
+.meAge {
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 10px;
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text);
+  font-size: 12.5px;
+}
+
+/* AGE 状态行 */
+.meAgeStatus {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* AGE 状态图标 */
+.meAgeStatus svg {
+  flex: none;
+  color: var(--me-rose);
+}
+
+/* AGE 标题行 */
+.meAgeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* AGE 标题 */
+.meAgeTitle {
+  color: var(--bgm-text-strong);
+  font-weight: 600;
+}
+
+/* AGE 收起展开 */
+.meAgeToggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--me-rose);
+  font: 400 12px/1.4 var(--bgm-font);
+  cursor: pointer;
+}
+
+/* AGE 提示 */
+.meAgeNote {
+  margin: 8px 0;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* AGE 错误 */
+.meAgeError {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0;
+  color: var(--me-warn);
+  font-size: 12px;
+}
+
+/* AGE 错误图标 */
+.meAgeError svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* AGE 搜索表单 */
+.meAgeForm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+/* AGE 关键词输入 */
+.meAgeInput {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 31px;
+  font-size: 12px;
+}
+
+/* AGE 候选列表 */
+.meAgeList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+/* AGE 单个候选 */
+.meAgeItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 8px;
+  background: var(--bgm-surface);
+  color: var(--bgm-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* AGE 候选悬停 */
+.meAgeItem:hover {
+  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  background: var(--app-primary-veil);
+}
+
+/* AGE 候选标题 */
+.meAgeItemTitle {
+  color: var(--bgm-text-strong);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+/* AGE 候选辅助信息 */
+.meAgeItemMeta {
+  color: var(--bgm-text-muted);
+  font-size: 11.5px;
+}
+
+/* AGE 动作行 */
+.meAgeActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* 订阅摘要 */
+.meSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* 摘要图标 */
+.meSummary svg {
+  flex: none;
+  color: var(--me-rose);
+}
+
+/* 摘要右侧时间 */
+.meSummary small {
+  margin-left: auto;
+  color: var(--me-dim);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+/* 小节标题行 */
+.meDetail .meSectionHead {
+  position: sticky;
+  top: -16px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+  margin: 6px 0 0;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--me-line);
+  background: var(--bgm-surface);
+}
+
+/* 小节标题 */
+.meDetail .meSectionHead h4 {
+  margin: 0;
+  color: var(--bgm-text-strong);
+  font: 600 15px/1.4 var(--bgm-font);
+}
+
+/* 筛选后集数与版本总数 */
+.meDetail .meSectionHead small {
+  display: block;
+  margin-top: 2px;
+  color: var(--me-grey);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* 清除筛选 */
+.meDetail .meClearFilter {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--me-rose);
+  font: 600 12px/1.4 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 清除筛选悬停 */
+.meDetail .meClearFilter:hover {
+  text-decoration: underline;
+}
+
+/* 小节右侧控件 */
+.meDetail .meSectionTools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 下拉框 */
+.meSelect {
+  height: 30px;
+  max-width: 148px;
+  padding: 0 8px;
+  border: 1px solid var(--app-hairline-strong);
+  border-radius: 8px;
+  background: var(--bgm-surface);
+  color: var(--bgm-text);
+  font: 400 12px/1 var(--bgm-font);
+}
+
+/* 详情下拉框 */
+.meDetail .meSelect {
+  min-width: 0;
+  max-width: 148px;
+}
+
+/* 集数导航 */
+.meDetail .mePicker {
+  position: sticky;
+  top: calc(var(--me-res-head-height, 66px) + 6px);
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  padding: 16px 0 10px;
+  overflow-x: auto;
+  background: var(--bgm-surface);
+  scrollbar-width: none;
+}
+
+/* 隐藏集数导航滚动条 */
+.meDetail .mePicker::-webkit-scrollbar {
+  display: none;
+}
+
+/* 集数导航拖动中 */
+.meDetail .mePicker[data-dragging='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* 集数导航拖动中的按钮 */
+.meDetail .mePicker[data-dragging='true'] button {
+  cursor: grabbing;
+}
+
+/* 集数按钮 */
+.meDetail .mePicker button {
+  flex: 0 0 calc((100% - 45px) / 10);
+  padding: 7px 0;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bgm-text-strong) 5%, var(--bgm-surface));
+  color: var(--bgm-text);
+  font: 600 13px/1.6 var(--bgm-font);
+  cursor: pointer;
+}
+
+/* 当前集 */
+.meDetail .mePicker button[aria-pressed='true'] {
+  background: var(--me-rose-fill);
+  color: var(--bgm-on-accent);
+}
+
+/* 集数按钮悬停 */
+.meDetail .mePicker button:hover {
+  color: var(--me-rose);
+}
+
+/* 当前集悬停 */
+.meDetail .mePicker button[aria-pressed='true']:hover {
+  color: var(--bgm-on-accent);
+}
+
+/* 选中组标题行 */
+.meDetail .meSubhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+  color: var(--bgm-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 排序切换 */
+.meDetail .meSortToggle {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--me-rose);
+  font: 600 12px/1.4 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 排序切换悬停 */
+.meDetail .meSortToggle:hover {
+  text-decoration: underline;
+}
+
+/* 输入框 */
+.meInput {
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--app-hairline-strong);
+  border-radius: 9px;
+  background: var(--bgm-surface);
+  color: var(--bgm-text);
+  font: 400 13px/1 var(--bgm-font);
+}
+
+/* 输入聚焦 */
+.meInput:focus-visible,
+.meSelect:focus-visible {
+  border-color: color-mix(in srgb, var(--bgm-primary) 46%, transparent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--app-primary-veil);
+}
+
+/* 资源列表 */
+.meDetail .meReleaseList {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 同集版本行 */
+.meDetail .meVariant {
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--me-line);
+}
+
+/* 最后一行去分隔线 */
+.meDetail .meVariant:last-child {
+  border-bottom: 0;
+}
+
+/* 资源行容器 */
+.meDetail .meReleaseWrap {
+  padding: 1px 0;
+}
+
+/* 单条资源 */
+.meDetail .meRelease {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 0;
+}
+
+/* 空集号占位隐藏 */
+.meDetail .meEp:empty {
+  display: none;
+}
+
+/* 集数 */
+.meDetail .meEp {
+  width: 26px;
+  flex: none;
+  color: var(--bgm-text-strong);
+  font: 650 15px/1 var(--bgm-font);
+}
+
+/* 资源文字区 */
+.meDetail .meReleaseText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 资源标题 */
+.meDetail .meReleaseText b {
+  display: block;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 分辨率 */
+.meDetail .meReleaseText em {
+  margin-left: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bgm-text-strong) 5%, var(--bgm-surface));
+  color: var(--me-grey);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* 资源副信息 */
+.meDetail .meReleaseText small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--me-grey);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 复制磁力按钮 */
+.meDetail .meCopy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--me-grey);
+  cursor: pointer;
+  transition:
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out);
+}
+
+/* 复制按钮悬停 */
+.meDetail .meCopy:hover {
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+}
+
+/* 资源动作按钮 */
+.meDetail .meAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 66px;
+  height: 29px;
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bgm-primary-soft);
+  color: var(--me-rose);
+  font: 500 12px/1 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 170ms var(--app-ease-out),
+    background 170ms var(--app-ease-out);
+}
+
+/* 动作按钮悬停 */
+.meDetail .meAction:hover:not(:disabled) {
+  background: var(--me-rose-fill);
+  color: var(--bgm-on-accent);
+}
+
+/* 动作按钮禁用 */
+.meDetail .meAction:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* 已完成动作 */
+.meDetail .meAction[data-tone='done'] {
+  background: color-mix(in srgb, var(--bgm-success) 10%, var(--bgm-surface));
+  color: var(--me-safe);
+}
+
+/* 下载中动作 */
+.meDetail .meAction[data-tone='active'] {
+  background: color-mix(in srgb, #4174b8 9%, var(--bgm-surface));
+  color: #4174b8;
+}
+
+/* 暂停动作 */
+.meDetail .meAction[data-tone='paused'] {
+  background: color-mix(in srgb, var(--bgm-warn) 10%, var(--bgm-surface));
+  color: var(--bgm-warn);
+}
+
+/* 失败动作 */
+.meDetail .meAction[data-tone='failed'] {
+  background: color-mix(in srgb, var(--me-warn) 9%, var(--bgm-surface));
+  color: var(--me-warn);
+}
+
+/* 资源错误 */
+.meDetail .meReleaseError {
+  margin: 0 0 8px;
+  color: var(--me-warn);
+  font-size: 12px;
+}
+
+/* 资源骨架 */
+.meResSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+}
+
+/* 资源骨架行 */
+.meResSkeletonRow {
+  display: block;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--bgm-surface-alt);
+}
+
+/* 订阅表单 */
+.meFormPanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* 表单顶部番剧信息 */
+.meMini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+/* 小封面 */
+.meMiniCover {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 56px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bgm-surface-alt);
+}
+
+/* 小封面图 */
+.meMiniCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 小封面文字区 */
+.meMiniText {
+  min-width: 0;
+}
+
+/* 小封面标题 */
+.meMiniText b {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 小封面副标题 */
+.meMiniText small {
+  display: block;
+  margin-top: 4px;
+  color: var(--me-grey);
+  font-size: 12px;
+}
+
+/* 模式分段选择器 */
+.meSegment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--bgm-surface-alt);
+}
+
+/* 分段选项 */
+.meSegment button {
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--me-grey);
+  font: 400 13px/1 var(--bgm-font);
+  cursor: pointer;
+  transition:
+    background 180ms var(--app-ease-out),
+    color 180ms var(--app-ease-out),
+    box-shadow 180ms var(--app-ease-out);
+}
+
+/* 选中的分段 */
+.meSegment button[data-on='true'] {
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-chip);
+  color: var(--me-rose);
+  font-weight: 600;
+}
+
+/* 自动下载设置折叠区 */
+.meAuto {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms var(--app-ease-out),
+    opacity 240ms var(--app-ease-out),
+    visibility 260ms var(--app-ease-out);
+}
+
+/* 折叠区展开 */
+.meAutoOpen {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+/* 折叠区内部裁剪 */
+.meAuto > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 双列表单项 */
+.mePair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* 单列表单项 */
+.meField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* 下载范围 */
+.meRange {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+/* 下载范围标题 */
+.meRange b {
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* 范围选项 */
+.meRange label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bgm-text);
+  cursor: pointer;
+}
+
+/* 单选按钮配色 */
+.meRange input[type='radio'] {
+  margin: 0;
+  accent-color: var(--bgm-primary);
+}
+
+/* 起始集数 */
+.meStartField {
+  gap: 8px;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* 起始集数输入宽度 */
+.meStartField .meInput {
+  width: 88px;
+}
+
+/* 关键词折叠区 */
+.meDetails {
+  margin-top: 14px;
+}
+
+/* 折叠区标题 */
+.meDetails summary {
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 匹配预览面板 */
+.mePreview {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--bgm-surface-alt);
+}
+
+/* 预览标题行 */
+.mePreviewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* 预览计数 */
+.mePreviewHead span {
+  color: var(--me-rose);
+  font-size: 12px;
+}
+
+/* 匹配中的计数 */
+.mePreviewHead span[data-busy='true'] {
+  color: var(--me-dim);
+}
+
+/* 预览里的说明 */
+.mePreview .meNote {
+  margin: 6px 0 0;
+}
+
+/* 预览条目 */
+.mePreviewRow {
+  display: block;
+  margin-top: 4px;
+  color: var(--me-grey);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* 预览截断说明 */
+.mePreviewMore {
+  display: block;
+  margin-top: 4px;
+  color: var(--me-dim);
+  font-size: 11.5px;
+}
+
+/* 取消订阅确认 */
+.meConfirm {
+  padding: 14px;
+  border-radius: 11px;
+  background: var(--bgm-surface-alt);
+  font-size: 13px;
+}
+
+/* 确认文案 */
+.meConfirm p {
+  margin: 0 0 12px;
+  line-height: 1.7;
+}
+
+/* 确认操作 */
+.meConfirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 表单底部操作 */
+.meFormFoot {
+  position: sticky;
+  bottom: -26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: auto -22px -26px;
+  padding: 13px 22px;
+  border-top: 1px solid var(--me-line);
+  background: var(--bgm-surface);
+}
+
+/* 表单右侧按钮组 */
+.meFormButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 选择番剧列表 */
+.meChoose {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 选择番剧的一行 */
+.meChooseRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms var(--app-ease-out);
+}
+
+/* 选择行悬停 */
+.meChooseRow:hover {
+  background: var(--bgm-surface-alt);
+}
+
+/* 选择行封面 */
+.meChooseCover {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 50px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--bgm-surface-alt);
+}
+
+/* 选择行封面图 */
+.meChooseCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 选择行文字区 */
+.meChooseText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 选择行标题 */
+.meChooseText b {
+  display: block;
+  overflow: hidden;
+  color: var(--bgm-text-strong);
+  font-size: 13.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 选择行副标题 */
+.meChooseText small {
+  display: block;
+  margin-top: 3px;
+  color: var(--me-grey);
+  font-size: 12px;
+}
+
+/* 选择行箭头 */
+.meChooseRow svg {
+  flex: none;
+  color: var(--me-dim);
+}
+
+/* 窄容器：四列 */
+@container me (max-width: 960px) {
+  /* 窄容器海报墙四列 */
+  .meGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 中等宽度：三列与简化工具组 */
+@container me (max-width: 780px) {
+  /* 中等宽度内容列 */
+  .meWrap {
+    width: calc(100% - 48px);
+  }
+
+  /* 中等宽度海报墙三列 */
+  .meGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* 隐藏同步时间与分隔线 */
+  .meStamp,
+  .meDivider {
+    display: none;
+  }
+
+  /* 压缩任务栅格 */
+  .meTask {
+    grid-template-columns: minmax(0, 1fr) 128px auto;
+    gap: 10px;
+  }
+}
+
+/* 窄容器：两列与换行分类栏 */
+@container me (max-width: 600px) {
+  /* 窄容器内容列 */
+  .meWrap {
+    width: calc(100% - 32px);
+    padding-top: 24px;
+  }
+
+  /* 窄容器海报墙两列 */
+  .meGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    row-gap: 22px;
+  }
+
+  /* 分类栏换行 */
+  .meBar {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 20px;
+    border-bottom: 0;
+  }
+
+  /* 分类标签铺满一行 */
+  .meTabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    border-bottom: 1px solid var(--me-line);
+  }
+
+  /* 窄屏分类字号 */
+  .meTab {
+    height: 42px;
+    font-size: 13px;
+  }
+
+  /* 搜索框独占一行 */
+  .meFind {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  /* 搜索输入自适应 */
+  .meFind input {
+    width: auto;
+    flex: 1;
+  }
+
+  /* 窄屏标题字号 */
+  .meTitle {
+    font-size: 21px;
+  }
+
+  /* 隐藏胶囊文字 */
+  .meChipText {
+    display: none;
+  }
+
+  /* 压缩胶囊内边距 */
+  .meChip {
+    padding: 0 9px;
+  }
+
+  /* 任务改两行，避免动作被挤成两行 */
+  .meTask {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 14px 0;
+  }
+
+  /* 进度独占第二行 */
+  .meMeter {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-left: 54px;
+  }
+
+  /* 操作区固定在首行右侧 */
+  .meOps {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    align-self: center;
+  }
+
+  /* 筛选标签压缩 */
+  .meFilters button {
+    padding: 0 9px;
+    font-size: 12.5px;
+  }
+
+  /* 添加下载按钮压缩 */
+  .meQueueHead .mePrimary {
+    padding: 0 11px;
+  }
+}
+
+/* 小海报：隐藏状态图标 */
+@container (max-width: 154px) {
+  /* 隐藏状态图标 */
+  .meTile .meState svg {
+    display: none;
+  }
+
+  /* 小海报字号 */
+  .meTile .meMeta,
+  .meTile .meSub {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* 全屏抽屉 */
+  .meSheetPanel {
+    width: 100vw;
+    border-radius: 0;
+  }
+
+  /* 抽屉内边距 */
+  .meSheetBody {
+    padding: 16px 16px 24px;
+  }
+
+  /* 顶栏内边距 */
+  .meSheetTop {
+    padding: 12px 14px;
+  }
+
+  /* 表单底栏对齐正文 */
+  .meFormFoot {
+    bottom: -24px;
+    margin: 18px -16px -24px;
+    padding: 12px 16px;
+  }
+}
+
+@media (max-width: 470px) {
+  /* 资源行压缩 */
+  .meDetail .meRelease {
+    gap: 3px;
+  }
+
+  /* 集数导航间距压缩 */
+  .meDetail .mePicker {
+    gap: 3px;
+  }
+
+  /* 集数按钮保持十格 */
+  .meDetail .mePicker button {
+    flex-basis: calc((100% - 27px) / 10);
+  }
+
+  /* 资源动作最小宽度 */
+  .meDetail .meAction {
+    min-width: 56px;
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 455px) {
+  /* 窄屏详情信息区 */
+  .meDetail .meIdent {
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 11px;
+    padding: 2px 0;
+  }
+
+  /* 窄屏年份与条目行 */
+  .meDetail .meIdentMeta {
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  /* 窄屏详情标题 */
+  .meDetail .meIdentText h3 {
+    font-size: 14px;
+  }
+
+  /* 窄屏动作间距 */
+  .meDetail .meIdentActions {
+    gap: 4px;
+  }
+
+  /* 窄屏动作等分 */
+  .meDetail .meIdentActions > button {
+    flex: 1 1 0;
+    padding: 0 3px;
+    font-size: 11px;
+  }
+}

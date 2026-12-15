@@ -1,0 +1,640 @@
+/* 思考强度锚点 */
+.thinkingAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* 思考强度触发器 */
+.thinkingTrigger {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0;
+  font: var(--app-font-sub);
+  white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: var(--bgm-text-muted);
+  transition: color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 触发器悬停 */
+.thinkingTrigger:hover:not(:disabled) {
+  color: var(--bgm-primary-text);
+}
+
+/* 触发器禁用：无可用级别 */
+.thinkingTrigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 思考强度菜单 */
+.thinkingMenu {
+  background: var(--bgm-surface);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 100;
+  min-width: 190px;
+  padding: var(--app-space-4);
+  color: var(--bgm-text);
+  overflow: hidden;
+  transform-origin: bottom right;
+  animation: app-popup-in var(--app-dur-base) var(--app-ease-spring-soft) both;
+}
+
+/* 菜单材质层 */
+.menuMaterial {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--bgm-surface);
+  backdrop-filter: var(--app-glass-blur);
+  box-shadow: 0 0 0 0.5px var(--app-hairline);
+  opacity: 0;
+}
+
+/* 菜单可视区 */
+.menuViewport {
+  max-height: min(360px, calc(100vh - 96px));
+  overflow-y: auto;
+  --app-scrollbar-width: 6px;
+  --app-scrollbar-track-margin: 12px;
+}
+
+/* 菜单小标题 */
+.menuLabel {
+  padding: var(--app-space-6) 8px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-weak);
+}
+
+/* 菜单分隔线 */
+.menuSeparator {
+  height: 0.5px;
+  margin: 3px 2px;
+  border-top: 1px solid var(--bgm-border-soft);
+  background: var(--app-hairline);
+}
+
+/* 菜单项 */
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: var(--app-space-6) 8px;
+  border: 0;
+  background: transparent;
+  color: var(--bgm-text);
+  font: var(--app-font-sub);
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--app-radius-control);
+  transition: background var(--app-dur-instant) var(--app-ease-out);
+}
+
+/* 菜单项悬停（不含选中项） */
+.menuItem:hover:not(:disabled):not(.selected) {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-primary-text);
+}
+
+/* 菜单项焦点环 */
+.menuItem:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 菜单项禁用态 */
+.menuItem:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 菜单项右侧提示 */
+.menuItem .hint {
+  margin-left: auto;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-sub);
+  font-family: var(--bgm-mono);
+}
+
+/* 统计底栏 */
+.statsDock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: var(--app-space-6) 0 2px;
+  font: var(--app-font-note);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+}
+
+/* 读数锚点 */
+.statsAnchor {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+/* 触发条：常态无底无描边 */
+.statsPill,
+.contextTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-6);
+  max-width: 100%;
+  padding: 4px 9px;
+  font: var(--app-font-note);
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--bgm-r-pill);
+  background: none;
+  color: var(--bgm-text-muted);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    background var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 胶囊图标 */
+.statsPill svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* 触发条悬停与展开 */
+.statsPill:hover,
+.statsPill[aria-expanded='true'],
+.contextTrigger:hover,
+.contextTrigger[aria-expanded='true'] {
+  border-color: var(--app-hairline);
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text);
+}
+
+/* 胶囊读数 */
+.statsLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 读数分隔点 */
+.statsSep {
+  margin: 0 var(--app-space-6);
+  opacity: 0.55;
+}
+
+/* 上下文环锚点 */
+.contextAnchor {
+  flex: none;
+}
+
+/* 占用告警态 */
+.contextTrigger[data-warn='true'] {
+  color: var(--bgm-warn);
+}
+
+/* 圆环底轨 */
+.contextTrack {
+  fill: none;
+  stroke: var(--bgm-border);
+  stroke-width: 2;
+}
+
+/* 圆环填充 */
+.contextFill {
+  fill: none;
+  stroke: var(--bgm-text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--bgm-primary) 28%, transparent));
+  transition: stroke-dasharray var(--app-dur-slow) var(--app-ease-out);
+}
+
+/* 告警时环色 */
+.contextTrigger[data-warn='true'] .contextFill {
+  stroke: var(--bgm-warn);
+}
+
+/* 统计浮层 */
+.statsPanel {
+  position: fixed;
+  z-index: 1100;
+  box-sizing: border-box;
+  padding: var(--app-space-12);
+  background: var(--bgm-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--bgm-border);
+  box-shadow: var(--app-shadow-card);
+  transform-origin: bottom center;
+  animation: app-popup-in var(--app-dur-base) var(--app-ease-spring-soft) both;
+  font: var(--app-font-note);
+  line-height: 18px;
+  color: var(--bgm-text-muted);
+  cursor: default;
+}
+
+/* 浮层内容区 */
+.statsPanelBody {
+  position: relative;
+}
+
+/* 浮层标题行 */
+.statsTitle {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bgm-border-soft);
+  font-weight: 700;
+  color: var(--bgm-text-strong);
+}
+
+/* 标题左侧 */
+.statsTitleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-6);
+  min-width: 0;
+}
+
+/* 标题图标 */
+.statsTitleLabel svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* 标题右侧数值 */
+.statsTitleValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--bgm-text-strong);
+}
+
+/* 明细列表 */
+.statsRows {
+  margin: 0;
+}
+
+/* 明细一行 */
+.statsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 0;
+}
+
+/* 明细名称 */
+.statsRow dt {
+  color: var(--bgm-text-muted);
+}
+
+/* 明细数值 */
+.statsRow dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--bgm-text-strong);
+}
+
+/* 上下文浮层 */
+.contextPanel {
+  width: min(264px, calc(100vw - 24px));
+}
+
+/* 浮层头部 */
+.contextHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-6);
+}
+
+/* 头部标题 */
+.contextHeadline {
+  color: var(--bgm-text-strong);
+}
+
+/* 头部百分比 */
+.contextPercent {
+  font-weight: 700;
+  color: var(--bgm-text-strong);
+}
+
+/* 头部用量数字 */
+.contextFigures {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--bgm-text-muted);
+}
+
+/* 占用条 */
+.contextBar {
+  display: flex;
+  height: 4px;
+  margin: var(--app-space-10) 0 2px;
+  border-radius: var(--bgm-r-pill);
+  overflow: hidden;
+  background: var(--bgm-border-soft);
+}
+
+/* 占用条填充 */
+.contextSegment {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 1px;
+  background: var(--bgm-primary);
+  width: var(--context-width, 0%);
+  transition: width var(--app-dur-slow) var(--app-ease-out);
+}
+
+/* 告警时占用条 */
+.contextSegment[data-warn='true'] {
+  background: var(--bgm-danger);
+}
+
+/* 输入区座位 */
+.appSeat {
+  padding: var(--app-space-6) 24px 18px;
+}
+
+/* 接管卡位置 */
+.appCardSeat {
+  display: block;
+}
+
+/* 输入卡栈 */
+.appComposerStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-8);
+  width: 100%;
+  max-width: min(calc(100cqw - 48px), clamp(680px, 64cqw, 900px));
+  margin-inline: auto;
+}
+
+/* 输入卡的玻璃边框 */
+.appGlow {
+  width: 100%;
+  border-radius: var(--app-radius-float);
+  --card-bg-css: var(--app-glass-fill);
+  -webkit-backdrop-filter: var(--app-glass-blur);
+  backdrop-filter: var(--app-glass-blur);
+}
+
+/* 卡外读数行 */
+.appComposerDock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-12);
+  padding: 0 var(--app-space-4);
+}
+
+/* 玻璃内层：让候选浮层溢出可见 */
+.appGlow .pointerGlowInner {
+  overflow: visible;
+}
+
+/* 输入卡 */
+.appComposerCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--app-radius-float);
+}
+
+/* 输入卡聚焦 */
+.appComposerCard:focus-within {
+  box-shadow: 0 0 0 3px var(--app-primary-veil);
+}
+
+/* 输入区滚动容器 */
+.appComposerScroll {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px 0;
+}
+
+/* 输入框 */
+.appComposerInput {
+  field-sizing: content;
+  width: 100%;
+  min-height: 24px;
+  max-height: 220px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bgm-text-strong);
+  font: var(--app-font-body);
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+}
+
+/* 输入框占位 */
+.appComposerInput::placeholder {
+  color: var(--bgm-text-weak);
+}
+
+/* 输入卡底部行 */
+.appComposerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: var(--app-space-6) var(--app-space-10) var(--app-space-6) 14px;
+}
+
+/* 左侧提示区 */
+.appComposerTools {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-10);
+  min-width: 0;
+}
+
+/* 快捷键提示 */
+.appComposerHint {
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 参数错误提示 */
+.appComposerProblem {
+  padding: 3px 9px;
+  border: 1px solid var(--bgm-danger-border);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+  font: var(--app-font-note);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 右侧按钮区 */
+.appComposerTrailing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* 发送与停止按钮 */
+.appSendButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-primary-deep);
+  color: var(--bgm-on-accent);
+  cursor: pointer;
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out),
+    transform var(--app-dur-instant) var(--app-ease-out);
+}
+
+/* 发送按钮悬停 */
+.appSendButton:hover:not(:disabled) {
+  background: var(--bgm-primary);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--bgm-primary) 45%, transparent);
+}
+
+/* 发送按钮按下 */
+.appSendButton:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* 发送按钮禁用 */
+.appSendButton:disabled {
+  background: var(--bgm-border);
+  color: var(--bgm-primary-text);
+  cursor: not-allowed;
+}
+
+/* 发送按钮图标 */
+.appSendButton svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* 发送按钮焦点环 */
+.appSendButton:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 命令候选浮层 */
+.appComposerPopup {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  max-height: min(320px, 46vh);
+  padding: var(--app-space-4);
+  overflow-y: auto;
+  transform-origin: bottom center;
+  animation: app-popup-in var(--app-dur-base) var(--app-ease-spring) both;
+}
+
+@keyframes app-popup-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 候选分组标题 */
+.appPopupSection {
+  padding: var(--app-space-6) 8px;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+  letter-spacing: 0.04em;
+}
+
+/* 候选项 */
+.appPopupItem {
+  display: flex;
+  align-items: baseline;
+  gap: var(--app-space-10);
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--app-radius-control);
+  background: transparent;
+  color: var(--bgm-text);
+  font: var(--app-font-sub);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--app-dur-instant) var(--app-ease-out);
+}
+
+/* 候选项高亮 */
+.appPopupItem[data-active='true'] {
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 候选项说明 */
+.appPopupItem .hint {
+  margin-left: auto;
+  color: var(--bgm-text-weak);
+  font: var(--app-font-note);
+}
+
+/* 思考触发器焦点环 */
+.thinkingTrigger:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 菜单项选中态 */
+.menuItem.selected {
+  background: color-mix(in srgb, var(--bgm-primary) 18%, var(--bgm-surface));
+  color: var(--bgm-primary-text);
+  font-weight: 700;
+}
+
+/* 胶囊焦点环 */
+.statsPill:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 上下文环焦点环 */
+.contextTrigger:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}

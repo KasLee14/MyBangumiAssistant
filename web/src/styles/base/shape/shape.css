@@ -1,0 +1,27 @@
+/* 圆角半径令牌 */
+:root {
+  --bgm-r-sm: 8px;
+  --bgm-r-md: 10px;
+  --bgm-r-lg: 14px;
+  --bgm-r-tag: 18px;
+  --bgm-r-pill: 999px;
+  --app-radius-cell: var(--bgm-r-sm);
+  --app-radius-control: var(--bgm-r-md);
+  --app-radius-panel: var(--bgm-r-lg);
+  --app-radius-float: var(--bgm-r-tag);
+  --app-radius-card: 20px;
+}
+
+@supports (corner-shape: superellipse(1.4)) {
+  /* 超椭圆曲率令牌（浏览器支持时） */
+  :root {
+    --dsw-corner-shape: superellipse(1.4);
+  }
+
+  /* 全局应用曲率 */
+  *,
+  *::before,
+  *::after {
+    corner-shape: var(--dsw-corner-shape);
+  }
+}

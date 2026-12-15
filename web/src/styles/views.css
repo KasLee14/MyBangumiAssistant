@@ -1,0 +1,2436 @@
+/* 视图头 */
+.vCalHead {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+
+/* 视图头标题 */
+.vCalHeadTitle {
+  margin: 0;
+  font: 600 17px/1.5 var(--bgm-font);
+  letter-spacing: var(--app-tracking-title);
+  color: var(--bgm-text-strong);
+}
+
+/* 弱化文本 */
+.vMuted {
+  color: var(--bgm-text-weak);
+}
+
+/* 段落文本 */
+.vProse {
+  font: var(--app-font-sub);
+  line-height: var(--app-line-base);
+  color: var(--bgm-text);
+}
+
+/* 封面框 */
+.vPoster {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  border-radius: var(--app-radius-cell);
+  background: linear-gradient(150deg, var(--bgm-primary-soft), var(--bgm-sunken));
+  color: var(--bgm-text-weak);
+  user-select: none;
+}
+
+/* 封面图片 */
+.vPoster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--app-dur-slower) var(--app-ease-out);
+}
+
+/* 封面加载中转圈 */
+.vPosterSpin {
+  width: min(18px, 46%);
+  aspect-ratio: 1 / 1;
+  border: 2px solid color-mix(in srgb, var(--bgm-primary) 22%, transparent);
+  border-top-color: var(--bgm-primary);
+  border-radius: 50%;
+  animation: vPosterSpin 0.8s linear infinite;
+}
+
+@keyframes vPosterSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* 封面兜底文案 */
+.vPosterNote {
+  max-width: 100%;
+  padding: 2px;
+  font: var(--app-font-note);
+  line-height: 1.2;
+  color: var(--bgm-text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* 缩略图 */
+.vThumb {
+  width: 26px;
+  border-radius: 5px;
+}
+
+/* 缩略图兜底文案 */
+.vThumb .vPosterNote {
+  font-size: 9px;
+}
+
+/* 无图时的描边 */
+.vPoster[data-empty='1'] {
+  box-shadow: inset 0 0 0 1px var(--bgm-border-soft);
+}
+
+/* 类型标签：完整文案 */
+.vTypeTag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 8px;
+  font: var(--app-font-tiny);
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  border: 1px solid color-mix(in srgb, var(--bgm-primary) 26%, transparent);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  white-space: nowrap;
+}
+
+/* 书籍标签配色 */
+.vTypeTag[data-type='1'] {
+  border-color: #c9dbf7;
+  background: #eef4ff;
+  color: #3b6fd4;
+}
+
+/* 音乐标签配色 */
+.vTypeTag[data-type='3'] {
+  border-color: #c6e6d4;
+  background: #eefaf3;
+  color: #2f8a5b;
+}
+
+/* 游戏标签配色 */
+.vTypeTag[data-type='4'] {
+  border-color: #ddd0f5;
+  background: #f5f0ff;
+  color: #6f4bd0;
+}
+
+/* 三次元标签配色 */
+.vTypeTag[data-type='6'] {
+  border-color: #f0dcc0;
+  background: #fff5e8;
+  color: #a8702a;
+}
+
+/* 评分数字 */
+.vScore {
+  font: 500 12px/1.5 var(--bgm-mono);
+  font-weight: 700;
+  color: var(--bgm-primary-text);
+  letter-spacing: var(--app-tracking-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 评分加重 */
+.vScore[data-strong='1'] {
+  font-size: 15px;
+}
+
+/* 评分条 */
+.vScoreBar {
+  display: inline-block;
+  width: 52px;
+  height: 4px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-sunken);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+/* 评分条填充 */
+.vScoreBar > span {
+  width: var(--barW, 0);
+  display: block;
+  height: 100%;
+  border-radius: var(--bgm-r-pill);
+  background: linear-gradient(90deg, var(--bgm-primary-mist), var(--bgm-primary));
+}
+
+/* 排名标签：无底无框，只留字 */
+.vRankTag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 排名标签的字样：弱色小字 */
+.vRankTagLabel {
+  font: 500 9px/1 var(--bgm-font);
+  letter-spacing: 0.06em;
+  color: var(--bgm-text-weak);
+}
+
+/* 排名标签的数字：主色等宽，与字样同基线 */
+.vRankTagNum {
+  font: 700 12px/1 var(--bgm-mono);
+  letter-spacing: 0;
+  color: var(--bgm-primary);
+}
+
+/* 五星评分 */
+.vStars {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* 星星底排：空位 */
+.vStarsRow {
+  color: var(--bgm-border);
+  white-space: nowrap;
+}
+
+/* 星星覆盖排：按分值裁切 */
+.vStarsFill {
+  position: absolute;
+  inset: 0;
+  width: var(--starsW, 0);
+  overflow: hidden;
+  color: var(--bgm-primary);
+}
+
+/* 关系标签 */
+.vRel {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  font: var(--app-font-tiny);
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+/* 元信息行 */
+.vMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+  min-width: 0;
+}
+
+/* 元信息分隔点 */
+.vDot {
+  color: var(--bgm-text-weak);
+}
+
+/* 站点外链行 */
+.vSrcRow {
+  margin-top: 7px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
+
+/* 站点外链 */
+.vSrc {
+  color: var(--bgm-primary-text);
+}
+
+/* 悬停站点外链下划线 */
+.vSrc:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 相邻区块间距 */
+.vSection + .vSection {
+  margin-top: 14px;
+}
+
+/* 区块标题 */
+.vSectionTitle {
+  margin-bottom: 7px;
+  font: 600 12px/1.5 var(--bgm-font);
+  color: var(--bgm-text-muted);
+  letter-spacing: 0.02em;
+}
+
+/* 区块说明 */
+.vSectionNote {
+  margin-top: 7px;
+  font: var(--app-font-note);
+  line-height: 1.6;
+  color: var(--bgm-text-weak);
+}
+
+/* 正文里等待展示标记的轻提示 */
+.showPending {
+  margin: 10px 0 2px;
+  font: var(--app-font-note);
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--bgm-primary-text) 48%, var(--bgm-text-muted));
+  animation: showPendingBreathe 1.2s ease-in-out infinite alternate;
+}
+
+/* 疑似前缀阶段的省略号 */
+.showPendingDots {
+  letter-spacing: 0.18em;
+}
+
+@keyframes showPendingBreathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动效：等待提示不再呼吸 */
+  .showPending {
+    animation: none;
+  }
+}
+
+/* 键值表 */
+.vKv {
+  margin: 0;
+}
+
+/* 键值行 */
+.vKvRow {
+  display: flex;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px dashed var(--bgm-border-soft);
+  font: var(--app-font-sub);
+}
+
+/* 末行键值去下边框 */
+.vKvRow:last-child {
+  border-bottom: 0;
+}
+
+/* 键值行键 */
+.vKvRow dt {
+  flex: none;
+  width: 5.2em;
+  color: var(--bgm-text-weak);
+  overflow-wrap: anywhere;
+}
+
+/* 键值行值 */
+.vKvRow dd {
+  flex: 1;
+  min-width: 0;
+  color: var(--bgm-text);
+  overflow-wrap: anywhere;
+  font: var(--app-font-body);
+}
+
+/* 信息对 */
+.vIbPair {
+  display: block;
+}
+
+/* 条形分布 */
+.vDetailBars {
+  display: grid;
+  gap: 2px;
+}
+
+/* 条形行 */
+.vBarRow {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-10);
+  padding: 4px 0;
+  font: var(--app-font-note);
+}
+
+/* 条形标签 */
+.vBarLabel {
+  flex: none;
+  width: 40px;
+  text-align: right;
+  font-family: var(--bgm-mono);
+  color: var(--bgm-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 条形轨道 */
+.vBarTrack {
+  flex: 1;
+  height: 9px;
+  border-radius: var(--bgm-r-pill);
+  background: color-mix(in srgb, var(--bgm-border-soft) 55%, transparent);
+  overflow: hidden;
+}
+
+/* 条形填充 */
+.vBarFill {
+  width: var(--barW, 0);
+  display: block;
+  height: 100%;
+  border-radius: var(--bgm-r-pill);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bgm-primary) 60%, var(--bgm-primary-mist)),
+    var(--bgm-primary)
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--bgm-primary) 45%, transparent);
+}
+
+/* 条形数值 */
+.vBarValue {
+  flex: none;
+  width: 52px;
+  text-align: right;
+  font-family: var(--bgm-mono);
+  color: var(--bgm-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 空态 */
+.vEmpty {
+  margin: 0;
+  padding: 16px 12px;
+  border: 1px dashed var(--app-hairline-strong);
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface-sunken);
+  font: var(--app-font-note);
+  line-height: 1.6;
+  text-align: center;
+  color: var(--bgm-text-muted);
+}
+
+/* 空态提示 */
+.vEmpty span {
+  display: block;
+  margin-top: 4px;
+  color: var(--bgm-text-weak);
+}
+
+/* 相邻分组间距 */
+.vGroup + .vGroup {
+  margin-top: 14px;
+}
+
+/* 分组标题 */
+.vGroupTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  font: 600 13px/1.5 var(--bgm-font);
+  color: var(--bgm-text-strong);
+}
+
+/* 分组计数 */
+.vGroupCount {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  font: var(--app-font-tiny);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 分组说明 */
+.vGroupNote {
+  margin: -2px 0 7px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
+
+/* 条目行链接 */
+.vCollLineLink {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 悬停主标题变色 */
+.vCollLineLink:hover .vCollTitleMain {
+  color: var(--bgm-primary);
+}
+
+/* 主标题 */
+.vCollTitleMain {
+  color: var(--bgm-text-strong);
+}
+
+/* 原名 */
+.vCollTitleCn {
+  margin-left: 6px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+/* 条目行元信息 */
+.vLineMeta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 卡片网格 */
+.vGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--app-space-12);
+}
+
+/* 卡片 */
+.vCard {
+  min-width: 0;
+}
+
+/* 卡片链接 */
+.vCardLink {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--app-radius-panel);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-raised);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out),
+    transform var(--app-dur-base) var(--app-ease-spring);
+}
+
+/* 卡片链接：悬停 */
+.vCardLink:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--bgm-primary) 38%, transparent);
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 悬停标题变色 */
+.vCardLink:hover .vCardName {
+  color: var(--bgm-primary);
+}
+
+/* 卡片链接：按下回落 */
+.vCardLink:active {
+  transform: translateY(0) scale(0.995);
+  box-shadow: var(--app-shadow-raised);
+}
+
+/* 卡片封面叠层容器 */
+.vCardCover {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+/* 卡片正文 */
+.vCardBody {
+  display: flex;
+  flex-direction: column;
+  padding: var(--app-space-6) var(--app-space-12) var(--app-space-12);
+}
+
+/* 卡片标题 */
+.vCardName {
+  font: var(--app-font-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--bgm-text-strong);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.45;
+}
+
+/* 标题预留两行 */
+.vCardName[data-lines='2'] {
+  min-height: calc(1.45em * 2);
+}
+
+/* 卡片原名 */
+.vCardCn {
+  margin-top: 2px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 卡片评分角标：右上白底胶囊 */
+.vCardBadge {
+  position: absolute;
+  top: var(--app-space-8);
+  right: var(--app-space-8);
+  padding: 3px var(--app-space-8);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 12%),
+    0 4px 10px rgb(0 0 0 / 16%);
+  font: 700 14px/1 var(--bgm-mono);
+  color: var(--bgm-primary-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 卡片排名角标：左下白底 */
+.vCardRank {
+  position: absolute;
+  left: var(--app-space-12);
+  bottom: var(--app-space-12);
+  padding: 4px 9px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 12%),
+    0 4px 10px rgb(0 0 0 / 14%);
+  font: 600 10px/1.4 var(--bgm-font);
+  color: var(--bgm-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 头像砖网格：六列铺开 */
+.vTileGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 头像砖 */
+.vTile {
+  display: block;
+  min-width: 0;
+}
+
+/* 头像砖链接 */
+.vTileLink {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* 头像砖名称 */
+.vTileName {
+  font: 600 12px/1.4 var(--bgm-font);
+  color: var(--bgm-text-strong);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* 悬停名称变色 */
+.vTileLink:hover .vTileName {
+  color: var(--bgm-primary);
+}
+
+/* 悬停放大封面 */
+.vTileLink:hover .vPoster img {
+  transform: scale(1.045);
+}
+
+/* 头像砖副行 */
+.vTileMeta {
+  font: 11px/1.4 var(--bgm-font);
+  color: var(--bgm-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 竖版封面框 */
+.vPortrait {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+}
+
+/* 竖版封面：顶部对齐裁切 */
+.vPoster[data-align='top'] img {
+  object-position: 50% 0;
+}
+
+@media (max-width: 640px) {
+  /* 头像砖网格：四列铺开 */
+  .vTileGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 卡行列表 */
+.vRowCards {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 卡行：清单行只用底线分隔 */
+.vRowCard {
+  border-bottom: 1px solid var(--app-hairline);
+  transition: background-color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 卡行悬停：淡底 */
+.vRowCard:hover {
+  background: color-mix(in srgb, var(--bgm-primary) 6%, transparent);
+}
+
+/* 卡行链接：横向排布 */
+.vRowCardLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+}
+
+/* 卡行封面宽度 */
+.vRowCardLink > .vPoster {
+  width: 34px;
+  border-radius: 5px;
+}
+
+/* 卡行正文 */
+.vRowCardBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 卡行名称 */
+.vRowCardName {
+  font: 600 13px/1.4 var(--bgm-font);
+  color: var(--bgm-text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 卡行中文名 */
+.vRowCardCn {
+  font: 11px/1.5 var(--bgm-font);
+  color: var(--bgm-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 卡行评分块 */
+.vRowCardScore {
+  flex: none;
+  width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+/* 卡行评分数字 */
+.vRowCardScore .vScore {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* 卡行评分条铺满 */
+.vRowCardScore .vScoreBar {
+  width: 100%;
+}
+
+/* 卡行排名：全灰小字 */
+.vRowCardRank {
+  font: 10px/1.4 var(--bgm-mono);
+  color: var(--bgm-text-weak);
+}
+
+/* 人物统计与统计网格 */
+.vStatGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+/* 收藏构成：按可用宽度自适应列数 */
+.vStatGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+  gap: 6px;
+}
+
+/* 收藏构成数值：缩小到五档同排 */
+.vStatGrid b {
+  font-size: 17px;
+}
+
+/* 日历网格 */
+.vCalGrid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(118px, 1fr);
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+/* 日历列 */
+.vCalCol {
+  min-width: 0;
+}
+
+/* 日历日头 */
+.vCalDay {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--bgm-border-soft);
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
+
+/* 日历日头集数 */
+.vCalDay b {
+  font: 600 13px/1.4 var(--bgm-mono);
+  color: var(--bgm-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 日历清单 */
+.vCalList {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 6px;
+}
+
+/* 日历卡 */
+.vCalCard {
+  min-width: 0;
+}
+
+/* 日历卡链接：无壳，只纵向排布 */
+.vCalLink {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 日历卡悬停：标题转主色 */
+.vCalLink:hover .vCalName {
+  color: var(--bgm-primary-text);
+}
+
+/* 日历封面：定位基准，flex 消除行盒间隙 */
+.vCalCover {
+  position: relative;
+  display: flex;
+  width: 100%;
+  line-height: 0;
+}
+
+/* 日历名称 */
+.vCalName {
+  font: var(--app-font-tiny);
+  line-height: 1.45;
+  color: var(--bgm-text);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* 日历评分：封面右下角白底胶囊 */
+.vCalScore {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 2px 6px;
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+  font: 600 10px/1.4 var(--bgm-mono);
+  color: var(--bgm-primary-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 详情名称 */
+.vDetailName {
+  font: 600 18px/1.4 var(--bgm-font);
+  letter-spacing: var(--app-tracking-title);
+  color: var(--bgm-text-strong);
+}
+
+/* 详情事实行 */
+.vDetailFacts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+/* 详情简介 */
+.vDetailSummary {
+  font: var(--app-font-sub);
+  line-height: var(--app-line-base);
+  color: var(--bgm-text);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+/* 详情分栏 */
+.vDetailPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+/* 详情两列 */
+.vDetailColMain,
+.vDetailColSide {
+  min-width: 0;
+}
+
+/* 详情侧列 */
+.vDetailColSide {
+  padding-left: 18px;
+  border-left: 1px solid var(--bgm-border-soft);
+}
+
+/* 详情头行 */
+.vDetailHeaderRow {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 13px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+
+/* 详情头信息列 */
+.vDetailHeadBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 详情头标题：顶齐封面 */
+.vDetailHeaderRow .vDetailName {
+  margin: 0;
+}
+
+/* 详情大评分 */
+.vDetailScoreBig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  font: 500 26px/1.2 var(--bgm-mono);
+  color: var(--bgm-primary-text);
+  letter-spacing: var(--app-tracking-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 评分尾注：人数与排名靠右 */
+.vDetailScoreTail {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  white-space: nowrap;
+}
+
+/* 大评分里的五星 */
+.vDetailScoreBig .vStars {
+  font-size: 12px;
+}
+
+/* 收藏比例条 */
+.vStatBar {
+  display: flex;
+  height: 6px;
+  margin-bottom: 9px;
+  border-radius: var(--bgm-r-pill);
+  overflow: hidden;
+  background: var(--bgm-sunken);
+}
+
+/* 收藏比例段：宽度按档位人数分配 */
+.vStatBar > i {
+  flex: 0 1 0;
+  flex-grow: var(--collectW, 0);
+  height: 100%;
+  min-width: 2px;
+}
+
+/* 收藏双列 */
+.vStatGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+}
+
+/* 收藏项 */
+.vStatItem {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+/* 收藏色点 */
+.vStatDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* 收藏数值 */
+.vStatValue {
+  margin-left: auto;
+  font: 500 12px/1.4 var(--bgm-mono);
+  color: var(--bgm-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 收藏占比 */
+.vStatPct {
+  width: 26px;
+  text-align: right;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 想看档：浅主色 */
+.vStatBar > i[data-k='wish'],
+.vStatDot[data-k='wish'] {
+  background: color-mix(in srgb, var(--bgm-primary) 34%, #fff);
+}
+
+/* 看过档：主色 */
+.vStatBar > i[data-k='collect'],
+.vStatDot[data-k='collect'] {
+  background: var(--bgm-primary);
+}
+
+/* 在看档：暖黄 */
+.vStatBar > i[data-k='doing'],
+.vStatDot[data-k='doing'] {
+  background: #f0b96f;
+}
+
+/* 搁置档：淡紫 */
+.vStatBar > i[data-k='onHold'],
+.vStatDot[data-k='onHold'] {
+  background: #c9c1e6;
+}
+
+/* 抛弃档：灰 */
+.vStatBar > i[data-k='dropped'],
+.vStatDot[data-k='dropped'] {
+  background: #d8d2d1;
+}
+
+/* 大评分的单位 */
+.vDetailScoreBig small {
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  letter-spacing: 0;
+}
+
+/* 档案分栏 */
+.vDossierCols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* 档案列 */
+.vDossierCol {
+  min-width: 0;
+}
+
+/* 章节单行 */
+.vEpSumLine {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-raised);
+}
+
+/* 章节集号 */
+.vEpSumNo {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--bgm-primary) 26%, transparent);
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  font: var(--app-font-tiny);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 章节正文 */
+.vEpSumBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* 章节名 */
+.vEpSumName {
+  font: 500 14px/1.5 var(--bgm-font);
+  color: var(--bgm-text-strong);
+}
+
+/* 章节中文名 */
+.vEpSumCn {
+  margin-left: 6px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-muted);
+}
+
+/* 章节块组 */
+.vEpBlocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: var(--app-space-6);
+}
+
+/* 章节块 */
+.vEpBlock {
+  min-width: 0;
+}
+
+/* 章节块链接 */
+.vEpBlockLink {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface-alt);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    background var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 章节块链接：悬停 */
+.vEpBlockLink:hover {
+  border-color: color-mix(in srgb, var(--bgm-primary) 26%, transparent);
+  background: var(--bgm-primary-soft);
+}
+
+/* 章节块链接：按下 */
+.vEpBlockLink:active {
+  border-color: color-mix(in srgb, var(--bgm-primary) 44%, transparent);
+  background: color-mix(in srgb, var(--bgm-primary) 14%, #fff);
+}
+
+/* 章节块集号 */
+.vEpBlockNo {
+  font: 600 15px/1.2 var(--bgm-mono);
+  color: var(--bgm-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 章节块名称 */
+.vEpBlockName {
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 评论卡组 */
+.vCmtCards {
+  display: grid;
+  gap: 10px;
+}
+
+/* 评论卡：细边框小卡 */
+.vCmtCard {
+  padding: 12px 14px;
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+}
+
+/* 评论卡头：头像与两行信息 */
+.vCmtCardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* 评论头像链接 */
+.vCmtAvatarLink {
+  flex: none;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+/* 评论头像：36 圆框 */
+.vCmtAvatar.vAvatar {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  font: 600 13px/1 var(--bgm-font);
+}
+
+/* 头像图片铺满圆框 */
+.vCmtAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 首字头像：淡主色底、字号对齐 36 圆框 */
+.vCmtAvatar.vAvatarText {
+  background: color-mix(in srgb, var(--bgm-primary) 12%, var(--bgm-surface-alt));
+  color: var(--bgm-primary-text);
+  font-size: 13px;
+}
+
+/* 评论卡的信息列 */
+.vCmtIdent {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 名字与时间一行 */
+.vCmtNameLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 评论卡作者 */
+.vCmtCardName {
+  font: 600 13px/1.4 var(--bgm-font);
+  color: var(--bgm-text-strong);
+  text-decoration: none;
+}
+
+/* 悬停作者名变色 */
+a.vCmtCardName:hover {
+  color: var(--bgm-primary);
+}
+
+/* 评论时间 */
+.vCmtTime {
+  margin-left: auto;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 状态与评分一行 */
+.vCmtRateLine {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* 评论收藏态：中性胶囊 */
+.vCmtState {
+  padding: 0 7px;
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--bgm-r-pill);
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-weak);
+  font: var(--app-font-tiny);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* 评论卡正文 */
+.vCmtCardText {
+  margin-top: 7px;
+  font: var(--app-font-sub);
+  line-height: 1.7;
+  color: var(--bgm-text);
+  white-space: pre-wrap;
+}
+
+/* 评论卡脚：展开与截断说明 */
+.vCmtCardFoot {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+/* 评论截断说明 */
+.vCmtCut {
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
+
+@media (max-width: 1180px) {
+  /* 档案分栏 */
+  .vDossierCols {
+    grid-template-columns: 1fr;
+  }
+
+  /* 详情分栏 */
+  .vDetailPanel {
+    grid-template-columns: 1fr;
+  }
+
+  /* 详情侧列 */
+  .vDetailColSide {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--bgm-border-soft);
+    padding-top: 13px;
+  }
+}
+@media (max-width: 900px) {
+  /* 卡片网格：并列 */
+  .vGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* 周历：并列 */
+  .vCalGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 视图块：材质由 .appCard 提供 */
+.viewBlock {
+  min-width: 0;
+  padding: 20px 22px;
+}
+
+/* 未满一行时让外框贴合实际卡片数 */
+.viewBlock:has(.vGrid > :last-child:nth-child(-n + 3)) {
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* 短列表按实际数量建立等宽列 */
+.vGrid:has(> :last-child:nth-child(-n + 3)) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 156px);
+}
+
+/* 视图内链接默认无下划线 */
+.viewBlock a {
+  text-decoration: none;
+}
+
+/* 完整展示时的底纹 */
+.vPoster[data-fit='contain'] {
+  background: linear-gradient(160deg, var(--bgm-primary-soft), var(--bgm-sunken));
+}
+
+/* 完整展示时的图片 */
+.vPoster[data-fit='contain'] img {
+  object-fit: contain;
+}
+
+/* 立绘框 */
+.vFigure {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--app-radius-cell);
+  border: 1px solid var(--bgm-border-soft);
+  background: linear-gradient(160deg, var(--bgm-primary-soft), var(--bgm-sunken));
+}
+
+/* 立绘框：图片 */
+.vFigure img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* 立绘框子项同格 */
+.vFigure > * {
+  grid-area: 1 / 1;
+}
+
+/* 日历网格 */
+.vCalGrid {
+  grid-auto-columns: minmax(0, 1fr);
+  overflow-x: visible;
+}
+
+/* 日历卡 */
+.vCalCard {
+  display: flex;
+  contain: content;
+}
+
+/* 日历清单 */
+.vCalList {
+  contain: layout;
+}
+
+/* 日历卡链接 */
+.vCalLink {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 日历名称 */
+.vCalName {
+  min-height: calc(1.45em * 2);
+  max-height: calc(1.45em * 2);
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+
+/* 档案宽分栏 */
+.vDossierColsWide {
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  align-items: start;
+}
+
+/* 立绘列 */
+.vFigureCol {
+  display: flex;
+  justify-content: center;
+}
+
+/* 详情相框链接 */
+.vFrameLink {
+  display: block;
+  max-width: 100%;
+}
+
+/* 详情相框：白底内衬与投影 */
+.vFrame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: auto;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--app-radius-cell);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-raised);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 相框悬停：边框与投影加重 */
+.vFrameLink:hover .vFrame {
+  border-color: color-mix(in srgb, var(--bgm-primary) 55%, transparent);
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 详情相框：图按原比例，最长 340 */
+.vFrame img {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: min(232px, 100%);
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+/* 无图时的相框占位高度 */
+.vFrame[data-empty='1'] {
+  width: 160px;
+  min-height: 200px;
+  box-shadow: var(--app-shadow-raised);
+}
+
+/* 折叠块 */
+.vFold {
+  margin-top: 10px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+}
+
+/* 折叠块摘要 */
+.vFold > summary {
+  padding: 8px 12px;
+  font: var(--app-font-sub);
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 折叠块摘要悬停 */
+.vFold > summary:hover {
+  color: var(--bgm-primary-text);
+}
+
+/* 折叠块内键值表 */
+.vFold > .vKv {
+  padding: 0 12px 8px;
+}
+
+/* 日历密排网格 */
+.vCalGridDense {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* 单日放送栅格 */
+.vCalGrid[data-single='1'] {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+/* 角色分组 */
+.vCharGroup + .vCharGroup {
+  margin-top: 14px;
+}
+
+/* 分组标题：名与条数 */
+.vCharGroupHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  font: 600 13px/1.5 var(--bgm-font);
+  color: var(--bgm-text-strong);
+}
+
+/* 主角立绘卡网格 */
+.vCharLeads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 主角卡 */
+.vCharLead {
+  flex: 1 1 104px;
+  min-width: 96px;
+  max-width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* 主角卡链接 */
+.vCharLeadLink {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: inherit;
+}
+
+/* 主角卡立绘撑满 */
+.vCharLeadLink > .vFigure {
+  width: 100%;
+  border: 0;
+}
+
+/* 主角卡立绘图片过渡 */
+.vCharLeadLink .vFigure img {
+  transition: transform var(--app-dur-base) var(--app-ease-out);
+}
+
+/* 主角卡悬停：立绘微放大 */
+.vCharLeadLink:hover .vFigure img {
+  transform: scale(1.04);
+}
+
+/* 主角卡角色名 */
+.vCharLeadName {
+  font: var(--app-font-note);
+  color: var(--bgm-text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 主角卡悬停：名字变主色 */
+.vCharLeadLink:hover .vCharLeadName {
+  color: var(--bgm-primary);
+}
+
+/* 主角卡说明 */
+.vCharLeadNote {
+  font: var(--app-font-tiny);
+  line-height: 1.4;
+  color: var(--bgm-text-weak);
+  min-width: 0;
+}
+
+/* 主角卡声优 */
+.vCharLeadCv {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 主角卡作品行 */
+.vCharLeadWorks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 主角卡作品名 */
+.vCharLeadWork {
+  min-width: 0;
+  color: var(--bgm-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 主角卡作品名悬停 */
+.vCharLeadWork:hover {
+  color: var(--bgm-primary);
+}
+
+/* 名单行组 */
+.vCharLines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 名单行 */
+.vCharLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+
+/* 名单行图片链接宽度 */
+.vCharLineMedia {
+  flex: none;
+  width: 26px;
+}
+
+/* 名单行图片链接：立绘撑满 */
+.vCharLineMedia > .vFigure {
+  width: 100%;
+  border: 0;
+}
+
+/* 名单行无图时收起文案 */
+.vCharLineMedia .vFigure[data-empty='1'] .vPosterNote {
+  display: none;
+}
+
+/* 名单行角色名 */
+.vCharLineName {
+  flex: none;
+  max-width: 118px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 名单行角色名悬停 */
+.vCharLineName:hover {
+  color: var(--bgm-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 名单行说明 */
+.vCharLineNote {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+}
+
+/* 名单行配音文本 */
+.vCharLineCv {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 名单行作品名 */
+.vCharLineWork {
+  min-width: 0;
+  color: var(--bgm-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 名单行作品名悬停 */
+.vCharLineWork:hover {
+  color: var(--bgm-primary);
+}
+
+/* 闲角胶囊组 */
+.vCharChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 闲角胶囊 */
+.vCharChip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font: var(--app-font-note);
+}
+
+/* 闲角名 */
+.vCharChipName {
+  color: var(--bgm-text-strong);
+  white-space: nowrap;
+}
+
+/* 闲角名悬停 */
+.vCharChipName:hover {
+  color: var(--bgm-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 闲角说明 */
+.vCharChipNote {
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-weak);
+  white-space: nowrap;
+}
+
+/* 小头像 */
+.vAvatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: var(--bgm-surface-alt);
+  border: 1px solid var(--bgm-border-soft);
+  flex: none;
+}
+
+/* 小头像首字 */
+.vAvatarText {
+  display: inline-grid;
+  place-items: center;
+  font: 600 10px/1 var(--bgm-font);
+  color: var(--bgm-text-weak);
+}
+
+/* 章节宽块 */
+.vEpBlockWide {
+  width: auto;
+}
+
+/* 章节宽块：变体 */
+.vEpBlockWide .vEpBlockLink {
+  padding: 8px 9px;
+}
+
+/* 章节宽块组 */
+.vEpBlocksWide {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
+/* 截断三行 */
+.vCmtCardText.isClamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 评论展开按钮 */
+.vCmtMore {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: var(--app-font-tiny);
+  color: var(--bgm-primary-text);
+  cursor: pointer;
+}
+
+/* 卡片等高拉伸 */
+.vGrid > .vCard {
+  display: flex;
+}
+
+/* 卡片链接撑满 */
+.vGrid > .vCard > .vCardLink {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 卡片正文撑满 */
+.vGrid > .vCard .vCardBody {
+  flex: 1;
+}
+
+/* 小矩形图 */
+.vRectSm {
+  width: 40px;
+  border-radius: 4px;
+}
+
+/* 中矩形图 */
+.vRectMd {
+  width: 64px;
+  border-radius: 5px;
+}
+
+/* 角色立绘图 */
+.vCharRect {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 6px;
+}
+
+/* 详情名称链接 */
+.vDetailNameLink {
+  display: inline-flex;
+  color: inherit;
+}
+
+/* 悬停详情名变色 */
+.vDetailNameLink:hover {
+  color: var(--bgm-primary);
+}
+
+/* 制作名单行组 */
+.vStaffLines {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 制作名单行 */
+.vStaffLine {
+  display: flex;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--bgm-border-soft);
+}
+
+/* 制作名单行：末项 */
+.vStaffLine:last-child {
+  border-bottom: 0;
+}
+
+/* 制作名单行键 */
+.vStaffLineKey {
+  flex: none;
+  width: 8.2em;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font: var(--app-font-note);
+  color: var(--bgm-text-weak);
+  overflow-wrap: anywhere;
+}
+
+/* 制作名单行正文 */
+.vStaffLineBody {
+  flex: 1;
+  min-width: 0;
+  font: var(--app-font-sub);
+  line-height: 1.7;
+  color: var(--bgm-text);
+}
+
+/* 制作人名 */
+.vStaffName {
+  color: var(--bgm-text);
+}
+
+/* 制作人名：悬停 */
+.vStaffName:hover {
+  color: var(--bgm-primary);
+}
+
+/* 制作人名分隔 */
+.vStaffSep {
+  color: var(--bgm-text-weak);
+  margin: 0 2px;
+}
+
+/* 收藏列表 */
+.vCollList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 收藏行：白底细边分组 */
+.vCollRow {
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
+  background: var(--app-surface);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 收藏行悬停：细边加深 */
+.vCollRow:hover {
+  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+}
+
+/* 收藏行链接：按 3:4 顶对齐 */
+.vCollRowLink {
+  flex: none;
+  display: inline-flex;
+  align-items: flex-start;
+}
+
+/* 收藏正文 */
+.vCollBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* 收藏行首 */
+.vCollTop {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font: var(--app-font-sub);
+  min-width: 0;
+}
+
+/* 收藏行元信息：五星、状态与时间同一行 */
+.vCollMeta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* 收藏行时间：弱化字号 */
+.vCollMeta .vLineMeta {
+  font: var(--app-font-tiny);
+}
+
+/* 收藏短评：灰块与首尾引号 */
+.vCollCommentIn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 4.5%);
+}
+
+/* 内层只负责两行文字，避免内边距露出第三行 */
+.vCollCommentIn > span {
+  font: var(--app-font-note);
+  line-height: 1.6;
+  color: var(--bgm-text-muted);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* 短评首引号 */
+.vCollCommentIn > span::before {
+  content: '“';
+}
+
+/* 短评尾引号 */
+.vCollCommentIn > span::after {
+  content: '”';
+}
+
+/* 详情头封面宽度 */
+.vDetailMedia {
+  flex: none;
+  display: block;
+  width: 84px;
+}
+
+/* 角色档案立绘宽度 */
+.vFigureCol > .vMediaLink {
+  width: 220px;
+}
+
+/* 收藏行封面宽度 */
+.vCollRowLink > .vPoster {
+  width: 56px;
+}
+
+/* 日历固定七列，少一天也不放大 */
+.vCalGrid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* 日历卡撑满列宽 */
+.vCalCard {
+  width: 100%;
+}
+
+/* 视图列表去掉默认缩进与项目符号 */
+.vGrid,
+.vStaffLines,
+.vCalGrid,
+.vCalList,
+.vEpBlocks,
+.vCmtCards,
+.vCollList {
+  margin: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+/* 封面链接：封面图的点击层 */
+.vMediaLink {
+  display: block;
+  border-radius: inherit;
+  transition: opacity var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 封面链接悬停 */
+.vMediaLink:hover {
+  opacity: 0.86;
+}
+
+/* 资料里的外链 */
+.vSpecLink {
+  border-bottom: 1px solid color-mix(in srgb, var(--bgm-primary) 30%, transparent);
+  color: var(--bgm-primary-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* 资料外链悬停 */
+.vSpecLink:hover {
+  border-bottom-color: var(--bgm-primary);
+  color: var(--bgm-primary);
+}
+
+/* 标题行：名称与收藏数 */
+.vNameRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+/* 标题旁的收藏数 */
+.vDossierCount {
+  font: var(--app-font-note);
+  color: var(--bgm-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 单集标题链接 */
+.vEpSumNameLink {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 单集标题悬停 */
+.vEpSumNameLink:hover {
+  color: var(--bgm-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 资源卡外层 */
+.vRelCard {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 18px;
+  background: var(--app-surface);
+  box-shadow: 0 3px 12px #42233406;
+  color: var(--bgm-text);
+  container-type: inline-size;
+}
+
+/* 资源卡头部 */
+.vRelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+/* 头部标题与集数 */
+.vRelHeadText {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 头部作品名 */
+.vRelHeadText b {
+  font-size: 16px;
+  color: var(--bgm-text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* 头部集数 */
+.vRelHeadText span {
+  color: var(--bgm-text-muted);
+  font-size: 13px;
+}
+
+/* 头部动作组 */
+.vRelHeadActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+/* 卡片里的文字按钮 */
+.vRelGhost,
+.vRelToggle,
+.vRelAction,
+.vRelState {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--bgm-text-muted);
+  font: 500 13px/1.2 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 文字按钮悬停 */
+.vRelGhost:hover:not(:disabled),
+.vRelToggle:hover:not(:disabled) {
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 文字按钮禁用 */
+.vRelGhost:disabled,
+.vRelAction:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* 卡片说明 */
+.vRelNote {
+  margin: 0;
+  padding: 10px 0 2px;
+  font-size: 12px;
+  color: var(--bgm-text-muted);
+}
+
+/* 空资源提示 */
+.vRelEmpty {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 12px;
+  color: var(--bgm-text-weak);
+}
+
+/* 资源行列表 */
+.vRelRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 一行资源 */
+.vRelRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 0;
+  border-top: 1px solid var(--app-hairline);
+}
+
+/* 资源行主体 */
+.vRelMain {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 字幕组、集数与标签行 */
+.vRelTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 多集行的集数标签 */
+.vRelEp {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  font: 500 10px/18px var(--bgm-font);
+  white-space: nowrap;
+}
+
+/* 字幕组名 */
+.vRelGroup {
+  margin-right: 3px;
+  color: var(--bgm-text-strong);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* 分辨率与语言标签 */
+.vRelTag {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #f3f4f6;
+  color: #616571;
+  font: 500 11px/19px var(--bgm-font);
+  white-space: nowrap;
+}
+
+/* 格式、大小与时间 */
+.vRelMeta {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--bgm-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 任务状态行 */
+.vRelTask {
+  display: block;
+  margin-top: 5px;
+  color: var(--bgm-primary-text);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* 失败任务状态 */
+.vRelTask[data-state='failed'] {
+  color: var(--bgm-danger);
+}
+
+/* 行内错误 */
+.vRelError {
+  margin: 5px 0 0;
+  color: var(--bgm-danger);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* 复制磁力按钮 */
+.vRelIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+}
+
+/* 复制按钮悬停 */
+.vRelIcon:hover {
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 资源行动作按钮 */
+.vRelAction {
+  flex: none;
+  padding: 0 13px;
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 下载按钮悬停 */
+.vRelAction:hover:not(:disabled) {
+  background: var(--bgm-primary);
+  color: white;
+}
+
+/* 失败重试按钮 */
+.vRelAction[data-tone='failed'] {
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+}
+
+/* 已提交与已完成状态 */
+.vRelState {
+  flex: none;
+  padding: 0 9px;
+  cursor: default;
+}
+
+/* 卡片底部 */
+.vRelFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--app-hairline);
+}
+
+/* 底部版本计数 */
+.vRelCount {
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* 资源卡后的 AGE 区域间距 */
+.vRelCard + .meAge {
+  margin-top: 10px;
+}
+
+/* 窄卡：允许标签换行并收紧间距 */
+@container (max-width: 430px) {
+  /* 窄卡头部收紧 */
+  .vRelHead {
+    gap: 2px;
+  }
+
+  /* 窄卡头部动作收紧 */
+  .vRelHeadActions {
+    gap: 0;
+  }
+
+  /* 窄卡资源行收紧 */
+  .vRelRow {
+    gap: 2px;
+  }
+
+  /* 窄卡字幕组换行 */
+  .vRelGroup {
+    width: 100%;
+  }
+
+  /* 窄卡动作按钮收窄 */
+  .vRelAction {
+    padding: 0 9px;
+  }
+
+  /* 窄卡文字按钮收窄 */
+  .vRelGhost {
+    padding: 0 5px;
+  }
+}

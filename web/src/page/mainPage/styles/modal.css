@@ -1,0 +1,511 @@
+/* 遮罩层：只负责定位与接外部点击 */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+/* 弹窗表面 */
+.modalSurface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(480px, 100%);
+  max-height: min(85vh, 640px);
+  padding: 0;
+  color: var(--bgm-text);
+  transform-origin: center;
+}
+
+/* 加宽弹窗 */
+.modalSurface[data-wide='true'] {
+  width: min(600px, 100%);
+}
+
+@keyframes modalIn {
+  from {
+    transform: scale(0.98) translateY(4px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* 弹出动画 */
+.modalSurface {
+  animation: modalIn var(--app-dur-slow) var(--app-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 减少动态效果时关掉动画 */
+  .modalSurface {
+    animation: none;
+  }
+}
+
+/* 弹窗内错误行 */
+.modalError {
+  margin: 0;
+  font: var(--app-font-note);
+  color: var(--bgm-danger);
+}
+
+/* 空态容器 */
+.dlgEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-10);
+}
+
+/* 弹窗里的材质层 */
+.modalSurface .menuMaterial {
+  opacity: 0;
+}
+
+/* 弹窗骨架容器 */
+.dlgPane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+/* 弹窗内滚动区不显示滚动条，左右空隙保持对称 */
+.modalSurface * {
+  scrollbar-width: none;
+}
+
+/* WebKit 引擎下同样隐藏弹窗滚动条 */
+.modalSurface *::-webkit-scrollbar {
+  display: none;
+}
+
+/* 标题区 */
+.dlgHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+}
+
+/* 弹窗标题 */
+.dlgTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--bgm-text-strong);
+}
+
+/* 标题下副标题 */
+.dlgSub {
+  margin: 0;
+  font: var(--app-font-sub);
+  line-height: 1.6;
+  color: var(--bgm-text-muted);
+}
+
+/* 右上关闭按钮 */
+.dlgCloseTop {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--bgm-text-muted);
+  border: 0;
+  border-radius: var(--app-radius-cell);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 关闭按钮悬停 */
+.dlgCloseTop:hover {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-strong);
+}
+
+/* 字段区 */
+.dlgFields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 一个字段 */
+.dlgField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+}
+
+/* 字段标签 */
+.dlgField label {
+  font: var(--app-font-sub);
+  font-weight: 500;
+  color: var(--bgm-text-strong);
+}
+
+/* 输入框 */
+.dlgInput {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  font: var(--app-font-body);
+  color: var(--bgm-text-strong);
+  border: 1px solid var(--bgm-input-border);
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-surface);
+  outline: none;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 占位文案 */
+.dlgInput::placeholder {
+  color: var(--bgm-text-disabled);
+}
+
+/* 输入框禁用态 */
+.dlgInput:disabled {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text-disabled);
+}
+
+/* 多行输入框 */
+textarea.dlgInput {
+  height: auto;
+  min-height: 64px;
+  resize: vertical;
+}
+
+/* 输入框焦点 */
+.dlgInput:focus {
+  border-color: var(--bgm-primary);
+  box-shadow: 0 0 0 3px var(--app-primary-veil);
+}
+
+/* 字段下方说明 */
+.dlgHint {
+  margin: 0;
+  font: var(--app-font-note);
+  line-height: 1.6;
+  color: var(--bgm-text-muted);
+}
+
+/* 勾选项 */
+.dlgCheck {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-8);
+  font: var(--app-font-sub);
+  color: var(--bgm-text);
+  cursor: pointer;
+}
+
+/* 勾选框 */
+.dlgCheck input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--bgm-primary);
+}
+
+/* 勾选项禁用态 */
+.dlgCheck[data-disabled='true'] {
+  color: var(--bgm-text-disabled);
+  cursor: not-allowed;
+}
+
+/* 可选项列表 */
+.dlgList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+/* 列表行 */
+.dlgRow {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-10);
+  padding: var(--app-space-10) 11px;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-cell);
+  background: var(--bgm-surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 行悬停 */
+.dlgRow:hover {
+  background: var(--bgm-surface-alt);
+}
+
+/* 行选中态 */
+.dlgRow[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--bgm-primary) 34%, transparent);
+  background: color-mix(in srgb, var(--bgm-primary) 7%, var(--bgm-surface));
+}
+
+/* 行主文案 */
+.dlgRowMain {
+  flex: 1;
+  min-width: 0;
+  font: var(--app-font-sub);
+  font-weight: 500;
+  color: var(--bgm-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 行次要信息 */
+.dlgRowMeta {
+  flex: none;
+  font: var(--app-font-note);
+  color: var(--bgm-text-weak);
+}
+
+/* 行选中勾 */
+.dlgRowMark {
+  flex: none;
+  font: var(--app-font-note);
+  color: var(--bgm-primary-text);
+}
+
+/* 自绘下拉容器 */
+.dlgCombo {
+  position: relative;
+}
+
+/* 下拉触发器 */
+.dlgTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-8);
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  font: var(--app-font-body);
+  text-align: left;
+  color: var(--bgm-text-strong);
+  border: 1px solid var(--bgm-input-border);
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    box-shadow var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 触发器悬停 */
+.dlgTrigger:hover {
+  border-color: color-mix(in srgb, var(--bgm-primary) 38%, transparent);
+}
+
+/* 触发器焦点环 */
+.dlgTrigger:focus-visible {
+  outline: none;
+  border-color: var(--bgm-primary);
+  box-shadow: 0 0 0 3px var(--app-primary-veil);
+}
+
+/* 下拉箭头 */
+.dlgCaret {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: var(--app-font-tiny);
+  color: var(--bgm-text-muted);
+  pointer-events: none;
+}
+
+/* 下拉面板 */
+.dlgMenu {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: none;
+  padding: 5px;
+  border: 1px solid var(--bgm-border-soft);
+  border-radius: var(--app-radius-control);
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-panel);
+}
+
+/* 展开态面板 */
+.dlgCombo[data-open='true'] .dlgMenu {
+  display: block;
+}
+
+/* 下拉选项 */
+.dlgOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-8);
+  width: 100%;
+  padding: 8px 9px;
+  font: var(--app-font-sub);
+  text-align: left;
+  border: 0;
+  border-radius: var(--app-radius-cell);
+  background: none;
+  color: var(--bgm-text);
+  cursor: pointer;
+}
+
+/* 选项悬停 */
+.dlgOption:hover {
+  background: var(--bgm-surface-alt);
+}
+
+/* 选项选中态 */
+.dlgOption[aria-selected='true'] {
+  color: var(--bgm-primary-text);
+  font-weight: 500;
+}
+
+/* 底部动作行 */
+.dlgActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-10);
+}
+
+/* 动作行右对齐 */
+.dlgActionsEnd {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+/* 弹窗按钮基元 */
+.dlgBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-4);
+  height: 36px;
+  padding: 0 16px;
+  font: var(--app-font-sub);
+  font-weight: 500;
+  border-radius: var(--app-radius-control);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    background var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 按钮焦点环 */
+.dlgBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--bgm-focus);
+}
+
+/* 次要按钮 */
+.dlgBtnGhost {
+  border: 1px solid var(--bgm-border);
+  background: var(--bgm-surface);
+  color: var(--bgm-text-strong);
+}
+
+/* 次要按钮悬停 */
+.dlgBtnGhost:hover {
+  border-color: color-mix(in srgb, var(--bgm-primary) 38%, transparent);
+}
+
+/* 主按钮 */
+.dlgBtnPrimary {
+  border: 1px solid transparent;
+  background: var(--bgm-primary-deep);
+  color: var(--bgm-on-accent);
+}
+
+/* 主按钮悬停 */
+.dlgBtnPrimary:hover {
+  background: color-mix(in srgb, var(--bgm-primary-deep) 88%, #000);
+}
+
+/* 选项主文案 */
+.dlgOptionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 选项右侧小字 */
+.dlgOptionMeta {
+  flex: none;
+  font: var(--app-font-note);
+  color: var(--bgm-text-weak);
+}
+
+/* 密钥输入框定位容器 */
+.dlgSecret {
+  position: relative;
+}
+
+/* 给右侧按钮留出位置 */
+.dlgSecretInput {
+  padding-right: 40px;
+}
+
+/* 密钥显示切换按钮 */
+.dlgRevealBtn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-cell);
+  background: none;
+  color: var(--bgm-text-muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+/* 显示切换按钮悬停 */
+.dlgRevealBtn:hover {
+  color: var(--bgm-text-strong);
+  background: var(--bgm-surface-alt);
+}
+
+/* 显示切换图标尺寸 */
+.dlgRevealBtn > svg {
+  width: 18px;
+  height: 18px;
+}

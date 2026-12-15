@@ -1,12 +1,14 @@
 # MyBangumiAssistant
 
-MyBangumiAssistant 是一个在本地运行的 Bangumi AI 助手。通过自然语言，你可以查询作品、获取推荐，以及管理自己的收藏、评分、标签、观看进度和目录。
+MyBangumiAssistant 是一个在本地运行的 Bangumi AI 助手。通过自然语言，你可以查询作品、角色、人物、章节、评论与用户的公开收藏。
+
+它**只读、匿名公开**：不需要 Bangumi 账户，不修改任何账户数据，也不读取 NSFW（R18）条目与私密收藏。
 
 例如，你可以直接说：
 
 - “推荐几部我没看过的高分搞笑动画。”
-- “把《某部动画》第 3 集标记为看过。”
-- “创建一个目录，把这些作品加入进去。”
+- “《某部动画》的简介、制作人员和关联作品分别是什么？”
+- “看看这个用户公开收藏里的动画。”
 
 ## 1、部署与启动
 
@@ -14,22 +16,49 @@ MyBangumiAssistant 是一个在本地运行的 Bangumi AI 助手。通过自然�
 
 当前以 Windows 为使用环境，需要 **Node.js `>=24.14.0 <25` 和 npm**。
 
+仓库是 npm workspaces 组成的 monorepo：`bangumi/`（宿主）、`web/`（前端）、`desktop/`（Electron 壳）三端，加上 `packages/contract/`（宿主与前端共用的跨端契约），共用根 `package.json` 的一份依赖与锁文件。**依赖安装、构建与启动都在根目录用 `npm run` 完成**，不需要分别进各目录。
+
 在项目根目录执行一次初始化：
 
 ```powershell
-node bootstrap-pi.mjs
+npm run setup
 ```
 
-### 启动 Web端
+### 启动 Web 端
+
+> 完整的启动方式（参数、产物形态启动、单独构建、排障）见 [START.md](START.md)。
 
 在项目根目录执行：
 
 ```powershell
-cd bangumi
-npm start -- web
+npm run dev
 ```
 
-程序会自动打开默认浏览器，默认端口为 **8787**。如果浏览器未打开，复制终端打印的完整访问地址。首次使用按下一节配置模型，再从“设置 → 登录状态”登录 Bangumi；人机验证在浏览器中完成。
+它会同时起宿主进程与前端热更新服务，并自动打开 `http://127.0.0.1:5173/`；改 `web/src` 即时生效。宿主默认 8787、前端默认 5173，被占用时自动顺延。
+
+### 启动桌面端
+
+```powershell
+npm run dev:app
+```
+
+同一个前端页面被装进 Electron 窗口，热更新、接口与鉴权行为完全不变；关闭窗口即退出整个运行。`npm run dev` 仍是浏览器形态，桌面端首次需要下载 Electron 运行时，见 [START.md](START.md) 的桌面应用端一节。
+
+**改 `bangumi/src` 不会热更新**：但它会在重跑 `npm run dev` 时自动重建（按源码时间戳判断，契约变了会连带重编宿主）；跑着的进程不吃新代码，必须重启。只想以构建产物形态启动（不开热更新）用 `npm run web`；更新前端产物用 `npm run build:web`。
+
+### 打包 Windows 安装包
+
+在仓库根目录执行：
+
+```powershell
+npm run package:app
+```
+
+生成的安装包在 `desktop/dist-package/BangumiAssistant-Setup-<版本>.exe`，按当前用户安装、不要求管理员权限，安装后可以直接从开始菜单或桌面快捷方式启动，不需要另外安装 Node.js。只生成未打包目录用 `npm run package:app -- --dir`。源码运行与开发仍要求 Node.js `>=24.14.0 <25`。
+
+打包时若下载 NSIS 构建资源超时，可先设置 `$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"` 后重跑。
+
+首次使用按下一节配置模型，然后直接提问。访问网络不需要手动配代理：宿主按「环境变量 → 系统代理 → 直连」自动发现。
 
 ## 2、配置 API Key
 
@@ -37,7 +66,7 @@ npm start -- web
 
 启动 Web 后，点击右上角设置图标：
 
-1. 在“模型配置”中点击“编辑”，选择提供方并填写 API Key。默认勾选“保存到本机”，密钥保存至本机 Pi 的 `auth.json`；取消勾选则仅本次运行有效。已保存的密钥可在该弹窗清除，环境变量与 `models.json` 配置不受影响。
+1. 在“模型配置”中点击“编辑”，选择提供方并填写 API Key。密钥保存至本机 Pi 的 `auth.json`；已保存的密钥可在该弹窗清除，环境变量与 `models.json` 配置不受影响。
 2. 在“模型选择”中选择要使用的模型，同时保存为本机启动默认模型。
 3. 返回聊天页面，发送请求。
 
@@ -76,8 +105,8 @@ npm start -- web
 
 ## 3、致谢
 
-- [Pi](https://github.com/earendil-works/pi)：提供模型接入、对话循环、会话管理和终端交互能力。
+- [Pi](https://github.com/earendil-works/pi)：提供模型接入、对话循环与会话管理能力。
 - [Bangumi](https://bgm.tv/) 与 [Bangumi API](https://github.com/bangumi/api)：提供作品、章节、人物、目录和收藏相关的数据与服务。
 - 本项目使用的开源依赖及其维护者。
 
-Pi 使用 MIT 许可证；本项目 Bangumi 应用源码使用 AGPL-3.0-only 许可证，详见 `pi/LICENSE` 与 `bangumi/LICENSE`。
+Pi 通过 npm 包引入，使用 MIT 许可证；本项目 Bangumi 应用源码使用 AGPL-3.0-only 许可证，详见 `bangumi/LICENSE`。

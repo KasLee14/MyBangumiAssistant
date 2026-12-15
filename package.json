@@ -1,0 +1,75 @@
+{
+  "name": "bgm-assistant",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Bangumi AI 助手 monorepo：宿主（bangumi/）、前端（web/）、桌面壳（desktop/）三端共用一套依赖与入口。",
+  "engines": {
+    "node": ">=24.14.0 <25"
+  },
+  "workspaces": [
+    "packages/*",
+    "bangumi",
+    "web",
+    "desktop"
+  ],
+  "scripts": {
+    "setup": "node bootstrap-pi.mjs",
+    "dev": "node dev.mjs",
+    "dev:app": "node dev.mjs --app",
+    "doctor": "node tools/doctor.mjs",
+    "build:icon": "node tools/build-icon.mjs",
+    "build:contract": "npm run build --workspace @bgm/contract",
+    "typecheck": "npm run typecheck --workspace @bgm/contract && npm run typecheck --workspace bangumi && npm run typecheck --workspace web",
+    "build": "npm run build:contract && npm run build --workspace bangumi && npm run build --workspace web",
+    "build:host": "npm run build:contract && npm run build --workspace bangumi",
+    "build:web": "npm run build:contract && npm run build --workspace web",
+    "lint": "npm run lint --workspaces --if-present",
+    "lint:extra": "npm run lint --workspace bangumi && npm run lint --workspace @bgm/contract && npm run lint --workspace desktop",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:host": "npm run build:contract && npm run typecheck --workspace bangumi",
+    "test:host": "npm run build:host && node --test bangumi/scripts/downloads.test.mjs bangumi/scripts/age.test.mjs bangumi/scripts/agent-anibt.test.mjs bangumi/scripts/agent-cost.test.mjs",
+    "test:age": "npm run build:host && node --test bangumi/scripts/age.test.mjs",
+    "check:eval": "npm run build:host && node bangumi/scripts/run-eval.mjs",
+    "check:visual": "npm run build:host && node bangumi/scripts/run-visual.mjs test",
+    "regression:audit": "npm run build:host && node bangumi/scripts/regression.mjs --audit",
+    "regression": "npm run build:host && node bangumi/scripts/regression.mjs",
+    "test:regression": "npm run build:host && node --test bangumi/scripts/regression.test.mjs",
+    "check:interaction": "npm run build:host && node bangumi/scripts/run-interaction.mjs",
+    "scene:shots": "npm run build:host && node bangumi/scripts/scene-shot.mjs",
+    "visual:approve": "npm run build:host && node bangumi/scripts/run-visual.mjs reference",
+    "check:web": "npm run build:contract && npm run check --workspace web",
+    "check": "npm run check:host && npm run test:host && npm run check:web && npm run lint:extra && npm run format:check",
+    "web": "npm run web --workspace bangumi",
+    "package:app": "node tools/package-desktop.mjs"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "4.7.1",
+    "@types/node": "24.19.0",
+    "eslint": "9.39.5",
+    "lefthook": "2.3.2",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "@earendil-works/pi-agent-core": "1.0.0",
+    "@earendil-works/pi-ai": "1.0.0",
+    "@earendil-works/pi-coding-agent": {
+      ".": "1.0.0",
+      "cross-spawn": "7.1.2"
+    },
+    "@earendil-works/pi-tui": "1.0.0",
+    "@earendil-works/pi-telemetry": "1.0.0",
+    "@earendil-works/chord": "1.0.0",
+    "@earendil-works/pi-codemode": "1.0.0",
+    "@earendil-works/pi-mcp": "1.0.0",
+    "@earendil-works/pi-client": "1.0.0",
+    "@earendil-works/pi-protocol": "1.0.0",
+    "@earendil-works/pi-server": "1.0.0",
+    "@earendil-works/pi-durable": "1.0.0",
+    "@earendil-works/pi-evals": "1.0.0"
+  }
+}

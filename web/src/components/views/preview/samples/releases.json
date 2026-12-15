@@ -1,0 +1,102 @@
+{
+  "kind": "releases",
+  "bgmId": 3141,
+  "title": "星海列车",
+  "name": "Star Rail Express",
+  "nameCn": "星海列车",
+  "image": null,
+  "year": 2026,
+  "state": "ok",
+  "episode": 7,
+  "releases": [
+    {
+      "releaseId": "r7-hoshino-1080",
+      "title": "[星野] 星海列车 第 07 集 [1080p][简中][MKV]",
+      "episode": "7",
+      "episodeNumber": 7,
+      "size": 713031680,
+      "magnet": "magnet:?xt=urn:btih:1111111111111111111111111111111111111111",
+      "groupName": "星野",
+      "resolution": "1080p",
+      "subtitle": "INTERNAL",
+      "publishedAt": 1790000000000,
+      "language": "简中",
+      "format": "MKV",
+      "preferred": true
+    },
+    {
+      "releaseId": "r7-seiaku-1080",
+      "title": "[晴空] 星海列车 第 07 集 [1080p][简中][MP4]",
+      "episode": "7",
+      "episodeNumber": 7,
+      "size": 754974720,
+      "magnet": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222",
+      "groupName": "晴空",
+      "resolution": "1080p",
+      "subtitle": "INTERNAL",
+      "publishedAt": 1789990000000,
+      "language": "简中",
+      "format": "MP4",
+      "preferred": true
+    },
+    {
+      "releaseId": "r7-hoshino-720",
+      "title": "[星野] 星海列车 第 07 集 [720p][简中][MP4]",
+      "episode": "7",
+      "episodeNumber": 7,
+      "size": 377487360,
+      "magnet": "magnet:?xt=urn:btih:3333333333333333333333333333333333333333",
+      "groupName": "星野",
+      "resolution": "720p",
+      "subtitle": "INTERNAL",
+      "publishedAt": 1789980000000,
+      "language": "简中",
+      "format": "MP4",
+      "preferred": false
+    },
+    {
+      "releaseId": "r7-aurora-1080-trad",
+      "title": "[北极光字幕组 × 星轨压制组] 星海列车 第 07 集 [1080p][繁中][MKV]",
+      "episode": "7",
+      "episodeNumber": 7,
+      "size": 851443712,
+      "magnet": null,
+      "groupName": "北极光字幕组 × 星轨压制组",
+      "resolution": "1080p",
+      "subtitle": "INTERNAL",
+      "publishedAt": 1789970000000,
+      "language": "繁中",
+      "format": "MKV",
+      "preferred": false
+    }
+  ],
+  "groups": [
+    { "name": "星野", "slug": "hoshino", "count": 30 },
+    { "name": "晴空", "slug": "seiku", "count": 30 },
+    { "name": "北极光字幕组 × 星轨压制组", "slug": "aurora", "count": 12 }
+  ],
+  "resolutions": ["1080p", "720p"],
+  "subtitles": ["INTERNAL"],
+  "languages": ["简中", "繁中"],
+  "episodeRange": { "earliest": 1, "latest": 12 },
+  "availableCount": 96,
+  "versionCount": 4,
+  "matchedCount": 2,
+  "preferred": {
+    "groupName": null,
+    "resolution": "1080p",
+    "language": "简中",
+    "subtitle": null
+  },
+  "page": {
+    "total": 4,
+    "limit": 30,
+    "offset": 0,
+    "returnedCount": 4,
+    "nextOffset": null,
+    "hasMore": false,
+    "complete": true,
+    "totalKind": "exact"
+  },
+  "fetchedAt": 1790000000000
+}

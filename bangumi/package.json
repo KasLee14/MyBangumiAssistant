@@ -1,47 +1,31 @@
 {
   "name": "my-bangumi-assistant-pi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
-  "engines": {
-    "node": ">=24.14.0 <25"
-  },
   "bin": {
     "my-bangumi-assistant": "dist/src/main.js",
     "bangumi-agent": "dist/src/main.js"
   },
   "scripts": {
-    "test:mcp": "tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs && node --test test/*.test.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p ../web/tsconfig.json --noEmit",
-    "build": "npm run build:web && tsc -p tsconfig.json && node scripts/copy-strategy-skills.mjs",
-    "build:web": "vite build",
-    "dev:web": "node dev-web.mjs",
-    "web": "node dist/src/main.js web",
-    "start": "node dist/src/main.js"
-  },
-  "dependencies": {
-    "@earendil-works/pi-agent-core": "file:../pi/packages/agent",
-    "@earendil-works/pi-ai": "file:../pi/packages/ai",
-    "@earendil-works/pi-coding-agent": "file:../pi/packages/coding-agent",
-    "@earendil-works/pi-tui": "file:../pi/packages/tui",
-    "@modelcontextprotocol/sdk": "1.31.0",
-    "ajv": "8.20.0",
-    "gsap": "3.15.0",
-    "motion": "14.0.0",
-    "playwright-core": "1.63.0",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "react-redux": "9.3.0",
-    "redux": "5.0.1",
-    "undici": "7.30.0"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint src",
+    "eval": "node scripts/run-eval.mjs",
+    "web": "node dist/src/main.js web"
   },
   "devDependencies": {
-    "@types/node": "24.19.0",
-    "@types/react": "19.2.0",
-    "@types/react-dom": "19.2.0",
-    "@vitejs/plugin-react": "6.1.1",
-    "typescript": "5.9.3",
-    "vite": "8.3.2"
+    "@bgm/eslint-config": "*"
+  },
+  "dependencies": {
+    "@bgm/contract": "*",
+    "@earendil-works/pi-agent-core": "1.0.0",
+    "@earendil-works/pi-ai": "1.0.0",
+    "@earendil-works/pi-coding-agent": "1.0.0",
+    "ajv": "8.20.0",
+    "playwright-core": "1.63.0",
+    "undici": "7.30.5",
+    "zod": "4.6.5"
   }
 }

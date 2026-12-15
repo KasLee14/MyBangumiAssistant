@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>基线审阅</title>
+    <link rel="stylesheet" href="review.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div>
+          <div class="eyebrow" id="eyebrow">视觉回归 · 基线审阅</div>
+          <h1 id="hero-title">基线审阅</h1>
+        </div>
+        <div class="hero-side">
+          <div class="ring" id="ring">
+            <div class="ring-inner">
+              <b id="ring-count">0</b><span id="ring-label">/ 0 已入库</span>
+            </div>
+          </div>
+          <div class="mini-stats">
+            <span>用例 <b id="stat-cases">0</b> · 字段 <b id="stat-fields">0</b></span>
+            <span>待入库 <b id="pending-count">0</b></span>
+            <span>已通过 <b id="stat-pass">0</b> · 已入库 <b id="stat-done">0</b></span>
+          </div>
+        </div>
+      </header>
+
+      <p class="page-link">
+        <a id="test-link" href="#" target="_blank" rel="noreferrer">打开测试页 ↗</a>
+      </p>
+
+      <div class="toolbar">
+        <div class="progress"><i id="bar-fill"></i></div>
+        <span class="legend">已入库 <b id="legend-count">0</b> / 0</span>
+        <div class="filters">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" class="chip" data-filter="pending" aria-pressed="false">
+            待入库
+          </button>
+          <button type="button" class="chip" data-filter="approved" aria-pressed="false">
+            已入库
+          </button>
+        </div>
+      </div>
+
+      <div class="offline" id="offline" hidden>
+        当前页面不能写基线：先运行 <code>node approve-server.mjs</code>，再打开
+        <code>http://127.0.0.1:4399/</code>。
+      </div>
+
+      <main class="cases" id="fields"></main>
+
+      <p class="footnote">
+        图为 2
+        倍像素比截图，点击可看原图。点「批准为基线」会把最近一次执行的截图写入基线目录；写入后模板一改、图变了就红。
+      </p>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script src="review.js"></script>
+  </body>
+</html>

@@ -1,0 +1,231 @@
+{
+  "kind": "person_characters",
+  "personId": 13565,
+  "data": [
+    {
+      "character": {
+        "id": 110861,
+        "name": "みのり",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/f5/48/110861_crt_6ZkHZ.jpg",
+        "url": "https://bgm.tv/character/110861"
+      },
+      "subject": {
+        "id": 51928,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "とある科学の超電磁砲S",
+        "nameCn": "某科学的超电磁炮S",
+        "url": "https://bgm.tv/subject/51928"
+      },
+      "staff": "配角"
+    },
+    {
+      "character": {
+        "id": 36284,
+        "name": "箱崎星梨花",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/16/3c/36284_crt_Ec8NU.jpg",
+        "url": "https://bgm.tv/character/36284"
+      },
+      "subject": {
+        "id": 64172,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "THE IDOLM@STER MOVIE 輝きの向こう側へ！",
+        "nameCn": "偶像大师 剧场版 向着光辉的彼岸！",
+        "url": "https://bgm.tv/subject/64172"
+      },
+      "staff": "配角"
+    },
+    {
+      "character": {
+        "id": 36284,
+        "name": "箱崎星梨花",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/16/3c/36284_crt_Ec8NU.jpg",
+        "url": "https://bgm.tv/character/36284"
+      },
+      "subject": {
+        "id": 66785,
+        "type": 4,
+        "typeLabel": "游戏",
+        "name": "アイドルマスター ミリオンライブ！",
+        "nameCn": "偶像大师 MILLION LIVE!",
+        "url": "https://bgm.tv/subject/66785"
+      },
+      "staff": "主角"
+    },
+    {
+      "character": {
+        "id": 36284,
+        "name": "箱崎星梨花",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/16/3c/36284_crt_Ec8NU.jpg",
+        "url": "https://bgm.tv/character/36284"
+      },
+      "subject": {
+        "id": 75496,
+        "type": 3,
+        "typeLabel": "音乐",
+        "name": "THE IDOLM@STER LIVE THE@TER PERFORMANCE 02",
+        "nameCn": null,
+        "url": "https://bgm.tv/subject/75496"
+      },
+      "staff": "主角"
+    },
+    {
+      "character": {
+        "id": 59496,
+        "name": "ヴィッテ",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/e2/de/59496_crt_rjw0w.jpg",
+        "url": "https://bgm.tv/character/59496"
+      },
+      "subject": {
+        "id": 79226,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "精霊使いの剣舞",
+        "nameCn": "精灵使的剑舞",
+        "url": "https://bgm.tv/subject/79226"
+      },
+      "staff": "配角"
+    },
+    {
+      "character": {
+        "id": 22913,
+        "name": "乙川澄",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/7b/7c/22913_crt_0Q38P.jpg?r=1391798059",
+        "url": "https://bgm.tv/character/22913"
+      },
+      "subject": {
+        "id": 80838,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "桜Trick",
+        "nameCn": "樱Trick",
+        "url": "https://bgm.tv/subject/80838"
+      },
+      "staff": "配角"
+    },
+    {
+      "character": {
+        "id": 34230,
+        "name": "生徒",
+        "type": 1,
+        "url": "https://bgm.tv/character/34230"
+      },
+      "subject": {
+        "id": 82572,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "ノラガミ",
+        "nameCn": "野良神",
+        "url": "https://bgm.tv/subject/82572"
+      },
+      "staff": "闲角"
+    },
+    {
+      "character": {
+        "id": 17529,
+        "name": "モブキャラクター",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/1d/85/17529_crt_0dRZE.jpg",
+        "url": "https://bgm.tv/character/17529"
+      },
+      "subject": {
+        "id": 84871,
+        "type": 4,
+        "typeLabel": "游戏",
+        "name": "ソードアート・オンライン -ホロウ・フラグメント-",
+        "nameCn": "刀剑神域：虚空断章",
+        "url": "https://bgm.tv/subject/84871"
+      },
+      "staff": "闲角"
+    },
+    {
+      "character": {
+        "id": 23386,
+        "name": "飾鈴",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/bb/ac/23386_crt_fz9Ai.jpg?r=1391438214",
+        "url": "https://bgm.tv/character/23386"
+      },
+      "subject": {
+        "id": 87113,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "ウィッチクラフトワークス",
+        "nameCn": "魔女的使命",
+        "url": "https://bgm.tv/subject/87113"
+      },
+      "staff": "配角"
+    },
+    {
+      "character": {
+        "id": 172819,
+        "name": "ラミー",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/cc/88/172819_crt_6H23l.jpg",
+        "url": "https://bgm.tv/character/172819"
+      },
+      "subject": {
+        "id": 91946,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "FAIRY TAIL 第2期",
+        "nameCn": "妖精的尾巴 第二季",
+        "url": "https://bgm.tv/subject/91946"
+      },
+      "staff": "配角"
+    },
+    {
+      "character": {
+        "id": 34143,
+        "name": "女子生徒",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/68/a8/34143_crt_Z34RP.jpg",
+        "url": "https://bgm.tv/character/34143"
+      },
+      "subject": {
+        "id": 92382,
+        "type": 2,
+        "typeLabel": "动画",
+        "name": "ソードアート・オンラインII",
+        "nameCn": "刀剑神域 第二季",
+        "url": "https://bgm.tv/subject/92382"
+      },
+      "staff": "闲角"
+    },
+    {
+      "character": {
+        "id": 23386,
+        "name": "飾鈴",
+        "type": 1,
+        "image": "https://lain.bgm.tv/pic/crt/l/bb/ac/23386_crt_fz9Ai.jpg?r=1391438214",
+        "url": "https://bgm.tv/character/23386"
+      },
+      "subject": {
+        "id": 93304,
+        "type": 3,
+        "typeLabel": "音乐",
+        "name": "ウィッチ☆アクティビティ",
+        "nameCn": null,
+        "url": "https://bgm.tv/subject/93304"
+      },
+      "staff": "主角"
+    }
+  ],
+  "page": {
+    "total": 88,
+    "limit": 12,
+    "offset": 0,
+    "returnedCount": 12,
+    "nextOffset": 12,
+    "hasMore": true,
+    "complete": false,
+    "totalKind": "exact"
+  }
+}

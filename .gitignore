@@ -1,5 +1,6 @@
 **/node_modules/
 **/dist/
+**/dist-package/
 **/.vite/
 **/.host-check/
 /artifacts/
@@ -18,6 +19,14 @@ bangumi/scripts/*
 !bangumi/scripts/sync-mcp-doc.mjs
 !bangumi/scripts/verify-weekly-broadcast.mjs
 bangumi/tsconfig.test.json
+bangumi/benchmarks/
+!bangumi/benchmarks/
+bangumi/benchmarks/*
+!bangumi/benchmarks/component-tools-cases.json
+!bangumi/benchmarks/presentation-cases.json
+bangumi/artifacts/benchmarks/component-tools-*
+bangumi/artifacts/benchmarks/presentation-*
+bangumi/artifacts/prepare-deepseek-responses.ps1
 **/source-manifest.json
 **/test-source-manifest.json
 *.log
@@ -26,8 +35,8 @@ bangumi/tsconfig.test.json
 .env.*
 *.dpapi
 *.jsonl
-!/pi/packages/coding-agent/test/fixtures/*.jsonl
 **/auth.json
 **/models.json
 **/settings.json
 web/docs/design/*
+/interview/

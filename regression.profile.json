@@ -1,0 +1,42 @@
+{
+  "name": "BGM Assistant",
+  "start": "npm run dev -- --web --no-open",
+  "check": "npm run check",
+  "audit": "npm run regression:audit",
+  "regression": "npm run regression -- --origin http://127.0.0.1:5173",
+  "full": "npm run regression -- --full --origin http://127.0.0.1:5173",
+  "generate": "node web/tools/template-case-candidates.mjs <template>",
+  "notes": "完整模式访问上游并消耗模型额度，默认只执行本地交互、样本和相关视觉用例。基线由用户批准。",
+  "templates": {
+    "subject-cards": ["subject_search", "subject_browse", "subject_relations", "person_subjects"],
+    "comment-cards": ["subject_comments"],
+    "tiles": ["character_search", "person_search"],
+    "character-groups": ["subject_characters", "person_characters"],
+    "staff-groups": ["subject_persons"],
+    "episode-grid": ["episodes"],
+    "episode-summary": ["episode_details"],
+    "airing": ["calendar"],
+    "collection-rows": ["user_collections"],
+    "release-rows": ["releases"],
+    "subject-detail": ["subject_details"],
+    "dossier": ["person_details", "character_details"]
+  },
+  "flows": {
+    "flow-search": ["subject_search"],
+    "flow-follow": ["subject_search", "subject_details", "subject_characters"],
+    "flow-comments": ["subject_comments"],
+    "flow-calendar": ["calendar"],
+    "flow-empty": ["subject_search"]
+  },
+  "rules": [
+    "subject_search.four",
+    "subject_search.five",
+    "subject_search.empty",
+    "subject_search.error",
+    "subject_comments.fallback",
+    "comment-toggle-1440",
+    "comment-toggle-860",
+    "template-switch",
+    "tiles-link-second"
+  ]
+}

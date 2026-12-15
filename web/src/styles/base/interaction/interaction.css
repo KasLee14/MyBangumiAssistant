@@ -1,0 +1,59 @@
+/* 焦点环：颜色与标准宽度 */
+:focus-visible {
+  outline-color: var(--bgm-primary);
+  outline-width: 2px;
+}
+
+/* 指针操作时不显示焦点环 */
+html[data-input-modality='pointer'] body :focus-visible:not(:read-write) {
+  outline-color: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  /* 标准滚动条属性（无 webkit 伪元素的引擎） */
+  body,
+  body * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-scrollbar-thumb) transparent;
+  }
+}
+
+/* 滚动条轨道的宽高 */
+::-webkit-scrollbar {
+  width: var(--app-scrollbar-width);
+  height: var(--app-scrollbar-width);
+}
+
+/* 轨道边距 */
+::-webkit-scrollbar-track {
+  margin-block: var(--app-scrollbar-track-margin);
+  background: transparent;
+}
+
+/* 滑块 */
+::-webkit-scrollbar-thumb {
+  border: 0 solid transparent;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--app-scrollbar-thumb);
+  background-clip: content-box;
+}
+
+/* 滑块悬停 */
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--app-scrollbar-thumb-hover);
+}
+
+/* 滚动条角落 */
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 焦点环与滚动条令牌 */
+:root {
+  --bgm-focus: 0 0 0 3px color-mix(in srgb, var(--bgm-primary) 45%, transparent);
+  --app-scrollbar-thumb: color-mix(in srgb, var(--bgm-primary) 22%, var(--bgm-surface));
+  --app-scrollbar-thumb-hover: color-mix(in srgb, var(--bgm-primary) 38%, var(--bgm-surface));
+  --app-scrollbar-width: 5px;
+  --app-scrollbar-track-margin: 0px;
+}

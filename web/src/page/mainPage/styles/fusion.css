@@ -1,0 +1,1943 @@
+/* 侧栏：固定整栏宽度，收起时只做整体位移 */
+.appFrame > .appSidebar {
+  box-sizing: border-box;
+  width: var(--app-sidebar-full);
+  min-width: var(--app-sidebar-full);
+  z-index: 5;
+  padding: 12px;
+  background: var(--bgm-surface);
+  box-shadow: var(--app-shadow-edge);
+  transform: translateX(0);
+  transition:
+    transform var(--app-dur-drawer) var(--app-ease-drawer),
+    box-shadow var(--app-dur-drawer) ease;
+}
+
+/* 侧栏：整栏向左滑出，内容保持原位 */
+.appFrame[data-sidebar='collapsed'] .appSidebar {
+  padding: 12px;
+  box-shadow: none;
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+/* 侧栏子项：锁住展开时的宽度，动画期间不重排 */
+.appFrame .appSidebar > * {
+  width: calc(var(--app-sidebar-full) - 24px);
+  transform: none;
+  transition: none;
+  flex-shrink: 0;
+}
+
+/* 侧栏子项在收起态也保持展开宽度 */
+.appFrame[data-sidebar='collapsed'] .appSidebar > * {
+  width: calc(var(--app-sidebar-full) - 24px);
+  transform: none;
+}
+
+/* 框架：侧栏收起展开的列宽过渡 */
+.appFrame {
+  transition: grid-template-columns var(--app-dur-drawer) var(--app-ease-drawer);
+}
+
+/* 品牌区：上下留白与对齐 */
+.appSidebarTop {
+  padding: 8px 5px 21px;
+}
+
+/* 品牌图标：35 与 10 圆角 */
+.appBrandIcon {
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+}
+
+/* 品牌字标：收紧字距 */
+.appBrandName {
+  letter-spacing: -0.04em;
+}
+
+/* 连接状态：小一号字 */
+.appSidebarStatus {
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* 新建会话：主题色实心与柔和投影 */
+.appSidebarNew {
+  height: 41px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bgm-primary-deep);
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px #ffffff30,
+    0 2px 4px #9b415014;
+  transition:
+    background var(--app-dur-hover) ease,
+    box-shadow 250ms ease,
+    transform var(--app-dur-press) var(--app-ease-out);
+}
+
+/* 新建会话悬停：稍亮并抬一档 */
+.appSidebarNew:hover {
+  background: color-mix(in srgb, var(--bgm-primary) 82%, #fff);
+  box-shadow: 0 4px 12px #ab354526;
+}
+
+/* 新建会话按下：轻微收缩 */
+.appSidebarNew:active {
+  transform: scale(0.976);
+  transition-duration: 90ms;
+}
+
+/* 新建会话图标：悬停轻转 */
+.appSidebarNew svg {
+  transition: transform var(--app-dur-send) var(--app-ease-gentle);
+}
+
+/* 新建会话图标悬停：向右上轻移 */
+.appSidebarNew:hover svg {
+  transform: translate(1px, -1px) rotate(-8deg);
+}
+
+/* 我的导航：与新对话之间的分隔线 */
+.appSidebarNav {
+  padding: 0 4px 10px;
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 我的 Bangumi：36 高、10 圆角，文字留出下伸空间 */
+.appSidebarMe {
+  height: 36px;
+  padding: 0 10px;
+  gap: 9px;
+  border-radius: 10px;
+  font: 400 13.5px/22px var(--bgm-font);
+}
+
+/* 我的 Bangumi 文字：行高留白，g 等下伸字符不被裁掉 */
+.appSidebarMeLabel {
+  padding-bottom: 1px;
+  line-height: 22px;
+}
+
+/* 我的 Bangumi 悬停：浅底回执 */
+.appSidebarMe:hover {
+  background: color-mix(in srgb, var(--bgm-primary) 6%, transparent);
+}
+
+/* 我的 Bangumi 选中：浅粉底与主题色文字 */
+.appSidebarMe[data-current='true'] {
+  border-color: transparent;
+  background: var(--app-selected-fill);
+  color: var(--app-selected-ink);
+  font-weight: 500;
+}
+
+/* 会话列表：独立滚动，条目间距 3 */
+.appSidebarScroll {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 3px;
+  padding: 2px 0 9px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  isolation: isolate;
+  scrollbar-width: none;
+  scroll-padding-block: 6px;
+}
+
+/* 保留滚轮和触控板滚动 */
+.appSidebarScroll::-webkit-scrollbar,
+.archiveList::-webkit-scrollbar {
+  display: none;
+}
+
+/* 会话列表子项：不参与收缩 */
+.appSidebarScroll > * {
+  flex: none;
+}
+
+/* 会话分组：12 号字与更轻的字重 */
+.appSidebarGroup {
+  padding: 18px 11px 5px;
+  font: 500 12px/17px var(--bgm-font);
+  color: #90878c;
+  content-visibility: visible;
+}
+
+/* 会话条目：不跳过布局，排序过渡需要真实位置 */
+.appNavItem {
+  content-visibility: visible;
+  contain: none;
+  --meta-alpha: 0.92;
+  --menu-alpha: 0;
+  --menu-hit: none;
+}
+
+/* 会话行：38 高、10 圆角、右侧给更多按钮留位 */
+.appSidebar .appNavRow {
+  height: 38px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  color: #514c53;
+  font: 400 13px/21px var(--bgm-font);
+  gap: 8px;
+  transition:
+    color var(--app-dur-base) ease,
+    background var(--app-dur-icon) ease;
+}
+
+@media (hover: hover) {
+  /* 会话行悬停：极浅粉底 */
+  .appSidebar .appNavRow:hover {
+    background: #38212808;
+    border-color: transparent;
+    color: #514c53;
+  }
+}
+
+/* 当前会话：浅粉底与主题色文字 */
+.appSidebar .appNavRow[data-current='true'] {
+  background: var(--app-selected-fill);
+  border-color: transparent;
+  color: var(--app-selected-ink);
+  font-weight: 500;
+  transition: color var(--app-dur-fast) ease;
+}
+
+/* 会话标题：单行省略 */
+.appSidebar .appNavTitle {
+  font: 400 13px/21px var(--bgm-font);
+  letter-spacing: 0.06px;
+}
+
+/* 当前会话标题：字重加一档 */
+.appSidebar .appNavRow[data-current='true'] .appNavTitle {
+  font-weight: 500;
+}
+
+/* 行尾时间：固定宽度，与更多按钮互斥 */
+.appSidebar .appNavMeta {
+  flex: none;
+  min-width: 22px;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: right;
+  color: var(--app-muted);
+  opacity: var(--meta-alpha);
+  transition: opacity 85ms 85ms ease-out;
+}
+
+/* 当前会话的时间：略偏主题色 */
+.appSidebar .appNavRow[data-current='true'] .appNavMeta {
+  color: var(--app-selected-meta);
+}
+
+/* 行尾更多按钮：与时间同一位置，靠透明度切换 */
+.appSidebar .appNavItem .appNavAction {
+  top: 50%;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-muted);
+  opacity: var(--menu-alpha);
+  pointer-events: var(--menu-hit);
+  transform: translateY(-50%);
+  transition:
+    opacity 80ms ease-out,
+    background var(--app-dur-hover) ease,
+    color var(--app-dur-hover) ease,
+    transform 140ms ease;
+}
+
+/* 悬停、聚焦或菜单打开：时间让位给更多按钮 */
+.appSidebar .appNavItem:not([data-sorting]):is([data-menu-open='true'], :has(:focus-visible)) {
+  --meta-alpha: 0;
+  --menu-alpha: 1;
+  --menu-hit: auto;
+}
+
+/* 让位时不做淡出延迟，避免残影 */
+.appSidebar .appNavItem:is([data-menu-open='true'], :has(:focus-visible)) .appNavMeta {
+  transition: none;
+}
+
+@media (hover: hover) {
+  /* 鼠标悬停：时间让位给更多按钮 */
+  .appSidebar .appNavItem:not([data-sorting]):hover {
+    --meta-alpha: 0;
+    --menu-alpha: 1;
+    --menu-hit: auto;
+  }
+
+  /* 悬停时时间瞬时隐藏，避免与按钮交错 */
+  .appSidebar .appNavItem:not([data-sorting]):hover .appNavMeta {
+    transition: none;
+  }
+}
+
+@media (hover: none) {
+  /* 触摸设备：行尾常驻按钮 */
+  .appSidebar .appNavItem .appNavAction {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  /* 触摸设备：行尾只显示操作入口 */
+  .appSidebar .appNavItem .appNavMeta {
+    opacity: 0;
+    transition: none;
+  }
+}
+
+/* 更多按钮悬停：主题色实心 */
+.appSidebar .appNavItem .appNavAction:hover {
+  background: var(--bgm-primary);
+  color: #fff;
+}
+
+/* 更多按钮按下：轻缩 */
+.appSidebar .appNavItem .appNavAction:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+/* 排序进行中：行不做悬停与透明度过渡 */
+.appNavItem[data-sorting] .appNavRow,
+.appNavItem[data-sorting]:hover .appNavRow {
+  transition: none;
+}
+
+/* 排序进行中：更多按钮先藏起 */
+.appNavItem[data-sorting] .appNavAction {
+  visibility: hidden;
+}
+
+/* 排序进行中：列表其余行不响应悬停底色 */
+.appSidebar:has([data-sorting]) .appNavRow:not([data-current='true']):hover {
+  background: transparent;
+}
+
+/* 排序进行中：时间保持稳定 */
+.appSidebar .appNavItem[data-sorting] .appNavMeta {
+  opacity: 0.85;
+  transition: none;
+}
+
+/* 正在移动的条目：抬起并带阴影 */
+.appSidebar [data-moving] {
+  z-index: 4;
+  position: relative;
+  isolation: isolate;
+}
+
+/* 正在移动的条目：行底色与轻微投影 */
+.appSidebar [data-moving] .appNavRow {
+  background: #ffeff1;
+  color: var(--app-selected-ink);
+  box-shadow: 0 2px 14px #60343d12;
+}
+
+/* 正在移动的条目：标题加粗半档 */
+.appSidebar [data-moving] .appNavTitle {
+  font-weight: 500;
+}
+
+/* 跨分组飞行副本：贴着原位置飞出 */
+.appSidebar .navFlight {
+  position: absolute;
+  z-index: 6;
+  margin: 0;
+  padding: 0 11px;
+  border-radius: 10px;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: #fff0f2;
+  color: var(--app-selected-ink);
+  font: 400 13px/38px var(--bgm-font);
+  transform-origin: 12px 19px;
+}
+
+/* 选中背景飞行块：与行同尺寸 */
+.appFrame .appSidebar .selectionFlight {
+  position: absolute;
+  z-index: 0;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--app-selected-fill);
+  pointer-events: none;
+}
+
+/* 飞行期间：行自身不再画底色 */
+.appSidebar :is(.appSidebarScroll, .archiveList)[data-selecting] .appNavRow {
+  background: transparent;
+  transition: color var(--app-dur-fast) ease;
+}
+
+/* 飞行期间：行在背景块之上 */
+.appSidebarScroll[data-selecting] .appNavItem,
+.archiveList[data-selecting] .appNavItem {
+  z-index: 1;
+}
+
+/* 已归档：固定在列表下方、底栏上方 */
+.appSidebarArchived {
+  flex: none;
+  gap: 0;
+  margin-top: 0;
+  padding-top: 5px;
+  border-top: 1px solid var(--app-hairline);
+  background: var(--bgm-surface);
+}
+
+/* 已归档开关：38 高，文字 12 */
+.appSidebarArchivedToggle {
+  flex: none;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  color: #726972;
+  font: 400 12px/18px var(--bgm-font);
+}
+
+/* 已归档开关悬停：浅粉底 */
+.appSidebarArchivedToggle:hover {
+  background: #fff6f7;
+  color: #514c53;
+}
+
+/* 已归档计数：等宽数字，变化时有回弹 */
+.appSidebarArchivedCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 20px;
+  font-variant-numeric: tabular-nums;
+  animation: archivePop 250ms var(--app-ease-gentle);
+}
+
+/* 已归档箭头：6 像素描边三角 */
+.appSidebarArchivedArrow {
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 320ms var(--app-ease-gentle);
+}
+
+/* 已归档展开：箭头朝上 */
+.appSidebarArchived[data-open='true'] .appSidebarArchivedArrow {
+  transform: rotate(-135deg);
+}
+
+/* 归档面板：用网格行做高度过渡 */
+.archivePanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 250ms var(--app-ease-drawer),
+    opacity 160ms ease;
+}
+
+/* 归档面板展开：内容自然长出 */
+.appSidebarArchived[data-open='true'] .archivePanel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* 归档列表：过长时自己滚动 */
+.archiveList {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  max-height: min(26dvh, 213px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  overflow-anchor: none;
+}
+
+/* 归档列表里的行：上下各留 2 */
+.archiveList .appNavItem {
+  margin: 2px 0;
+}
+
+/* 归档空态：一句话说明 */
+.archiveEmpty {
+  display: block;
+  padding: 8px 12px 14px;
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+/* 底栏：与归档之间不画第二条线 */
+.appSidebarFooter {
+  border-top: none;
+  padding-top: 5px;
+}
+
+/* 底栏图标按钮：悬停浅底 */
+.appSidebarFooter .appIconButton:hover {
+  background: #fff6f7;
+  border-color: transparent;
+}
+
+/* 收起态气泡组：左上角两个胶囊 */
+.appCollapseBubbles.appHomeBubbles {
+  left: 15px;
+  top: 14px;
+  gap: 7px;
+  transform: translateX(-5px);
+  transition:
+    opacity 105ms ease,
+    visibility 105ms ease,
+    transform 160ms ease-out;
+}
+
+/* 收起完成：气泡归位并淡入 */
+.appFrame[data-sidebar='collapsed'] .appCollapseBubbles.appHomeBubbles {
+  transform: none;
+  transition-delay: 150ms;
+  transition-duration: 140ms;
+}
+
+/* 收起态胶囊：42×35 的玻璃按钮 */
+.appFrame .appHomeBubbles .appCollapseBubble {
+  width: 42px;
+  min-width: 42px;
+  height: 35px;
+  padding: 0 10px;
+  border: 1px solid var(--app-glass-stroke);
+  border-radius: 22px;
+  background: var(--app-glass-fill);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--bgm-text-muted);
+}
+
+/* 收起态胶囊悬停：浅粉底并上浮 */
+.appFrame .appHomeBubbles .appCollapseBubble:hover {
+  background: #fff5f6;
+  transform: translateY(-1px);
+}
+
+/* 收起态胶囊按下：轻微收缩 */
+.appFrame .appHomeBubbles .appCollapseBubble:active {
+  transform: scale(0.95);
+}
+
+/* 收起态气泡强调色：新对话 */
+.appFrame .appHomeBubbles .appCollapseBubbleAccent {
+  color: var(--bgm-primary-text);
+}
+
+/* 深色会话菜单：轻描边与柔和投影 */
+.appSessionMenu {
+  padding: 5px;
+  border: 1px solid #eee5e7;
+  border-radius: 14px;
+  box-shadow: var(--app-menu-shadow);
+  animation: menuIn 180ms var(--app-ease-natural) both;
+}
+
+/* 会话菜单退场：向下淡出 */
+.appSessionMenu[data-leaving='true'] {
+  animation: menuOut 130ms ease-in both;
+  pointer-events: none;
+}
+
+/* 菜单行：34 高、9 圆角 */
+.appMenuRow {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  transition:
+    background var(--app-dur-hover) ease,
+    color var(--app-dur-hover) ease;
+}
+
+/* 菜单行按下：轻微收缩 */
+.appMenuRow:active {
+  transform: scale(0.982);
+}
+
+/* 菜单项图标：24 视框按 15 显示 */
+.appMenuIcon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 图标按钮通用：悬停与按下反馈 */
+.appIconButton {
+  position: relative;
+  transition:
+    background var(--app-dur-hover) ease,
+    color var(--app-dur-hover) ease,
+    transform var(--app-dur-press) var(--app-ease-out);
+}
+
+/* 图标按钮按下：轻微收缩 */
+.appIconButton:active {
+  transform: scale(0.94);
+}
+
+/* 图标提示：悬停或聚焦时浮出 */
+.appIconButton[data-tip]::after,
+.appCollapseBubble[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 70;
+  padding: 4px 8px;
+  border: 1px solid #eee6e8;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--app-suggest-shadow);
+  color: #625a61;
+  font: 400 11px/15px var(--bgm-font);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 2px);
+  transition:
+    opacity var(--app-dur-hover) ease,
+    transform var(--app-dur-hover) ease;
+}
+
+/* 图标提示显示 */
+.appIconButton[data-tip]:hover::after,
+.appIconButton[data-tip]:focus-visible::after,
+.appCollapseBubble[data-tip]:hover::after,
+.appCollapseBubble[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* 顶部图标按钮的提示放在下方 */
+.appSidebarTop .appIconButton[data-tip]::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+/* 独立平移，避免入场动画覆盖居中位置 */
+.appToast {
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: max-content;
+  z-index: 120;
+  max-width: min(420px, calc(100vw - 40px));
+  padding: 10px 12px 10px 15px;
+  border: 1px solid #eee6e8;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow:
+    0 5px 24px #4824350b,
+    0 1px 4px #48243508;
+  color: #514c53;
+  font: 400 13px/18px var(--bgm-font);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+/* toast 文案：可换行 */
+.appToastText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* toast 动作：撤销入口 */
+.appToastAction {
+  flex: none;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #ad3e51;
+  font: 400 12px/16px var(--bgm-font);
+  cursor: pointer;
+  transition:
+    background var(--app-dur-hover) ease,
+    color var(--app-dur-hover) ease;
+}
+
+/* toast 动作悬停：浅粉底 */
+.appToastAction:hover {
+  background: #fff2f3;
+  color: #a1394c;
+}
+
+/* 对话区：白底 */
+.appConversation {
+  background-color: var(--app-surface);
+}
+
+/* 内容流：上留白随视口高度变化 */
+.appStageFlow {
+  padding: clamp(26px, 5vh, 60px) 24px 8px;
+  transition: padding-bottom 300ms var(--app-ease-layout);
+}
+
+/* 内容流：有胶囊或多轮时给底部留白 */
+.appStage:has(.appActivityChip[data-open='true']) .appStageFlow,
+.appStageFlow:has(.appTurn + .appTurn) {
+  padding-bottom: 54px;
+}
+
+/* 内容列：与输入卡同宽 */
+.appStageColumn {
+  gap: 32px;
+  max-width: min(calc(100cqw - 66px), clamp(680px, 65cqw, 852px));
+}
+
+/* 轮次：不跳过布局，跟随滚动需要真实高度 */
+.appStageScroll[data-phase='active'] > .appStageFlow > .appStageColumn > .appTurn {
+  content-visibility: visible;
+}
+
+/* 轮次栈：更紧的 11 像素间距 */
+.appTurnStack {
+  gap: 11px;
+}
+
+/* 滚动容器：关闭锚定，滚动由跟随逻辑接管 */
+.appStageScroll {
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  scrollbar-gutter: stable both-edges;
+}
+
+/* 新会话或首帧：内容轻微上移淡入 */
+.appStageScroll > .appStageFlow,
+.appHero {
+  animation: enterPage 240ms ease-out both;
+}
+
+/* 慢请求遮罩：延迟出现，不闪正常请求 */
+.appStageWait {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: waitVeil 180ms 520ms forwards;
+}
+
+/* 遮罩里的细进度线 */
+.appStageWaitLine {
+  position: absolute;
+  top: 0;
+  left: 28%;
+  width: 44%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #e27b8c, transparent);
+  animation: loadline 1.55s ease-in-out infinite;
+}
+
+/* 回到最新：浮在会话区底部中间 */
+.appStageLatest {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #eee6e8;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--app-suggest-shadow);
+  color: #625a61;
+  font: 400 12px/18px var(--bgm-font);
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: enterPage 200ms var(--app-ease-natural) both;
+  transition:
+    color var(--app-dur-hover) ease,
+    border-color var(--app-dur-hover) ease,
+    transform var(--app-dur-hover) var(--app-ease-gentle);
+}
+
+/* 回到最新悬停：主题色并抬一档 */
+.appStageLatest:hover {
+  border-color: var(--app-suggest-hover-line);
+  color: var(--app-suggest-hover-ink);
+  transform: translate(-50%, -2px);
+}
+
+/* 回到最新的箭头 */
+.appStageLatest svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 用户消息行：靠右 */
+.userRow {
+  align-items: flex-end;
+}
+
+/* 用户气泡：浅粉底、右下收角 */
+.bubble {
+  padding: 11px 16px;
+  border: 1px solid var(--app-bubble-line);
+  border-radius: 16px 16px 6px 16px;
+  background: var(--app-bubble-fill);
+  color: var(--app-bubble-ink);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* 助手正文：去掉左侧缩进 */
+.assistantRow .assistantBody {
+  padding-left: 0;
+}
+
+/* 正文排版：15 号字与 1.94 行高 */
+.markdown {
+  color: var(--app-body);
+  font-size: 15px;
+  line-height: 1.94;
+  letter-spacing: 0.012em;
+}
+
+/* 正文加粗：更深一档、中等字重 */
+.markdown strong {
+  color: #28252a;
+  font-weight: 600;
+}
+
+/* 段落间距 */
+.markdown p {
+  margin: 13px 0;
+}
+
+/* 标题：更深的墨色 */
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  color: var(--app-ink);
+}
+
+/* 一级标题 */
+.markdown h1 {
+  font: 700 22px/34px var(--bgm-font);
+  margin: 26px 0 12px;
+}
+
+/* 二级标题 */
+.markdown h2 {
+  font: 700 19px/30px var(--bgm-font);
+  margin: 26px 0 12px;
+}
+
+/* 三级标题 */
+.markdown h3 {
+  font: 600 17px/28px var(--bgm-font);
+  margin: 22px 0 10px;
+}
+
+/* 四级标题 */
+.markdown h4 {
+  font: 600 15px/26px var(--bgm-font);
+  margin: 18px 0 8px;
+}
+
+/* 无序列表 */
+.markdown ul {
+  margin: 14px 0;
+  padding-left: 20px;
+}
+
+/* 列表标记：暖灰小圆点 */
+.markdown ul > li::marker {
+  color: #b9adb2;
+}
+
+/* 有序列表：01 风格编号 */
+.markdown ol {
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 有序列表项：给编号让出 35 像素 */
+.markdown ol > li {
+  position: relative;
+  padding-left: 35px;
+}
+
+/* 有序列表项间距 */
+.markdown ol > li + li {
+  margin-top: 12px;
+}
+
+/* 有序列表编号：主题色等宽数字 */
+.markdown ol > li::before {
+  content: counter(list-item, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  color: var(--app-wine);
+  font:
+    500 13px/27px Montserrat,
+    var(--bgm-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 列表项间距 */
+.markdown li + li {
+  margin-top: 12px;
+}
+
+/* 引用块：浅底与左侧细线 */
+.markdown blockquote {
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--app-hairline);
+  border-radius: 0;
+  background: none;
+  color: #6f666d;
+}
+
+/* 行内代码：极浅底 */
+.markdown :not(pre) > code {
+  border: 1px solid var(--app-hairline);
+  background: #fdf7f8;
+  color: #8e3946;
+}
+
+/* 代码块：浅暖底 */
+.markdown pre {
+  border: 1px solid var(--app-hairline);
+  background: #fbf7f8;
+}
+
+/* 表格：浅粉描边 */
+.markdown table {
+  border-color: var(--app-hairline);
+}
+
+/* 表头：浅粉底 */
+.markdown th {
+  background: #fdf7f8;
+  border-bottom-color: var(--app-hairline);
+}
+
+/* 数据格：细描边 */
+.markdown td {
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 轮首过程行：单行 20 高，展开时用网格行过渡 */
+.processRow {
+  display: grid;
+  grid-template-rows: 20px 0fr;
+  margin: 0 0 -3px;
+  position: relative;
+  transition:
+    grid-template-rows 290ms var(--app-ease-layout),
+    margin-bottom 290ms var(--app-ease-layout),
+    opacity 170ms ease;
+}
+
+/* 过程头行：紧凑一行 */
+.processRow .procHead {
+  display: flex;
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  line-height: 20px;
+  font-size: 12px;
+  color: #867e85;
+  letter-spacing: 0.05px;
+  gap: 7px;
+  transition: color 160ms ease;
+}
+
+/* 过程头行悬停：主题色文字 */
+.processRow .procHead:hover {
+  color: var(--app-wine);
+}
+
+/* 已落定头行：不再画下边框 */
+.processRow .procHead[data-state='settled'],
+.processRow .procHead[data-state='aborted'],
+.processRow .procHead[data-state='error'] {
+  padding-bottom: 0;
+  border-bottom-color: transparent;
+}
+
+/* 头行文字：最多占七成宽 */
+.processRow .procHeadText {
+  flex: none;
+  max-width: 72%;
+  animation: none;
+}
+
+/* 头行图标：主题色 */
+.processRow .procHeadIcon {
+  color: var(--app-wine);
+}
+
+/* 头行箭头：弹性旋转 */
+.processRow .procHeadChevron {
+  transition: transform 320ms var(--app-ease-gentle);
+}
+
+/* 折叠过程的定位子项不能扩大对话滚动范围 */
+.processRow:not(:has(.procHead[aria-expanded='true'])) {
+  overflow: clip;
+}
+
+/* 过程展开：头行保持 20，内容长出 */
+.processRow:has(.procHead[aria-expanded='true']) {
+  grid-template-rows: 20px 1fr;
+}
+
+/* 过程体：默认收起且不占位 */
+.processRow .processGroupBody {
+  display: flex;
+  min-height: 0;
+  margin-top: 0;
+  padding-left: 12px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  content-visibility: visible;
+  transition:
+    opacity 160ms ease,
+    visibility 200ms ease,
+    margin-top 250ms ease;
+}
+
+/* 过程展开后：内容可见并可滚动 */
+.processRow:has(.procHead[aria-expanded='true']) .processGroupBody {
+  margin-top: 8px;
+  overflow: auto;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* 运行中的过程行：默认完全收起，由胶囊承担进度 */
+.processRow[data-live='true']:not(:has(.procHead[aria-expanded='true'])) {
+  grid-template-rows: 0 0fr;
+  margin-bottom: -11px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 过程行标题：小一号字 */
+.processRowTitle {
+  font-size: 12px;
+  color: #867e85;
+}
+
+/* 过程行摘要：弱化 */
+.processSummary {
+  color: #958c92;
+}
+
+/* 运行状态行：由胶囊替代 */
+.appStage .runStatus {
+  display: none;
+}
+
+/* 正文末尾光标：行内显示，跟随最后一个字符 */
+.assistantBody:has(.liveCursorRow) .markdown > :last-child:not(ol, ul)::after,
+.assistantBody:has(.liveCursorRow) .markdown > :is(ol, ul):last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin: 0 -5px 0 3px;
+  border-radius: 2px;
+  background: var(--bgm-primary);
+  vertical-align: -2px;
+  animation: inkpulse 1.15s ease-in-out infinite;
+}
+
+/* 旧的光标行：只在无障碍树里保留 */
+.assistantBody .liveCursorRow {
+  display: none;
+}
+
+/* 末字高亮：刚出现的字浅一档 */
+::highlight(freshGlyph) {
+  color: #806c74;
+}
+
+/* 轮尾：紧一点、颜色更浅 */
+.turnFoot {
+  padding-left: 0;
+  gap: 7px;
+  color: #928991;
+}
+
+/* 轮尾时刻：11 号字 */
+.turnFootTime {
+  font-size: 11px;
+}
+
+/* 轮尾图标：悬停轻微放大图标 */
+.turnFootIcon svg {
+  transition: transform 230ms var(--app-ease-gentle);
+}
+
+/* 轮尾图标悬停：图标放大 */
+.turnFootIcon:hover svg {
+  transform: scale(1.13);
+}
+
+/* 已复制：图标回弹并显示文字 */
+.turnFootIcon[aria-label='已复制'] {
+  position: relative;
+  color: #368564;
+}
+
+/* 已复制：图标回弹 */
+.turnFootIcon[aria-label='已复制'] svg {
+  animation: settle 350ms var(--app-ease-gentle);
+}
+
+/* 已复制：文案浮在图标上方 */
+.turnFootIcon[aria-label='已复制']::after {
+  content: '已复制';
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  color: #38745c;
+  font-size: 11px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* 追问区：白色轻阴影胶囊的间距 */
+.turnSuggest {
+  box-sizing: border-box;
+  gap: 9px;
+  padding: 0 0 12px;
+}
+
+/* 只有最后一轮展示追问 */
+.appTurn:not(:last-child) .turnSuggest {
+  display: none;
+}
+
+/* 追问胶囊：白底、20 圆角 */
+.turnSuggestItem {
+  padding: 8px 13px;
+  border: 1px solid var(--app-suggest-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--app-suggest-shadow);
+  color: var(--app-suggest-ink);
+  font: 400 13px/19.5px var(--bgm-font);
+  animation: suggestIn 205ms var(--app-ease-natural) both;
+  animation-delay: calc(var(--suggest-index, 0) * 40ms);
+  transition:
+    color var(--app-dur-hover) ease,
+    background var(--app-dur-hover) ease,
+    border-color var(--app-dur-hover) ease,
+    box-shadow 240ms ease,
+    transform 280ms var(--app-ease-gentle);
+}
+
+/* 追问胶囊悬停：浅粉底、抬 2 像素 */
+.turnSuggestItem:hover:not(:disabled) {
+  border-color: var(--app-suggest-hover-line);
+  background: var(--app-suggest-hover-fill);
+  color: var(--app-suggest-hover-ink);
+  box-shadow: var(--app-suggest-shadow-hover);
+  transform: translateY(-2px);
+}
+
+/* 追问胶囊按下：轻缩 */
+.turnSuggestItem:active:not(:disabled) {
+  transform: scale(0.976);
+  transition-duration: 90ms;
+}
+
+/* 追问胶囊选中：整组交回动画，先停掉指针 */
+.turnSuggest[data-picked] {
+  pointer-events: none;
+}
+
+/* 追问胶囊选中：按钮不再响应 */
+.turnSuggest[data-picked] .turnSuggestItem {
+  pointer-events: none;
+}
+
+/* 收尾提示行：无大色块，只有一行字 */
+.appRecovery {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 0;
+  color: #5e555b;
+  font: 400 14px/1.7 var(--bgm-font);
+  animation: enterPage 200ms var(--app-ease-natural) both;
+}
+
+/* 收尾提示的感叹号：低饱和红圆环 */
+.appRecovery[data-tone='error'] .appRecoveryDot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #b65766;
+  border-radius: 50%;
+  color: #b65766;
+}
+
+/* 感叹号图标：SVG 居中，不随行高偏移 */
+.appRecoveryAlertIcon {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* 感叹号的圆点 */
+.appRecoveryAlertIcon circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* 收尾提示文字：可换行 */
+.appRecoveryText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 重试按钮：细描边的轻量入口 */
+.appRecoveryAction {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border: 1px solid #efe2e5;
+  border-radius: 9px;
+  background: #fff;
+  color: #a04354;
+  font: 400 13px/20px var(--bgm-font);
+  cursor: pointer;
+  transition:
+    background-color 170ms ease,
+    border-color 170ms ease,
+    transform 150ms var(--app-ease-out);
+}
+
+/* 重试按钮悬停：浅粉底 */
+.appRecoveryAction:hover:not(:disabled) {
+  border-color: #e9cbd1;
+  background: #fff6f7;
+}
+
+/* 重试按钮按下：轻缩 */
+.appRecoveryAction:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 重试按钮不可用：降低不透明度 */
+.appRecoveryAction:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 重试图标：14 像素线性箭头 */
+.appRecoveryRetryIcon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 错误行：并入收尾提示的语气 */
+.errorRow {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #5e555b;
+  font: 400 14px/1.7 var(--bgm-font);
+  gap: 10px;
+}
+
+/* 错误行的感叹号：低饱和红圆环 */
+.errorRow .stateDot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border: 1.5px solid #b65766;
+  border-radius: 50%;
+  background: none;
+  color: #b65766;
+}
+
+/* 错误行的感叹号本体 */
+.errorRow .stateDot::after {
+  content: '!';
+  inset: auto;
+  background: none;
+  font:
+    600 11px/1 Arial,
+    sans-serif;
+}
+
+/* 工具报错：轻描边、无红底 */
+.toolError {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #81575f;
+  font: 400 13px/1.65 var(--bgm-font);
+}
+
+/* 工具行失败状态：只用文字着色 */
+.toolRow[data-state='error'] .processState {
+  color: var(--app-error-ink);
+}
+
+/* 输入座位：高度变化平稳过渡 */
+.appSeat {
+  padding: 6px 24px 18px;
+  transition: padding 240ms ease-out;
+}
+
+/* 首屏输入座位：不额外加高 */
+.appStage[data-phase='hero'] .appSeat {
+  padding-bottom: 18px;
+}
+
+/* 首屏输入框：稍高一点 */
+.appStage[data-phase='hero'] .appComposerInput {
+  min-height: 24px;
+}
+
+/* 首屏：标题与说明的留白 */
+.appHero {
+  gap: 10px;
+  padding: 0 24px 54px;
+}
+
+/* 首屏标题：与侧栏字标同一语言 */
+.appHeroHeadline {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+
+/* 首屏说明：暖灰辅助色 */
+.appHeroHint {
+  color: var(--app-muted);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+/* 首屏设置入口：轻色实心 */
+.appHeroSettings {
+  border: 1px solid var(--bgm-primary-deep);
+  background: var(--bgm-primary-deep);
+  border-radius: 20px;
+  padding: 8px 14px;
+  box-shadow: 0 2px 8px #9b41501a;
+  font-size: 13px;
+  transition:
+    background var(--app-dur-hover) ease,
+    border-color var(--app-dur-hover) ease,
+    transform 280ms var(--app-ease-gentle),
+    box-shadow 240ms ease;
+}
+
+/* 首屏设置入口悬停：抬一档 */
+.appHeroSettings:hover {
+  border-color: var(--bgm-primary);
+  background: var(--bgm-primary);
+  transform: translateY(-2px);
+}
+
+/* 输入卡栈：给胶囊留出定位上下文 */
+.appComposerStack {
+  position: relative;
+  gap: 8px;
+  max-width: min(calc(100cqw - 66px), clamp(680px, 65cqw, 852px));
+}
+
+/* 输入卡玻璃层：轻描边与柔和双层阴影 */
+.appGlow {
+  border: 1px solid var(--app-hairline);
+  border-radius: 20px;
+  box-shadow: var(--app-flat-shadow);
+  transition: box-shadow 320ms var(--app-ease-natural);
+}
+
+/* 输入卡：19 圆角与内描边 */
+.appGlow .pointerGlowInner,
+.appComposerCard {
+  border-radius: 19px;
+}
+
+/* 输入卡内描边：聚焦时过渡为主题色光晕 */
+.appComposerCard {
+  box-shadow: inset 0 0 0 1px #ebdce0;
+  transition: box-shadow 300ms var(--app-ease-natural);
+}
+
+/* 输入卡聚焦：浅主题色描边与外侧光晕 */
+.appComposerCard:focus-within {
+  box-shadow:
+    inset 0 0 0 1px #e493a0,
+    0 0 0 3px #fdf0f2;
+}
+
+/* 输入区内边距 */
+.appComposerScroll {
+  padding: 16px 17px 4px;
+}
+
+/* 输入卡底行 */
+.appComposerRow {
+  padding: 5px 11px 10px 17px;
+}
+
+/* 输入框：15 号字与主题色光标 */
+.appComposerInput {
+  color: var(--app-ink);
+  font-size: 14px;
+  line-height: 24px;
+  caret-color: var(--bgm-primary);
+}
+
+/* 输入框占位：暖灰 */
+.appComposerInput::placeholder {
+  color: var(--app-weak);
+}
+
+/* 快捷键提示：12 号字 */
+.appComposerHint {
+  font-size: 12px;
+  color: var(--app-weak);
+}
+
+/* 输入框失败抖动 */
+.appComposerInputShake {
+  animation: inputShake 420ms var(--app-ease-natural);
+}
+
+/* 发送按钮：36 方形、12 圆角 */
+.appSendButton {
+  position: relative;
+  border-radius: 12px;
+  background: var(--bgm-primary-deep);
+  overflow: hidden;
+  transition:
+    background var(--app-dur-hover) ease,
+    box-shadow 240ms ease,
+    transform 160ms var(--app-ease-out),
+    color var(--app-dur-hover) ease;
+}
+
+/* 发送按钮不可点：浅粉底 */
+.appSendButton:disabled {
+  background: #f8e6e9;
+  color: #bf6472;
+  cursor: not-allowed;
+}
+
+/* 发送按钮悬停：回到主色并上抬 1 像素 */
+.appSendButton:not(:disabled):hover {
+  background: #bf475a;
+  transform: translateY(-1px);
+}
+
+/* 发送按钮按下：轻缩 */
+.appSendButton:active:not(:disabled) {
+  transform: scale(0.976);
+  transition-duration: 90ms;
+}
+
+/* 发送按钮图标：三态叠放 */
+.appSendIcon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity 180ms ease,
+    transform 200ms var(--app-ease-gentle);
+}
+
+/* 发送按钮图标尺寸 */
+.appSendIcon svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* 可以发送：箭头出现 */
+.appSendButton[data-mode='idle'] .appSendIcon[data-icon='send'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* 正在发送：转圈出现 */
+.appSendButton[data-mode='sending'] .appSendIcon[data-icon='sending'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* 正在生成：停止方块出现 */
+.appSendButton[data-mode='stop'] .appSendIcon[data-icon='stop'],
+.appSendButton[data-mode='stopping'] .appSendIcon[data-icon='stop'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* 停止中：方块随停止状态轻微呼吸 */
+.appSendButton[data-mode='stopping'] .appSendIcon[data-icon='stop'] {
+  animation: runBreathe 1.2s ease-in-out infinite;
+}
+
+/* 提交中的转圈：细环旋转 */
+.appSendSpin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+/* 输入卡底栏读数：降低存在感 */
+.appComposerDock {
+  opacity: 0.84;
+}
+
+/* 过程胶囊：跟随输入卡左上角 */
+.appActivityChip {
+  position: absolute;
+  left: 6px;
+  bottom: calc(100% + 10px);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 35px;
+  max-width: calc(100vw - 50px);
+  padding: 0 13px;
+  border: 1px solid #efdee1;
+  border-radius: 20px;
+  background: #fffbfc;
+  box-shadow: 0 3px 13px #783a4b0a;
+  color: #9d4253;
+  font: 400 12px/18px var(--bgm-font);
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: default;
+  transform-origin: 16px center;
+  opacity: 0;
+  transform: translateY(5px) scale(0.98);
+  pointer-events: none;
+  transition:
+    color 260ms ease,
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 200ms ease,
+    opacity 180ms ease,
+    transform 220ms var(--app-ease-natural);
+}
+
+/* 胶囊出现：回到输入卡上沿 */
+.appActivityChip[data-open='true'] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* 可查看过程：手型与悬停阴影 */
+.appActivityChip[data-detail='true'] {
+  cursor: pointer;
+}
+
+/* 可查看过程悬停：阴影加深 */
+.appActivityChip[data-detail='true']:hover {
+  border-color: #e7c7cd;
+  box-shadow: 0 4px 15px #6d243515;
+}
+
+/* 完成态：淡绿底与对勾 */
+.appActivityChip[data-state='done'] {
+  border-color: var(--app-done-line);
+  background: var(--app-done-fill);
+  color: var(--app-done-ink);
+}
+
+/* 错误态：低饱和红文字 */
+.appActivityChip[data-state='error'] {
+  color: var(--app-error-ink);
+}
+
+/* 停止态：中性灰 */
+.appActivityChip[data-state='stopped'] {
+  border-color: #e7e1e4;
+  background: #fff;
+  color: #6f666b;
+}
+
+/* 胶囊左侧状态图标：14 方形 */
+.appActivityMark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* 图标层：三种形态叠放 */
+.appActivityMark > * {
+  position: absolute;
+  transition:
+    transform 260ms ease,
+    opacity 210ms ease;
+}
+
+/* 三条动态线：13 高、2 宽 */
+.appActivityWave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+/* 单条动态线：上下起伏 */
+.appActivityWave b {
+  width: 2px;
+  height: 12px;
+  border-radius: 3px;
+  background: #cb6373;
+  animation: phaseWave 980ms ease-in-out infinite;
+}
+
+/* 第二条线：错开相位 */
+.appActivityWave b:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+/* 第三条线：再错开相位 */
+.appActivityWave b:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+/* 对勾：默认隐藏 */
+.appActivityCheck {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* 完成态：线条收起、对勾出现 */
+.appActivityChip[data-state='done'] .appActivityWave {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* 完成态：对勾归位 */
+.appActivityChip[data-state='done'] .appActivityCheck {
+  opacity: 1;
+  transform: none;
+}
+
+/* 错误与停止态：线条收起 */
+.appActivityChip[data-state='error'] .appActivityWave,
+.appActivityChip[data-state='stopped'] .appActivityWave {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* 错误态：小感叹号 */
+.appActivityChip[data-state='error'] .appActivityGlyph::after {
+  content: '!';
+  font:
+    600 13px/1 Arial,
+    sans-serif;
+}
+
+/* 停止态：小方块 */
+.appActivityChip[data-state='stopped'] .appActivityGlyph::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* 胶囊文案容器：宽度随内容平滑变化 */
+.appActivityText {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex: 1;
+  white-space: nowrap;
+}
+
+/* 胶囊文案：新文案从下方淡入 */
+.appActivityLabelIn {
+  animation: activityIn 195ms var(--app-ease-natural) both;
+}
+
+/* 胶囊文案：旧文案向上淡出 */
+.appActivityLabelOut {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: activityOut 120ms ease-in both;
+}
+
+/* 胶囊箭头：可展开时出现 */
+.appActivityArrow {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  opacity: 0.8;
+  transition:
+    transform 240ms var(--app-ease-gentle),
+    opacity 220ms ease;
+}
+
+/* 胶囊展开：箭头翻转 */
+.appActivityChip[aria-expanded='true'] .appActivityArrow {
+  transform: rotate(180deg);
+}
+
+/* 不可展开：箭头隐藏 */
+.appActivityChip[data-detail='false'] .appActivityArrow {
+  opacity: 0;
+}
+
+@keyframes enterPage {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes waitVeil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes loadline {
+  0% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(240%);
+  }
+}
+
+@keyframes inkpulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.32;
+  }
+}
+
+@keyframes phaseWave {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  45% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes activityIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes activityOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes suggestIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes archivePop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.93);
+    color: #ac4251;
+  }
+  57% {
+    opacity: 1;
+    transform: scale(1.13);
+    color: #ac4251;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes menuOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+@keyframes settle {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.2;
+  }
+  65% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes runBreathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes inputShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(3px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
+}
