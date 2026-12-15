@@ -152,7 +152,7 @@ npm run dev
 npm run dev:app
 ```
 
-**它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里是主进程入口 `main.js`、`shell/`（窗口外观、无边框标题栏、外链与加载失败页）、`preload.cjs`（窗口按钮与页面之间的桥）与 `package.json`（electron 依赖）。Windows 上实际执行的 `electron.exe` 来自仓库外运行时（见下文），`node_modules/electron` 只负责版本与下载。
+**它是什么**：`desktop/` 是一个 Electron 外壳，只负责开窗口并加载 `dev.mjs` 已经起好的前端地址（开发时是 Vite 的 `http://127.0.0.1:5173/`）。页面、样式、接口、SSE、鉴权与热更新全部还是 `web/` 与 `bangumi/` 的那一套，桌面端**没有第二份界面**。`desktop/` 里是主进程入口 `main.js`、`shell/`（窗口外观、无边框标题栏、外链、启动加载页与加载失败页）、`preload.cjs`（窗口按钮与页面之间的桥）与 `package.json`（electron 依赖）。Windows 上实际执行的 `electron.exe` 来自仓库外运行时（见下文），`node_modules/electron` 只负责版本与下载。打包形态在宿主就绪前显示本地品牌加载页；启动失败或加载失败时显示可展开诊断详情的失败页，两种页面都不依赖 Web 产物或网络。
 
 **窗口外观（Windows）**：没有系统标题栏（`frame: false`），页面铺满整个窗口；窗口边框保持系统默认（强调色）。最小化、最大化/还原与关闭按钮由 `shell/titlebar.js` 注入到页面右上角。按住窗口最顶部一条窄带（约 12px）、主区顶部约 36px 或侧栏顶行的空白处拖动窗口（`-webkit-app-region: drag`，即系统原生窗口拖动）；主区那条拖拽带高度常驻不变，对话内容从它下方开始，滚到任何位置都不会被挡住。
 

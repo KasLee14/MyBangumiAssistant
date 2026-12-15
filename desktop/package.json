@@ -8,6 +8,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron . --no-sandbox",
+    "test": "node shell/failure.test.mjs",
     "package": "node ../tools/package-desktop.mjs",
     "package:dir": "node ../tools/package-desktop.mjs --dir",
     "lint": "eslint ."
@@ -21,13 +22,18 @@
     "files": [
       "main.js",
       "preload.cjs",
-      "shell/**/*"
+      "shell/**/*",
+      "!shell/*.test.mjs"
     ],
     "electronDist": "../node_modules/electron/dist",
     "extraResources": [
       {
         "from": "../assets/icon/app-icon.ico",
         "to": "assets/icon/app-icon.ico"
+      },
+      {
+        "from": "../web/public/app-icon.png",
+        "to": "assets/icon/app-icon.png"
       },
       {
         "from": "../runtime/package/host",
