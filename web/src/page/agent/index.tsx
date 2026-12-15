@@ -15,6 +15,8 @@ import { fetchPrompts, fetchTools } from '../../utils/api';
 import { PromptPanel } from './components/PromptPanel';
 import { ToolPanel } from './components/ToolPanel';
 
+import './styles/agent.css';
+
 /** 两个视图 */
 const TABS = [
   { value: 'prompt', label: '提示词' },

@@ -32,14 +32,14 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `common.css` | 跨入口共用的表面原语：玻璃浮起层、展示卡 `.appCard`（全站展示块的唯一材质来源）、可选中行、空态、微标签与胶囊；列表入场已移入组件（motion），本文件不再有动效规则；**不新增色值** | `web/src/styles/common.css` | 改卡片材质、空态、微标签等共享原语 |
-| `views.css` | 工具结果视图样式：`.v*` 前缀，按 `web/src/components/views/template-cards/` 的 12 个模板分族（作品卡片 `vCard*`、头像砖 `vTile*`、角色分组 `vChar*`、名单分组 `vStaff*`、章节格 `vEpBlock*`、放送表 `vCal*`、收藏行 `vColl*`、资源行 `vRes*`、评论卡 `vCmt*`、详情面板 `vDetail*`、档案 `vDossier*`、单集摘要 `vEpSum*`），共享零件用跨模板前缀（`vPoster*`、`vScore*`、`vKv*`、`vMeta`、`vSrc*`）；**外壳 `.viewBlock` 只留内边距，卡材质由 `.appCard` 提供**；放送表有周历与单日两种形态：单日卡片栅格是 `.vCalGrid[data-single="1"]`；正文里等待展示标记的 `.showPending`（低对比、1.2s 呼吸、减少动效即停）也在这里 | `web/src/styles/views.css` | 改工具结果视图（作品卡片、头像砖、角色分组、放送表、详情面板、评论卡…）的样式 |
+| `views.css` | 工具结果视图样式：`.v*` 前缀，按 `web/src/components/views/template-cards/` 的 12 个模板分族（作品卡片 `vCard*`、头像砖 `vTile*`、角色分组 `vChar*`、名单分组 `vStaff*`、章节格 `vEpBlock*`、放送表 `vCal*`、收藏行 `vColl*`、资源卡 `vRel*`、评论卡 `vCmt*`、详情面板 `vDetail*`、档案 `vDossier*`、单集摘要 `vEpSum*`），共享零件用跨模板前缀（`vPoster*`、`vScore*`、`vKv*`、`vMeta`、`vSrc*`）；**外壳 `.viewBlock` 只留内边距，卡材质由 `.appCard` 提供**；放送表有周历与单日两种形态：单日卡片栅格是 `.vCalGrid[data-single="1"]`；正文里等待展示标记的 `.showPending`（低对比、1.2s 呼吸、减少动效即停）也在这里 | `web/src/styles/views.css` | 改工具结果视图（作品卡片、头像砖、角色分组、放送表、详情面板、评论卡…）的样式 |
 | `dock.css` | 浮标与浮层面板的共享样式：`.dockButton`（44px 玻璃圆钮）、`.dockPanel`（360×560 玻璃浮层）及其头部/主体骨架；浮标与面板给主界面测试台用 | `web/src/styles/dock.css` | 改浮标与浮层的共用材质、尺寸 |
 
 ### 样式引入链与页面皮肤
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `main.tsx`（在 `web/src/`） | 样式引入链的**唯一**定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
+| `main.tsx`（在 `web/src/`） | 共享样式与主界面样式引入链的定义处 | `web/src/main.tsx` | 改样式引入顺序（顺序是契约） |
 | `page/agent/styles/agent.css` | Agent 配置页皮肤：配色变量与白底、侧栏 `.agentSide`（白底 + 边缘投影 + 收起位移）、顶部居中分段、卡片内排版与预览；栅格与列宽过渡由共享 `.appFrame` 提供，本文件不重复定义 | `web/src/page/agent/styles/agent.css` | 改配置页外观 |
 | `page/<页面>/styles/` | 页面专有皮肤（主界面的 `frame*` / `composer*`，实验室的 `lab*`，工具管理页的 `tools*`，只新增自己的类） | `web/src/page/<页面>/styles/` | 改某个页面的皮肤 |
 | `page/mainPage/styles/fusion.css` | 主界面精修层：排在 `eval.css` 之后，统一覆盖侧栏、会话流、过程区、输入卡、过程胶囊与 toast 的外观和动效；改主界面视觉优先改这里 | `web/src/page/mainPage/styles/fusion.css` | 改主界面精修外观或动效 |
@@ -89,10 +89,10 @@
 
 **6. 样式引入顺序是契约。**
 
-- **规则**：顺序由 `web/src/main.tsx` 决定，改动要在那里进行：
+- **规则**：共享链由 `web/src/main.tsx` 决定，其他三页的专用皮肤由各自 index.tsx 按需引入，不跨页依赖：
 
   ```
-  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → dock.css → 主界面（frame / launch / me / composer / cards / modal）→ eval.css → fusion.css → fusion-dialog.css → views.css → tools.css → agent.css → lab.css → test.css
+  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → dock.css → 主界面（frame / launch / me / composer / cards / modal）→ eval.css → fusion.css → fusion-dialog.css → views.css → 按路由选择 tools.css、agent.css 或（lab.css → test.css → regression.css）
   ```
 
 - **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）；主界面精修层必须在 `me.css` 之后才能覆盖侧栏与弹窗，又必须排在 `views.css` 之前，避免抢走工具结果视图的形态。

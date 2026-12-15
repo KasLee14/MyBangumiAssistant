@@ -28,6 +28,10 @@ import { LAB_CASES, LAB_VIEWS } from './constants/labViews';
 import type { LabCase, LabView } from './types/lab';
 import { cloneSample } from './utils/labPayload';
 
+import './styles/lab.css';
+import './styles/test.css';
+import './styles/regression.css';
+
 /** 工作台视图 */
 const TABS = [
   { value: 'template', label: '模板' },

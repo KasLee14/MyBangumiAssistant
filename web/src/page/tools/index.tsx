@@ -13,6 +13,8 @@ import { fetchTools } from '../../utils/api';
 import { ToolDetail } from './components/ToolDetail';
 import { ToolSidebar } from './components/ToolSidebar';
 
+import './styles/tools.css';
+
 /** 工具管理页 */
 export function ToolsPage(): ReactNode {
   const [catalog, setCatalog] = useState<ToolCatalogView | null>(null);

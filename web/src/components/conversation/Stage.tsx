@@ -178,12 +178,19 @@ export function Stage({
       const node = scroller.current;
       if (!node) return;
       const edge = node.getBoundingClientRect().top + node.clientHeight * 0.3;
+      const rows = node.querySelectorAll<HTMLElement>('[data-turn]');
+      let start = 0;
+      let end = rows.length;
+      while (start < end) {
+        const middle = Math.floor((start + end) / 2);
+        const row = rows[middle];
+        if (row && row.getBoundingClientRect().top <= edge) start = middle + 1;
+        else end = middle;
+      }
       let latest: number | null = null;
-      for (const element of node.querySelectorAll<HTMLElement>('[data-turn]')) {
-        if (element.getBoundingClientRect().top <= edge) {
-          const id = Number(element.dataset.turn);
-          if (!Number.isNaN(id) && (latest === null || id > latest)) latest = id;
-        }
+      for (let index = 0; index < start; index++) {
+        const id = Number(rows[index]?.dataset.turn);
+        if (!Number.isNaN(id) && (latest === null || id > latest)) latest = id;
       }
       setActiveTurn(current => (current === latest ? current : latest));
     });

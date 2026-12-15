@@ -87,7 +87,7 @@ export function Composer(): ReactNode {
 
   useEffect(() => {
     const node = area.current;
-    if (!node) return;
+    if (!node || CSS.supports('field-sizing', 'content')) return;
     node.style.height = 'auto';
     node.style.height = `${Math.max(24, node.scrollHeight)}px`;
   }, [draft]);

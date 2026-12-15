@@ -432,6 +432,7 @@
 
 /* 输入框 */
 .appComposerInput {
+  field-sizing: content;
   width: 100%;
   min-height: 24px;
   max-height: 220px;
