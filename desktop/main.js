@@ -101,6 +101,17 @@ async function start() {
   } catch (error) {
     targetError = error;
   }
+  // 单实例锁已取得。打包入口先启动宿主，让模块加载与窗口初始化重叠。
+  let hostFailure;
+  if (app.isPackaged && explicitUrl === undefined) {
+    try {
+      host = startHost(process.resourcesPath);
+      // 窗口创建前也可能失败，先接住拒绝，随后统一展示错误页。
+      void host.ready.catch(() => undefined);
+    } catch (error) {
+      hostFailure = error;
+    }
+  }
   await app.whenReady();
   Menu.setApplicationMenu(null);
   registerWindowControls();
@@ -133,12 +144,9 @@ async function start() {
   void mainWindow.webContents.loadURL(loadingPage()).catch(() => {
     /* 加载页打不开时继续等宿主，后面的错误页会覆盖它。 */
   });
-  let started;
-  try {
-    started = startHost(process.resourcesPath);
-    host = started;
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+  const started = host;
+  if (!started) {
+    const reason = hostFailure instanceof Error ? hostFailure.message : String(hostFailure);
     desktopError(`宿主启动失败：${reason}`);
     await showHostFailure(reason);
     return;
@@ -153,6 +161,10 @@ async function start() {
   });
   try {
     const target = await started.ready;
+    if (quitting) return;
+    if (started.child.exitCode !== null || started.child.signalCode !== null) {
+      throw new Error('宿主在窗口初始化期间退出。');
+    }
     ready = true;
     guardContents(mainWindow.webContents, new URL(target.url).origin);
     await load(mainWindow.webContents, target.url);
