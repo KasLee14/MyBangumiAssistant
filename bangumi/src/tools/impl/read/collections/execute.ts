@@ -20,6 +20,7 @@ import {
 } from '../../../../utils/bangumi/index.js';
 import type { ToolDeps } from '../../../../utils/contract/tool.js';
 import { readProfile } from '../../../../utils/web/index.js';
+import { summarizeCollections } from './preferences.js';
 import { schema } from './schema.js';
 
 type Args = z.infer<z.ZodObject<typeof schema>>;
@@ -129,6 +130,74 @@ async function fetchPage(
   };
 }
 
+interface Snapshot {
+  rows: UserCollection[];
+  byId: Map<number, UserCollection>;
+  coverage: NonNullable<ToolResultOf<'user_collections'>['coverage']>;
+}
+
+/** 每个客户端保留最近四组公开查询，五分钟后按需重建。 */
+const indexes = new WeakMap<BangumiClient, Map<string, Snapshot>>();
+
+/** 按账号、类型和状态隔离索引，仅在扫描成功后替换。 */
+async function readIndex(
+  client: BangumiClient,
+  username: string,
+  args: Args,
+  signal?: AbortSignal
+): Promise<Snapshot> {
+  const cache = indexes.get(client) ?? new Map<string, Snapshot>();
+  indexes.set(client, cache);
+  const key = JSON.stringify([username, args.subject_type, args.collection_type]);
+  const previous = cache.get(key);
+  if (!args.refresh && previous && Date.now() - Date.parse(previous.coverage.asOf) < 300000)
+    return previous;
+  const rows: UserCollection[] = [];
+  const byId = new Map<number, UserCollection>();
+  let total: number | null = null;
+  let complete = false;
+  let scanned = 0;
+  while (scanned < FILTER_SCAN_LIMIT) {
+    signal?.throwIfAborted();
+    const page = await fetchPage(
+      client,
+      username,
+      args,
+      scanned,
+      Math.min(FILTER_PAGE_SIZE, FILTER_SCAN_LIMIT - scanned),
+      signal
+    );
+    total = page.total ?? total;
+    for (const row of page.data) {
+      if (row.subjectId !== null) {
+        if (byId.has(row.subjectId)) continue;
+        byId.set(row.subjectId, row);
+      }
+      rows.push(row);
+    }
+    scanned += page.size;
+    if (
+      page.size === 0 ||
+      (total !== null && scanned >= total) ||
+      (total === null && page.size < FILTER_PAGE_SIZE)
+    ) {
+      complete =
+        rows.length === scanned && byId.size === scanned && (total === null || scanned === total);
+      break;
+    }
+    if (scanned < FILTER_SCAN_LIMIT) await new Promise(resolve => setTimeout(resolve, PAGE_GAP_MS));
+  }
+  const snapshot = {
+    rows,
+    byId,
+    coverage: { scanned, total, complete, asOf: new Date().toISOString() }
+  };
+  cache.delete(key);
+  if (cache.size >= 4) cache.delete(cache.keys().next().value ?? '');
+  cache.set(key, snapshot);
+  return snapshot;
+}
+
 export async function execute(
   client: BangumiClient,
   args: Args,
@@ -137,7 +206,9 @@ export async function execute(
 ): Promise<ToolResultOf<'user_collections'>> {
   const username = resolveUsername(args, deps);
   const query = args.query?.trim() ?? '';
-  if (query === '') {
+  if ([!!query, !!args.ids, !!args.preferences].filter(Boolean).length > 1)
+    throw new BangumiError('INVALID_INPUT', 'query、ids 和 preferences 只能选择一种。');
+  if (!query && !args.ids && !args.preferences) {
     const page = await fetchPage(client, username, args, args.offset, args.limit, signal);
     return {
       kind: 'user_collections',
@@ -153,41 +224,46 @@ export async function execute(
       })
     };
   }
-  const matched: UserCollection[] = [];
-  let upstreamTotal: number | null = null;
-  let scanned = 0;
-  let offset = 0;
-  while (scanned < FILTER_SCAN_LIMIT) {
-    const page = await fetchPage(client, username, args, offset, FILTER_PAGE_SIZE, signal);
-    if (upstreamTotal === null) upstreamTotal = page.total;
-    for (const item of page.data) {
-      if (matchesQuery(item, query)) matched.push(item);
-    }
-    scanned += page.size;
-    if (
-      page.size === 0 ||
-      page.size < FILTER_PAGE_SIZE ||
-      (upstreamTotal !== null && scanned >= upstreamTotal)
-    ) {
-      break;
-    }
-    offset += page.size;
-    await new Promise(resolve => setTimeout(resolve, PAGE_GAP_MS));
+  const { rows, byId, coverage } = await readIndex(client, username, args, signal);
+  const base = { kind: 'user_collections', visibility: 'public', username, coverage } as const;
+  if (args.preferences || args.ids) {
+    const ids = [...new Set(args.ids)];
+    const selection = args.preferences
+      ? summarizeCollections(rows)
+      : {
+          data: ids.flatMap(id => byId.get(id) ?? []),
+          unmatchedIds: ids.filter(id => !byId.has(id))
+        };
+    const count = selection.data.length;
+    return {
+      ...base,
+      ...selection,
+      page: buildPageMeta({
+        total: count,
+        limit: Math.max(count, 1),
+        offset: 0,
+        returnedCount: count,
+        totalKind: 'exact'
+      })
+    };
   }
+  const matched = rows.filter(row => matchesQuery(row, query));
   const data = matched.slice(args.offset, args.offset + args.limit);
   return {
-    kind: 'user_collections',
-    visibility: 'public',
-    username,
+    ...base,
     data,
     query,
     matchedTotal: matched.length,
-    page: buildPageMeta({
-      total: upstreamTotal,
-      limit: args.limit,
-      offset: args.offset,
-      returnedCount: data.length,
-      totalKind: upstreamTotal !== null ? 'exact' : 'unknown'
-    })
+    page: {
+      ...buildPageMeta({
+        total: matched.length,
+        limit: args.limit,
+        offset: args.offset,
+        returnedCount: data.length,
+        totalKind: 'exact'
+      }),
+      total: coverage.total,
+      totalKind: coverage.total === null ? 'unknown' : 'exact'
+    }
   };
 }

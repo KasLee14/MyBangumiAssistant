@@ -121,6 +121,10 @@ export interface TurnUsageView {
   reasoning?: number;
   total: number;
   cost: number;
+  /** 官方 DeepSeek 模型按请求时间估算人民币，混合或未知费率时省略。 */
+  estimatedCny?: number;
+  modelRequests?: number;
+  toolCalls?: number;
 }
 
 /** 每一步的时序：用于首 token 延迟（TTFT）与解码耗时。 */
@@ -290,6 +294,10 @@ export interface TokenUsageView {
   /** 四项之和。 */
   total: number;
   cost: number;
+  /** 官方 DeepSeek 模型按请求时间估算人民币，混合或未知费率时省略。 */
+  estimatedCny?: number;
+  modelRequests?: number;
+  toolCalls?: number;
   /**
    * 会话累计缓存命中率（百分比数值，例如 67.4）；提示词总量为 0 时为 null，
    * 浏览器据此不显示这一段。口径与 Pi 自己的终端底栏一致：

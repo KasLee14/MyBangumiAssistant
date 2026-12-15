@@ -157,6 +157,12 @@ export const TurnUsage = memo(function TurnUsage({
                     <dd>{hit.toFixed(1)}%</dd>
                   </div>
                 )}
+                {usage.modelRequests !== undefined && (
+                  <UsageRow label="模型请求" value={usage.modelRequests} />
+                )}
+                {usage.toolCalls !== undefined && (
+                  <UsageRow label="工具调用" value={usage.toolCalls} />
+                )}
                 <UsageRow label="未缓存输入" value={usage.input} />
                 <UsageRow label="缓存读取" value={usage.cacheRead} />
                 <UsageRow label="缓存写入" value={usage.cacheWrite} />
@@ -170,8 +176,15 @@ export const TurnUsage = memo(function TurnUsage({
                   }
                 />
               </dl>
-              {usage.cost > 0 ? (
-                <div className="turnUsageCost">费用 {usage.cost.toFixed(4)}</div>
+              {usage.estimatedCny !== undefined ? (
+                <div
+                  className="turnUsageCost"
+                  title="仅主对话，按北京时间工作日估算，未扣节假日及优惠，以账单为准"
+                >
+                  预估 ¥{usage.estimatedCny.toFixed(4)}
+                </div>
+              ) : usage.cost > 0 ? (
+                <div className="turnUsageCost">预估 USD {usage.cost.toFixed(4)}</div>
               ) : null}
             </div>,
             document.body

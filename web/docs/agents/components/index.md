@@ -129,7 +129,7 @@
 | `sendFlight.ts` | 发送飞行：用挂在 `body` 的固定视觉副本（`.sendGhost`）从起点直线飞向正式气泡，逐帧按目标真实矩形重新计算位置，290ms、`smoothstep`、0.94→1 与 0.84→1，背景从白过渡到气泡底色；按发送序号绑定目标，正式气泡接管时只换目标不重播；单帧时间片上限 48ms，避免长帧把动画一次推完；结束移除副本并还原正式气泡 | `web/src/components/conversation/sendFlight.ts` | 改发送位移的时长、轨迹、交接或清理 |
 | `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击时先记下按钮位置、再把整组高度与透明度收到 0 并立即发送，本地 `picked` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
 | `RecoveryRow.tsx` | 收尾提示行：一句中性说明 + 可选的重试按钮；`tone="error"` 时左侧出低饱和红色圆环感叹号，无红底大框；按钮带 14px 刷新图标，禁用时只降透明度 | `web/src/components/conversation/RecoveryRow.tsx` | 改错误 / 停止 / 部分结果 / 空结果的收尾行形态 |
-| `TurnUsage.tsx` | 本轮用量：胶囊（数据库图标 + `用量 57.8k tok`）与明细浮层（缓存命中 / 未缓存输入 / 缓存读取 / 缓存写入 / 输出，有费用时补一行） | `web/src/components/conversation/TurnUsage.tsx` | 改用量胶囊或浮层的字段与排版 |
+| `TurnUsage.tsx` | 本轮用量：胶囊（数据库图标 + `用量 57.8k tok`）与明细浮层（缓存命中 / 未缓存输入 / 缓存读取 / 缓存写入 / 输出，模型请求 / 工具调用 / 主对话预估费用，官方 DeepSeek 优先显示人民币） | `web/src/components/conversation/TurnUsage.tsx` | 改用量胶囊或浮层的字段与排版 |
 | `ActionIcons.tsx` | 轮尾与用量图标：复制、完成、用量三枚描边图标 | `web/src/components/conversation/ActionIcons.tsx` | 改轮尾图标形状或尺寸 |
 
 #### 过程区

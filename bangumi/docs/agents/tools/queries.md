@@ -222,7 +222,7 @@ GET https://next.bgm.tv/p1/subjects/1424/comments?limit=10&offset=0
 
 **提示词**：
 
-> 模型可见说明：查询 Bangumi 用户的公开作品收藏列表（无需登录）。省略 username 时用本机设置的本人账号；支持分页、按状态筛选和按中文名/原名跨页查询。用户说“动画”时传 subject_type=2。
+> 模型可见说明：公开收藏，默认本人。推荐用 preferences，批量核对用 ids，名称用 query，动画 subject_type=2。
 >
 > 触发示例：「看看我的在看」「收藏里那部叫星海列车的」「看看 sai 的动画收藏」「TA 的满分作品」。
 
@@ -234,7 +234,8 @@ GET https://api.bgm.tv/v0/users/sai/collections?subject_type=2&type=3&limit=20&o
 
 - `type`：1 想看 / 2 看过 / 3 在看 / 4 搁置 / 5 抛弃。
 - 匿名模式拒绝 `username="-"`，只接受字母、数字、下划线或数字 UID。
-- 省略 `username` 而本机未绑定时返回 `INVALID_INPUT` 并引导到「我的 Bangumi」或设置里填写；`query` 会按 50 条一页向后扫描直到命中或达到扫描上限。
+- 省略 `username` 而本机未绑定时返回 `INVALID_INPUT` 并引导到「我的 Bangumi」或设置里填写；`query`、`preferences`、`ids` 互斥，共享按账号、类型和状态隔离的内存索引。每客户端最多四组，保留五分钟，`refresh=true` 可重建。每页 50 条，最多扫描 1,000 条。普通分页直接查询。
+- `collections/preferences.ts` 统计有效评分、高低分标签与在看样本。偏好结果只返回代表作。`ids` 接受 1–50 个作品 ID，按输入顺序去重。`coverage` 标记扫描范围和时间，`unmatchedIds` 只表示该范围未命中。
 
 **页面**：能，对应 `https://bgm.tv/user/sai/collections`。`subject_type` 与 `type` 大致对应页面上的类型与状态 tab。
 

@@ -425,6 +425,16 @@ export interface ToolResultMap {
     query?: string;
     /** 跨页筛选命中的总条数；未筛选时省略 */
     matchedTotal?: number;
+    /** 本地扫描范围，未覆盖全部时不能推断未收藏。 */
+    coverage?: { scanned: number; total: number | null; complete: boolean; asOf: string };
+    unmatchedIds?: number[];
+    preferences?: {
+      rated: number;
+      average: number | null;
+      statusCounts: Record<string, number>;
+      tags: { tag: string; count: number; high: number; low: number }[];
+      watching: number[];
+    };
   };
   releases: ReleasesResult;
 }

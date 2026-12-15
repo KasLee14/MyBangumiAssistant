@@ -33,7 +33,7 @@
 | `ComposerSeat.tsx` | 输入区座位：把输入卡挂在唯一位置 `.appSeat`，按 `sessionId` 重建；写通道退场后不再有接管卡 | `web/src/page/mainPage/components/composer/ComposerSeat.tsx` | 改输入卡的挂载位置或重建时机 |
 | `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
 | `NumberTween.tsx` | 数值从 0 递增到目标值，rAF 驱动、减少动效时直接落终值 | `web/src/page/mainPage/components/composer/NumberTween.tsx` | 改读数递增 |
-| `StatsDock.tsx` | 输入卡底栏：token 胶囊与上下文占用环；浮层 portal 到 body 并 fixed 定位，同时只允许一个浮层展开 | `web/src/page/mainPage/components/composer/StatsDock.tsx` | 改读数胶囊、占用环或它的浮层 |
+| `StatsDock.tsx` | 输入卡底栏：token 胶囊、请求和工具次数、主对话预估费用与上下文占用环；浮层 portal 到 body 并 fixed 定位，同时只允许一个浮层展开 | `web/src/page/mainPage/components/composer/StatsDock.tsx` | 改读数胶囊、占用环或它的浮层 |
 | `ThinkingPicker.tsx` | 输入卡右侧的思考强度入口：常驻标签显示当前级别，点开就地选择；级别清单来自宿主，切换会写成本机默认 | `web/src/page/mainPage/components/composer/ThinkingPicker.tsx` | 改思考强度入口 |
 
 ### dialog/ —— 弹窗

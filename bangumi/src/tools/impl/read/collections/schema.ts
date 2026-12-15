@@ -9,6 +9,14 @@ import * as z from 'zod';
 import { SUBJECT_TYPE } from '../../../lib/contract.js';
 
 export const schema = {
+  preferences: z.boolean().optional().describe('本地统计偏好并返回代表作，与 ids、query 互斥'),
+  ids: z
+    .array(z.number().int().positive())
+    .min(1)
+    .max(50)
+    .optional()
+    .describe('批量核对作品 ID，与 query 互斥'),
+  refresh: z.boolean().optional().describe('重新扫描公开收藏索引'),
   username: z
     .string()
     .max(100)

@@ -56,6 +56,7 @@ import {
 } from './eval/index.js';
 import { stepsOf } from './eval/steps.js';
 import { turnMetrics } from './metrics.js';
+import { estimateCny } from './pricing.js';
 import {
   generateSuggestions,
   shouldSuggest,
@@ -171,27 +172,33 @@ function finite(value: unknown): number {
  * `total` 取提供方的 `totalTokens`，`cost` 取价目表算出的总额，`reasoning` 只在提供方
  * 报告时累加（它是 `output` 的子集，因此不并入 `total`）。
  */
-function addUsage(target: TurnUsageView, usage: unknown): void {
+function addUsage(target: TurnUsageView, message: AssistantMessage): void {
+  const usage = message.usage;
   if (usage === null || typeof usage !== 'object') return;
-  const value = usage as Record<string, unknown>;
+  const value = usage;
+  const price = estimateCny(message);
+  if (price === undefined) delete target.estimatedCny;
+  else if (!target.modelRequests || target.estimatedCny !== undefined)
+    target.estimatedCny = (target.estimatedCny ?? 0) + price;
+  target.modelRequests = (target.modelRequests ?? 0) + 1;
+  target.toolCalls =
+    (target.toolCalls ?? 0) + message.content.filter(c => c.type === 'toolCall').length;
   target.input += finite(value.input);
   target.output += finite(value.output);
   target.cacheRead += finite(value.cacheRead);
   target.cacheWrite += finite(value.cacheWrite);
   target.total += finite(value.totalTokens);
-  const cost = value.cost;
-  target.cost += finite(
-    cost !== null && typeof cost === 'object' ? (cost as Record<string, unknown>).total : undefined
-  );
-  const reasoning = finite(value.reasoning);
+  target.cost += finite(value.cost?.total);
+  const reasoning = finite('reasoning' in value ? value.reasoning : undefined);
   if (reasoning > 0) target.reasoning = (target.reasoning ?? 0) + reasoning;
 }
 
 /** 单步用量视图；提供方没给用量（或全为 0）时返回 undefined，浏览器据此不显示这一项。 */
-function usageView(usage: unknown): TurnUsageView | undefined {
+function usageView(message: AssistantMessage): TurnUsageView | undefined {
+  const usage = message.usage;
   if (usage === null || typeof usage !== 'object') return undefined;
   const target = emptyUsage();
-  addUsage(target, usage);
+  addUsage(target, message);
   return target.total > 0 ? target : undefined;
 }
 
@@ -475,7 +482,17 @@ export class WebSession {
         this.tokenUsage = null;
       } else {
         const promptTokens = stats.tokens.input + stats.tokens.cacheRead + stats.tokens.cacheWrite;
+        const priced = emptyUsage();
+        for (const entry of this.runtime.session.sessionManager.getEntries()) {
+          if (entry.type === 'message' && entry.message.role === 'assistant')
+            addUsage(priced, entry.message);
+        }
         this.tokenUsage = {
+          modelRequests: stats.assistantMessages,
+          toolCalls: stats.toolCalls,
+          ...(priced.estimatedCny !== undefined && priced.total === stats.tokens.total
+            ? { estimatedCny: priced.estimatedCny }
+            : {}),
           input: stats.tokens.input,
           output: stats.tokens.output,
           cacheRead: stats.tokens.cacheRead,
@@ -592,7 +609,7 @@ export class WebSession {
     item.version += 1;
   }
 
-  private accumulateUsage(usage: unknown): void {
+  private accumulateUsage(usage: AssistantMessage): void {
     addUsage(this.turnUsage, usage);
   }
 
@@ -829,8 +846,8 @@ export class WebSession {
           this.noteToolCall();
         }
         const blocks = blocksFromMessage(message);
-        const usage = usageView(message.usage);
-        this.accumulateUsage(message.usage);
+        const usage = usageView(message);
+        this.accumulateUsage(message);
         if (hasRenderableBlock(blocks))
           this.push({
             id: this.nextItemId++,
@@ -974,8 +991,8 @@ export class WebSession {
             firstTokenTime: this.firstTokenTime || completedTime,
             completedTime
           };
-          const usage = usageView(message.usage);
-          this.accumulateUsage(message.usage);
+          const usage = usageView(message);
+          this.accumulateUsage(message);
           if (hasRenderableBlock(blocks))
             this.push({
               id: this.nextItemId++,

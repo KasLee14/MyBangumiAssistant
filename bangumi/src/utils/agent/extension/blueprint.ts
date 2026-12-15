@@ -51,7 +51,23 @@ function cacheableOf(tool: BangumiTool): boolean {
  * 默认值由 execute 内的 safeParse 补齐；output 语义会把它们算进 required。
  */
 function parametersFor(shape: z.ZodRawShape): ToolDefinition['parameters'] {
-  return z.toJSONSchema(z.object(shape), { io: 'input' });
+  const schema = z.toJSONSchema(z.object(shape), { io: 'input' });
+  delete schema.$schema;
+  for (const field of Object.values(schema.properties ?? {})) {
+    if (typeof field !== 'object') continue;
+    const options = field.anyOf;
+    if (
+      options?.length &&
+      options.every(o => typeof o === 'object' && typeof o.const === 'number')
+    ) {
+      field.type = 'integer';
+      field.enum = options.flatMap(o =>
+        typeof o === 'object' && typeof o.const === 'number' ? [o.const] : []
+      );
+      delete field.anyOf;
+    }
+  }
+  return schema;
 }
 
 function toolResult(
@@ -88,7 +104,7 @@ export function toolBlueprint(tool: BangumiTool): ToolBlueprint {
     label: tool.name,
     description: tool.description,
     parameters: parametersFor(tool.input),
-    // 取消按需发现后 6 个工具必须全量对模型可见。
+    // 工具按产品清单直接曝光。
     exposure: 'direct',
     defaultActive: true,
     executionMode: 'sequential'
@@ -107,8 +123,15 @@ export function toolDefinition(
     async execute(_toolCallId: string, rawArgs: unknown, signal?: AbortSignal) {
       try {
         const args = parseArgs(tool.input, rawArgs);
+        const indexed =
+          tool.name === 'get_user_collections' &&
+          typeof args === 'object' &&
+          args !== null &&
+          ('ids' in args || 'query' in args || 'preferences' in args || 'refresh' in args);
         const key =
-          cache !== undefined && cacheableOf(tool) ? `${tool.name}\n${stableStringify(args)}` : '';
+          cache !== undefined && cacheableOf(tool) && !indexed
+            ? `${tool.name}\n${stableStringify(args)}`
+            : '';
         const cached = key === '' ? undefined : cache?.get(key);
         if (cached !== undefined) {
           return toolResult(

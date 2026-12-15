@@ -31,6 +31,7 @@
 |---|---|---|
 | `bangumi/src/utils/agent/extension/index.ts` | 子域唯一导出面 | 域外取扩展工厂与工具投影 |
 | `bangumi/src/utils/agent/extension/factory.ts` | 唯一装配入口，只表达顺序：建作用域 → 注册会话标题 → 装本人账号段 → 装工具契约披露 → 按 `config.tools` 逐个 `registerTool` | 改注册顺序 |
+| `bangumi/src/utils/agent/extension/context.ts` | Pi context 钩子在每次模型请求前压缩查询列表，将上轮工具结果改为定位摘要，保留原始会话与展示载荷 | 调整模型输入 |
 | `bangumi/src/utils/agent/extension/disclosure.ts` | `installToolPromptDisclosure`：`tool_result` 钩子把该工具的契约段与命中的动态段追加到结果文本末尾；保留 `details` 与 `structuredContent`，失败与未知工具原样返回 | 改披露时机、改结果包装 |
 | `bangumi/src/utils/agent/extension/profile.ts` | `installUserProfile`：`before_agent_start` 钩子把本人 username 写进 `systemPromptOptions.sections.user_profile`（未配置时给引导句），设置保存后下一轮即生效 | 改「我」是谁的注入口径 |
 | `bangumi/src/utils/agent/extension/blueprint.ts` | 工具声明 → Pi `ToolDefinition`：zod 转 JSON Schema、`exposure: 'direct'`、`defaultActive: true`、参数校验与错误信封；`toolBlueprint` 另供目录页取注册形状 | 改模型可见形状 |

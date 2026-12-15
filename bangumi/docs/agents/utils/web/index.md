@@ -329,3 +329,5 @@
 - 新增用例的维护步骤：① 判断所属模块（模板 / 业务组件 / 用户流程）；② 判断是否已有相同场景（同一模板用例键或同一组件变体）；③ 在 `interaction/cases.ts` 或 `visual/cases.ts` 登记原始用例与输入；④ 场景映射按模块键与场景键自动归组，跨模块或改场景键时在 `scenarios.ts` 的别名表显式登记；⑤ 在 `scenarios.ts` 的文案覆盖表写用户可读的检查项标题、业务步骤与观察点（没有覆盖时用用例标题与断言文案，不生成空泛描述）；⑥ 跑 `npm run regression:audit` 与 `npm run test:regression`；⑦ 需要视觉基线时交由用户人工批准（`npm run visual:approve`），不自动批准。
 - 仓库根执行 `npm run regression:audit` 检查映射（含场景映射审计：未映射、未知模块、失效引用、重复映射），`npm run test:regression` 验证规则、反例、结果映射、像素比对与报告存取。启动开发服务后运行 `npm run regression -- --origin http://127.0.0.1:5173`，按 Git 变更选择回放、交互及视觉，未知范围扩大验证。`--live` 增加对应真实查询，`--full` 包含全部业务场景、视觉和付费模型流程。CLI 报告在 `runtime/interaction/report.json`，审计在 `audit.json`；页面全量报告在 `runtime/interaction/reports`。缺基线保持待批准，不自动写基线。全量报告只证明已登记范围。
 - 通用 Skill 在 `.agents/skills/regression-testing`，项目适配位于 `regression.profile.json` 和 `bangumi/scripts/regression.mjs`。新业务需独立更新需求、模板消费关系和流程清单，并复核审计列出的未关联结果种类。
+
+`pricing.ts` 按每条官方 DeepSeek Flash 或 V4 Pro 消息的北京时间估算人民币，按工作日时段计算，未扣法定假日和优惠。session.ts 同时聚合实时回合、回放与会话用量。费率未知或混用其他模型时保留 Pi 美元估算，不含独立标题和追问生成。

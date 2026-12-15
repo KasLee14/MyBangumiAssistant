@@ -242,7 +242,17 @@ function UsagePill({ usage, countUp }: { usage: TokenUsageView; countUp: boolean
               <Row label="缓存写入" value={formatExactTokens(usage.cacheWrite)} />
             ) : null}
             <Row label="输出" value={formatExactTokens(usage.output)} />
-            {usage.cost > 0 ? <Row label="费用" value={`$${usage.cost.toFixed(4)}`} /> : null}
+            {usage.modelRequests !== undefined && (
+              <Row
+                label="模型请求 / 工具调用"
+                value={`${usage.modelRequests} / ${usage.toolCalls ?? 0}`}
+              />
+            )}
+            {usage.estimatedCny !== undefined ? (
+              <Row label="主对话预估" value={`¥${usage.estimatedCny.toFixed(4)}`} />
+            ) : usage.cost > 0 ? (
+              <Row label="主对话预估" value={`USD ${usage.cost.toFixed(4)}`} />
+            ) : null}
           </dl>
         </PopupSurface>
       ) : null}

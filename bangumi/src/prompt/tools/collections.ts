@@ -12,7 +12,7 @@ export const collectionsContract: ToolContract = {
   readings: [
     '用户说「我的在看/想看/收藏」时可省略 username，用本机账号；查别人时必须传 username。',
     'query 按中文名或原名跨页查找收藏，适合「收藏里那部叫…的」；matchedTotal 是命中总数。',
-    '要看自己给的评分、比较收藏里的几部时，用 collections 带 ids；不要用 ranked 代替，个人评分只在收藏条目里。',
+    'ids 返回命中项，unmatchedIds 仅表示扫描范围内未命中。coverage.complete=false 必须说明范围。preferences 仅返回样本，high/low 分别统计 ≥8 分和 1–5 分，0 为未评分。',
     '只包含该用户公开可见的收藏，私密收藏不会出现；数量比用户预期少时说明这一点。',
     '未绑定本人账号时提示用户到「我的 Bangumi」或设置里填写；不要猜昵称当用户名。'
   ],
