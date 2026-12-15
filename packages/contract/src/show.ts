@@ -66,14 +66,14 @@ export const SHOW_SPECS: Readonly<Record<ShowIntent, ShowIntentSpec>> = {
   airing: {
     intent: 'airing',
     label: '放送表',
-    summary: '某天或整周在播的作品，含封面、评分与当日条目',
+    summary: '整周只用一次 airing，指定单日才传 weekday',
     params: [WEEKDAY],
     example: '[[show:airing|weekday=4]]'
   },
   ranked: {
     intent: 'ranked',
     label: '条目比较',
-    summary: '一组作品并排看评分、排名、日期与人数',
+    summary: '默认按给出的 ID 顺序展示，榜单显式指定 basis',
     params: [
       { key: 'subjects', form: 'ids', required: true },
       { key: 'basis', form: 'enum', values: ['score', 'rank', 'date', 'count'], required: false }

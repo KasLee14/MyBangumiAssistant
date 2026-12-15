@@ -75,12 +75,12 @@ function sourceOf(pool: ViewPool, ids: readonly (number | null)[]): string | nul
   return queries.every(query => query === first) ? first : null;
 }
 
-/** 缺省按评分降序，缺失垫底 */
+/** 按评分降序，缺失垫底 */
 function byScore(left: SubjectSummary, right: SubjectSummary): number {
   return (right.score ?? -1) - (left.score ?? -1);
 }
 
-/** 按 basis 排序；未给 basis 时按评分降序 */
+/** 按 basis 排序；未给 basis 时保留正文指定的顺序 */
 function sortSubjects(
   items: readonly SubjectSummary[],
   basis: string | undefined
@@ -92,7 +92,7 @@ function sortSubjects(
     return copy.sort((left, right) => (right.date ?? '').localeCompare(left.date ?? ''));
   if (basis === 'count')
     return copy.sort((left, right) => (right.ratingCount ?? -1) - (left.ratingCount ?? -1));
-  return copy.sort(byScore);
+  return basis === 'score' ? copy.sort(byScore) : copy;
 }
 
 /** 按"源 id"过滤池里的条目，保持池内顺序 */
@@ -112,7 +112,7 @@ function entriesOfSource<T>(
 function airing(pool: ViewPool, weekdayParam: string | undefined): ShowDataOf<'calendar'> {
   const calendar = pool.calendar;
   if (calendar === null) return { missing: '放送表' };
-  const data = calendar as unknown as ToolResultOf<'calendar'>;
+  const data = calendar;
   if (weekdayParam === undefined) return { kind: 'calendar', payload: data };
   const weekday = Number(weekdayParam);
   const day = data.days.find(item => item.weekday.id === weekday);

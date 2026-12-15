@@ -285,7 +285,7 @@ export interface Actions {
   /** 切换模型 */
   pickModel(provider: string, model: string): Promise<void>;
   /** 切换思考强度 */
-  pickThinkingLevel(level: ThinkingLevelName, label: string): Promise<void>;
+  pickThinkingLevel(level: ThinkingLevelName): Promise<void>;
   /** 显示提示 */
   notice(text: string): void;
   /** 关闭提示 */
@@ -1027,12 +1027,10 @@ export function createActions(store: AppStore): Actions {
     },
     pickModel: async (provider, model) => {
       await selectModelRequest(provider, model);
-      dispatch(noticeSet(`已切换到 ${provider}/${model}。`));
     },
-    pickThinkingLevel: async (level, label) => {
+    pickThinkingLevel: async level => {
       try {
         await selectThinkingLevelRequest(level);
-        dispatch(noticeSet(`思考强度已切换为 ${label}（${level}），并已保存为本机默认。`));
       } catch (error) {
         dispatch(noticeSet(message(error)));
       }

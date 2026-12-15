@@ -1309,14 +1309,7 @@ export class WebSession {
           ? '尚未选择模型，无法设置思考强度。'
           : `思考强度只能是 ${available.map(describe).join('、')}。`
       );
-    const previous = session.thinkingLevel;
     session.setThinkingLevel(level, { persist: true });
-    const applied = session.thinkingLevel;
-    this.pushNotice(
-      previous === applied
-        ? `思考强度已是 ${describe(applied)}，已保存为本机默认；重启后保留。`
-        : `思考强度已切换为 ${describe(applied)}，并已保存为本机默认；重启后保留。`
-    );
     this.emit();
   }
 

@@ -1364,6 +1364,21 @@ a.vCmtCardName:hover {
   padding: 20px 22px;
 }
 
+/* 未满一行时让外框贴合实际卡片数 */
+.viewBlock:has(.vGrid > :last-child:nth-child(-n + 3)) {
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* 短列表按实际数量建立等宽列 */
+.vGrid:has(> :last-child:nth-child(-n + 3)) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 156px);
+}
+
 /* 视图内链接默认无下划线 */
 .viewBlock a {
   text-decoration: none;
@@ -1447,7 +1462,7 @@ a.vCmtCardName:hover {
 
 /* 档案宽分栏 */
 .vDossierColsWide {
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   align-items: start;
 }
 
@@ -1460,7 +1475,7 @@ a.vCmtCardName:hover {
 /* 详情相框链接 */
 .vFrameLink {
   display: block;
-  width: 100%;
+  max-width: 100%;
 }
 
 /* 详情相框：白底内衬与投影 */
@@ -1489,7 +1504,8 @@ a.vCmtCardName:hover {
 .vFrame img {
   position: static;
   inset: auto;
-  width: 100%;
+  width: auto;
+  max-width: min(232px, 100%);
   height: auto;
   max-height: 340px;
   object-fit: contain;
@@ -1498,6 +1514,7 @@ a.vCmtCardName:hover {
 
 /* 无图时的相框占位高度 */
 .vFrame[data-empty='1'] {
+  width: 160px;
   min-height: 200px;
   box-shadow: var(--app-shadow-raised);
 }
@@ -2003,6 +2020,10 @@ a.vCmtCardName:hover {
   padding: 7px 12px;
   border-radius: 8px;
   background: rgb(0 0 0 / 4.5%);
+}
+
+/* 内层只负责两行文字，避免内边距露出第三行 */
+.vCollCommentIn > span {
   font: var(--app-font-note);
   line-height: 1.6;
   color: var(--bgm-text-muted);
@@ -2013,12 +2034,12 @@ a.vCmtCardName:hover {
 }
 
 /* 短评首引号 */
-.vCollCommentIn::before {
+.vCollCommentIn > span::before {
   content: '“';
 }
 
 /* 短评尾引号 */
-.vCollCommentIn::after {
+.vCollCommentIn > span::after {
   content: '”';
 }
 

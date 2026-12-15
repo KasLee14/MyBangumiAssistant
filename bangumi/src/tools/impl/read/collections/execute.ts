@@ -28,7 +28,7 @@ type Args = z.infer<z.ZodObject<typeof schema>>;
 /** 名称筛选时的上游页大小 */
 const FILTER_PAGE_SIZE = 50;
 
-/** 名称筛选最多扫描的条数 */
+/** 未知总量时限制扫描，已知总量按上游分页读完 */
 const FILTER_SCAN_LIMIT = 1000;
 
 /** 翻页间隔，避免连续请求触发上游限流 */
@@ -157,17 +157,18 @@ async function readIndex(
   let total: number | null = null;
   let complete = false;
   let scanned = 0;
-  while (scanned < FILTER_SCAN_LIMIT) {
+  while (scanned < (total ?? FILTER_SCAN_LIMIT)) {
+    const before = byId.size;
     signal?.throwIfAborted();
     const page = await fetchPage(
       client,
       username,
       args,
       scanned,
-      Math.min(FILTER_PAGE_SIZE, FILTER_SCAN_LIMIT - scanned),
+      Math.min(FILTER_PAGE_SIZE, (total ?? FILTER_SCAN_LIMIT) - scanned),
       signal
     );
-    total = page.total ?? total;
+    total ??= page.total;
     for (const row of page.data) {
       if (row.subjectId !== null) {
         if (byId.has(row.subjectId)) continue;
@@ -185,7 +186,9 @@ async function readIndex(
         rows.length === scanned && byId.size === scanned && (total === null || scanned === total);
       break;
     }
-    if (scanned < FILTER_SCAN_LIMIT) await new Promise(resolve => setTimeout(resolve, PAGE_GAP_MS));
+    if (byId.size === before) break;
+    if (scanned < (total ?? FILTER_SCAN_LIMIT))
+      await new Promise(resolve => setTimeout(resolve, PAGE_GAP_MS));
   }
   const snapshot = {
     rows,
@@ -193,6 +196,7 @@ async function readIndex(
     coverage: { scanned, total, complete, asOf: new Date().toISOString() }
   };
   cache.delete(key);
+  if (!complete) return snapshot;
   if (cache.size >= 4) cache.delete(cache.keys().next().value ?? '');
   cache.set(key, snapshot);
   return snapshot;
@@ -209,6 +213,10 @@ export async function execute(
   if ([!!query, !!args.ids, !!args.preferences].filter(Boolean).length > 1)
     throw new BangumiError('INVALID_INPUT', 'query、ids 和 preferences 只能选择一种。');
   if (!query && !args.ids && !args.preferences) {
+    if (args.refresh)
+      indexes
+        .get(client)
+        ?.delete(JSON.stringify([username, args.subject_type, args.collection_type]));
     const page = await fetchPage(client, username, args, args.offset, args.limit, signal);
     return {
       kind: 'user_collections',
@@ -266,4 +274,36 @@ export async function execute(
       totalKind: coverage.total === null ? 'unknown' : 'exact'
     }
   };
+}
+
+/** 只过滤当前页候选，下一页偏移仍采用上游值。 */
+export async function filterRecommendations<
+  T extends ToolResultOf<'subject_search' | 'subject_browse'>
+>(
+  client: BangumiClient,
+  result: T,
+  subjectType: Args['subject_type'],
+  signal?: AbortSignal,
+  deps?: ToolDeps
+): Promise<T> {
+  const args: Args = { subject_type: subjectType, offset: 0, limit: FILTER_PAGE_SIZE };
+  const username = resolveUsername(args, deps);
+  const { byId, coverage } = await readIndex(client, username, args, signal);
+  const wishIds: number[] = [];
+  const data = result.data.filter(({ id }) => {
+    if (id === null) return false;
+    const row = byId.get(id);
+    if (!row) return coverage.complete;
+    if (row.collectionStatus !== 1) return false;
+    wishIds.push(id);
+    return true;
+  });
+  const filtered = {
+    ...result,
+    data,
+    recommendation: { username, coverage, wishIds, excluded: result.data.length - data.length },
+    page: { ...result.page, total: null, totalKind: 'unknown' as const, returnedCount: data.length }
+  };
+  if ('typeCounts' in filtered) delete filtered.typeCounts;
+  return filtered;
 }

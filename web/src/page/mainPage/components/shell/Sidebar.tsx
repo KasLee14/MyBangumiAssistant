@@ -6,6 +6,7 @@
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
 import { useActions, useAppSelector } from '../../../../store';
 import type { SessionOptionView } from '../../../../types/protocol';
@@ -48,6 +49,7 @@ export function Sidebar(): ReactNode {
 
   const currentId = meOpen ? null : (pendingSessionId ?? sessionId);
 
+  const hint = useHoverCard<SessionOptionView>();
   const [open, setOpen] = useState<OpenMenu>(null);
   const [menuClosing, setMenuClosing] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
@@ -278,6 +280,7 @@ export function Sidebar(): ReactNode {
                   session={session}
                   current={session.id === currentId}
                   meta={metaOf(session)}
+                  hint={hint.bind(session)}
                   menuOpen={open?.session.id === session.id}
                   onResume={() => {
                     resume(session);
@@ -321,6 +324,7 @@ export function Sidebar(): ReactNode {
                   session={session}
                   current={session.id === currentId}
                   meta={metaOf(session)}
+                  hint={hint.bind(session)}
                   menuOpen={open?.session.id === session.id}
                   onResume={() => {
                     resume(session);
@@ -370,6 +374,19 @@ export function Sidebar(): ReactNode {
           }}
         />
       )}
+      <HoverCard
+        anchor={hint.anchor}
+        open={!collapsed && open === null && movingId === null && hint.payload !== null}
+        placement="right"
+        label="会话信息"
+      >
+        {hint.payload === null ? null : (
+          <>
+            <div className="appHoverCardTitle">{hint.payload.name || '新会话'}</div>
+            <div className="appHoverCardMeta">{relativeTimeLabel(hint.payload.modified, now)}</div>
+          </>
+        )}
+      </HoverCard>
     </aside>
   );
 }

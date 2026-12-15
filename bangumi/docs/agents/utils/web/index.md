@@ -331,3 +331,5 @@
 - 通用 Skill 在 `.agents/skills/regression-testing`，项目适配位于 `regression.profile.json` 和 `bangumi/scripts/regression.mjs`。新业务需独立更新需求、模板消费关系和流程清单，并复核审计列出的未关联结果种类。
 
 `pricing.ts` 按每条官方 DeepSeek Flash 或 V4 Pro 消息的北京时间估算人民币，按工作日时段计算，未扣法定假日和优惠。session.ts 同时聚合实时回合、回放与会话用量。费率未知或混用其他模型时保留 Pi 美元估算，不含独立标题和追问生成。
+
+思考强度切换仅持久化并发布状态，不再向会话追加成功通知。

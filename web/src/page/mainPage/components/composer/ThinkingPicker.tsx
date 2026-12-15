@@ -41,10 +41,10 @@ export function ThinkingPicker(): ReactNode {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖即触发条件
   }, [thinking.current, thinking.supported]);
 
-  const pick = async (level: ThinkingLevelName, label: string): Promise<void> => {
+  const pick = async (level: ThinkingLevelName): Promise<void> => {
     setBusy(true);
     try {
-      await actions.pickThinkingLevel(level, label);
+      await actions.pickThinkingLevel(level);
       setOpen(false);
     } finally {
       setBusy(false);
@@ -79,7 +79,6 @@ export function ThinkingPicker(): ReactNode {
       </button>
       {open ? (
         <div className="appGlass thinkingMenu" role="listbox" aria-label="思考强度">
-          <div className="menuMaterial" />
           <div className="menuViewport">
             <div className="menuLabel">思考强度</div>
             {thinking.available.map(option => (
@@ -90,7 +89,7 @@ export function ThinkingPicker(): ReactNode {
                 aria-selected={option.level === thinking.current}
                 className={`menuItem${option.level === thinking.current ? ' selected' : ''}`}
                 disabled={busy}
-                onClick={() => void pick(option.level, option.label)}
+                onClick={() => void pick(option.level)}
               >
                 <span>{option.label}</span>
                 <span className="hint">{option.level}</span>

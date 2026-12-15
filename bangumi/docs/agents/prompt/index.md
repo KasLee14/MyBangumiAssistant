@@ -99,3 +99,5 @@
 不覆盖：工具参数与执行（[tools](../tools/index.md)）；提示词如何进入 Pi 请求、工具契约如何随结果披露（[agent](../utils/agent/index.md)）；注入点本身（`bangumi/src/launcherMain.ts`，见 [launcher](../utils/launcher/index.md)）；Pi 追加的 `<cwd>` 段（上游行为）。
 
 常驻路由只保留关键选择、操作边界与个人推荐流程，参数以工具定义为准。展示清单使用意图名、标签与示例。历史摘要缺明细时允许重新查询。
+
+整周放送使用一个 airing 标记，按观看或推荐顺序排列作品 ID，评分榜显式传 basis=score。本人推荐使用偏好摘要和搜索、浏览过滤，其他来源按 ID 批量核对公开收藏。

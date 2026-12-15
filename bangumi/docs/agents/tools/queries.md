@@ -234,7 +234,8 @@ GET https://api.bgm.tv/v0/users/sai/collections?subject_type=2&type=3&limit=20&o
 
 - `type`：1 想看 / 2 看过 / 3 在看 / 4 搁置 / 5 抛弃。
 - 匿名模式拒绝 `username="-"`，只接受字母、数字、下划线或数字 UID。
-- 省略 `username` 而本机未绑定时返回 `INVALID_INPUT` 并引导到「我的 Bangumi」或设置里填写；`query`、`preferences`、`ids` 互斥，共享按账号、类型和状态隔离的内存索引。每客户端最多四组，保留五分钟，`refresh=true` 可重建。每页 50 条，最多扫描 1,000 条。普通分页直接查询。
+- 省略 `username` 而本机未绑定时返回 `INVALID_INPUT` 并引导到「我的 Bangumi」或设置里填写；`query`、`preferences`、`ids` 互斥，共享按账号、类型和状态隔离的内存索引。每客户端最多四组，保留五分钟，`refresh=true` 可重建。每页 50 条，已知总量按总量扫描，未知总量最多扫描 1,000 条。提前结束或重复页会标记覆盖不全，不缓存残缺快照。普通分页直接查询。
+- 本人个性化推荐时，search_subjects 和 browse_subjects 传 exclude_collected=true，按类型复用全状态索引，保留未收藏与想看，后者记入 recommendation.wishIds。覆盖不全只保留已确认想看的条目。过滤后总量未知，续页沿用原始偏移。普通搜索、浏览和重看不启用过滤。
 - `collections/preferences.ts` 统计有效评分、高低分标签与在看样本。偏好结果只返回代表作。`ids` 接受 1–50 个作品 ID，按输入顺序去重。`coverage` 标记扫描范围和时间，`unmatchedIds` 只表示该范围未命中。
 
 **页面**：能，对应 `https://bgm.tv/user/sai/collections`。`subject_type` 与 `type` 大致对应页面上的类型与状态 tab。

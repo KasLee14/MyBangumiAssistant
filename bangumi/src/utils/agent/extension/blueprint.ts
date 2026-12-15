@@ -124,10 +124,10 @@ export function toolDefinition(
       try {
         const args = parseArgs(tool.input, rawArgs);
         const indexed =
-          tool.name === 'get_user_collections' &&
           typeof args === 'object' &&
           args !== null &&
-          ('ids' in args || 'query' in args || 'preferences' in args || 'refresh' in args);
+          (tool.name === 'get_user_collections' ||
+            ('exclude_collected' in args && args.exclude_collected === true));
         const key =
           cache !== undefined && cacheableOf(tool) && !indexed
             ? `${tool.name}\n${stableStringify(args)}`

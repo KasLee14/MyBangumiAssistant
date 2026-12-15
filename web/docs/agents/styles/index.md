@@ -124,3 +124,5 @@
 | `web/src/components/common/` | 跨页面共享的表面原语现在在 `web/src/styles/common.css` 与 `web/src/components/` 下的各层目录 |
 | `web/src/page/library/` | 内容组件库文档页已整页删除；`.lib*` 皮肤、`AppTopBar` 与视口入场（`.appReveal`）随之一并移除 |
 | `web/src/styles/content.css` | 11 种内容块退场后删除；工具结果改由 `web/src/styles/views.css`（`v*` 前缀）渲染 |
+
+对话过程折叠时由 .processRow 裁剪溢出，避免隐藏步骤撑大滚动范围。作品网格不足四项时外框贴合卡片，档案相框按原始比例限宽限高。收藏短评由内层截断两行，外层负责内边距。

@@ -17,7 +17,7 @@
 | `Shell.tsx` | 主界面外壳：MeView 在打开时按需加载，加载期保留侧栏与状态提示。**唯一的装配点**；从 store 取数、按槽位交给组件，业务逻辑只收在「首屏入口与追问胶囊共用的发送回调」与「三种收尾行」两处：会话打开失败优先、其次消息未送达、最后连接中断（重连中 / 已断开），三者的重试分别走重开会话、重发原文与重建事件流；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合、收尾行优先级或重试入口；加一个新的界面区域 |
 | `LaunchFrame.tsx` | 从首页启动时播放一次 2.2 秒开屏，主界面同步挂载，过渡时禁用底层交互；图标飞向侧栏标题，落点、缩放、圆角与投影在挂载时从侧栏图标实测（`--launch-*` 变量），侧栏布局变了也不用补开屏的数字。点击或 Esc 跳过，减少动态效果时直接进入 | `web/src/page/mainPage/components/shell/LaunchFrame.tsx` | 改启动时机、落点测量或跳过行为 |
 | `Brand.tsx` | 开屏与侧栏共用的图标和字标 | `web/src/page/mainPage/components/shell/Brand.tsx` | 改品牌内容 |
-| `Sidebar.tsx` | 侧栏：品牌（静态标识，不带页面入口）· 双行标题与实时连接状态 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并取消会话高亮）** / 分组会话列表 / **固定在列表下方、底栏上方的「已归档」区块** / 底部入口行（只有设置入口）。列表与归档各自独立滚动；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），并记下旧选中行位置交给 `useSelectionFlight` 播一段粉色底飞移动画；置顶、取消置顶、归档、恢复由 `useSortFlip` 按 `offsetTop` 做 FLIP，跨列表时按变更前滚动位置生成横移淡出副本，动画被中断时由延时清理收回临时标记；会话行悬停时行尾时间淡出、更多按钮淡入，菜单打开或键盘聚焦期间保持按钮可见，触摸设备只显示按钮，重复点击或锚点滚出列表时关闭菜单；「已归档」计数常驻，展开用网格行过渡；点会话或开启新对话会先关闭主页；草稿会话（`blank`）不进列表，`useSortFlip` 的结构版本按可见行派生，首条消息发出后新行按 FLIP 入场；会话行用原生 `title` 说明全名，不再弹悬停卡 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档区块、选中/排序动画或菜单开合 |
+| `Sidebar.tsx` | 侧栏：品牌（静态标识，不带页面入口）· 双行标题与实时连接状态 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并取消会话高亮）** / 分组会话列表 / **固定在列表下方、底栏上方的「已归档」区块** / 底部入口行（只有设置入口）。列表与归档各自独立滚动；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），并记下旧选中行位置交给 `useSelectionFlight` 播一段粉色底飞移动画；置顶、取消置顶、归档、恢复由 `useSortFlip` 按 `offsetTop` 做 FLIP，跨列表时按变更前滚动位置生成横移淡出副本，动画被中断时由延时清理收回临时标记；会话行悬停时行尾时间淡出、更多按钮淡入，菜单打开或键盘聚焦期间保持按钮可见，触摸设备只显示按钮，重复点击或锚点滚出列表时关闭菜单；「已归档」计数常驻，展开用网格行过渡；点会话或开启新对话会先关闭主页；草稿会话（`blank`）不进列表，`useSortFlip` 的结构版本按可见行派生，首条消息发出后新行按 FLIP 入场；会话行复用右侧 HoverCard 显示全名和时间，菜单打开或排序期间隐藏。会话和归档列表隐藏滚动条并保留滚动 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档区块、选中/排序动画或菜单开合 |
 | `useSidebarMotion.ts` | 侧栏动效：`useSelectionFlight` 在点击前后记录旧行矩形，切换后在目标行上放一块与行同尺寸的粉色背景并从旧位置滑到新位置，飞行期间行自身不画底色、结束后同帧恢复；`useSortFlip` 只在 `version`（可见行结构：分组与行 id、置顶 / 归档）变化时重排一次，用 `offsetTop` 比较避免动画中的 transform 影响测量，新行淡入上移、已有行按位移 tween，跨面板时生成 `.navFlight` 副本飞向目标并淡出，同时给行加临时标记、用延时兜底清理 | `web/src/page/mainPage/components/shell/useSidebarMotion.ts` | 改选中背景飞行、置顶归档的布局过渡或中断清理 |
 | `SessionRow.tsx` | 会话行：`.appNavItem` 容器 + 标题 / 时间行 + 行尾「···」按钮；行高 38、圆角 10、标题单行省略，时间与按钮靠 CSS 变量互斥；不挂入场动画，位置变化全部交给 FLIP | `web/src/page/mainPage/components/shell/SessionRow.tsx` | 改单行会话的标题、时间或更多按钮 |
 | `SessionMenu.tsx` | 会话行的更多菜单浮窗：portal 到 body 后 fixed 定位在触发按钮旁（右侧放不下就翻到左侧、上下同理），含「置顶 / 取消置顶」与「归档 / 取消归档」；打开时聚焦第一项，`closing` 期间加 `data-leaving` 播放退场，开合与回调由侧栏给 | `web/src/page/mainPage/components/shell/SessionMenu.tsx` | 改菜单项、定位、开合或浮窗样式 |
@@ -34,7 +34,7 @@
 | `PointerGlow.tsx` | 输入卡的指针跟随辉光：按指针到边缘的距离与角度点亮描边与外发光，只写 CSS 变量；圆角与玻璃底由消费方决定 | `web/src/page/mainPage/components/composer/PointerGlow.tsx` | 改输入卡边框光效 |
 | `NumberTween.tsx` | 数值从 0 递增到目标值，rAF 驱动、减少动效时直接落终值 | `web/src/page/mainPage/components/composer/NumberTween.tsx` | 改读数递增 |
 | `StatsDock.tsx` | 输入卡底栏：token 胶囊、请求和工具次数、主对话预估费用与上下文占用环；浮层 portal 到 body 并 fixed 定位，同时只允许一个浮层展开 | `web/src/page/mainPage/components/composer/StatsDock.tsx` | 改读数胶囊、占用环或它的浮层 |
-| `ThinkingPicker.tsx` | 输入卡右侧的思考强度入口：常驻标签显示当前级别，点开就地选择；级别清单来自宿主，切换会写成本机默认 | `web/src/page/mainPage/components/composer/ThinkingPicker.tsx` | 改思考强度入口 |
+| `ThinkingPicker.tsx` | 输入卡右侧的思考强度入口：常驻标签显示当前级别，点开就地选择；级别清单来自宿主，菜单使用实色背景，切换写入本机默认，模型及思考强度切换成功时静默，失败仍提示 | `web/src/page/mainPage/components/composer/ThinkingPicker.tsx` | 改思考强度入口 |
 
 ### dialog/ —— 弹窗
 
@@ -59,7 +59,7 @@
 |---|---|---|---|
 | `DialogStage.tsx` | 设置与评估用例弹窗分别按需加载，挂载点保持不变。**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；尺寸过渡交给 `dialogGeometry`（见下行），不再在提交期自己测量 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
 | `dialogGeometry.ts` | 弹窗几何：`useDialogGeometry` 用 `MutationObserver` 盯住表面内容替换、用 `resize` 兜住视口变化，按 `offset`/computed 布局尺寸从「当前可见尺寸」过渡到目标尺寸（295ms、`cubic-bezier(.32,0,.18,1)`）；打断时先取当前动画的真实尺寸再重启，关闭即取消并清缓存 | `web/src/page/mainPage/components/overlays/dialogGeometry.ts` | 改弹窗尺寸过渡、打断或退化策略 |
-| `Toast.tsx` | 一次性提示（toast）：内容来自 `ui.notice`，普通提示 4 秒、带撤销入口的 5.8 秒后自动清除；撤销由 `actions.undoNotice()` 还原对应的置顶 / 归档，连续操作只保留最新一条，不堆叠 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态、撤销入口或停留时间 |
+| `Toast.tsx` | 页面中央的一次性提示（toast）：内容来自 `ui.notice`，普通提示 4 秒、带撤销入口的 5.8 秒后自动清除；撤销由 `actions.undoNotice()` 还原对应的置顶 / 归档，连续操作只保留最新一条，不堆叠 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态、撤销入口或停留时间 |
 
 ### hero/ —— 首屏
 

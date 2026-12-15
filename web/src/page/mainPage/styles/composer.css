@@ -32,6 +32,7 @@
 
 /* 思考强度菜单 */
 .thinkingMenu {
+  background: var(--bgm-surface);
   position: absolute;
   right: 0;
   bottom: calc(100% + 6px);

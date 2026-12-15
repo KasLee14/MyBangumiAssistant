@@ -9,6 +9,10 @@ import * as z from 'zod';
 import { SUBJECT_TYPE } from '../../../lib/contract.js';
 
 export const schema = {
+  exclude_collected: z
+    .boolean()
+    .optional()
+    .describe('本人个性化推荐传 true，过滤已看、在看、搁置与抛弃，wishIds 为想看'),
   keyword: z.string().max(300).describe('搜索关键词；可为空字符串，做纯条件筛选'),
   subject_type: SUBJECT_TYPE.optional().describe('作品类型：1书籍/2动画/3音乐/4游戏/6三次元'),
   sort: z

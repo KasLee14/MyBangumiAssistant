@@ -53,8 +53,8 @@ export interface ViewPool {
   readonly characterPersons: Map<number, number>;
   /** 章节的源作品，按章节 id 索引 */
   readonly episodeSubjects: Map<number, number>;
-  /** 最近一次放送表 */
-  calendar: Record<string, unknown> | null;
+  /** 同季度合并后的放送表 */
+  calendar: ToolResultOf<'calendar'> | null;
   /** 资源查询结果，按作品 ID 聚合 */
   readonly releases: Map<number, ToolResultOf<'releases'>[]>;
 }
@@ -264,7 +264,32 @@ function writeCollections(pool: ViewPool, data: Record<string, unknown>): void {
 
 /** 放送表 */
 function writeCalendar(pool: ViewPool, data: Record<string, unknown>): void {
-  pool.calendar = data;
+  const current = data as unknown as ToolResultOf<'calendar'>;
+  const previous = pool.calendar;
+  if (!Array.isArray(current.days)) return;
+  const days = new Map(
+    previous?.season === current.season ? previous.days.map(day => [day.weekday.id, day]) : []
+  );
+  for (const day of current.days) {
+    const id = day.weekday?.id;
+    if (id == null || !Array.isArray(day.subjects)) continue;
+    const known = days.get(id);
+    if (
+      !known ||
+      !day.truncated ||
+      known.total !== day.total ||
+      known.subjects.length <= day.subjects.length
+    ) {
+      days.set(id, day);
+    }
+  }
+  pool.calendar = {
+    ...current,
+    days: [...days.values()],
+    airDateRange:
+      days.size > current.days.length && previous ? previous.airDateRange : current.airDateRange
+  };
+  delete pool.calendar.focus;
   for (const day of asArray(data.days)) {
     if (!isRecord(day)) continue;
     for (const entry of asArray(day.subjects)) putSubject(pool, entry);

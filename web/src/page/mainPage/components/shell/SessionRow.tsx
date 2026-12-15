@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react';
 
+import type { HoverCardEvents } from '../../../../components/hoverCard';
 import type { SessionOptionView } from '../../../../types/protocol';
 import { EllipsisIcon } from './icons';
 
@@ -19,6 +20,8 @@ export interface SessionRowProps {
   meta: string | null;
   /** 更多菜单是否挂在本行 */
   menuOpen: boolean;
+  /** 会话预览事件 */
+  hint: HoverCardEvents;
   /** 切到该会话 */
   onResume(): void;
   /** 打开更多菜单 */
@@ -31,6 +34,7 @@ export function SessionRow({
   current,
   meta,
   menuOpen,
+  hint,
   onResume,
   onMenuOpen
 }: SessionRowProps): ReactNode {
@@ -40,7 +44,7 @@ export function SessionRow({
         type="button"
         className="appNavRow"
         data-current={current}
-        title={session.name || '新会话'}
+        {...hint}
         aria-current={current ? 'true' : undefined}
         onClick={onResume}
       >

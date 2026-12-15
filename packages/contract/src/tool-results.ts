@@ -378,6 +378,7 @@ export interface PersonCharacter {
 /** 工具结果的完整映射：宿主 execute 的返回类型与前端视图的入参都从这里取 */
 export interface ToolResultMap {
   subject_search: {
+    recommendation?: RecommendationFilter;
     visibility: string;
     data: SubjectSummary[];
     typeCounts?: Record<string, number>;
@@ -400,7 +401,12 @@ export interface ToolResultMap {
     focus?: { weekday: number };
     days: CalendarDay[];
   };
-  subject_browse: { visibility: string; data: SubjectSummary[]; page: PageMeta };
+  subject_browse: {
+    recommendation?: RecommendationFilter;
+    visibility: string;
+    data: SubjectSummary[];
+    page: PageMeta;
+  };
   subject_details: { included: string[]; data: SubjectDetails };
   person_details: { included: string[]; data: PersonDetails };
   character_details: { included: string[]; data: CharacterDetails };
@@ -444,3 +450,11 @@ export type ToolResultKind = keyof ToolResultMap;
 
 /** 带 kind 的完整结果 */
 export type ToolResultOf<K extends ToolResultKind> = ToolResultMap[K] & { kind: K };
+
+/** 推荐过滤仅覆盖公开收藏，未完成扫描时只保留明确想看的作品。 */
+interface RecommendationFilter {
+  username: string;
+  coverage: NonNullable<ToolResultMap['user_collections']['coverage']>;
+  wishIds: number[];
+  excluded: number;
+}

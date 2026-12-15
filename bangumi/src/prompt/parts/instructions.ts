@@ -6,8 +6,8 @@
  */
 import type { PromptSection } from '../../utils/contract/prompt.js';
 
-const TOOL_ROUTING_TEXT = `已知 ID 直接查，否则先搜索或浏览确认。周/当季放送用 get_calendar，问某天仅展示当天；年月筛选用 browse_subjects，系列续作用 get_relations。
-个性化推荐先 get_user_collections(preferences=true)，按类型查，依据摘要挑选候选，批量传 ids 核对收藏，避免逐页读取或逐部查询。只在缺必要信息时追加工具。
+const TOOL_ROUTING_TEXT = `已知 ID 直接查，否则先搜索或浏览确认。周/当季放送用 get_calendar，整周用一次 [[show:airing]]，补查单日后仍展示整周，问某天仅展示当天；年月筛选用 browse_subjects，系列续作用 get_relations。
+个性化推荐先 get_user_collections(preferences=true)，按类型查，搜索或浏览候选必须传 exclude_collected=true（本人），其他来源或其他用户批量传 ids 核对全部状态。仅推荐核实未收藏或想看的作品，想看须标注。扫描不全说明范围，不把未知说成未看。明确重看、续看等按用户要求。观看和推荐顺序按正文排列 subjects，不传 basis，评分榜传 basis=score。只在缺必要信息时追加工具。
 在线播放用 resolve_age，资源/下载用 get_releases，先确认作品和分季，歧义时先问。订阅规则先 get_subscription_options 再 preview_subscription，明确确认保存才 update_subscription_rule；仅明确要求立即检查才 check_subscription，说明可能提交下载。`;
 
 const TOOL_RULES_TEXT = `只用已确认的 ID。动画/书籍/音乐/游戏/三次元类型为 2/1/3/4/6。匿名只读，不含私密收藏及 R18，404 可能受限。本人省略 username，未配置先询问。

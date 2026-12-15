@@ -44,7 +44,9 @@ function CollectionRow({ item }: { item: CollectionRowItem }): ReactNode {
           <span className="vLineMeta">{item.time}</span>
         </span>
         {comment === undefined || comment === null || comment === '' ? null : (
-          <span className="vCollCommentIn">{comment}</span>
+          <span className="vCollCommentIn">
+            <span>{comment}</span>
+          </span>
         )}
       </span>
     </li>

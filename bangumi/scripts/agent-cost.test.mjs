@@ -5,10 +5,15 @@
  * 边界：只用合成数据和本地假客户端。
  */
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { BANGUMI_SYSTEM_PROMPT } from '../dist/src/prompt/index.js';
+import { browseSubjectsTool } from '../dist/src/tools/impl/read/browse-subjects/index.js';
 import { collectionsTool } from '../dist/src/tools/impl/read/collections/index.js';
+import { searchSubjectsTool } from '../dist/src/tools/impl/read/search-subjects/index.js';
 import { toolDefinition } from '../dist/src/utils/agent/extension/blueprint.js';
 import { modelContext } from '../dist/src/utils/agent/extension/context.js';
 import { estimateCny } from '../dist/src/utils/web/pricing.js';
@@ -114,4 +119,56 @@ test('北京时间高峰、午休、周末与未知模型按各自口径计费',
   assert.equal(fee('2026-12-15T12:00'), 0.04845408);
   assert.equal(fee('2026-12-13T16:46'), 0.04845408);
   assert.equal(estimateCny({ ...sample, timestamp: Date.now(), provider: 'other' }), undefined);
+});
+
+test('推荐搜索与浏览仅保留想看和已核实的新作，普通搜索保留全部', async t => {
+  const agentDir = mkdtempSync(join(tmpdir(), 'bgm-filter-'));
+  t.after(() => rmSync(agentDir, { recursive: true, force: true }));
+  writeFileSync(join(agentDir, 'bangumi-profile.json'), JSON.stringify({ username: 'owner' }));
+  const subjects = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: '作品' + i, type: 2 }));
+  let scans = 0;
+  const client = {
+    async v0(path) {
+      if (!path.endsWith('/collections')) return { data: subjects, total: 12 };
+      scans++;
+      const data = subjects.slice(0, 5).map(({ id }) => ({ subject_id: id, type: id }));
+      return { data, total: 5 };
+    }
+  };
+  const cache = new Map();
+  for (const tool of [searchSubjectsTool, browseSubjectsTool]) {
+    const def = toolDefinition(tool, client, cache, { agentDir });
+    const args = {
+      subject_type: 2,
+      limit: 6,
+      ...(tool === searchSubjectsTool ? { keyword: '作品' } : {})
+    };
+    const normal = await def.execute('normal', args);
+    assert.equal(normal.details.value.data.length, 6);
+    const result = await def.execute('rec', { ...args, exclude_collected: true });
+    const value = result.details.value;
+    assert.deepEqual(
+      value.data.map(item => item.id),
+      [1, 6]
+    );
+    assert.deepEqual(value.recommendation.wishIds, [1]);
+    assert.equal(value.page.returnedCount, 2);
+    assert.equal(value.page.nextOffset, 6);
+  }
+  assert.equal(scans, 1);
+  const incomplete = toolDefinition(
+    browseSubjectsTool,
+    {
+      async v0(path) {
+        return path.endsWith('/collections')
+          ? { data: [], total: 9 }
+          : { data: subjects, total: 6 };
+      }
+    },
+    cache,
+    { agentDir }
+  );
+  const result = await incomplete.execute('rec', { subject_type: 2, exclude_collected: true });
+  assert.deepEqual(result.details.value.data, []);
+  assert.equal(result.details.value.recommendation.coverage.complete, false);
 });
