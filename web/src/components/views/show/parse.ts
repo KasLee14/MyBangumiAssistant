@@ -74,6 +74,14 @@ function acceptValue(spec: ShowParamSpec, value: string): string | null {
     const number = Number(value);
     return Number.isInteger(number) && number >= 0 && number <= 99999 ? String(number) : null;
   }
+  if (spec.form === 'releaseIds') {
+    const parts = value.split(',').map(part => part.trim());
+    const ok =
+      parts.length > 0 &&
+      parts.every(part => /^[A-Za-z0-9_-]{1,120}$/.test(part)) &&
+      new Set(parts).size === parts.length;
+    return ok ? parts.join(',') : null;
+  }
   const parts = value.split(',').map(part => part.trim());
   const ok = parts.every(part => /^\d+$/.test(part) && Number(part) > 0);
   return ok ? parts.join(',') : null;

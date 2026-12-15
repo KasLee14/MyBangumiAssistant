@@ -49,7 +49,7 @@ export interface PreviewView extends PreviewSeed {
 /** 十八种结果：逐种给中文名、分组与示例；漏一种 tsc 就报 */
 const SEEDS = {
   subject_search: { name: '作品搜索', unit: '条目', sample: subjectSearch },
-  releases: { name: '蜜柑资源', unit: '条目', sample: releases },
+  releases: { name: 'AniBT 资源', unit: '条目', sample: releases },
   subject_browse: { name: '分类浏览', unit: '条目', sample: subjectBrowse },
   subject_relations: { name: '关联作品', unit: '条目', sample: subjectRelations },
   person_subjects: { name: '参与作品', unit: '条目', sample: personSubjects },

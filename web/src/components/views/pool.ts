@@ -13,6 +13,7 @@ import type {
   SubjectComment,
   SubjectSummary,
   ToolResultKind,
+  ToolResultOf,
   TranscriptItemView,
   UserCollection
 } from '@bgm/contract';
@@ -54,6 +55,8 @@ export interface ViewPool {
   readonly episodeSubjects: Map<number, number>;
   /** 最近一次放送表 */
   calendar: Record<string, unknown> | null;
+  /** 资源查询结果，按作品 ID 聚合 */
+  readonly releases: Map<number, ToolResultOf<'releases'>[]>;
 }
 
 /** 判断是否普通对象 */
@@ -85,7 +88,8 @@ function emptyPool(): ViewPool {
     characterSubjects: new Map(),
     characterPersons: new Map(),
     episodeSubjects: new Map(),
-    calendar: null
+    calendar: null,
+    releases: new Map()
   };
 }
 
@@ -267,9 +271,13 @@ function writeCalendar(pool: ViewPool, data: Record<string, unknown>): void {
   }
 }
 
-/** 不进池的结果种类 */
-function writeNothing(): void {
-  return undefined;
+/** 按作品保留资源结果 */
+function writeReleases(pool: ViewPool, data: Record<string, unknown>): void {
+  const bgmId = typeof data.bgmId === 'number' ? data.bgmId : null;
+  if (bgmId === null) return;
+  const current = pool.releases.get(bgmId) ?? [];
+  current.push(data as unknown as ToolResultOf<'releases'>);
+  pool.releases.set(bgmId, current);
 }
 
 /** 结果种类到写池函数：新增种类漏写时编译失败 */
@@ -291,7 +299,7 @@ const WRITERS: Readonly<Record<ToolResultKind, Writer>> = {
   person_characters: writePersonCharacters,
   subject_comments: writeComments,
   user_collections: writeCollections,
-  releases: writeNothing
+  releases: writeReleases
 };
 
 /** 已告警过的断链引用 */

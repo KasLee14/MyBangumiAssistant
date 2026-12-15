@@ -45,6 +45,17 @@ function idsOf(param: string | undefined): number[] {
   return out;
 }
 
+/** 拆资源 ID 列表：保持引用顺序并去重 */
+function releaseIdsOf(param: string | undefined): string[] {
+  if (param === undefined) return [];
+  const out: string[] = [];
+  for (const value of param.split(',')) {
+    const id = value.trim();
+    if (id !== '' && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
 /** 按 id 顺序从作品池里挑 */
 function pickSubjects(pool: ViewPool, list: readonly number[]): SubjectSummary[] {
   const out: SubjectSummary[] = [];
@@ -311,6 +322,43 @@ function entities(block: ShowBlock, pool: ViewPool): ShowData {
   return { missing: '这组条目' };
 }
 
+/** 资源版本：按作品取最近一次结果，或用 ids 精确引用本次筛选 */
+function releases(block: ShowBlock, pool: ViewPool): ShowDataOf<'releases'> {
+  const bgm = Number(block.params.bgm);
+  const stored = pool.releases.get(bgm);
+  if (stored === undefined || stored.length === 0) return { missing: '这部作品的资源' };
+  const latest = stored[stored.length - 1]!;
+  const wanted = releaseIdsOf(block.params.ids);
+  if (wanted.length === 0) return { kind: 'releases', payload: latest };
+  const byId = new Map<string, (typeof latest.releases)[number]>();
+  for (const result of [...stored].reverse()) {
+    for (const release of result.releases) {
+      if (!byId.has(release.releaseId)) byId.set(release.releaseId, release);
+    }
+  }
+  const picked = wanted
+    .map(id => byId.get(id))
+    .filter((release): release is (typeof latest.releases)[number] => release !== undefined);
+  if (picked.length === 0) return { missing: '这几条资源' };
+  const source =
+    [...stored]
+      .reverse()
+      .find(result => result.releases.some(release => wanted.includes(release.releaseId))) ??
+    latest;
+  const dropped = wanted.length - picked.length;
+  return {
+    kind: 'releases',
+    payload: {
+      ...source,
+      releases: picked,
+      versionCount: picked.length,
+      matchedCount: picked.filter(release => release.preferred === true).length,
+      page: syntheticPage(picked.length)
+    },
+    ...(dropped > 0 ? { dropped } : {})
+  };
+}
+
 /** 意图到取数函数：新增意图漏写时编译失败 */
 const RESOLVERS: Readonly<Record<ShowIntent, (block: ShowBlock, pool: ViewPool) => ShowData>> = {
   airing: airingOf,
@@ -322,7 +370,8 @@ const RESOLVERS: Readonly<Record<ShowIntent, (block: ShowBlock, pool: ViewPool) 
   archive,
   comments,
   collections,
-  entities
+  entities,
+  releases
 };
 
 /** 按意图取数 */

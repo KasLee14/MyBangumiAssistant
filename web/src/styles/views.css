@@ -2118,129 +2118,298 @@ a.vCmtCardName:hover {
   text-underline-offset: 2px;
 }
 
-/* 资源列表：行间留缝 */
-.vResList {
+/* 资源卡外层 */
+.vRelCard {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 18px;
+  background: var(--app-surface);
+  box-shadow: 0 3px 12px #42233406;
+  color: var(--bgm-text);
+  container-type: inline-size;
+}
+
+/* 资源卡头部 */
+.vRelHead {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+  padding: 12px 0;
+}
+
+/* 头部标题与集数 */
+.vRelHeadText {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 头部作品名 */
+.vRelHeadText b {
+  font-size: 16px;
+  color: var(--bgm-text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* 头部集数 */
+.vRelHeadText span {
+  color: var(--bgm-text-muted);
+  font-size: 13px;
+}
+
+/* 头部动作组 */
+.vRelHeadActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+/* 卡片里的文字按钮 */
+.vRelGhost,
+.vRelToggle,
+.vRelAction,
+.vRelState {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--bgm-text-muted);
+  font: 500 13px/1.2 var(--bgm-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 文字按钮悬停 */
+.vRelGhost:hover:not(:disabled),
+.vRelToggle:hover:not(:disabled) {
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 文字按钮禁用 */
+.vRelGhost:disabled,
+.vRelAction:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* 卡片说明 */
+.vRelNote {
   margin: 0;
-  padding: var(--app-space-10);
+  padding: 10px 0 2px;
+  font-size: 12px;
+  color: var(--bgm-text-muted);
+}
+
+/* 空资源提示 */
+.vRelEmpty {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 12px;
+  color: var(--bgm-text-weak);
+}
+
+/* 资源行列表 */
+.vRelRows {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-/* 一行资源：卡片容器 */
-.vResRow {
+/* 一行资源 */
+.vRelRow {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-panel);
-  background: var(--app-surface);
-  box-shadow: var(--app-shadow-raised);
-  transition:
-    transform var(--app-dur-base) var(--app-ease-spring),
-    box-shadow var(--app-dur-fast) var(--app-ease-out),
-    background var(--app-dur-fast) var(--app-ease-out);
+  gap: 8px;
+  padding: 15px 0;
+  border-top: 1px solid var(--app-hairline);
 }
 
-/* 行悬停：抬升 */
-.vResRow:hover {
-  transform: translateY(-2px);
-  background: color-mix(in srgb, var(--bgm-primary) 3%, var(--app-surface));
-  box-shadow: var(--app-shadow-card);
-}
-
-/* 行主体：标签与标题 */
-.vResMain {
-  min-width: 0;
+/* 资源行主体 */
+.vRelMain {
   flex: 1;
+  min-width: 0;
 }
 
-/* 标签行：字幕组、语言、画质、体积与时间 */
-.vResMeta {
+/* 字幕组、集数与标签行 */
+.vRelTop {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font: var(--app-font-note);
-  color: var(--bgm-text-weak);
 }
 
-/* 标签：低饱和浅底细边 */
-.vResTag {
-  padding: 1px 7px;
-  border: 1px solid #e6e8ec;
-  border-radius: 6px;
-  background: #f5f6f8;
-  color: #5c6169;
-  font: var(--app-font-tiny);
-  line-height: 1.6;
+/* 多集行的集数标签 */
+.vRelEp {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+  font: 500 10px/18px var(--bgm-font);
   white-space: nowrap;
 }
 
-/* 右侧体积与时间：靠右、小一号 */
-.vResRight {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 400 11px/1.5 var(--bgm-font);
+/* 字幕组名 */
+.vRelGroup {
+  margin-right: 3px;
+  color: var(--bgm-text-strong);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* 分辨率与语言标签 */
+.vRelTag {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #f3f4f6;
+  color: #616571;
+  font: 500 11px/19px var(--bgm-font);
+  white-space: nowrap;
+}
+
+/* 格式、大小与时间 */
+.vRelMeta {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
   color: var(--bgm-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-/* 体积与时间：图标在文字前 */
-.vResSize,
-.vResTime {
+/* 任务状态行 */
+.vRelTask {
+  display: block;
+  margin-top: 5px;
+  color: var(--bgm-primary-text);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* 失败任务状态 */
+.vRelTask[data-state='failed'] {
+  color: var(--bgm-danger);
+}
+
+/* 行内错误 */
+.vRelError {
+  margin: 5px 0 0;
+  color: var(--bgm-danger);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* 复制磁力按钮 */
+.vRelIcon {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-}
-
-/* 体积与时间的图标 */
-.vResSize svg,
-.vResTime svg {
-  color: var(--bgm-text-weak);
-}
-
-/* 标题：最多七成宽、单行省略 */
-.vResTitle {
-  max-width: 70%;
-  margin: 5px 0 0;
-  font: var(--app-font-sub);
-  color: var(--bgm-text-strong);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 标题链接：继承标题颜色 */
-.vResTitleLink {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* 标题悬停：变主色并加下划线 */
-.vResTitleLink:hover {
-  color: var(--bgm-primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-/* 下载链接：胶囊按钮 */
-.vResDl {
+  justify-content: center;
   flex: none;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--bgm-primary);
-  color: var(--bgm-on-accent);
-  font: var(--app-font-note);
-  font-weight: 600;
-  text-decoration: none;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
 }
 
-/* 下载链接悬停：加深 */
-.vResDl:hover {
-  background: var(--bgm-primary-hover-fill);
+/* 复制按钮悬停 */
+.vRelIcon:hover {
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 资源行动作按钮 */
+.vRelAction {
+  flex: none;
+  padding: 0 13px;
+  background: var(--bgm-primary-soft);
+  color: var(--bgm-primary-text);
+}
+
+/* 下载按钮悬停 */
+.vRelAction:hover:not(:disabled) {
+  background: var(--bgm-primary);
+  color: white;
+}
+
+/* 失败重试按钮 */
+.vRelAction[data-tone='failed'] {
+  background: var(--bgm-danger-soft);
+  color: var(--bgm-danger);
+}
+
+/* 已提交与已完成状态 */
+.vRelState {
+  flex: none;
+  padding: 0 9px;
+  cursor: default;
+}
+
+/* 卡片底部 */
+.vRelFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--app-hairline);
+}
+
+/* 底部版本计数 */
+.vRelCount {
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+}
+
+/* 资源卡后的 AGE 区域间距 */
+.vRelCard + .meAge {
+  margin-top: 10px;
+}
+
+/* 窄卡：允许标签换行并收紧间距 */
+@container (max-width: 430px) {
+  /* 窄卡头部收紧 */
+  .vRelHead {
+    gap: 2px;
+  }
+
+  /* 窄卡头部动作收紧 */
+  .vRelHeadActions {
+    gap: 0;
+  }
+
+  /* 窄卡资源行收紧 */
+  .vRelRow {
+    gap: 2px;
+  }
+
+  /* 窄卡字幕组换行 */
+  .vRelGroup {
+    width: 100%;
+  }
+
+  /* 窄卡动作按钮收窄 */
+  .vRelAction {
+    padding: 0 9px;
+  }
+
+  /* 窄卡文字按钮收窄 */
+  .vRelGhost {
+    padding: 0 5px;
+  }
 }

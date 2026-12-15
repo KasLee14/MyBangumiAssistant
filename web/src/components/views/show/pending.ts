@@ -23,7 +23,8 @@ const LABELS: Readonly<Record<ShowIntent, string>> = {
   archive: '正在整理内容…',
   comments: '正在整理评论…',
   collections: '正在整理收藏…',
-  entities: '正在整理内容…'
+  entities: '正在整理内容…',
+  releases: '正在整理资源…'
 };
 
 /** 取意图的等待文案 */
