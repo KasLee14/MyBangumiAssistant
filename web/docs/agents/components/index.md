@@ -21,7 +21,7 @@
 | `index.ts` | 内容渲染入口：向正文与视图交付 `ContentBlock`、`MessageBlocks`、`Markdown`、`ContentErrorBoundary` 与图片地址校验 `readImage`；外部只从这里进 | `web/src/components/content/index.ts` | 加 / 改正文渲染的公共面 |
 | `ContentBlock.tsx` | 单块分发：文本块交给 `Markdown`；历史遗留的卡片块 `console.warn` 一次后跳过，不占位、不报错 | `web/src/components/content/ContentBlock.tsx` | 改助手正文单个块的渲染出口 |
 | `MessageBlocks.tsx` | 块序列渲染：文本块交给 `ContentBlock`，非文本块跳过；带块级 `memo` 比较以压住重渲染。现在只服务过程区里工具结果的 `blocks`，助手正文由 `conversation/AssistantBody.tsx` 自己排版 | `web/src/components/content/MessageBlocks.tsx` | 改过程区结果块的渲染与重渲染规则 |
-| `markdown.tsx` | 手写 Markdown 子集渲染：粗体、行内码、链接、表格、分隔线；`streaming` 为真时先裁掉尾部未闭合的 `**` / 反引号 / `[` 与只有行首标记的末行，避免逐字期先看到控制符 | `web/src/components/content/markdown.tsx` | 改助手正文里的 Markdown 渲染或流式尾处理 |
+| `markdown.tsx` | 手写 Markdown 子集渲染：粗体、行内码、链接、表格、分隔线、列表；同类列表跨空行合并，展示段后的有序列表以首项数字设置 ol 的 start（见 conversation/AssistantBody.test.tsx）；`streaming` 为真时先裁掉尾部未闭合的 `**` / 反引号 / `[` 与只有行首标记的末行，避免逐字期先看到控制符 | `web/src/components/content/markdown.tsx` | 改助手正文里的 Markdown 渲染或流式尾处理 |
 | `ContentRaw.tsx` | 「视图渲染失败」的出口：一句说明 + 折叠的原始 JSON | `web/src/components/content/ContentRaw.tsx` | 改原始数据兜底块 |
 | `ContentErrorBoundary.tsx` | 最后一道兜底：catch 视图渲染期抛错，回落成 `ContentRaw`；载荷引用变化即重试 | `web/src/components/content/ContentErrorBoundary.tsx` | 改「字段判定漏了」时的兜底行为 |
 | `payload.ts` | 图片地址校验 `readImage`（Bangumi 图片域名白名单，统一给 `Poster` 用）与一次读取的上下文 `Reading`；**不含任何 kind 知识** | `web/src/components/content/payload.ts` | 改图片白名单 |

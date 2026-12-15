@@ -21,7 +21,7 @@ const SHOW_RULES = `仅引用本轮取到的结果和 ID。档案、评论、放
 
 const SHOW_CATALOG_TEXT = [SHOW_HEAD, ...SHOW_LIST, SHOW_RULES].join('\n');
 
-const ANSWER_SHAPE_TEXT = `正文写判断和差异，卡片展示细节，勿重复名单。并列时每条判断紧跟对应标记，横向比较才汇总。筛选只展示命中项。`;
+const ANSWER_SHAPE_TEXT = `正文写判断和差异，卡片展示细节，勿重复名单。并列时每条判断后紧跟对应标记，标记不单独占一个列表项，有序列表插入卡片后继续递增编号。横向比较才汇总。筛选只展示命中项。`;
 
 /** 展示段：标记语法、意图清单与守恒规则。 */
 export const SHOW_CATALOG: PromptSection = { tag: 'show_catalog', text: SHOW_CATALOG_TEXT };

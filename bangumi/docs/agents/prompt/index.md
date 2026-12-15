@@ -33,7 +33,7 @@
 | 文件 | 它是什么 | 场景 |
 |---|---|---|
 | `bangumi/src/prompt/index.ts` | `PROMPT_CONFIG`（系统段、工具契约与动态段）与由它渲染的 `BANGUMI_SYSTEM_PROMPT` / `BANGUMI_TOOL_CONTRACTS` / `BANGUMI_PROMPT_NOTES` | 改注入顺序与总入口 |
-| `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（先说答案、说完就停、像回一条消息、不写边界与过程、追问只补新信息；事实与数据要求单独成段） | 改人设、改回答方式 |
+| `bangumi/src/prompt/parts/system.ts` | `IDENTITY`（模型是谁、思考与回答语言）与 `ANSWER_STYLE`（简单问题短答，并列观点用无序列表，顺序、排名与步骤用递增编号，多维比较可用表格，长回答可分小标题；卡片与列表配合见 view.ts 的 ANSWER_SHAPE；事实与数据要求单独成段） | 改人设、改回答方式 |
 | `bangumi/src/prompt/parts/instructions.ts` | `TOOL_ROUTING`（场景与选择顺序）、`TOOL_RULES`（跨工具硬规则）、`TOOL_RESULT_PROTOCOL`（结果标签与数据边界） | 改路由、改通用规则 |
 | `bangumi/src/prompt/parts/view.ts` | `SHOW_CATALOG`（十一种展示意图的中文名与示例、标记语法、引用规则）与 `ANSWER_SHAPE`（答案形状：正文写判断、展示写数据、简单问题用自然段、按需分条、标记只引用本轮数据） | 加 / 改展示意图、改展示口径 |
 | `bangumi/src/prompt/parts/notes.ts` | `PROMPT_NOTES`：按工具结果追加的动态段，目前是 search 的 `<search_page_note>` | 加 / 改结果驱动提示 |

@@ -40,7 +40,7 @@ function trimDangling(text: string): string {
   if (open > close && open >= 0) source = source.slice(0, open);
   const lineStart = source.lastIndexOf('\n') + 1;
   const tail = source.slice(lineStart);
-  if (/^\s{0,3}(?:#{1,4}|[-*+>]|\d{1,2}\.)\s*$/.test(tail)) source = source.slice(0, lineStart);
+  if (/^\s{0,3}(?:#{1,4}|[-*+>]|\d{1,9}\.)\s*$/.test(tail)) source = source.slice(0, lineStart);
   return source;
 }
 
@@ -114,8 +114,8 @@ interface Block {
   kind: 'paragraph' | 'heading' | 'list' | 'code' | 'quote' | 'table' | 'divider';
   /** 标题层级 */
   level?: number;
-  /** 是否有序列表 */
-  ordered?: boolean;
+  /** 卡片切段后保留有序列表起始编号 */
+  start?: number | undefined;
   /** 行文本 */
   lines: string[];
   /** 代码语言标记 */
@@ -198,17 +198,18 @@ function parseBlocks(text: string): Block[] {
       current.lines.push(quote[1]!);
       continue;
     }
-    const bullet = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
+    const bullet = /^\s*(?:[-*]|(\d{1,9})\.)\s+(.*)$/.exec(line);
     if (bullet) {
-      const ordered = /^\s*\d+\./.test(line);
-      if (current?.kind !== 'list' || current.ordered !== ordered) {
+      const start = bullet[1] === undefined ? undefined : Number(bullet[1]);
+      if (current?.kind !== 'list' || (current.start === undefined) !== (start === undefined)) {
         if (current) blocks.push(current);
-        current = { kind: 'list', ordered, lines: [] };
+        current = { kind: 'list', start, lines: [] };
       }
-      current.lines.push(bullet[1]!);
+      current.lines.push(bullet[2]!);
       continue;
     }
     if (!line.trim()) {
+      if (current?.kind === 'list') continue;
       if (current) {
         blocks.push(current);
         current = null;
@@ -306,7 +307,13 @@ export const Markdown = memo(function Markdown({
           const items = block.lines.map((line, position) => (
             <li key={`${key}-${position}`}>{inline(line, `${key}-${position}`)}</li>
           ));
-          return block.ordered ? <ol key={key}>{items}</ol> : <ul key={key}>{items}</ul>;
+          return block.start === undefined ? (
+            <ul key={key}>{items}</ul>
+          ) : (
+            <ol key={key} start={block.start}>
+              {items}
+            </ol>
+          );
         }
         return <p key={key}>{inline(block.lines.join('\n'), key)}</p>;
       })}

@@ -884,14 +884,12 @@
   margin: 20px 0;
   padding: 0;
   list-style: none;
-  counter-reset: rank;
 }
 
 /* 有序列表项：给编号让出 35 像素 */
 .markdown ol > li {
   position: relative;
   padding-left: 35px;
-  counter-increment: rank;
 }
 
 /* 有序列表项间距 */
@@ -901,7 +899,7 @@
 
 /* 有序列表编号：主题色等宽数字 */
 .markdown ol > li::before {
-  content: counter(rank, decimal-leading-zero);
+  content: counter(list-item, decimal-leading-zero);
   position: absolute;
   left: 0;
   top: 1px;
