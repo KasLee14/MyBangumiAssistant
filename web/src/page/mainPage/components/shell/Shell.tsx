@@ -8,6 +8,7 @@ import { MotionConfig } from 'motion/react';
 import { useCallback, type ReactNode } from 'react';
 
 import { RecoveryRow, Stage, UserBubble } from '../../../../components/conversation';
+import { onDemand } from '../../../../components/onDemand';
 import {
   draftSet,
   processToggled,
@@ -23,12 +24,19 @@ import {
 import { ComposerSeat } from '../composer/ComposerSeat';
 import { EvalDock } from '../eval/EvalDock';
 import { Hero } from '../hero/Hero';
-import { MeView } from '../me/MeView';
 import { DialogStage } from '../overlays/DialogStage';
 import { Toast } from '../overlays/Toast';
 import { CollapseBubbles } from './CollapseBubbles';
 import { LaunchFrame } from './LaunchFrame';
 import { Sidebar } from './Sidebar';
+
+/** 打开个人主页时加载海报墙、下载与订阅 */
+const MeView = onDemand(
+  async () => (await import('../me/MeView')).MeView,
+  <div className="appStageLoading" role="status">
+    正在打开我的 Bangumi…
+  </div>
+);
 
 /** 主界面外壳 */
 export function Shell(): ReactNode {

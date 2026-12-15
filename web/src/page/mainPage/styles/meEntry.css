@@ -1,0 +1,60 @@
+/* 侧栏我的导航 */
+.appSidebarNav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+/* 侧栏我的入口 */
+.appSidebarMe {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-control);
+  background: none;
+  color: var(--bgm-text);
+  font: 400 13.5px/1 var(--bgm-font);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--app-dur-fast) var(--app-ease-out),
+    border-color var(--app-dur-fast) var(--app-ease-out),
+    color var(--app-dur-fast) var(--app-ease-out);
+}
+
+/* 侧栏入口悬停 */
+.appSidebarMe:hover {
+  background: var(--bgm-surface-alt);
+}
+
+/* 侧栏入口选中 */
+.appSidebarMe[data-current='true'] {
+  border-color: color-mix(in srgb, var(--bgm-primary) 22%, transparent);
+  background: var(--app-primary-veil);
+  color: var(--bgm-primary-text);
+  font-weight: 600;
+}
+
+/* 侧栏入口图标 */
+.appSidebarMeIcon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* 侧栏入口文字 */
+.appSidebarMeLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

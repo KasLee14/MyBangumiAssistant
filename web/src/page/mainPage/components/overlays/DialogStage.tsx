@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { onDemand } from '../../../../components/onDemand';
 import {
   evalCaseClosed,
   selectEvalCaseId,
@@ -15,9 +16,16 @@ import {
   useAppSelector
 } from '../../../../store';
 import { InlineDialogContext } from '../dialog/Modal';
-import { SettingsDialog } from '../dialog/SettingsDialog';
-import { EvalCaseDialog } from '../eval/EvalCaseDialog';
 import { useDialogGeometry } from './dialogGeometry';
+
+/** 打开设置时才加载各个设置面板 */
+const SettingsDialog = onDemand(
+  async () => (await import('../dialog/SettingsDialog')).SettingsDialog
+);
+/** 按需加载评估详情 */
+const EvalCaseDialog = onDemand(
+  async () => (await import('../eval/EvalCaseDialog')).EvalCaseDialog
+);
 
 /** 弹窗标识 */
 type DialogId = 'settings' | 'evalCase';

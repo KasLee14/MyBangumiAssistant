@@ -6,6 +6,8 @@
 
 本层分十块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航，agent 页与测试台共用）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面、资源卡与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）、`web/src/components/me/`（AGE 区域，我的页与正文资源卡共用）。浮标几何与位置存储已迁到 `web/src/utils/dockGeometry.ts` / `dockStorage.ts`，浮层样式在 `web/src/styles/dock.css`，本层不再有 `dock/`。
 
+`web/src/components/onDemand.tsx` 为首屏外组件合并加载请求，只缓存模块。打开时加载，成功立即挂载，失败显示重试。会话区用 useView 等待 Turn 就绪后再启用跟随，避免历史消息从顶部滚入。
+
 ## 索引
 
 按功能模块分组。只被一个页面消费的组件不在这里，见该页的 `components.md`。
@@ -30,7 +32,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.ts` | 视图入口：交付 `ToolResultView`、数据池、预览与正文标记解析；外部只从这里进，`template-cards/`、`parts/` 与 `registry` 不再被外部按文件名引用 | `web/src/components/views/index.ts` | 加 / 改视图公共面 |
+| `index.ts` | 视图入口：交付 `ToolResultView`、数据池、预览与正文标记解析；渲染从这里进。空会话的 Stage 只从 `views/pool.ts` 引入数据池，避免加载整套视图。`template-cards/`、`parts/` 与 `registry` 不再被外部按文件名引用 | `web/src/components/views/index.ts` | 加 / 改视图公共面 |
 | `registry.tsx` | `TOOL_VIEWS`：kind → 业务组件；18 种结果各挂一个业务组件，漏一个 `tsc` 就报 | `web/src/components/views/registry.tsx` | 加 / 改「某种结果用哪个业务组件」 |
 | `preview/index.tsx` | 共享预览：`PreviewView` 描述 18 种结果，`PREVIEW_VIEWS` 带示例载荷，`PreviewStage` 把载荷装配成 `ToolItemView` 交给容器；组件工作台与 Agent 配置页共用 | `web/src/components/views/preview/index.tsx` | 改示例载荷、预览装配或共用种类表 |
 | `preview/samples/*.json` | 18 份真实载荷快照（组件工作台与配置页共用） | `web/src/components/views/preview/samples/` | 改示例数据 |
@@ -111,7 +113,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.ts` | 会话展示入口：交付 `Stage`、`UserBubble` 与 `RecoveryRow`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
-| `Stage.tsx` | 会话容器：滚动跟随（`useConversationFollow` 的阻尼 rAF，不再每帧 `scrollTo`）、轮次高亮与导航（按单列 DOM 顶边二分定位 30% 高度处的分界，再取分界前最大轮次号）；用户上滚即暂停跟随并浮出「回到最新」；`loading` 只在首帧未到且没有内容时出骨架，`switching` 只延迟淡入一层遮罩、不清空已有正文；内容流按 `sessionId` 作 key，新会话轻微淡入；首屏只挂最近 8 轮，更早的由顶部按钮按需补；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」；`recovery` 槽位承载发送失败与会话打开失败的收尾行；`onRetry` / `onEdit` 透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动跟随、切换过渡、轮次高亮与导航、首屏窗口大小或失败槽位 |
+| `Stage.tsx` | 会话容器：首轮输入框或示例获得焦点、按下时预取 Turn，已有轮次直接按需加载，等待时显示会话骨架。滚动跟随（`useConversationFollow` 的阻尼 rAF，不再每帧 `scrollTo`）、轮次高亮与导航（按单列 DOM 顶边二分定位 30% 高度处的分界，再取分界前最大轮次号）；用户上滚即暂停跟随并浮出「回到最新」；`loading` 只在首帧未到且没有内容时出骨架，`switching` 只延迟淡入一层遮罩、不清空已有正文；内容流按 `sessionId` 作 key，新会话轻微淡入；首屏只挂最近 8 轮，更早的由顶部按钮按需补；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」；`recovery` 槽位承载发送失败与会话打开失败的收尾行；`onRetry` / `onEdit` 透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动跟随、切换过渡、轮次高亮与导航、首屏窗口大小或失败槽位 |
 | `useConversationFollow.ts` | 跟随滚动：`ResizeObserver` 观察内容与容器，rAF 里用阻尼弹簧逼近底部；`wheel` 向上、键盘翻页、拖滚动条与触摸拖动都判定为用户接管并暂停；回到底部、点「回到最新」或新增用户消息时恢复；写滚动位置后记下实际值，用来区分程序滚动与用户滚动；减少动效时直接贴底 | `web/src/components/conversation/useConversationFollow.ts` | 改贴底手感、暂停/恢复跟随的判定或滚动性能 |
 
 #### 轮次与流式

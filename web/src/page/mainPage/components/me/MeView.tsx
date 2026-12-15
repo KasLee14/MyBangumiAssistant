@@ -42,6 +42,8 @@ import { MeSheet } from './MeSheet';
 import { MeSubscribePanel } from './MeSubscribePanel';
 import { MeTabs, type MeTab, type MeTabItem } from './MeTabs';
 
+import '../../styles/me.css';
+
 /** 抽屉里的一屏 */
 type MeScreen =
   { kind: 'detail'; bgmId: number } | { kind: 'rule'; bgmId: number } | { kind: 'choose' };

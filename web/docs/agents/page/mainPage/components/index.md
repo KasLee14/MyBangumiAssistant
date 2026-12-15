@@ -14,7 +14,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Shell.tsx` | 主界面外壳：**唯一的装配点**；从 store 取数、按槽位交给组件，业务逻辑只收在「首屏入口与追问胶囊共用的发送回调」与「三种收尾行」两处：会话打开失败优先、其次消息未送达、最后连接中断（重连中 / 已断开），三者的重试分别走重开会话、重发原文与重建事件流；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合、收尾行优先级或重试入口；加一个新的界面区域 |
+| `Shell.tsx` | 主界面外壳：MeView 在打开时按需加载，加载期保留侧栏与状态提示。**唯一的装配点**；从 store 取数、按槽位交给组件，业务逻辑只收在「首屏入口与追问胶囊共用的发送回调」与「三种收尾行」两处：会话打开失败优先、其次消息未送达、最后连接中断（重连中 / 已断开），三者的重试分别走重开会话、重发原文与重建事件流；`me.open` 为真时主区域换成 `MeView`，否则渲染聊天 `Stage` | `web/src/page/mainPage/components/shell/Shell.tsx` | 改两列骨架的槽位组合、收尾行优先级或重试入口；加一个新的界面区域 |
 | `LaunchFrame.tsx` | 从首页启动时播放一次 2.2 秒开屏，主界面同步挂载，过渡时禁用底层交互；图标飞向侧栏标题，落点、缩放、圆角与投影在挂载时从侧栏图标实测（`--launch-*` 变量），侧栏布局变了也不用补开屏的数字。点击或 Esc 跳过，减少动态效果时直接进入 | `web/src/page/mainPage/components/shell/LaunchFrame.tsx` | 改启动时机、落点测量或跳过行为 |
 | `Brand.tsx` | 开屏与侧栏共用的图标和字标 | `web/src/page/mainPage/components/shell/Brand.tsx` | 改品牌内容 |
 | `Sidebar.tsx` | 侧栏：品牌（静态标识，不带页面入口）· 双行标题与实时连接状态 · 折叠钮 / 开启新对话 / **「我的 Bangumi」导航行（位于新对话与会话列表之间，打开主页并取消会话高亮）** / 分组会话列表 / **固定在列表下方、底栏上方的「已归档」区块** / 底部入口行（只有设置入口）。列表与归档各自独立滚动；点会话行当场高亮（乐观选中，`ui.pendingSessionId` 优先于 `stream.sessionId`），并记下旧选中行位置交给 `useSelectionFlight` 播一段粉色底飞移动画；置顶、取消置顶、归档、恢复由 `useSortFlip` 按 `offsetTop` 做 FLIP，跨列表时按变更前滚动位置生成横移淡出副本，动画被中断时由延时清理收回临时标记；会话行悬停时行尾时间淡出、更多按钮淡入，菜单打开或键盘聚焦期间保持按钮可见，触摸设备只显示按钮，重复点击或锚点滚出列表时关闭菜单；「已归档」计数常驻，展开用网格行过渡；点会话或开启新对话会先关闭主页；草稿会话（`blank`）不进列表，`useSortFlip` 的结构版本按可见行派生，首条消息发出后新行按 FLIP 入场；会话行用原生 `title` 说明全名，不再弹悬停卡 | `web/src/page/mainPage/components/shell/Sidebar.tsx` | 改侧栏任一行、会话分组、归档区块、选中/排序动画或菜单开合 |
@@ -57,7 +57,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `DialogStage.tsx` | 设置与评估用例弹窗的挂载点：**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；尺寸过渡交给 `dialogGeometry`（见下行），不再在提交期自己测量 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
+| `DialogStage.tsx` | 设置与评估用例弹窗分别按需加载，挂载点保持不变。**遮罩由它单独持有**，在设置二级页之间切换时保持连续；关闭时先给遮罩加 `data-leaving` 播 190ms 退场再卸载；`data-entered` 之后换屏不再重播表面入场；尺寸过渡交给 `dialogGeometry`（见下行），不再在提交期自己测量 | `web/src/page/mainPage/components/overlays/DialogStage.tsx` | 加第 2 个弹窗；改遮罩、退场或宽高过渡 |
 | `dialogGeometry.ts` | 弹窗几何：`useDialogGeometry` 用 `MutationObserver` 盯住表面内容替换、用 `resize` 兜住视口变化，按 `offset`/computed 布局尺寸从「当前可见尺寸」过渡到目标尺寸（295ms、`cubic-bezier(.32,0,.18,1)`）；打断时先取当前动画的真实尺寸再重启，关闭即取消并清缓存 | `web/src/page/mainPage/components/overlays/dialogGeometry.ts` | 改弹窗尺寸过渡、打断或退化策略 |
 | `Toast.tsx` | 一次性提示（toast）：内容来自 `ui.notice`，普通提示 4 秒、带撤销入口的 5.8 秒后自动清除；撤销由 `actions.undoNotice()` 还原对应的置顶 / 归档，连续操作只保留最新一条，不堆叠 | `web/src/page/mainPage/components/overlays/Toast.tsx` | 改提示形态、撤销入口或停留时间 |
 
@@ -92,7 +92,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `EvalDock.tsx` | 测试台浮标：`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；几何来自共享 `utils/dockGeometry.ts`（`panelPoint` 决定面板摆浮标另一侧），圆钮用共享 `.dockButton` 类 | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
+| `EvalDock.tsx` | 测试台浮标常驻，面板展开时才加载。`position: fixed` 的可拖动圆钮（图标是指针仪表盘），拖动用 pointer capture、松手吸附到最近一侧并写本地位置；位移小于阈值算点击，点击开合面板。面板**每次加载都收起**（开合不落盘，只记位置）；几何来自共享 `utils/dockGeometry.ts`（`panelPoint` 决定面板摆浮标另一侧），圆钮用共享 `.dockButton` 类 | `web/src/page/mainPage/components/eval/EvalDock.tsx` | 改浮标交互、拖动手感、吸附、开合默认值或面板定位 |
 | `EvalPanel.tsx` | 测试台面板：按**分类**分组列出 49 条对话用例（8 条冒烟 + 15 条组件 + 26 条需求，共享 `BranchMenu`），点一行打开详情弹窗；**不执行、不显示结果**；面板壳用共享 `.dockPanel` / `.dockPanelHead` / `.dockPanelBody` 类 | `web/src/page/mainPage/components/eval/EvalPanel.tsx` | 改用例分组或面板信息密度 |
 | `EvalCaseDialog.tsx` | 用例详情弹窗（共享 `Modal`，940 宽，窄屏折单栏）：左栏按轮画「输入 → 思考 → 工具 → 回答」的步骤流水，右栏指标验收与断言；「开始执行」后由宿主新建会话跑真实对话，弹窗每 700ms 轮询 `/api/eval/progress` 逐轮长出结果，关闭弹窗不打断执行 | `web/src/page/mainPage/components/eval/EvalCaseDialog.tsx` | 改执行入口、流程展示或结果呈现 |
 | `EvalMetricTable.tsx` | 指标验收表：指标 / 标准 / 本次 / 判定；行来自宿主（标准来自用例预算，实测来自执行结果） | `web/src/page/mainPage/components/eval/EvalMetricTable.tsx` | 改验收表排版或数值格式 |

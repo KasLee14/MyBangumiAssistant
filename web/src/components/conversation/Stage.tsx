@@ -20,9 +20,12 @@ import type { MessageBlock, TranscriptItemView } from '../../types/protocol';
 import type { TurnGroup } from '../../types/turns';
 import { projectTurns } from '../../utils/turns';
 import { HoverCard, useHoverCard } from '../hoverCard';
-import { buildPool } from '../views';
-import { Turn } from './Turn';
+import { onDemand } from '../onDemand';
+import { buildPool } from '../views/pool';
 import { useConversationFollow } from './useConversationFollow';
+
+/** 首轮输入时预取正文及工具视图 */
+const TurnModule = onDemand(async () => (await import('./Turn')).Turn);
 
 /** 首屏渲染的轮次数 */
 const FIRST_WINDOW = 8;
@@ -118,7 +121,7 @@ export function Stage({
   sessionId,
   pacedTail,
   settledEcho,
-  loading,
+  loading: sessionLoading,
   switching,
   openMap,
   onToggleProcess,
@@ -134,6 +137,7 @@ export function Stage({
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [windowSize, setWindowSize] = useState(FIRST_WINDOW);
   const hint = useHoverCard<RailHint>();
+  const prefetched = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const pendingFrame = useRef(0);
@@ -150,6 +154,21 @@ export function Stage({
   );
   const railTurns = useMemo(() => visibleTurns.filter(turn => turn.user !== null), [visibleTurns]);
   const heroPhase = hero !== undefined && hero !== null;
+  const needsTurn = turns.length > 0 || busy || pacedTail;
+  const { View: Turn, error } = TurnModule.useView(needsTurn);
+  const loading = sessionLoading || (needsTurn && !Turn);
+  const prepareTurn = (event: { target: EventTarget }): void => {
+    if (
+      !(event.target instanceof Element) ||
+      !event.target.closest('textarea, [data-prepare-turn]')
+    )
+      return;
+    if (!heroPhase || prefetched.current) return;
+    prefetched.current = true;
+    void TurnModule.preload().catch(() => {
+      prefetched.current = false;
+    });
+  };
   const phase = heroPhase && !loading ? 'hero' : 'active';
   const sentCount =
     items.filter(item => item.kind === 'user').length + (pendingEcho === undefined ? 0 : 1);
@@ -248,7 +267,13 @@ export function Stage({
   );
 
   return (
-    <div className="appStage" data-phase={phase} id="app-stage">
+    <div
+      className="appStage"
+      data-phase={phase}
+      id="app-stage"
+      onFocusCapture={prepareTurn}
+      onPointerDownCapture={prepareTurn}
+    >
       <div className="appStageBody">
         <div
           className="appStageScroll"
@@ -258,7 +283,7 @@ export function Stage({
           data-phase={phase}
         >
           {loading ? (
-            <StageLoading />
+            (error ?? <StageLoading />)
           ) : heroPhase ? (
             hero
           ) : (
@@ -269,47 +294,48 @@ export function Stage({
                     加载更早的对话（还有 {hiddenTurns} 轮）
                   </button>
                 ) : null}
-                {visibleTurns.map((turn, index) => {
-                  const current = hiddenTurns + index === turns.length - 1;
-                  const active = current && (busy || pacedTail);
-                  return (
-                    <Turn
-                      key={turn.id}
-                      turn={turn}
-                      running={busy && current}
-                      pacedTail={current && pacedTail}
-                      live={
-                        active
-                          ? {
-                              content: liveContent,
-                              thinking: liveThinking,
-                              status,
-                              cancelling,
-                              startedAt
-                            }
-                          : null
-                      }
-                      animate={busy && current}
-                      latest={current}
-                      sessionId={sessionId}
-                      sendId={
-                        settledEcho !== null && settledEcho.itemId === turn.user?.id
-                          ? settledEcho.sendId
-                          : undefined
-                      }
-                      pool={pool}
-                      openMap={openMap}
-                      onToggleProcess={onToggleProcess}
-                      onToggleRow={onToggleRow}
-                      onSendSuggestion={onSendSuggestion}
-                      onRetry={onRetry}
-                      onEdit={onEdit}
-                    />
-                  );
-                })}
+                {Turn &&
+                  visibleTurns.map((turn, index) => {
+                    const current = hiddenTurns + index === turns.length - 1;
+                    const active = current && (busy || pacedTail);
+                    return (
+                      <Turn
+                        key={turn.id}
+                        turn={turn}
+                        running={busy && current}
+                        pacedTail={current && pacedTail}
+                        live={
+                          active
+                            ? {
+                                content: liveContent,
+                                thinking: liveThinking,
+                                status,
+                                cancelling,
+                                startedAt
+                              }
+                            : null
+                        }
+                        animate={busy && current}
+                        latest={current}
+                        sessionId={sessionId}
+                        sendId={
+                          settledEcho !== null && settledEcho.itemId === turn.user?.id
+                            ? settledEcho.sendId
+                            : undefined
+                        }
+                        pool={pool}
+                        openMap={openMap}
+                        onToggleProcess={onToggleProcess}
+                        onToggleRow={onToggleRow}
+                        onSendSuggestion={onSendSuggestion}
+                        onRetry={onRetry}
+                        onEdit={onEdit}
+                      />
+                    );
+                  })}
                 {pendingEcho}
                 {recovery}
-                {turns.length === 0 && (busy || pacedTail) ? (
+                {Turn && turns.length === 0 && (busy || pacedTail) ? (
                   <Turn
                     turn={EMPTY_TURN}
                     running

@@ -66,6 +66,7 @@ export function Hero({ sessionId, onPick, onOpenSettings }: HeroProps): ReactNod
             <button
               key={sample}
               type="button"
+              data-prepare-turn=""
               className="appGlass appHeroSample"
               onClick={event => {
                 const rect = event.currentTarget.getBoundingClientRect();

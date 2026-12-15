@@ -14,6 +14,7 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react';
 
+import { onDemand } from '../../../../components/onDemand';
 import type { DockPoint } from '../../../../utils/evalStorage';
 import { readDockPoint, writeDockPoint } from '../../../../utils/evalStorage';
 import {
@@ -26,7 +27,9 @@ import {
   viewSize,
   type ViewSize
 } from '../../utils/evalDrag';
-import { EvalPanel } from './EvalPanel';
+
+/** 展开测试台时才加载用例面板 */
+const EvalPanel = onDemand(async () => (await import('./EvalPanel')).EvalPanel);
 
 /** 面板设计高度；视口更矮时按视口收缩 */
 const PANEL_HEIGHT = 560;

@@ -92,10 +92,10 @@
 - **规则**：共享链由 `web/src/main.tsx` 决定，其他三页的专用皮肤由各自 index.tsx 按需引入，不跨页依赖：
 
   ```
-  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → dock.css → 主界面（frame / launch / me / composer / cards / modal）→ eval.css → fusion.css → fusion-dialog.css → views.css → 按路由选择 tools.css、agent.css 或（lab.css → test.css → regression.css）
+  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → dock.css → 主界面（frame / launch / meEntry / composer / cards / modal）→ eval.css → fusion.css → fusion-dialog.css → views.css → 按路由选择 tools.css、agent.css 或（lab.css → test.css → regression.css）
   ```
 
-- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）；主界面精修层必须在 `me.css` 之后才能覆盖侧栏与弹窗，又必须排在 `views.css` 之前，避免抢走工具结果视图的形态。
+- **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）；主界面精修层必须在 `meEntry.css` 之后才能覆盖侧栏与弹窗，又必须排在 `views.css` 之前，避免抢走工具结果视图的形态。
 - **后果**：把某页皮肤提到 `views.css` 之前，会被视图样式反向覆盖；令牌层放最后虽不影响变量，但会让「谁定义颜色」的阅读顺序失真。
 
 ### 展示卡
