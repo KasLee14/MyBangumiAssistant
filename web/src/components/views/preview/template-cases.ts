@@ -56,10 +56,28 @@ function bareCards(): SubjectCardItem[] {
 }
 
 /** 一行超长原名 */
-const LONG_NAME = '这是一个非常长的作品标题用来验证标题区的省略与换行是否正常不应该撑破行宽的数字';
+const LONG_NAME =
+  '这是一个非常长的作品标题用来验证标题区的省略与换行是否正常不应该撑破行宽的数字'.repeat(3);
 
 /** 一行超长中文名 */
-const LONG_CN = '这是一个非常长的中文名用来验证副行的省略与换行是否正常不应该撑破行宽的数字';
+const LONG_CN = '这是一个非常长的中文名用来验证副行的省略与换行是否正常不应该撑破行宽的数字'.repeat(
+  3
+);
+
+/** 六条字段各异的作品 */
+function fieldMatrixCards(): SubjectCardItem[] {
+  return [
+    cardOf(1, { name: '甲作品', nameCn: '甲副行', score: 8.6, rank: 11 }),
+    cardOf(2, { name: '乙作品', nameCn: '乙副行', score: 8.2, rank: null }),
+    cardOf(3, { name: '丙作品', nameCn: '丙副行', score: null, rank: 42 }),
+    cardOf(4, { name: '丁作品', nameCn: '丁副行', score: null, rank: null }),
+    cardOf(5, { name: '戊作品', nameCn: '', score: 0, rank: 0, url: null }),
+    cardOf(6, { name: '己作品', nameCn: '己作品', score: 7.9, rank: 300 })
+  ];
+}
+
+/** 作品搜索页脚载荷 */
+const SEARCH_FOOTER = { data: { kind: 'subject_search', data: [cardOf(1)] } };
 
 /** 作品卡片用例 */
 const subjectCardsCases: readonly TemplateCase<SubjectCardsTemplateProps>[] = [
@@ -102,6 +120,20 @@ const subjectCardsCases: readonly TemplateCase<SubjectCardsTemplateProps>[] = [
     props: { items: [1, 2, 3, 4, 5].map(id => cardOf(id)), layout: 'cards' }
   },
   {
+    key: 'cards-field-matrix',
+    group: 'items',
+    label: '卡片墙：字段组合矩阵',
+    note: '六条分别覆盖两项齐全、仅评分、仅排名、两项都缺、0 分与 0 名次、同名中文名。',
+    props: { items: fieldMatrixCards(), layout: 'cards' }
+  },
+  {
+    key: 'cards-text-edges',
+    group: 'items',
+    label: '卡片墙：超长标题',
+    note: '标题与中文名各一百一十字以上：两行标题与单行副行都截断，不撑破卡片。',
+    props: { items: [cardOf(1, { name: LONG_NAME, nameCn: LONG_CN })], layout: 'cards' }
+  },
+  {
     key: 'rows-1',
     group: 'layout',
     label: '清单行：单条',
@@ -119,7 +151,7 @@ const subjectCardsCases: readonly TemplateCase<SubjectCardsTemplateProps>[] = [
     key: 'rows-long-text',
     group: 'items',
     label: '清单行：超长标题',
-    note: '原名与中文名各八十余字：省略号截断，不撑破行宽。',
+    note: '原名与中文名各一百一十字以上：单行省略，不撑破行宽。',
     props: { items: [cardOf(1, { name: LONG_NAME, nameCn: LONG_CN })], layout: 'rows' }
   },
   {
@@ -130,22 +162,36 @@ const subjectCardsCases: readonly TemplateCase<SubjectCardsTemplateProps>[] = [
     props: { items: [cardOf(1, { name: 'けいおん！', nameCn: 'けいおん！' })], layout: 'rows' }
   },
   {
+    key: 'rows-field-matrix',
+    group: 'items',
+    label: '清单行：字段组合矩阵',
+    note: '六条分别覆盖两项齐全、仅评分、仅排名、两项都缺、0 分与 0 名次、同名中文名。',
+    props: { items: fieldMatrixCards(), layout: 'rows' }
+  },
+  {
     key: 'empty',
     group: 'items',
     label: '空数组',
-    note: '没有条目时模板什么都不渲染。',
-    props: { items: [], layout: 'cards' }
+    note: '没有条目时模板什么都不渲染，带页脚也不渲染。',
+    props: { items: [], layout: 'cards', footer: SEARCH_FOOTER }
   },
   {
     key: 'footer',
     group: 'footer',
     label: '底部外链',
-    note: '带页脚参数时底部出现外链，没传就不渲染。',
+    note: '带页脚参数时底部出现指向作品的外链。',
     props: {
       items: [cardOf(1)],
       layout: 'cards',
-      footer: { data: { kind: 'subject_search', data: [cardOf(1)] } }
+      footer: SEARCH_FOOTER
     }
+  },
+  {
+    key: 'empty-rows-footer',
+    group: 'items',
+    label: '空数组：清单行带页脚',
+    note: '空数组合法地选择清单行并带页脚时，模板仍什么都不渲染。',
+    props: { items: [], layout: 'rows', footer: SEARCH_FOOTER }
   }
 ];
 
@@ -186,8 +232,8 @@ const tilesCases: readonly TemplateCase<TilesTemplateProps>[] = [
     key: 'empty',
     group: 'items',
     label: '空数组',
-    note: '没有条目时模板什么都不渲染。',
-    props: { items: [] }
+    note: '没有条目时模板什么都不渲染，带页脚也不渲染。',
+    props: { items: [], footer: { data: personSearch } }
   },
   {
     key: 'single',
@@ -233,6 +279,22 @@ const tilesCases: readonly TemplateCase<TilesTemplateProps>[] = [
       items: tileRow().map((item, index) =>
         index === 0 ? { ...item, name: TILE_LONG_NAME } : item
       )
+    }
+  },
+  {
+    key: 'field-matrix',
+    group: 'items',
+    label: '字段组合矩阵',
+    note: '六块分别覆盖齐全、空串副行、null 副行、undefined 副行与缺链接、空图有副行、无 id。',
+    props: {
+      items: [
+        tileOf(101, { name: '甲人物', meta: '声优' }),
+        tileOf(102, { name: '乙人物', meta: '' }),
+        tileOf(103, { name: '丙人物', meta: null }),
+        tileOf(104, { name: '丁人物', meta: undefined, url: null }),
+        tileOf(105, { name: '戊人物', image: '', meta: '导演' }),
+        tileOf(106, { id: null, name: '己人物', url: 'https://bgm.tv/person/106', meta: '脚本' })
+      ]
     }
   },
   {
@@ -304,8 +366,8 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
     key: 'empty',
     group: 'items',
     label: '空数组',
-    note: '没有条目时模板什么都不渲染。',
-    props: { items: [], ...CHARACTER_GROUP_PROPS }
+    note: '没有条目时模板什么都不渲染，带页脚也不渲染。',
+    props: { items: [], ...CHARACTER_GROUP_PROPS, footer: { data: personSearch } }
   },
   {
     key: 'single',
@@ -388,6 +450,36 @@ const characterGroupsCases: readonly TemplateCase<CharacterGroupsTemplateProps>[
     props: { items: charRow(), ...CHARACTER_GROUP_PROPS, leadGroup: '配角' }
   },
   {
+    key: 'field-matrix',
+    group: 'items',
+    label: '字段组合矩阵',
+    note: '覆盖未列出组排序、空串定位落入兜底组、缺链作品说明、胶囊丢弃作品说明与保留文本说明。',
+    props: {
+      items: [
+        charOf(201, { group: '主角', note: { kind: 'text', text: 'CV 甲' } }),
+        charOf(202, {
+          group: '主角',
+          url: null,
+          note: { kind: 'work', title: '缺链作品', url: null, type: 1, typeLabel: null }
+        }),
+        charOf(203, {
+          group: '配角',
+          note: {
+            kind: 'work',
+            title: '有链作品',
+            url: 'https://bgm.tv/subject/9',
+            type: 3,
+            typeLabel: '音乐'
+          }
+        }),
+        charOf(204, { group: '闲角', url: null, note: { kind: 'text', text: 'CV 乙' } }),
+        charOf(205, { id: null, group: '', note: CHAR_WORK_NOTE }),
+        charOf(206, { group: '客串', note: null })
+      ],
+      ...CHARACTER_GROUP_PROPS
+    }
+  },
+  {
     key: 'footer',
     group: 'footer',
     label: '底部外链',
@@ -415,8 +507,8 @@ export const TEMPLATE_CASES: {
       key: 'empty',
       group: 'items',
       label: '空数组',
-      note: '没有条目时模板什么都不渲染。',
-      props: { ...TEMPLATE_SAMPLES['staff-groups'], items: [] }
+      note: '没有条目时模板什么都不渲染，带页脚也不渲染。',
+      props: { ...TEMPLATE_SAMPLES['staff-groups'], items: [], footer: { data: personSearch } }
     },
     {
       key: 'group-null',
@@ -466,6 +558,23 @@ export const TEMPLATE_CASES: {
       }
     },
     {
+      key: 'field-matrix',
+      group: 'items',
+      label: '字段组合矩阵',
+      note: '覆盖人数降序、顿号分隔、纯数字与区间集数、空串集数与空串职位落入兜底组。',
+      props: {
+        items: [
+          { id: 301, name: '甲分镜', url: 'https://bgm.tv/person/301', eps: '24', group: '分镜' },
+          { id: 302, name: '乙分镜', url: null, eps: '1-12', group: '分镜' },
+          { id: null, name: '丙分镜', url: 'https://bgm.tv/person/303', eps: '', group: '分镜' },
+          { id: 304, name: '甲原画', url: 'https://bgm.tv/person/304', group: '原画' },
+          { id: 305, name: '乙原画', url: 'https://bgm.tv/person/305', eps: '0', group: '原画' },
+          { id: 306, name: '甲其他', url: null, group: '' }
+        ],
+        fallbackGroup: '其他'
+      }
+    },
+    {
       key: 'footer',
       group: 'footer',
       label: '底部外链',
@@ -485,8 +594,8 @@ export const TEMPLATE_CASES: {
       key: 'empty',
       group: 'items',
       label: '空数组',
-      note: '没有条目时模板什么都不渲染。',
-      props: { ...TEMPLATE_SAMPLES['episode-grid'], items: [] }
+      note: '没有条目时模板什么都不渲染，带页脚也不渲染。',
+      props: { ...TEMPLATE_SAMPLES['episode-grid'], items: [], footer: { data: personSearch } }
     },
     {
       key: 'group-null',
@@ -538,6 +647,63 @@ export const TEMPLATE_CASES: {
       }
     },
     {
+      key: 'field-matrix',
+      group: 'items',
+      label: '字段组合矩阵',
+      note: '覆盖中文名优先、空串中文名回退原名、0 集与两位数集号、小数排序键、SP 兜底、自定义组名与单位。',
+      props: {
+        items: [
+          {
+            id: 401,
+            name: 'Original 1',
+            nameCn: '中文优先 1',
+            ep: 1,
+            sort: 1,
+            group: '正片',
+            url: 'https://bgm.tv/ep/401'
+          },
+          {
+            id: 402,
+            name: 'Original 2',
+            nameCn: '',
+            ep: 12,
+            sort: 12,
+            group: '正片',
+            url: null
+          },
+          {
+            id: 403,
+            name: '序幕',
+            nameCn: null,
+            ep: 0,
+            sort: 0,
+            group: '',
+            url: 'https://bgm.tv/ep/403'
+          },
+          {
+            id: 404,
+            name: 'SP 番外',
+            nameCn: '番外中文',
+            ep: null,
+            sort: 5.5,
+            group: 'SP',
+            url: null
+          },
+          {
+            id: null,
+            name: '特典',
+            nameCn: null,
+            ep: null,
+            sort: null,
+            group: 'SP',
+            url: 'https://bgm.tv/ep/405'
+          }
+        ],
+        fallbackGroup: '本篇',
+        unit: '话'
+      }
+    },
+    {
       key: 'footer',
       group: 'footer',
       label: '底部外链',
@@ -557,8 +723,8 @@ export const TEMPLATE_CASES: {
       key: 'empty',
       group: 'items',
       label: '空数组',
-      note: '没有条目时模板什么都不渲染。',
-      props: { ...TEMPLATE_SAMPLES['collection-rows'], items: [] }
+      note: '没有条目时模板什么都不渲染，带页脚也不渲染。',
+      props: { ...TEMPLATE_SAMPLES['collection-rows'], items: [], footer: { data: personSearch } }
     },
     {
       key: 'comment-missing',
@@ -610,6 +776,60 @@ export const TEMPLATE_CASES: {
       }
     },
     {
+      key: 'field-matrix',
+      group: 'items',
+      label: '字段组合矩阵',
+      note: '覆盖同名中文名省略、空串中文名、0 分无星、空串短评、缺链接无 href、缺状态与无 id。',
+      props: {
+        items: [
+          {
+            id: 601,
+            name: '甲收藏',
+            nameCn: '甲中文',
+            image: '',
+            url: 'https://bgm.tv/subject/601',
+            rating: 10,
+            status: '看过',
+            time: '今天',
+            comment: '甲短评'
+          },
+          {
+            id: 602,
+            name: '同名收藏',
+            nameCn: '同名收藏',
+            image: '',
+            url: 'https://bgm.tv/subject/602',
+            rating: 7,
+            status: '在看',
+            time: '昨天',
+            comment: ''
+          },
+          {
+            id: 603,
+            name: '零分条目',
+            nameCn: '',
+            image: '',
+            url: null,
+            rating: 0,
+            status: null,
+            time: null,
+            comment: null
+          },
+          {
+            id: null,
+            name: '无号条目',
+            nameCn: null,
+            image: '',
+            url: 'https://bgm.tv/subject/604',
+            rating: 5.5,
+            status: '想看',
+            time: '3 天前',
+            comment: '补充短评'
+          }
+        ]
+      }
+    },
+    {
       key: 'footer',
       group: 'footer',
       label: '底部外链',
@@ -622,15 +842,20 @@ export const TEMPLATE_CASES: {
       key: 'default',
       group: '基准',
       label: '示例形态',
-      note: '示例数据：资源行，含字幕组、分辨率与大小。',
+      note: '示例数据：动画资源卡，默认只露出前两个版本。',
       props: TEMPLATE_SAMPLES['release-rows']
     },
     {
       key: 'empty',
       group: 'items',
       label: '空数组',
-      note: '没有条目时模板什么都不渲染。',
-      props: { ...TEMPLATE_SAMPLES['release-rows'], items: [] }
+      note: '没有条目时只显示空态与说明。',
+      props: {
+        ...TEMPLATE_SAMPLES['release-rows'],
+        items: [],
+        totalVersions: 0,
+        message: '没有可用资源。'
+      }
     },
     {
       key: 'language-null',
@@ -656,7 +881,7 @@ export const TEMPLATE_CASES: {
       key: 'time-null',
       group: 'items',
       label: '时间全缺',
-      note: '时间为 null：时间不出现，体积仍在。',
+      note: '时间为 null：时间不出现，大小仍在。',
       props: {
         ...TEMPLATE_SAMPLES['release-rows'],
         items: TEMPLATE_SAMPLES['release-rows'].items.map(item => ({ ...item, time: null }))
@@ -673,6 +898,8 @@ export const TEMPLATE_CASES: {
           index === 0
             ? {
                 ...item,
+                groupName:
+                  '这是一个非常长的字幕组名称用来验证资源行模板的字幕组换行是否正常不应该撑破行宽',
                 title:
                   '【示例字幕组】这是一个非常长的资源标题用来验证资源行模板的省略与换行是否正常不应该撑破行宽 [1080p][简繁日内嵌][合集]'
               }
@@ -681,11 +908,61 @@ export const TEMPLATE_CASES: {
       }
     },
     {
-      key: 'footer',
-      group: 'footer',
-      label: '底部外链',
-      note: '带页脚参数时底部出现外链，没传就不渲染。',
-      props: { ...TEMPLATE_SAMPLES['release-rows'], footer: { data: personSearch } }
+      key: 'field-matrix',
+      group: 'items',
+      label: '字段组合矩阵',
+      note: '覆盖空字段、无磁力、任务行与偏好未命中说明。',
+      props: {
+        title: '字段组合',
+        episode: '第 7 集',
+        totalVersions: 3,
+        items: [
+          {
+            id: 'm1',
+            title: '全字段资源',
+            groupName: '甲组',
+            resolution: '1080p',
+            language: '简中',
+            format: 'MKV',
+            size: '1.1 GB',
+            time: '今天',
+            episode: '第 7 集',
+            magnet: 'magnet:?xt=urn:btih:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            preferred: true
+          },
+          {
+            id: 'm2',
+            title: '空字幕组与全缺标签',
+            groupName: '',
+            resolution: null,
+            language: null,
+            format: null,
+            size: null,
+            time: null,
+            episode: '第 7 集',
+            magnet: null,
+            preferred: false
+          },
+          {
+            id: 'm3',
+            title: '仅语言标签无时间',
+            groupName: '乙组',
+            resolution: null,
+            language: '简日',
+            format: null,
+            size: '800 MB',
+            time: null,
+            episode: '第 7 集',
+            magnet: 'magnet:?xt=urn:btih:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+            preferred: false
+          }
+        ],
+        tasks: {
+          m1: { state: 'downloading', progress: 0.32, label: '下载中 · 32%', error: null },
+          m2: { state: 'failed', progress: 0, label: '添加失败', error: 'qBittorrent 离线' }
+        },
+        message: '没有完全符合偏好的版本，以下为全部可用版本。'
+      }
     }
   ],
   'comment-cards': [
@@ -713,8 +990,8 @@ export const TEMPLATE_CASES: {
       key: 'empty',
       group: 'items',
       label: '空数组',
-      note: '没有条目时模板什么都不渲染。',
-      props: { ...TEMPLATE_SAMPLES['comment-cards'], items: [] }
+      note: '没有条目时模板什么都不渲染，带页脚也不渲染。',
+      props: { ...TEMPLATE_SAMPLES['comment-cards'], items: [], footer: { data: personSearch } }
     },
     {
       key: 'home-null',
@@ -754,6 +1031,38 @@ export const TEMPLATE_CASES: {
       props: {
         ...TEMPLATE_SAMPLES['comment-cards'],
         items: TEMPLATE_SAMPLES['comment-cards'].items.map(item => ({ ...item, cutNote: null }))
+      }
+    },
+    {
+      key: 'field-matrix',
+      group: 'items',
+      label: '字段组合矩阵',
+      note: '覆盖 0 分无星无分、空时间、空作者名首字兜底、非白名单头像回落首字头像。',
+      props: {
+        items: [
+          {
+            id: 711,
+            name: '甲用户',
+            avatar: 'https://example.com/blocked.jpg',
+            home: 'https://bgm.tv/user/a',
+            time: null,
+            status: '看过',
+            rating: 0,
+            text: '0 分且时间缺失且头像不在白名单。',
+            cutNote: null
+          },
+          {
+            id: null,
+            name: '',
+            avatar: null,
+            home: null,
+            time: '昨天',
+            status: null,
+            rating: 9,
+            text: '空作者名兜底问号头像，带截断说明。',
+            cutNote: '原文 90 字'
+          }
+        ]
       }
     },
     {
@@ -819,6 +1128,40 @@ export const TEMPLATE_CASES: {
       props: { ...TEMPLATE_SAMPLES['subject-detail'], aside: undefined }
     },
     {
+      key: 'field-matrix',
+      group: 'sections',
+      label: '字段组合矩阵',
+      note: '覆盖缺链接无 href、元信息全空隐藏、0 评分人数无排名、全零与 null 分布、全零与 null 收藏、自定义空白文案。',
+      props: {
+        media: { name: '无链作品', src: '' },
+        name: '无链作品',
+        url: null,
+        facts: { tag: { type: 1, label: null }, meta: [null, ''] },
+        score: { value: 8.0, count: 0, rank: 0 },
+        sections: [
+          { kind: 'summary', text: '', note: null, emptyText: '暂无收录简介' },
+          { kind: 'bars', distribution: { '10': 0, '9': 0 } },
+          { kind: 'bars', distribution: null }
+        ],
+        aside: [
+          {
+            kind: 'kv',
+            title: '附加资料',
+            rows: [
+              ['多值', [{ k: '别名', v: '甲' }, { v: 'https://bgm.tv/subject/9' }]],
+              ['空行', ''],
+              ['空数组', []]
+            ]
+          },
+          {
+            kind: 'collect',
+            stats: { wish: 0, collect: 0, doing: 0, onHold: 0, dropped: 0 }
+          },
+          { kind: 'collect', stats: null }
+        ]
+      }
+    },
+    {
       key: 'footer',
       group: 'footer',
       label: '底部外链',
@@ -870,6 +1213,27 @@ export const TEMPLATE_CASES: {
       props: { ...TEMPLATE_SAMPLES.dossier, url: null }
     },
     {
+      key: 'field-matrix',
+      group: 'rows',
+      label: '字段组合矩阵',
+      note: '覆盖仅类型事实行、多值对与裸地址成链、空资料行过滤、简介截断提示与缺链接。',
+      props: {
+        name: '矩阵人物',
+        image: '',
+        url: null,
+        collects: '0 人收藏',
+        facts: { lead: null, kind: '个人' },
+        rows: [
+          ['别名', [{ k: '日文', v: '甲' }, { v: '乙' }]],
+          ['主页', 'https://bgm.tv/character/9'],
+          ['空值', null],
+          ['空串', ''],
+          ['空数组', []]
+        ],
+        summary: { text: '档案正文', note: '已截断（原文 500 字）' }
+      }
+    },
+    {
       key: 'footer',
       group: 'footer',
       label: '底部外链',
@@ -912,6 +1276,20 @@ export const TEMPLATE_CASES: {
       label: '简介全缺',
       note: '简介为 null：简介区不渲染，标题行仍在。',
       props: { ...TEMPLATE_SAMPLES['episode-summary'], summary: null }
+    },
+    {
+      key: 'field-matrix',
+      group: 'nameCn',
+      label: '字段组合矩阵',
+      note: '覆盖同名中文名省略、缺链接无 href、稀疏元信息点分隔与简介截断提示。',
+      props: {
+        number: null,
+        name: 'Same Title',
+        nameCn: 'Same Title',
+        url: null,
+        meta: ['正片', null, '', '0 条评论'],
+        summary: { text: '单集正文', note: '已截断（原文 200 字）' }
+      }
     },
     {
       key: 'footer',
@@ -962,6 +1340,97 @@ export const TEMPLATE_CASES: {
       label: '空数组',
       note: '没有放送日：只留标题，栅格为空。',
       props: { ...TEMPLATE_SAMPLES.airing, days: [] }
+    },
+    {
+      key: 'empty-single',
+      group: 'days',
+      label: '单日空数组',
+      note: 'single 模式且 days 为空时，连同标题和页脚都不渲染。',
+      props: {
+        ...TEMPLATE_SAMPLES.airing,
+        mode: 'single',
+        days: [],
+        footer: { data: personSearch }
+      }
+    },
+    {
+      key: 'single-many',
+      group: 'mode',
+      label: '单日模式：多条不截断',
+      note: 'single 模式不吃每列上限，五条按评分降序全出，0 分排序高于 null。',
+      props: {
+        mode: 'single',
+        title: '周一放送',
+        cap: 2,
+        days: [
+          {
+            weekday: '星期一',
+            items: [
+              { id: 1, name: 'Orig 1', nameCn: null, url: 'https://bgm.tv/subject/1', score: 6.2 },
+              {
+                id: 2,
+                name: 'Orig 2',
+                nameCn: '中文高分',
+                url: 'https://bgm.tv/subject/2',
+                score: 9.1
+              },
+              { id: 3, name: 'Orig 3', nameCn: '', url: null, score: 0 },
+              {
+                id: 4,
+                name: 'Orig 4',
+                nameCn: '无分作品',
+                url: 'https://bgm.tv/subject/4',
+                score: null
+              },
+              {
+                id: 5,
+                name: 'Orig 5',
+                nameCn: '次高分',
+                url: 'https://bgm.tv/subject/5',
+                score: 8.4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      key: 'field-matrix',
+      group: 'days',
+      label: '字段组合矩阵',
+      note: '覆盖默认 cap=3 截断四条、中文名优先与空串回退、0 分、未知周几、空日列。',
+      props: {
+        mode: 'week',
+        title: '混合测试表',
+        days: [
+          {
+            weekday: '星期一',
+            items: [
+              { id: 11, name: 'Orig A', nameCn: '', url: 'https://bgm.tv/subject/11', score: 5.1 },
+              {
+                id: 12,
+                name: 'Orig B',
+                nameCn: '中文 B',
+                url: 'https://bgm.tv/subject/12',
+                score: 8.8
+              },
+              { id: 13, name: 'Orig C', nameCn: null, url: null, score: 0 },
+              {
+                id: 14,
+                name: 'Orig D',
+                nameCn: '中文 D',
+                url: 'https://bgm.tv/subject/14',
+                score: 7.3
+              }
+            ]
+          },
+          { weekday: null, items: [] },
+          {
+            weekday: '礼拜三',
+            items: [{ id: 15, name: 'Orig E', nameCn: null, url: null, score: null }]
+          }
+        ]
+      }
     },
     {
       key: 'footer',

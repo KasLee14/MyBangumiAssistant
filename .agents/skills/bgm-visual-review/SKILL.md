@@ -1,3 +1,8 @@
+---
+name: bgm-visual-review
+description: 用户要为某个模板建立视觉基线审阅页、逐条批准截图基线时使用；按场景写 config.json 并启动本地批准服务。
+---
+
 # 基线审阅页
 
 ## 功能简述

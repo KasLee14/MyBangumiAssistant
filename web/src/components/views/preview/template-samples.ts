@@ -288,41 +288,64 @@ const collectionRows: CollectionRowsTemplateProps = {
   ]
 };
 
-/** 资源行示例 */
+/** 资源卡示例 */
 const releaseRows: ReleaseRowsTemplateProps = {
+  title: '星海列车',
+  episode: '第 7 集',
+  totalVersions: 4,
+  initialVisible: 2,
   items: [
     {
       id: 'release-1',
-      title: '【示例字幕组】示例作品 第 01 话 [1080p][简繁日内嵌]',
-      subgroup: '示例字幕组',
-      language: '简繁日',
+      title: '[星野] 星海列车 第 07 集 [1080p][简中][MKV]',
+      groupName: '星野',
       resolution: '1080p',
-      size: '1.2GB',
-      time: '3 天前',
-      episodeUrl: 'https://mikanani.me/Home/Episode/example-1',
-      torrentUrl: 'https://mikanani.me/Download/example-1.torrent'
+      language: '简中',
+      format: 'MKV',
+      size: '680 MB',
+      time: '2 小时前',
+      episode: '第 7 集',
+      magnet: 'magnet:?xt=urn:btih:1111111111111111111111111111111111111111',
+      preferred: true
     },
     {
       id: 'release-2',
-      title: '【示例字幕组】示例作品 第 02 话 [720p][简日双语]',
-      subgroup: '示例字幕组',
-      language: '简日',
-      resolution: '720p',
-      size: '480MB',
-      time: '1 周前',
-      episodeUrl: 'https://mikanani.me/Home/Episode/example-2',
-      torrentUrl: 'https://mikanani.me/Download/example-2.torrent'
+      title: '[晴空] 星海列车 第 07 集 [1080p][简中][MP4]',
+      groupName: '晴空',
+      resolution: '1080p',
+      language: '简中',
+      format: 'MP4',
+      size: '720 MB',
+      time: '3 小时前',
+      episode: '第 7 集',
+      magnet: 'magnet:?xt=urn:btih:2222222222222222222222222222222222222222',
+      preferred: true
     },
     {
       id: 'release-3',
-      title: '[示例组] 示例作品 合集 [BDRip][1080p][简繁]',
-      subgroup: '示例组',
-      language: '简繁',
+      title: '[星野] 星海列车 第 07 集 [720p][简中][MP4]',
+      groupName: '星野',
+      resolution: '720p',
+      language: '简中',
+      format: 'MP4',
+      size: '360 MB',
+      time: '5 小时前',
+      episode: '第 7 集',
+      magnet: 'magnet:?xt=urn:btih:3333333333333333333333333333333333333333',
+      preferred: false
+    },
+    {
+      id: 'release-4',
+      title: '[北极光字幕组 × 星轨压制组] 星海列车 第 07 集 [1080p][繁中][MKV]',
+      groupName: '北极光字幕组 × 星轨压制组',
       resolution: '1080p',
-      size: '12.5GB',
-      time: '1 个月前',
-      episodeUrl: 'https://mikanani.me/Home/Episode/example-3',
-      torrentUrl: 'https://mikanani.me/Download/example-3.torrent'
+      language: '繁中',
+      format: 'MKV',
+      size: '812 MB',
+      time: '8 小时前',
+      episode: '第 7 集',
+      magnet: null,
+      preferred: false
     }
   ]
 };

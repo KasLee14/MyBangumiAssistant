@@ -143,6 +143,21 @@ describe('作品搜索 → 作品卡片参数', () => {
     ]);
   });
 
+  it('有封面的摘要：image 原样透传', () => {
+    const props = propsOf([summaryOf(9, { image: 'https://lain.bgm.tv/pic/cover/l/9.jpg' })]);
+    expect(props.items).toStrictEqual([
+      {
+        id: 9,
+        name: '作品 9',
+        nameCn: '中文 9',
+        image: 'https://lain.bgm.tv/pic/cover/l/9.jpg',
+        url: 'https://bgm.tv/subject/9',
+        score: 8.3,
+        rank: 101
+      }
+    ]);
+  });
+
   it('0 分与 0 名次原样透传，不折成 null', () => {
     const props = propsOf([summaryOf(9, { score: 0, rank: 0 })]);
     expect(props.items).toStrictEqual([

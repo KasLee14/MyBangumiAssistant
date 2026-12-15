@@ -13,7 +13,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `check-comments.mjs` | 注释风格门禁：TS/TSX 的文件头为四行固定块（标题 / 空行 / `职责：` / `边界：`，标题 ≤20 字、两行正文各 ≤40 字）且在所有 import 之前，类型字段与函数/常量各一行 `/** */`（≤20 / ≤30 字）；CSS 每条规则上方恰好一行 `/* */`、其余位置零注释（`@media` / `@supports` / `@keyframes` 与关键帧步骤不算规则） | `web/tools/check-comments.mjs` | 写注释、`check:comments` 报红、改注释规范 |
-| `parse-view-schemas.mjs` | 构建期解析器：用 TypeScript checker 扫描模板 `types.ts` 的 `*TemplateProps` 与 contract 的 `ToolResultMap`，供 Vite 插件生成虚拟模块 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增模板 |
+| `parse-view-schemas.mjs` | 构建期解析器：用 TypeScript checker 扫描模板 `types.ts` 的 `*TemplateProps` 与 contract 的 `ToolResultMap`，供 Vite 插件生成虚拟模块；另解析 `template-cases.ts` 的用例键，供回归审计校验视觉登记是否失效 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增模板 |
 | `template-case-candidates.mjs` | 模板用例候选枚举：按字段名生成合法候选值并打印，供人工挑选用例 | `web/tools/template-case-candidates.mjs` | 补模板用例、批量看候选值 |
 
 ## 应用图标

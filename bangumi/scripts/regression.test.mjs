@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -16,11 +16,13 @@ import {
 } from '../dist/src/utils/web/regression/checks.js';
 import {
   auditScenarios,
+  buildScenarios,
   listReports,
   newReportId,
   planChecks,
   readReport,
   regressionCatalog,
+  regressionResults,
   runRegressionChecks,
   writeReport
 } from '../dist/src/utils/web/regression/index.js';
@@ -112,6 +114,51 @@ test('全量清单按实际登记拼成目录', () => {
   }
 });
 
+test('场景图缺失时场景不挂 sceneCaseId', () => {
+  const scenarios = buildScenarios(() => false);
+  assert.ok(scenarios.length > 0);
+  assert.equal(scenarios.filter(scene => scene.sceneCaseId !== undefined).length, 0);
+});
+
+test('视觉结果按运行目录取最新，旧产物缺少 at 也能恢复', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bgm-visual-results-'));
+  const previous = process.env.BGM_VISUAL_ROOT;
+  process.env.BGM_VISUAL_ROOT = root;
+  try {
+    const caseId = 'template-subject-cards@cards-text-edges';
+    const oldId = '20261214135225-7125';
+    const newId = '20261214140001-b64e';
+    const oldDir = join(root, 'runtime', 'visual', oldId);
+    const newDir = join(root, 'runtime', 'visual', newId);
+    mkdirSync(oldDir, { recursive: true });
+    mkdirSync(newDir, { recursive: true });
+    const base = { caseId, durationMs: 1, scale: 2, expected: 'match', steps: [] };
+    writeFileSync(
+      join(oldDir, 'meta.json'),
+      JSON.stringify({
+        ...base,
+        runId: oldId,
+        at: 1797256345981,
+        status: 'missing',
+        visualStatus: 'missing',
+        message: '还没有基线图；批准后才会参与比对。'
+      })
+    );
+    writeFileSync(
+      join(newDir, 'meta.json'),
+      JSON.stringify({ ...base, runId: newId, status: 'pass', visualStatus: 'pass' })
+    );
+    const row = regressionResults().find(item => item.caseId === caseId && item.kind === 'visual');
+    assert.ok(row);
+    assert.equal(row.status, 'ok');
+    assert.equal(row.visual?.runId, newId);
+    assert.equal(row.at, Date.UTC(2026, 11, 14, 14, 0, 1));
+  } finally {
+    if (previous === undefined) delete process.env.BGM_VISUAL_ROOT;
+    else process.env.BGM_VISUAL_ROOT = previous;
+  }
+});
+
 test('批次报告按目录原样读取且只保留最近二十份', () => {
   const root = mkdtempSync(join(tmpdir(), 'bgm-regression-'));
   process.env.BGM_VISUAL_ROOT = root;
@@ -165,10 +212,10 @@ test('场景映射覆盖全部原始用例，每条用例只归属一个场景',
   }
 });
 
-test('评论卡按数据关系聚成 8 个场景，三类检查各自独立', () => {
+test('评论卡按数据关系聚成 9 个场景，三类检查各自独立', () => {
   const { scenarios } = regressionCatalog();
   const cards = scenarios.filter(scene => scene.moduleKey === 'comment-cards');
-  assert.equal(cards.length, 8);
+  assert.equal(cards.length, 9);
   const normal = cards.find(scene => scene.id === 'template:comment-cards:default');
   assert.ok(normal);
   assert.equal(normal.label, '正常结果');

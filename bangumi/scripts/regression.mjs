@@ -5,7 +5,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { REGRESSION_INPUTS } from '@bgm/contract';
 
 import { audit } from '../../.agents/skills/regression-testing/scripts/audit.mjs';
-import { parseTemplateSchemas } from '../../web/tools/parse-view-schemas.mjs';
+import {
+  parseTemplateCaseKeys,
+  parseTemplateSchemas
+} from '../../web/tools/parse-view-schemas.mjs';
 import { blocked } from '../dist/src/utils/web/interaction/history.js';
 import { INTERACTION_CASES, runInteractionCases } from '../dist/src/utils/web/interaction/index.js';
 import { auditScenarios, regressionCatalog } from '../dist/src/utils/web/regression/index.js';
@@ -16,7 +19,22 @@ const profile = JSON.parse(readFileSync('regression.profile.json', 'utf8'));
 const args = process.argv.slice(2);
 const full = args.includes('--full');
 const templates = Object.keys(parseTemplateSchemas());
+const templateCases = parseTemplateCaseKeys();
 const kinds = Object.keys(REGRESSION_INPUTS);
+const missingTemplateCases = VISUAL_CASES.flatMap(item => {
+  if (item.template === undefined) return [];
+  const keys = templateCases[item.template];
+  return keys?.includes(item.case) ? [] : [`${item.id} (${item.template}@${item.case})`];
+});
+const repeatedTemplateCases = Object.entries(templateCases).flatMap(([template, keys]) =>
+  keys.filter((key, index) => keys.indexOf(key) !== index).map(key => `${template}@${key}`)
+);
+if (missingTemplateCases.length) {
+  throw Error('视觉用例在前端模板表中找不到参数：' + missingTemplateCases.join('、'));
+}
+if (repeatedTemplateCases.length) {
+  throw Error('前端模板表的用例键重复：' + repeatedTemplateCases.join('、'));
+}
 const requirements = [];
 function need(layer, id) {
   requirements.push({ layer, id, title: id });
