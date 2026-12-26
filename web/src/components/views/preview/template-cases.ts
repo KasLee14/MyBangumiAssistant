@@ -970,7 +970,7 @@ export const TEMPLATE_CASES: {
       key: 'overflow',
       group: 'items',
       label: '两条长评与短评',
-      note: '独立展开、键盘收起与窄屏换行。',
+      note: '独立展开、键盘收起与长文本换行。',
       props: {
         ...TEMPLATE_SAMPLES['comment-cards'],
         items: TEMPLATE_SAMPLES['comment-cards'].items.map((item, index) => ({

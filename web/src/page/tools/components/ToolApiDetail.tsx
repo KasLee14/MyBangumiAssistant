@@ -4,6 +4,7 @@
  * 职责：按请求类型展示端点、参数、请求与响应示例、可回链页面。
  * 边界：不判断上游能力，数据全部来自目录的 api 字段。
  */
+import { Tabs } from '@noir/ui';
 import { useState, type ReactNode } from 'react';
 
 import type { ToolApiParamView, ToolApiVariantView, ToolApiView } from '../../../types/protocol';
@@ -175,23 +176,14 @@ export function ToolApiDetail({ api }: { api: ToolApiView }): ReactNode {
   if (current === undefined) return null;
   return (
     <div className="toolsApi">
-      <div className="toolsApiTabs" role="tablist" aria-label="请求类型">
-        {api.variants.map(variant => (
-          <button
-            key={variant.key}
-            type="button"
-            role="tab"
-            aria-selected={variant.key === current.key}
-            className="toolsApiTab"
-            data-current={variant.key === current.key}
-            onClick={() => {
-              setSelected(variant.key);
-            }}
-          >
-            {variant.key}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        className="toolsApiTabs"
+        itemClassName="toolsApiTab"
+        label="请求类型"
+        items={api.variants.map(v => ({ value: v.key, label: v.key }))}
+        value={current.key}
+        onValueChange={setSelected}
+      />
       <VariantPanel api={api} variant={current} />
     </div>
   );

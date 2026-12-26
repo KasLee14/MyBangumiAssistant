@@ -4,6 +4,7 @@
  * 职责：有 API 的查询工具走 API 视图，其余保留目录详情。
  * 边界：不判断工具能力，字段全部来自宿主目录。
  */
+import { Disclosure } from '@noir/ui';
 import type { ReactNode } from 'react';
 
 import type { ToolCatalogEntryView } from '../../../types/protocol';
@@ -84,10 +85,9 @@ export function ToolDetail({ tool }: ToolDetailProps): ReactNode {
             )}
           </section>
 
-          <details className="toolsRaw appCard">
-            <summary>原始 JSON</summary>
+          <Disclosure className="toolsRaw appCard" label="原始 JSON">
             <pre>{JSON.stringify(tool, null, 2)}</pre>
-          </details>
+          </Disclosure>
         </>
       ) : (
         <ToolApiDetail api={tool.api} />

@@ -4,6 +4,7 @@
  * 职责：负责滚动跟随、会话切换过渡与轮次导航。
  * 边界：不读 store，数据由 props 传入。
  */
+import { Skeleton } from '@noir/ui';
 import {
   useCallback,
   useEffect,
@@ -99,9 +100,9 @@ function StageLoading(): ReactNode {
         <div className="appStageLoading" role="status" aria-busy="true">
           <span className="appStageLoadingText">正在打开会话…</span>
           <div className="appStageSkeleton" aria-hidden="true">
-            <div className="appStageSkeletonBar appStageSkeletonTitle" />
-            <div className="appStageSkeletonBar" />
-            <div className="appStageSkeletonBar appStageSkeletonShort" />
+            <Skeleton className="appStageSkeletonBar appStageSkeletonTitle" />
+            <Skeleton className="appStageSkeletonBar" />
+            <Skeleton className="appStageSkeletonBar appStageSkeletonShort" />
           </div>
         </div>
       </div>

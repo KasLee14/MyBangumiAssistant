@@ -4,11 +4,10 @@
  * 职责：内容块进入滚动视口时淡入上移，只播一次。
  * 边界：不接管子内容布局；减少动效时直接显示。
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useScrollReveal } from '@noir/ui/motion';
+import type { ReactNode } from 'react';
 
-import { DURATION, SHIFT } from '../../constants/motion';
-
-import './BlockReveal.css';
+import { DURATION } from '../../constants/motion';
 
 /** 入参 */
 export interface BlockRevealProps {
@@ -29,38 +28,14 @@ export function BlockReveal({
   threshold = 0.05,
   className
 }: BlockRevealProps): ReactNode {
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (el === null) return;
-    const root = container === undefined ? null : document.querySelector(container);
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(entry => entry.isIntersecting)) {
-          setShown(true);
-          observer.disconnect();
-        }
-      },
-      { root, threshold }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [container, threshold]);
-
-  const style = {
-    '--blockReveal-shift': `${SHIFT.reveal}px`,
-    '--blockReveal-duration': `${DURATION.reveal}s`
-  } as CSSProperties;
-
+  const ref = useScrollReveal({
+    root: container ?? null,
+    threshold,
+    margin: 0,
+    duration: DURATION.reveal * 1000
+  });
   return (
-    <div
-      ref={ref}
-      className={className === undefined ? 'blockReveal' : `blockReveal ${className}`}
-      data-shown={shown ? 'true' : 'false'}
-      style={style}
-    >
+    <div ref={ref} className={className === undefined ? 'blockReveal' : 'blockReveal ' + className}>
       {children}
     </div>
   );

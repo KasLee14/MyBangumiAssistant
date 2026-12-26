@@ -30,38 +30,6 @@
   cursor: pointer;
 }
 
-/* 左侧：白底 + 边缘投影，可收起 */
-.agentSide {
-  grid-area: side;
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  padding: var(--app-space-8);
-  overflow: hidden;
-  background: var(--bgm-surface);
-  box-shadow: var(--app-shadow-edge);
-}
-
-/* 侧栏子项锁宽 */
-.agentFrame .agentSide > * {
-  width: var(--app-sidebar-content);
-  transition: transform var(--app-dur-base) var(--app-ease-out);
-}
-
-/* 收起时侧栏不外溢 */
-.agentFrame[data-sidebar='collapsed'] .agentSide {
-  padding: 0;
-  box-shadow: none;
-}
-
-/* 收起时子项仍按展开宽排 */
-.agentFrame[data-sidebar='collapsed'] .agentSide > * {
-  transform: translateX(calc(-1 * var(--app-sidebar-full)));
-}
-
 /* 侧栏顶部行 */
 .agentSideTop {
   display: flex;

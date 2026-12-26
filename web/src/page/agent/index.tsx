@@ -4,12 +4,13 @@
  * 职责：拉取提示词与工具目录，装配分段切换、分支菜单与两个面板。
  * 边界：不写目录内容，数据全部来自宿主接口。
  */
+import { IconButton, Sidebar } from '@noir/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { BranchMenu, type BranchSection } from '../../components/branchMenu';
 import { PanelIcon } from '../../components/icons/PanelIcon';
 import { Segment } from '../../components/segment';
-import { useActions, useAppSelector, useResponsiveCollapse } from '../../store';
+import { useActions, useAppSelector } from '../../store';
 import type { PromptCatalogView, ToolCatalogView } from '../../types/protocol';
 import { fetchPrompts, fetchTools } from '../../utils/api';
 import { PromptPanel } from './components/PromptPanel';
@@ -33,7 +34,6 @@ function partsOf(value: string): { head: string; tail: string } {
 
 /** Agent 配置页 */
 export function AgentPage(): ReactNode {
-  useResponsiveCollapse();
   const actions = useActions();
   const collapsed = useAppSelector(state => state.ui.collapsed);
   const [catalog, setCatalog] = useState<{
@@ -177,10 +177,10 @@ export function AgentPage(): ReactNode {
 
   return (
     <div className="appFrame agentFrame" data-sidebar={collapsed ? 'collapsed' : 'expanded'}>
-      <aside className="agentSide">
+      <Sidebar className="agentSide" label="Agent 配置" collapsed={collapsed}>
         <div className="agentSideTop">
           <span className="agentSideBrand">Agent 配置</span>
-          <button
+          <IconButton
             type="button"
             className="agentIconButton"
             onClick={actions.toggleSidebar}
@@ -188,7 +188,7 @@ export function AgentPage(): ReactNode {
             aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
           >
             <PanelIcon />
-          </button>
+          </IconButton>
         </div>
         <div className="agentSideViews">
           <Segment items={TABS} value={tab} onChange={switchTab} size="sm" />
@@ -210,7 +210,7 @@ export function AgentPage(): ReactNode {
           )}
         </div>
         <div className="agentSideFoot">{error ?? stats}</div>
-      </aside>
+      </Sidebar>
       <main className="appConversation agentMain">
         <div className="agentContent">
           {error !== null ? (

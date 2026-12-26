@@ -4,6 +4,7 @@
  * 职责：渲染工具总览，以及单个 API 的预览、说明与回链。
  * 边界：数据来自宿主目录与跨端契约，预览复用共享预览组件。
  */
+import { Card, Disclosure } from '@noir/ui';
 import type { ReactNode } from 'react';
 
 import { RESULT_SPECS } from '@bgm/contract';
@@ -42,25 +43,26 @@ function Overview({
       </div>
       <h1 className="tool-title">{tool.title}</h1>
       <div className="tool-info">
-        <div className="info-block appCard">
+        <Card className="info-block">
           <dt>name</dt>
           <dd>
             <span className="mono-value">{tool.name}</span>
           </dd>
-        </div>
-        <div className="info-block appCard">
+        </Card>
+        <Card className="info-block">
           <dt>description</dt>
           <dd>{tool.description}</dd>
-        </div>
+        </Card>
       </div>
       <div className="api-list">
         {variants.map((variant, index) => {
           const result = RESULT_SPECS[variant.resultKind];
           return (
-            <button
+            <Card
+              as="button"
               key={variant.key}
               type="button"
-              className="api-block appCard"
+              className="api-block"
               onClick={() => {
                 onOpenApi(variant.key);
               }}
@@ -77,7 +79,7 @@ function Overview({
                 <span className="tag pink">{variant.resultKind}</span>
                 <span className="node view">{result.intent ?? '无'}</span>
               </span>
-            </button>
+            </Card>
           );
         })}
       </div>
@@ -112,7 +114,7 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
           </div>
         </div>
         <aside>
-          <div className="side-card appCard">
+          <Card className="side-card">
             <h4>当前 API</h4>
             <dl className="kv">
               <dt>方法</dt>
@@ -136,8 +138,8 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
               <dt>参数</dt>
               <dd>{variant.params.length} 项</dd>
             </dl>
-          </div>
-          <div className="side-card appCard">
+          </Card>
+          <Card className="side-card">
             <h4>产出</h4>
             <dl className="kv">
               <dt>kind</dt>
@@ -151,12 +153,11 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
                 <span className="node view">{spec.intent ?? '无'}</span>
               </dd>
             </dl>
-            <details>
-              <summary>响应示例</summary>
+            <Disclosure label="响应示例">
               <pre className="code">{variant.responseExample}</pre>
-            </details>
-          </div>
-          <div className="side-card appCard">
+            </Disclosure>
+          </Card>
+          <Card className="side-card">
             <h4>回链</h4>
             <div className="link-base">
               {splitTemplate(page).map(part =>
@@ -168,7 +169,7 @@ function ApiDetail({ tool, api }: { tool: ToolCatalogEntryView; api: string }): 
                 ? '固定页面，没有动态字段。'
                 : `拼上字段：${fields.map(field => `{${field}}`).join('、')}`}
             </p>
-          </div>
+          </Card>
         </aside>
       </div>
     </div>

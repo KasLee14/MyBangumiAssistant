@@ -51,24 +51,8 @@
   transition: transform var(--app-dur-slower) var(--app-ease-out);
 }
 
-/* 封面加载中转圈 */
-.vPosterSpin {
-  width: min(18px, 46%);
-  aspect-ratio: 1 / 1;
-  border: 2px solid color-mix(in srgb, var(--bgm-primary) 22%, transparent);
-  border-top-color: var(--bgm-primary);
-  border-radius: 50%;
-  animation: vPosterSpin 0.8s linear infinite;
-}
-
-@keyframes vPosterSpin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
 /* 封面兜底文案 */
-.vPosterNote {
+.nr-image-note {
   max-width: 100%;
   padding: 2px;
   font: var(--app-font-note);
@@ -85,7 +69,7 @@
 }
 
 /* 缩略图兜底文案 */
-.vThumb .vPosterNote {
+.vThumb .nr-image-note {
   font-size: 9px;
 }
 
@@ -681,13 +665,6 @@
 /* 竖版封面：顶部对齐裁切 */
 .vPoster[data-align='top'] img {
   object-position: 50% 0;
-}
-
-@media (max-width: 640px) {
-  /* 头像砖网格：四列铺开 */
-  .vTileGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 /* 卡行列表 */
@@ -1347,17 +1324,6 @@ a.vCmtCardName:hover {
     padding-top: 13px;
   }
 }
-@media (max-width: 900px) {
-  /* 卡片网格：并列 */
-  .vGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  /* 周历：并列 */
-  .vCalGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 /* 视图块：材质由 .appCard 提供 */
 .viewBlock {
   min-width: 0;
@@ -1700,7 +1666,7 @@ a.vCmtCardName:hover {
 }
 
 /* 名单行无图时收起文案 */
-.vCharLineMedia .vFigure[data-empty='1'] .vPosterNote {
+.vCharLineMedia .vFigure[data-empty='1'] .nr-image-note {
   display: none;
 }
 

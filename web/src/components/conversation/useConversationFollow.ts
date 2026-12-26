@@ -164,8 +164,7 @@ export function useConversationFollow({
       if (event.key === 'PageUp' || event.key === 'Home' || event.key === 'ArrowUp') leave();
     };
     const onDown = (event: PointerEvent): void => {
-      pressed =
-        event.pointerType === 'touch' || event.clientX >= node.getBoundingClientRect().right - 15;
+      pressed = event.clientX >= node.getBoundingClientRect().right - 15;
       if (pressed) leave();
     };
     const onUp = (): void => {

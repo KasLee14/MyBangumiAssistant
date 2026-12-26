@@ -9,14 +9,14 @@
 
 数据只有两个来源：`GET /api/prompts`（宿主按 `PROMPT_CONFIG` 投影）与 `GET /api/tools`（宿主按工具注册表投影）。回链模板与结果的默认展示意图来自 `@bgm/contract` 的 `RESULT_SPECS`，页面不写 URL、不写字段名。
 
-页面外壳对齐主界面：根节点挂 `.appFrame`（带 `data-sidebar`，提供两列栅格、收起列宽过渡与 `--app-sidebar-*` 宽度），主区挂 `.appConversation`（白底），收起入口用共享 `.appCollapseBubbles`。侧栏本身是页面自己的 `.agentSide`：白底、`--app-shadow-edge` 边缘投影、可收起；顶部是品牌行与视图胶囊（`Segment` 的 `sm` 档），下面一条发丝线隔开分支菜单；开合读写全局 `ui.collapsed`（`actions.toggleSidebar`），并挂 `useResponsiveCollapse`，与主界面共享同一份收起状态。主区不再有浮层分段，内容从顶部第一行开始。
+页面外壳对齐主界面：根节点挂 `.appFrame`（带 `data-sidebar`，提供两列栅格、收起列宽过渡与 `--app-sidebar-*` 宽度），主区挂 `.appConversation`（白底），收起入口用共享 `.appCollapseBubbles`。侧栏采用 noir-UI Sidebar（.agentSide）；顶部是品牌行与视图胶囊（`Segment` 的 `sm` 档），下面一条发丝线隔开分支菜单；开合读写全局 `ui.collapsed`（`actions.toggleSidebar`），与主界面共享同一份收起状态。主区不再有浮层分段，内容从顶部第一行开始。
 
 ## 索引
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.tsx` | 页面装配：并行拉取两个目录、视图胶囊状态、侧栏选中、面板分流；外壳挂共享 `.appFrame` / `.appConversation`，侧栏开合读全局 `ui.collapsed` | `web/src/page/agent/index.tsx` | 改页面骨架、侧栏开合或状态 |
-| `web/src/components/segment/index.tsx` | 橡皮分段（共享）：侧栏顶部的视图切换，`size="sm"` 是侧栏尺寸，与测试页共用 | `web/src/components/segment/index.tsx` | 改视图切换的动画或尺寸 |
+| `web/src/components/segment/index.tsx` | 配置分段（共享）：侧栏顶部的视图切换，`size="sm"` 是侧栏尺寸 | `web/src/components/segment/index.tsx` | 改视图切换的动画或尺寸 |
 | `components/PromptPanel.tsx` | 提示词详情：注入时机两行 + 正文大卡 | `web/src/page/agent/components/PromptPanel.tsx` | 改提示词详情的展示 |
 | `components/ToolPanel.tsx` | 工具总览与 API 详情：信息块、API 大块、预览、说明与回链 | `web/src/page/agent/components/ToolPanel.tsx` | 改工具页布局 |
 | `styles/agent.css` | 页面配色变量、白底、侧栏 `.agentSide`（白底 + 边缘投影 + 收起位移 + 顶部视图胶囊）、卡片内排版；栅格与列宽过渡由共享 `.appFrame` 提供 | `web/src/page/agent/styles/agent.css` | 改页面皮肤 |
@@ -51,10 +51,12 @@
 
 **5. 外壳对齐主界面，不另写栅格与收起动画。**
 
-- **规则**：根节点挂 `.appFrame`（带 `data-sidebar`），主区挂 `.appConversation`（白底），收起入口用 `.appCollapseBubbles` / `.appCollapseBubble`；侧栏是页面自己的 `.agentSide`，只补白底、内距、`--app-shadow-edge` 投影与子项锁宽，栅格列宽与收起位移沿用共享的 `--app-sidebar-full` / `--app-sidebar-content`。侧栏开合读写 `state.ui.collapsed` 与 `actions.toggleSidebar`，并挂 `useResponsiveCollapse`。
+- **规则**：根节点挂 `.appFrame`（带 `data-sidebar`），主区挂 `.appConversation`（白底），收起入口用 `.appCollapseBubbles` / `.appCollapseBubble`；侧栏使用 noir-UI Sidebar，列宽由 `--app-sidebar-full` 控制。侧栏开合读写 `state.ui.collapsed` 与 `actions.toggleSidebar`。
 - **为什么**：主界面侧栏的宽度、白底、边缘阴影与收起动画只有一份实现，页面各写一套必然漂移；两页共用同一收起状态，进出两页时侧栏形态一致。
 - **后果**：另写一套外壳后，改主界面侧栏不会同步到这里，且两页各算一套收起状态，来回跳转时侧栏会突然弹开或收拢。
 
 ## 边界
 
 不覆盖：提示词文案与注入时机（宿主 `bangumi/src/prompt/`）；工具声明与上游 API（`bangumi/src/tools/`）；结果视图与示例载荷（`web/src/components/views/preview/`）；路由与路径常量（`web/src/router/`、`web/src/constants/paths.ts`）。
+
+配置视图通过 Segment 使用 SegmentedControl。工具信息、API 入口和侧卡使用 Card，响应示例使用 Disclosure。

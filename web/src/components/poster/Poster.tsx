@@ -4,7 +4,8 @@
  * 职责：按形状渲染封面图，加载中转圈、无图与失败出文案。
  * 边界：只校验图片地址与加载结果，不判断站点数据是否可访问。
  */
-import { useState, type ReactNode } from 'react';
+import { Image } from '@noir/ui';
+import { type ReactNode } from 'react';
 
 import { readImage, type Reading } from '../content';
 
@@ -43,19 +44,6 @@ const SHAPE_CLASS: Record<PosterShape, string> = {
 /** 校验图片地址时不告警的上下文 */
 const SILENT: Reading = { kind: 'Poster', miss: () => undefined };
 
-/** 图片加载结果 */
-type LoadOutcome = { url: string; status: 'ready' | 'failed' } | null;
-
-/** 由地址与加载结果推出封面状态 */
-function posterState(
-  url: string | null,
-  outcome: LoadOutcome
-): 'empty' | 'loading' | 'ready' | 'failed' {
-  if (url === null) return 'empty';
-  if (outcome !== null && outcome.url === url) return outcome.status;
-  return 'loading';
-}
-
 /** 校验图片地址，不可用时返回 null */
 function posterSrc(src: string | null | undefined): string | null {
   if (src === null || src === undefined || src === '') return null;
@@ -64,60 +52,17 @@ function posterSrc(src: string | null | undefined): string | null {
 
 /** 封面：加载中转圈，无图与失败出文案 */
 export function Poster({ src, name, shape = 'cover', fit, align, eager }: PosterProps): ReactNode {
-  const [outcome, setOutcome] = useState<LoadOutcome>(null);
-  const url = posterSrc(src);
-  const status = posterState(url, outcome);
-  const figure = shape === 'figure';
-  const className = figure
-    ? 'vFigure'
-    : ['vPoster', SHAPE_CLASS[shape]].filter(item => item !== '').join(' ');
-  const note = status === 'empty' ? '无图片' : status === 'failed' ? '加载失败' : null;
-  const label =
-    status === 'ready' ? undefined : `${name === '' ? '图片' : name}，${note ?? '加载中'}`;
-  const settle = (next: 'ready' | 'failed', at: string | null): void => {
-    if (at === null) return;
-    setOutcome(current =>
-      current !== null && current.url === at && current.status === next
-        ? current
-        : { url: at, status: next }
-    );
-  };
-  const checkComplete = (node: HTMLImageElement | null): void => {
-    if (!node?.complete) return;
-    settle(node.naturalWidth > 0 ? 'ready' : 'failed', url);
-  };
+  const className =
+    shape === 'figure' ? 'vFigure' : ['vPoster', SHAPE_CLASS[shape]].filter(Boolean).join(' ');
   return (
-    <span
+    <Image
       className={className}
-      data-empty={status === 'ready' ? '0' : '1'}
-      data-state={status}
-      data-fit={fit}
-      data-align={align}
-      role={status === 'ready' ? undefined : 'img'}
-      aria-label={label}
-      aria-busy={status === 'loading' ? true : undefined}
-    >
-      {status === 'loading' ? <span className="vPosterSpin" aria-hidden="true" /> : null}
-      {note === null ? null : (
-        <span className="vPosterNote" aria-hidden="true">
-          {note}
-        </span>
-      )}
-      {url === null || status === 'failed' ? null : (
-        <img
-          ref={checkComplete}
-          src={url}
-          alt=""
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          onLoad={() => {
-            settle('ready', url);
-          }}
-          onError={() => {
-            settle('failed', url);
-          }}
-        />
-      )}
-    </span>
+      src={posterSrc(src)}
+      alt={name}
+      decorative
+      loading={eager ? 'eager' : 'lazy'}
+      {...(fit ? { fit } : {})}
+      {...(align ? { align } : {})}
+    />
   );
 }

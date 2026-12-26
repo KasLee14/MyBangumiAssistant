@@ -4,6 +4,7 @@
  * 职责：显示一句说明与可折叠的原始数据。
  * 边界：不判断数据哪里不对，也不修复它。
  */
+import { Disclosure } from '@noir/ui';
 import type { ReactNode } from 'react';
 
 /** 序列化原始数据 */
@@ -20,10 +21,9 @@ export function ContentRaw({ kind, data }: { kind: string; data: unknown }): Rea
   return (
     <section className="viewBlock appCard" role="status">
       <p className="vSectionNote">{`「${kind}」没能渲染成视图，下面是原始数据。`}</p>
-      <details className="vFold">
-        <summary>原始数据</summary>
+      <Disclosure className="vFold" label="原始数据">
         <pre className="toolText">{stringify(data)}</pre>
-      </details>
+      </Disclosure>
     </section>
   );
 }

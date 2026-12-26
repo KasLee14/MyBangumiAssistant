@@ -486,7 +486,7 @@
 }
 
 /* 当前类型 */
-.toolsApiTab[data-current='true'] {
+.toolsApiTab[aria-selected='true'] {
   background: var(--bgm-surface);
   color: var(--bgm-primary-text);
   box-shadow: var(--app-shadow-chip);
@@ -776,38 +776,4 @@
   background: var(--bgm-primary-soft);
   color: var(--bgm-text-muted);
   font: var(--app-font-note);
-}
-
-@media (max-width: 860px) {
-  /* 两栏改为上下排布 */
-  .toolsBody {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(120px, 220px) minmax(0, 1fr);
-  }
-
-  /* 侧栏改底部描边 */
-  .toolsSidebar {
-    border-right: none;
-    border-bottom: 1px solid var(--app-hairline);
-  }
-
-  /* 窄屏配置两列 */
-  .toolsConfig {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* 窄屏详情内距 */
-  .toolsStage {
-    padding: var(--app-space-16);
-  }
-
-  /* 窄屏示例改单列 */
-  .toolsApiCodes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* 窄屏参数表收窄 */
-  .toolsApiParam {
-    grid-template-columns: 132px 92px 40px minmax(0, 1fr);
-  }
 }
