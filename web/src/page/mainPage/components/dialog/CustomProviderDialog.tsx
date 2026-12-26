@@ -4,6 +4,7 @@
  * 职责：新增或编辑中转站的地址、密钥与模型名。
  * 边界：不切换模型，也不管理内置提供方。
  */
+import { Button, Input, PasswordInput } from '@noir/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import {
@@ -13,7 +14,6 @@ import {
   useAppSelector
 } from '../../../../store';
 import { Modal } from './Modal';
-import { SecretInput } from './SecretInput';
 
 /** 取错误的文案 */
 const message = (error: unknown): string => (error instanceof Error ? error.message : '请求失败。');
@@ -94,32 +94,26 @@ export function CustomProviderDialog(): ReactNode {
       footer={
         <div className="dlgActions dlgActionsEnd">
           {isCustom ? (
-            <button
-              type="button"
-              className="dlgBtn dlgBtnGhost"
-              disabled={busy}
-              onClick={() => void clear()}
-            >
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => void clear()}>
               清除
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button
             type="button"
-            className="dlgBtn dlgBtnPrimary"
+            variant="primary"
             disabled={!canSubmit}
             onClick={() => void apply()}
           >
             应用
-          </button>
+          </Button>
         </div>
       }
     >
       <div className="dlgFields">
         <div className="dlgField">
           <label htmlFor="custom-base-url">Base URL</label>
-          <input
+          <Input
             id="custom-base-url"
-            className="dlgInput"
             type="url"
             value={baseUrl}
             spellCheck={false}
@@ -132,11 +126,13 @@ export function CustomProviderDialog(): ReactNode {
         </div>
         <div className="dlgField">
           <label htmlFor="custom-key">API Key</label>
-          <SecretInput
+          <PasswordInput
+            autoComplete="off"
+            spellCheck={false}
             id="custom-key"
             value={key}
             placeholder="填写中转站的 API Key"
-            onChange={next => {
+            onValueChange={next => {
               setKey(next);
               setError(null);
             }}
@@ -144,9 +140,8 @@ export function CustomProviderDialog(): ReactNode {
         </div>
         <div className="dlgField">
           <label htmlFor="custom-model">模型名</label>
-          <input
+          <Input
             id="custom-model"
-            className="dlgInput"
             value={model}
             spellCheck={false}
             placeholder="例如：deepseek-v4-pro"

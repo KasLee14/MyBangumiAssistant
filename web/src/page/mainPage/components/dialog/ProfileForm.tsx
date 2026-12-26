@@ -4,6 +4,7 @@
  * 职责：填写、保存与清除本机保存的 Bangumi 用户名。
  * 边界：不联网校验，不读收藏。
  */
+import { Button, Input } from '@noir/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useActions } from '../../../../store';
@@ -82,9 +83,8 @@ export function ProfileForm({ onDone }: { onDone(): void }): ReactNode {
       <div className="dlgFields">
         <div className="dlgField">
           <label htmlFor="profile-username">Bangumi 用户名</label>
-          <input
+          <Input
             id="profile-username"
-            className="dlgInput"
             value={username}
             spellCheck={false}
             placeholder="例如：630841"
@@ -112,23 +112,18 @@ export function ProfileForm({ onDone }: { onDone(): void }): ReactNode {
         )}
         <div className="dlgActions dlgActionsEnd">
           {canClear ? (
-            <button
-              type="button"
-              className="dlgBtn dlgBtnGhost"
-              disabled={busy}
-              onClick={() => void clear()}
-            >
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => void clear()}>
               清除
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button
             type="button"
-            className="dlgBtn dlgBtnPrimary"
+            variant="primary"
             disabled={!canSubmit}
             onClick={() => void apply()}
           >
             {busy ? '保存中…' : '保存'}
-          </button>
+          </Button>
         </div>
       </div>
     </>

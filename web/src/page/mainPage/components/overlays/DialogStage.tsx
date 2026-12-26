@@ -8,7 +8,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { onDemand } from '../../../../components/onDemand';
 import { selectSettingsOpen, useActions, useAppSelector } from '../../../../store';
-import { InlineDialogContext } from '../dialog/Modal';
 import { useDialogGeometry } from './dialogGeometry';
 
 /** 打开设置时才加载各个设置面板 */
@@ -84,9 +83,7 @@ export function DialogStage(): ReactNode {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <InlineDialogContext.Provider value>
-        <SettingsDialog leaving={leaving} />
-      </InlineDialogContext.Provider>
+      <SettingsDialog leaving={leaving} />
     </div>
   );
 }

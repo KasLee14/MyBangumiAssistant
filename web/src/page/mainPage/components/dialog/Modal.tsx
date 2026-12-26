@@ -1,14 +1,10 @@
 /**
  * 弹窗容器
  *
- * 职责：提供遮罩、玻璃表面、标题区与动作区。
+ * 职责：提供设置玻璃表面、标题区与动作区。
  * 边界：不做退场调度，调度在 DialogStage。
  */
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-
-/** 是否由外层统一提供遮罩 */
-export const InlineDialogContext = createContext(false);
+import { useEffect, type ReactNode } from 'react';
 
 /** 弹窗入参 */
 interface ModalProps {
@@ -38,16 +34,14 @@ export function Modal({
   children,
   footer
 }: ModalProps): ReactNode {
-  const inline = useContext(InlineDialogContext);
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
+      if (event.defaultPrevented || event.key !== 'Escape') return;
       event.stopPropagation();
       onClose();
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   const subtitleText = eyebrow && eyebrow !== title ? eyebrow : null;
@@ -72,7 +66,7 @@ export function Modal({
     </div>
   );
 
-  const surface = (
+  return (
     <section
       className={`appGlass modalSurface${className === undefined ? '' : ` ${className}`}`}
       data-wide={wide}
@@ -82,20 +76,5 @@ export function Modal({
     >
       {content}
     </section>
-  );
-
-  if (inline) return surface;
-
-  return createPortal(
-    <div
-      className="modalOverlay"
-      role="presentation"
-      onMouseDown={event => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      {surface}
-    </div>,
-    document.body
   );
 }

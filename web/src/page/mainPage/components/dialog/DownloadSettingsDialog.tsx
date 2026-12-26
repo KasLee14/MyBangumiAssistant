@@ -4,6 +4,7 @@
  * 职责：填写 qBittorrent 连接、下载目录与自动检查配置。
  * 边界：不直接发请求，保存与测试走操作层。
  */
+import { Button, Input, PasswordInput, SettingList } from '@noir/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { MeIcon } from '../../../../components/icons/MeIcons';
@@ -14,8 +15,6 @@ import type {
   DownloadsView
 } from '../../../../types/protocol';
 import { Modal } from './Modal';
-import { SecretInput } from './SecretInput';
-import { SettingToggle } from './SettingList';
 
 import './DownloadSettings.css';
 
@@ -69,22 +68,7 @@ function SkeletonField({ label }: { label: string }): ReactNode {
   return (
     <div className="dlgField">
       <label>{label}</label>
-      <div className="dlgInput dlgSkeletonInput" aria-hidden="true" />
-    </div>
-  );
-}
-
-/** 骨架里的一个开关 */
-function SkeletonToggle({ name, description }: { name: string; description: string }): ReactNode {
-  return (
-    <div className="settingCard settingToggle">
-      <span className="settingToggleText">
-        <span className="settingCardName">{name}</span>
-        <span className="settingToggleDesc">{description}</span>
-      </span>
-      <span className="settingSwitch" data-on="true" aria-hidden="true">
-        <span className="settingSwitchKnob" />
-      </span>
+      <Input disabled className="dlgSkeletonInput" aria-hidden="true" />
     </div>
   );
 }
@@ -106,13 +90,13 @@ function DownloadSettingsSkeleton({
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="dlgBtn dlgBtnGhost" disabled>
+          <Button type="button" variant="ghost" disabled>
             测试连接
-          </button>
+          </Button>
           <div className="dlgActions dlgActionsEnd">
-            <button type="button" className="dlgBtn dlgBtnPrimary" disabled>
+            <Button type="button" variant="primary" disabled>
               保存
-            </button>
+            </Button>
           </div>
         </>
       }
@@ -138,8 +122,24 @@ function DownloadSettingsSkeleton({
         <SkeletonField label="自动检查间隔（分钟）" />
       </div>
       <div className="dlgSwitchStack">
-        <SkeletonToggle name="定时检查新集" description="每 30 分钟检查一次开启自动下载的订阅" />
-        <SkeletonToggle name="启动时检查一次" description="宿主启动约 15 秒后检查一轮" />
+        <SettingList
+          items={[
+            {
+              key: 'autoCheckEnabled',
+              type: 'switch',
+              checked: true,
+              label: '定时检查新集',
+              description: '每 30 分钟检查一次开启自动下载的订阅'
+            },
+            {
+              key: 'checkOnStartup',
+              type: 'switch',
+              checked: true,
+              label: '启动时检查一次',
+              description: '宿主启动约 15 秒后检查一轮'
+            }
+          ]}
+        />
       </div>
       <p className="dlgHint">
         密码只保存在宿主本机（Windows 下用 DPAPI 加密），不会回传到页面或写进订阅文件。
@@ -148,9 +148,9 @@ function DownloadSettingsSkeleton({
       {error === null ? null : (
         <div className="dlgRetry" role="alert">
           <p className="modalError">{error}</p>
-          <button type="button" className="dlgBtn dlgBtnGhost" onClick={onRetry}>
+          <Button type="button" variant="ghost" onClick={onRetry}>
             重试
-          </button>
+          </Button>
         </div>
       )}
     </Modal>
@@ -249,23 +249,13 @@ export function DownloadSettingsDialog(): ReactNode {
       onClose={actions.closeSettings}
       footer={
         <>
-          <button
-            type="button"
-            className="dlgBtn dlgBtnGhost"
-            disabled={busy}
-            onClick={() => void test()}
-          >
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => void test()}>
             {testing ? '检查中…' : '测试连接'}
-          </button>
+          </Button>
           <div className="dlgActions dlgActionsEnd">
-            <button
-              type="button"
-              className="dlgBtn dlgBtnPrimary"
-              disabled={busy}
-              onClick={() => void save()}
-            >
+            <Button type="button" variant="primary" disabled={busy} onClick={() => void save()}>
               {saving ? '保存中…' : '保存'}
-            </button>
+            </Button>
           </div>
         </>
       }
@@ -283,9 +273,8 @@ export function DownloadSettingsDialog(): ReactNode {
       <div className="dlgFields" inert={busy}>
         <div className="dlgField">
           <label htmlFor="download-url">qBittorrent Web UI 地址</label>
-          <input
+          <Input
             id="download-url"
-            className="dlgInput"
             value={form.baseUrl}
             spellCheck={false}
             placeholder="http://127.0.0.1:8080"
@@ -295,9 +284,8 @@ export function DownloadSettingsDialog(): ReactNode {
         <div className="dlgPair">
           <div className="dlgField">
             <label htmlFor="download-username">用户名</label>
-            <input
+            <Input
               id="download-username"
-              className="dlgInput"
               value={form.username}
               spellCheck={false}
               autoComplete="off"
@@ -306,11 +294,13 @@ export function DownloadSettingsDialog(): ReactNode {
           </div>
           <div className="dlgField">
             <label htmlFor="download-password">密码</label>
-            <SecretInput
+            <PasswordInput
+              autoComplete="off"
+              spellCheck={false}
               id="download-password"
               value={password}
               placeholder={masked ? '已保存，留空表示不修改' : 'qBittorrent 密码'}
-              onChange={value => {
+              onValueChange={value => {
                 resetConnection();
                 setPassword(value);
                 setError(null);
@@ -321,9 +311,8 @@ export function DownloadSettingsDialog(): ReactNode {
         <div className="dlgPair">
           <div className="dlgField">
             <label htmlFor="download-root">下载根目录</label>
-            <input
+            <Input
               id="download-root"
-              className="dlgInput"
               value={form.downloadRoot}
               spellCheck={false}
               placeholder="D:\Anime"
@@ -332,9 +321,8 @@ export function DownloadSettingsDialog(): ReactNode {
           </div>
           <div className="dlgField">
             <label htmlFor="download-category">下载分类</label>
-            <input
+            <Input
               id="download-category"
-              className="dlgInput"
               value={form.category}
               spellCheck={false}
               placeholder="Bangumi"
@@ -344,9 +332,8 @@ export function DownloadSettingsDialog(): ReactNode {
         </div>
         <div className="dlgField">
           <label htmlFor="download-interval">自动检查间隔（分钟）</label>
-          <input
+          <Input
             id="download-interval"
-            className="dlgInput"
             type="number"
             min={5}
             max={1440}
@@ -356,21 +343,26 @@ export function DownloadSettingsDialog(): ReactNode {
         </div>
       </div>
       <div className="dlgSwitchStack" inert={busy}>
-        <SettingToggle
-          name="定时检查新集"
-          description={
-            form.autoCheckEnabled
-              ? `每 ${form.checkIntervalMinutes} 分钟检查一次开启自动下载的订阅`
-              : '已关闭；手动刷新与立即检查仍会执行'
-          }
-          checked={form.autoCheckEnabled}
-          onToggle={() => update({ autoCheckEnabled: !form.autoCheckEnabled })}
-        />
-        <SettingToggle
-          name="启动时检查一次"
-          description={form.checkOnStartup ? '宿主启动约 15 秒后检查一轮' : '启动时不做自动检查'}
-          checked={form.checkOnStartup}
-          onToggle={() => update({ checkOnStartup: !form.checkOnStartup })}
+        <SettingList
+          items={[
+            {
+              type: 'switch',
+              key: 'autoCheckEnabled',
+              label: '定时检查新集',
+              checked: form.autoCheckEnabled,
+              description: form.autoCheckEnabled
+                ? `每 ${form.checkIntervalMinutes} 分钟检查一次开启自动下载的订阅`
+                : '已关闭；手动刷新与立即检查仍会执行'
+            },
+            {
+              type: 'switch',
+              key: 'checkOnStartup',
+              label: '启动时检查一次',
+              checked: form.checkOnStartup,
+              description: form.checkOnStartup ? '宿主启动约 15 秒后检查一轮' : '启动时不做自动检查'
+            }
+          ]}
+          onToggle={(key, checked) => update({ [key]: checked })}
         />
       </div>
       <p className="dlgHint">

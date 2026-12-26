@@ -4,6 +4,7 @@
  * 职责：为提供方填入或清除 API Key，并回填本机已保存的值。
  * 边界：不切换模型，切换在模型选择弹窗。
  */
+import { Button, PasswordInput, Select, type Option } from '@noir/ui';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import {
@@ -12,9 +13,7 @@ import {
   useActions,
   useAppSelector
 } from '../../../../store';
-import { Combo, type ComboOption } from './Combo';
 import { Modal } from './Modal';
-import { SecretInput } from './SecretInput';
 
 /** 取错误的文案 */
 const message = (error: unknown): string => (error instanceof Error ? error.message : '请求失败。');
@@ -34,11 +33,11 @@ export function ModelDialog(): ReactNode {
   const providerLabelId = useId();
 
   const trimmedKey = key.trim();
-  const canSubmit = !busy && provider !== '' && trimmedKey !== '';
   const active = providers.find(candidate => candidate.id === provider);
+  const canSubmit = !busy && active !== undefined && trimmedKey !== '';
   const canClear = !busy && active?.authSource === 'stored';
   const authSource = active?.authSource ?? 'none';
-  const options: ComboOption[] = providers.map(item => ({ value: item.id, label: item.label }));
+  const options: Option[] = providers.map(item => ({ value: item.id, label: item.label }));
 
   useEffect(() => {
     let cancelled = false;
@@ -58,7 +57,7 @@ export function ModelDialog(): ReactNode {
   }, [actions, provider, authSource]);
 
   useEffect(() => {
-    if (provider !== '') return;
+    if (providers.some(candidate => candidate.id === provider)) return;
     const fallback = providers.find(candidate => candidate.current) ?? providers[0];
     if (fallback === undefined) return;
     setProvider(fallback.id);
@@ -118,33 +117,28 @@ export function ModelDialog(): ReactNode {
       onClose={actions.closePane}
       footer={
         <>
-          <button
+          <Button
             type="button"
-            className="dlgBtn dlgBtnGhost"
+            variant="ghost"
             disabled={busy}
             onClick={() => actions.switchPane('custom')}
           >
             自定义
-          </button>
+          </Button>
           <div className="dlgActions dlgActionsEnd">
             {canClear ? (
-              <button
-                type="button"
-                className="dlgBtn dlgBtnGhost"
-                disabled={busy}
-                onClick={() => void clear()}
-              >
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => void clear()}>
                 清除
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button
               type="button"
-              className="dlgBtn dlgBtnPrimary"
+              variant="primary"
               disabled={!canSubmit}
               onClick={() => void apply()}
             >
               应用
-            </button>
+            </Button>
           </div>
         </>
       }
@@ -152,25 +146,20 @@ export function ModelDialog(): ReactNode {
       {providers.length === 0 ? (
         <div className="dlgEmpty">
           <p className="dlgHint">没有读到任何提供方，可能是宿主未连接或模型目录加载失败。</p>
-          <button
-            type="button"
-            className="dlgBtn dlgBtnGhost"
-            disabled={busy}
-            onClick={() => void retry()}
-          >
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => void retry()}>
             {busy ? '读取中…' : '重新读取'}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="dlgFields">
           <div className="dlgField">
             {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- 关联走 aria-labelledby */}
             <label id={providerLabelId}>提供方</label>
-            <Combo
+            <Select
               options={options}
               value={provider}
-              labelId={providerLabelId}
-              onChange={id => {
+              aria-labelledby={providerLabelId}
+              onValueChange={id => {
                 setProvider(id);
                 actions.selectCredentialProvider(id);
                 setError(null);
@@ -179,11 +168,13 @@ export function ModelDialog(): ReactNode {
           </div>
           <div className="dlgField">
             <label htmlFor="model-key">API Key</label>
-            <SecretInput
+            <PasswordInput
+              autoComplete="off"
+              spellCheck={false}
               id="model-key"
               value={key}
               placeholder="填写该提供方的 API Key"
-              onChange={next => {
+              onValueChange={next => {
                 setKey(next);
                 setError(null);
               }}

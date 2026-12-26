@@ -17,7 +17,6 @@ import {
 import { matchCommands } from '../../../../utils/commands';
 import { rememberSendOrigin } from '../../../../utils/sendOrigin';
 import { ActivityChip } from './ActivityChip';
-import { PointerGlow } from './PointerGlow';
 import { StatsDock } from './StatsDock';
 import { ThinkingPicker } from './ThinkingPicker';
 
@@ -183,13 +182,7 @@ export function Composer({ prompts }: { prompts: ReactNode }): ReactNode {
     <div className="appComposerStack">
       <ActivityChip />
       {prompts}
-      <PointerGlow
-        className="appGlow"
-        glowRadius={26}
-        intensity={0.7}
-        coneSpread={22}
-        fillOpacity={0.35}
-      >
+      <div className="appComposerFrame">
         <div className={`appComposerCard${hero ? ' appComposerHero' : ''}`} data-mode={mode}>
           {suggestions.length ? (
             <div className="appGlass appComposerPopup" role="listbox" aria-label="命令候选">
@@ -287,7 +280,7 @@ export function Composer({ prompts }: { prompts: ReactNode }): ReactNode {
             </div>
           </div>
         </div>
-      </PointerGlow>
+      </div>
       <div className="appComposerDock">
         <ThinkingPicker />
         <StatsDock tokenUsage={tokenUsage} contextUsage={contextUsage} countUp />

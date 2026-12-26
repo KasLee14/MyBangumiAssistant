@@ -174,24 +174,6 @@
   }
 }
 
-@media (max-width: 600px) {
-  /* 问题气泡间距 */
-  .bubbles {
-    gap: 6px;
-  }
-
-  /* 问题气泡内边距 */
-  .bubbles .ask,
-  .batchMeasure .askMeasure {
-    padding: 7px 11px;
-  }
-
-  /* 首屏测量层间距 */
-  .appStage[data-phase='hero'] .batchMeasure {
-    gap: 6px;
-  }
-}
-
 @media (max-height: 630px) {
   /* 问题气泡内边距 */
   .ideas .ask {

@@ -388,10 +388,10 @@
 }
 
 /* 输入卡的玻璃边框 */
-.appGlow {
+.appComposerFrame {
   width: 100%;
   border-radius: var(--app-radius-float);
-  --card-bg-css: var(--app-glass-fill);
+  background: var(--app-glass-fill);
   -webkit-backdrop-filter: var(--app-glass-blur);
   backdrop-filter: var(--app-glass-blur);
 }
@@ -403,11 +403,6 @@
   justify-content: center;
   gap: var(--app-space-12);
   padding: 0 var(--app-space-4);
-}
-
-/* 玻璃内层：让候选浮层溢出可见 */
-.appGlow .pointerGlowInner {
-  overflow: visible;
 }
 
 /* 输入卡 */

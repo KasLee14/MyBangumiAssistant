@@ -99,7 +99,7 @@
 }
 
 /* 骨架开关与说明文字：保留行高隐去颜色 */
-.dlgSkeleton :is(.settingCardName, .settingToggleDesc, .dlgHint) {
+.dlgSkeleton :is(.nr-setting-text, .nr-setting-text small, .dlgHint) {
   color: transparent;
   user-select: none;
 }
@@ -110,7 +110,7 @@
 }
 
 /* 骨架条定位在开关文字盒里 */
-.dlgSkeleton :is(.settingCardName, .settingToggleDesc) {
+.dlgSkeleton :is(.nr-setting-text, .nr-setting-text small) {
   position: relative;
 }
 
@@ -158,11 +158,11 @@
   transform: translateY(-50%);
 }
 
-/* 开关标题与说明条 */
-.dlgSkeleton .settingCardName::after {
+/* 开关标题条 */
+.dlgSkeleton .nr-setting-text::after {
   content: '';
   position: absolute;
-  top: 50%;
+  top: 10px;
   left: 0;
   width: 118px;
   height: 10px;
@@ -172,7 +172,7 @@
 }
 
 /* 开关说明条 */
-.dlgSkeleton .settingToggleDesc::after {
+.dlgSkeleton .nr-setting-text small::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -188,22 +188,6 @@
 .dlgSkeleton .dlgSkeletonInput {
   border-color: transparent;
   background: #f1ecee;
-}
-
-/* 开关占位：轨道与圆点都退成中性色 */
-.dlgSkeleton .settingSwitch {
-  background: #e9e3e5;
-}
-
-/* 开关占位：即使数据里的 on 态也用中性轨道 */
-.dlgSkeleton .settingSwitch[data-on='true'] {
-  background: #e9e3e5;
-}
-
-/* 开关圆点占位 */
-.dlgSkeleton .settingSwitchKnob {
-  background: #f8f5f6;
-  box-shadow: none;
 }
 
 /* 底部说明条：两行 */
@@ -235,7 +219,7 @@
 }
 
 /* 按钮占位：保留尺寸去掉文字与描边 */
-.dlgSkeleton .dlgBtn:disabled {
+.dlgSkeleton .dlgActions button:disabled {
   opacity: 1;
   color: transparent;
   border-color: transparent;
@@ -249,7 +233,7 @@
 }
 
 /* 骨架按钮呼吸 */
-.dlgSkeleton .dlgBtn:disabled {
+.dlgSkeleton .dlgActions button:disabled {
   animation: dlgSkeletonPulse 1.15s ease-in-out infinite alternate;
 }
 
@@ -259,7 +243,7 @@
 }
 
 /* 骨架开关条呼吸 */
-.dlgSkeleton :is(.settingCardName, .settingToggleDesc)::after {
+.dlgSkeleton :is(.nr-setting-text, .nr-setting-text small)::after {
   animation: dlgSkeletonPulse 1.15s ease-in-out infinite alternate;
 }
 
@@ -304,7 +288,7 @@
   }
 
   /* 减少动效：骨架按钮不再呼吸 */
-  .dlgSkeleton .dlgBtn:disabled {
+  .dlgSkeleton .dlgActions button:disabled {
     animation: none;
   }
 
@@ -314,14 +298,7 @@
   }
 
   /* 减少动效：骨架开关条不再呼吸 */
-  .dlgSkeleton :is(.settingCardName, .settingToggleDesc)::after {
+  .dlgSkeleton :is(.nr-setting-text, .nr-setting-text small)::after {
     animation: none;
-  }
-}
-
-@media (max-width: 640px) {
-  /* 窄屏两列改单列 */
-  .dlgDownload .dlgPair {
-    grid-template-columns: 1fr;
   }
 }

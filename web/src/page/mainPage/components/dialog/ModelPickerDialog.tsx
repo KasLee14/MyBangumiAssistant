@@ -4,11 +4,11 @@
  * 职责：从可用模型里挑一个并提交切换。
  * 边界：不写入密钥，密钥在模型配置弹窗。
  */
+import { Button, Select, type Option } from '@noir/ui';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { selectModels, useActions, useAppSelector } from '../../../../store';
 import type { ModelOptionView } from '../../../../types/protocol';
-import { Combo, type ComboOption } from './Combo';
 import { Modal } from './Modal';
 
 /** 取错误的文案 */
@@ -37,12 +37,12 @@ export function ModelPickerDialog(): ReactNode {
     });
   }, [actions, hasModels]);
 
-  const [provider = '', model = ''] = selected.split('\u0000');
+  const current = models.find(candidate => keyOf(candidate) === selected) ?? models[0];
+  const { provider = '', model = '' } = current ?? {};
   const canSubmit = !busy && provider !== '' && model !== '';
-  const options: ComboOption[] = models.map(candidate => ({
+  const options: Option[] = models.map(candidate => ({
     value: keyOf(candidate),
-    label: candidate.model,
-    meta: candidate.provider
+    label: `${candidate.model} · ${candidate.provider}`
   }));
 
   const apply = async (): Promise<void> => {
@@ -65,14 +65,14 @@ export function ModelPickerDialog(): ReactNode {
       onClose={actions.closePane}
       footer={
         <div className="dlgActions dlgActionsEnd">
-          <button
+          <Button
             type="button"
-            className="dlgBtn dlgBtnPrimary"
+            variant="primary"
             disabled={!canSubmit}
             onClick={() => void apply()}
           >
             {busy ? '应用中…' : '应用'}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -83,11 +83,11 @@ export function ModelPickerDialog(): ReactNode {
           <div className="dlgField">
             {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- 关联走 aria-labelledby */}
             <label id={labelId}>模型</label>
-            <Combo
+            <Select
               options={options}
-              value={selected}
-              labelId={labelId}
-              onChange={next => {
+              value={current ? keyOf(current) : ''}
+              aria-labelledby={labelId}
+              onValueChange={next => {
                 setSelected(next);
                 setError(null);
               }}
