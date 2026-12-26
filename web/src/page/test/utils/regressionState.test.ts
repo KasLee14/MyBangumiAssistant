@@ -4,6 +4,15 @@
  * 职责：覆盖场景状态优先级、结果合并、计数与比例条。
  * 边界：只测纯函数，不渲染页面、不执行用例。
  */
+import {
+  archiveResultOf,
+  countScenes,
+  ratioOf,
+  resultOfCheck,
+  scenarioStatus,
+  sceneStatusOf,
+  stepFailureOf
+} from '@noir/test-workbench';
 import { describe, expect, it } from 'vitest';
 
 import type {
@@ -14,15 +23,7 @@ import type {
   RegressionStatus
 } from '@bgm/contract';
 
-import {
-  archiveResultOf,
-  countScenes,
-  ratioOf,
-  resultOfCheck,
-  scenarioStatus,
-  sceneStatusOf,
-  stepFailureOf
-} from './regressionState';
+import { previewParams, regressionParams, scenarioSample } from './workbench';
 
 /** 造一个检查项 */
 function check(kind: RegressionCheckView['kind'], caseId = 'case'): RegressionCheckView {
@@ -206,6 +207,26 @@ describe('历史报告兼容', () => {
     expect(archived?.status).toBe('ok');
   });
 
+  it('旧报告像素失败时仍从当次断言恢复独立结论', () => {
+    const archived = row({
+      message: '像素不一致',
+      visual: {
+        caseId: 'case',
+        runId: 'run',
+        status: 'changed',
+        visualStatus: 'changed',
+        durationMs: 2,
+        scale: 2,
+        expected: 'match',
+        steps: [],
+        assertions: [{ selector: '.card', ok: true, expected: '1', actual: '1' }]
+      }
+    });
+    expect(archiveResultOf(check('assertion'), archived)?.status).toBe('ok');
+    expect(archiveResultOf(check('assertion'), archived)?.message).toBeUndefined();
+    expect(archiveResultOf(check('visual'), archived)?.status).toBe('fail');
+  });
+
   it('报告行与检查项用例不一致时不冒充', () => {
     expect(archiveResultOf(check('visual', 'other'), row({}))).toBeUndefined();
   });
@@ -213,10 +234,10 @@ describe('历史报告兼容', () => {
 
 describe('失败定位', () => {
   const toggle: RegressionCheckView = {
-    id: 'comment-toggle-860#interaction',
+    id: 'comment-toggle-960#interaction',
     kind: 'interaction',
-    caseId: 'comment-toggle-860',
-    title: '长评展开与收起（860px）',
+    caseId: 'comment-toggle-960',
+    title: '长评展开与收起（960px）',
     source: 'sample',
     steps: [
       { action: '展示两条长评和一条短评', points: ['折叠'], detailAt: 0 },
@@ -268,5 +289,17 @@ describe('失败定位', () => {
     expect(stepFailureOf(assertion, 0, failed)).toBe('断言未通过：期望 3 个，实际 2 个');
     expect(stepFailureOf(visual, 0, failed)).toBeUndefined();
     expect(stepFailureOf(visual, 1, failed)).toBe('断言未通过：期望 3 个，实际 2 个');
+  });
+});
+
+describe('工作台预设', () => {
+  it('预览和回归引用同一个场景，副本编辑不会污染原始输入', () => {
+    const item = scene([check('assertion')]);
+    item.args = { variant: 'four' };
+    const sample = { data: [1, 2, 3, 4, 5] };
+    expect(scenarioSample(item, sample)).toEqual({ data: [1, 2, 3, 4] });
+    expect(sample.data).toHaveLength(5);
+    expect(previewParams(item).get('scene')).toBe(item.id);
+    expect(regressionParams(item).get('detail')).toBe(item.id);
   });
 });

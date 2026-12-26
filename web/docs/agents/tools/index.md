@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-`web/tools/` 是 `web/` 这个 **workspace 成员**自己的构建期 / 检查期脚本目录：零依赖的 `.mjs`，不参与打包。`check-comments.mjs` 挂在 `web/package.json` 的 `scripts` 上（`npm run check:comments`）；`parse-view-schemas.mjs` 由 `web/vite.config.ts` 直接 import，作构建期插件；`template-case-candidates.mjs` 是手动命令行（`node tools/template-case-candidates.mjs <模板 id>`）。依赖与锁文件由仓库根统一管理，本目录不自带 `package.json`。
+`web/tools/` 是 `web/` 这个 **workspace 成员**自己的构建期 / 检查期脚本目录：构建期 `.mjs`，不参与打包。`check-comments.mjs` 挂在 `web/package.json` 的 `scripts` 上（`npm run check:comments`）；`parse-view-schemas.mjs` 由 `web/vite.config.ts` 直接 import，作构建期插件；`template-case-candidates.mjs` 是手动命令行（`node tools/template-case-candidates.mjs <模板 id>`）。依赖与锁文件由仓库根统一管理，本目录不自带 `package.json`。
 
 它管的是编译器管不了的事：**注释风格、检查链的编排**（`npm run check` 的串行顺序）与**模板参数的构建期 schema**。脚本只读源码，不写盘（`template-case-candidates.mjs` 只打印候选）。
 
@@ -13,7 +13,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `check-comments.mjs` | 注释风格门禁：TS/TSX 的文件头为四行固定块（标题 / 空行 / `职责：` / `边界：`，标题 ≤20 字、两行正文各 ≤40 字）且在所有 import 之前，类型字段与函数/常量各一行 `/** */`（≤20 / ≤30 字）；CSS 每条规则上方恰好一行 `/* */`、其余位置零注释（`@media` / `@supports` / `@keyframes` 与关键帧步骤不算规则） | `web/tools/check-comments.mjs` | 写注释、`check:comments` 报红、改注释规范 |
-| `parse-view-schemas.mjs` | 构建期解析器：用 TypeScript checker 扫描模板 `types.ts` 的 `*TemplateProps` 与 contract 的 `ToolResultMap`，供 Vite 插件生成虚拟模块；另解析 `template-cases.ts` 的用例键，供回归审计校验视觉登记是否失效 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增模板 |
+| `parse-view-schemas.mjs` | 工作台类型发现入口，使用 `@noir/test-workbench-schema` 的通用解析器扫描模板 `types.ts` 的 `*TemplateProps` 与 contract 的 `ToolResultMap`，供 Vite 插件生成虚拟模块；另解析 `template-cases.ts` 的用例键，供回归审计校验视觉登记是否失效 | `web/tools/parse-view-schemas.mjs` | 改类型映射、解析范围或新增模板 |
 | `template-case-candidates.mjs` | 模板用例候选枚举：按字段名生成合法候选值并打印，供人工挑选用例 | `web/tools/template-case-candidates.mjs` | 补模板用例、批量看候选值 |
 
 ## 应用图标

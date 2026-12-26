@@ -6,12 +6,12 @@
  */
 declare module 'virtual:template-schemas' {
   /** 模板 id 到 schema 的映射 */
-  const schemas: import('./types/paramSchema').ParamSchemaMap;
+  const schemas: import('@noir/test-workbench').ParamSchemaMap;
   export default schemas;
 }
 
 declare module 'virtual:result-schemas' {
   /** 结果种类到 schema 的映射 */
-  const schemas: import('./types/paramSchema').ParamSchemaMap;
+  const schemas: import('@noir/test-workbench').ParamSchemaMap;
   export default schemas;
 }
