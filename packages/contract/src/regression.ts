@@ -59,7 +59,7 @@ export interface RegressionCaseView {
 }
 
 /** 模块类别：模板、业务组件、用户流程 */
-export type RegressionModuleKind = 'template' | 'component' | 'flow';
+export type RegressionModuleKind = 'template' | 'component' | 'flow' | 'page';
 
 /** 检查项类别：DOM 断言、像素视觉、页面交互 */
 export type RegressionCheckKind = 'assertion' | 'visual' | 'interaction';
@@ -119,8 +119,30 @@ export interface RegressionScenarioView {
   args: Record<string, unknown>;
 }
 
+/** 独立登记的验收规则 */
+export interface RegressionRuleView {
+  /** 规则标识 */
+  id: string;
+  /** 业务分组 */
+  group: string;
+  /** 归属对象 */
+  objectId: string;
+  /** 场景键 */
+  scenario: string;
+  /** 预期说明 */
+  title: string;
+  /** 需求出处 */
+  source: string;
+  /** 规则类型 */
+  layer: string;
+  /** 关联用例 */
+  caseIds: string[];
+}
+
 /** 回归用例清单：原始用例与场景映射并存 */
 export interface RegressionCatalogView {
+  /** 独立覆盖范围 */
+  rules: readonly RegressionRuleView[];
   /** 全部原始用例，按执行顺序 */
   cases: readonly RegressionCaseView[];
   /** 全部场景，按模块与登记顺序 */
@@ -147,6 +169,8 @@ export interface RegressionResultView {
   message?: string;
   /** 逐步骤结果 */
   steps: readonly InteractionStepView[];
+  /** 执行时的场景快照 */
+  scene?: RegressionScenarioView;
   /** 场景 ID；旧报告没有这个字段 */
   scenarioId?: string;
   /** 这条用例覆盖的检查项；旧报告没有这个字段 */

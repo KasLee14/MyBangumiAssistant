@@ -105,15 +105,55 @@ export async function componentState(
   variant: Extract<InteractionStep, { kind: 'component' }>['variant']
 ): Promise<string> {
   const root = page.locator(DOM.preview);
-  if (variant === 'empty' || variant === 'error') {
-    await root
-      .getByText(variant === 'empty' ? '没有结果。' : '调用失败', { exact: false })
-      .first()
-      .waitFor();
-    if (await root.locator('.viewBlock').count()) throw new Error('异常状态残留成功内容');
-    return '状态提示正确，无成功卡片';
-  }
   const kind = new URL(page.url()).searchParams.get('kind') as ToolResultKind;
+  if (variant === 'empty' || variant === 'error') {
+    const control = page.getByRole('combobox', { name: '预览状态', exact: true });
+    const choose = async (name: string): Promise<void> => {
+      await control.click();
+      await page.getByRole('option', { name, exact: true }).click();
+    };
+    const success = root.locator(selectors[kind]);
+    await success.first().waitFor({ timeout: 5000 });
+    const snapshot = () =>
+      success.evaluateAll(nodes =>
+        nodes.map(node => ({
+          text: node.textContent,
+          links: Array.from(node.querySelectorAll('a'), a => a.getAttribute('href'))
+        }))
+      );
+    const before = await snapshot();
+    if ((await control.innerText()).trim() !== '正常') throw Error('起始状态不是正常样本');
+    await choose(variant === 'empty' ? '空结果' : '调用失败');
+    const hint =
+      variant === 'empty'
+        ? root.locator('.vEmpty').filter({ hasText: /^没有结果。/ })
+        : root
+            .locator('.toolError')
+            .filter({ hasText: '调用失败：BGM_UPSTREAM：上游接口返回 502' });
+    await hint.waitFor({ timeout: 4000 });
+    if ((await root.locator('.viewBlock,.toolText').count()) || (await success.count()))
+      throw Error('异常状态残留成功或兜底内容');
+    await choose('正常');
+    await success.first().waitFor({ timeout: 4000 });
+    const after = await snapshot();
+    if (await hint.count()) throw Error('恢复后提示未清除');
+    if (JSON.stringify(after) !== JSON.stringify(before)) {
+      const at = before.findIndex((row, n) => JSON.stringify(row) !== JSON.stringify(after[n]));
+      throw Error(
+        '恢复后数据不一致：' +
+          kind +
+          ' ' +
+          before.length +
+          ' → ' +
+          after.length +
+          '，差异行 ' +
+          (at + 1) +
+          ' ' +
+          JSON.stringify([before[at], after[at]]).slice(0, 350)
+      );
+    }
+    return kind + ' · ' + before.length + ' 个节点 → ' + variant + ' → 原结果';
+  }
   let payload: ToolResultOf<ToolResultKind>;
   if (live) {
     const [response] = await Promise.all([

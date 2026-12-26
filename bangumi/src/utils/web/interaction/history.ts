@@ -1,7 +1,7 @@
 /**
  * 场景执行历史
  *
- * 职责：持久化最近一百条步骤和截图。
+ * 职责：保留近期步骤和截图及每条用例的最新证据。
  * 边界：不保存原始响应与会话正文。
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -41,6 +41,12 @@ export function record(result: InteractionCaseResult): void {
   };
   mkdirSync(join(repoRoot(), 'runtime', 'interaction'), { recursive: true });
   const tmp = file() + '.' + process.pid;
-  writeFileSync(tmp, JSON.stringify([row, ...history().slice(0, 99)]));
+  const seen = new Set<string>();
+  const recent = [row, ...history()].filter((item, index) => {
+    const keep = index < 100 || !seen.has(item.caseId);
+    seen.add(item.caseId);
+    return keep;
+  });
+  writeFileSync(tmp, JSON.stringify(recent));
   renameSync(tmp, file());
 }

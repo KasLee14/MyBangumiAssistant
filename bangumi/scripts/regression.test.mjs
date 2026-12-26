@@ -6,7 +6,6 @@ import test from 'node:test';
 
 import { REGRESSION_INPUTS } from '@bgm/contract';
 
-import { audit } from '../../.agents/skills/regression-testing/scripts/audit.mjs';
 import { verifyTurn } from '../dist/src/utils/web/interaction/flow.js';
 import { blocked } from '../dist/src/utils/web/interaction/history.js';
 import { INTERACTION_CASES, interactionCatalog } from '../dist/src/utils/web/interaction/index.js';
@@ -29,6 +28,7 @@ import {
 import { VISUAL_CASES } from '../dist/src/utils/web/visual/cases.js';
 import { diffBitmaps } from '../dist/src/utils/web/visual/diff.js';
 import { decodePng, encodePng } from '../dist/src/utils/web/visual/png.js';
+import { audit } from './regression-audit.mjs';
 
 test('每种结果拥有独立的真实请求和样本路径，目录可按目标过滤', () => {
   const ids = INTERACTION_CASES.map(item => item.id);
@@ -237,7 +237,7 @@ test('评论卡按数据关系聚成 9 个场景，三类检查各自独立', ()
   assert.equal(overflow.checks.filter(check => check.kind === 'visual').length, 0);
   assert.deepEqual(
     overflow.checks.filter(check => check.kind === 'interaction').map(check => check.caseId),
-    ['comment-toggle-1440', 'comment-toggle-860']
+    ['comment-toggle-1440', 'comment-toggle-960']
   );
   const empty = cards.find(scene => scene.id === 'template:comment-cards:empty');
   assert.ok(empty);
@@ -516,4 +516,63 @@ test('全量报告替身：部分失败也落一份，已完成结果原样保�
   } finally {
     delete process.env.BGM_VISUAL_ROOT;
   }
+});
+
+test('从登记表移除执行器后必要范围和场景身份仍然保留', async () => {
+  const { inventory } = await import('../dist/src/utils/web/regression/inventory.js');
+  const { cases, rules, scenarios } = regressionCatalog();
+  const key = 'replay-calendar-empty';
+  const missing = inventory(cases.filter(item => item.id !== key));
+  assert.deepEqual(
+    missing.map(({ id, objectId, scenario }) => [id, objectId, scenario]),
+    rules.map(({ id, objectId, scenario }) => [id, objectId, scenario])
+  );
+  assert.deepEqual(missing.find(rule => rule.id === 'calendar.empty').caseIds, []);
+  assert.deepEqual(rules.find(rule => rule.id === 'calendar.empty').caseIds, [key]);
+  const index = new Map(
+    scenarios.flatMap(scene => scene.checks.map(check => [check.caseId, scene.id]))
+  );
+  for (const rule of rules)
+    for (const id of rule.caseIds)
+      assert.equal(index.get(id), rule.objectId + ':' + rule.scenario, id);
+  assert.deepEqual(
+    new Set(rules.flatMap(rule => rule.caseIds)),
+    new Set(cases.map(item => item.id))
+  );
+});
+
+test('错误恢复覆盖全部结果，空集合只用于列表、放送和资源', () => {
+  const { cases } = regressionCatalog();
+  for (const key of Object.keys(REGRESSION_INPUTS)) {
+    const ids = cases
+      .filter(item => item.category === 'replay' && item.groupId === key)
+      .map(item => item.id);
+    assert.ok(ids.includes('replay-' + key + '-error'));
+    assert.equal(ids.includes('replay-' + key + '-empty'), !key.endsWith('_details'));
+  }
+});
+
+test('本地媒体场景只在隔离主页运行，文件与续播规则可单独追踪', () => {
+  const { rules, scenarios } = regressionCatalog();
+  for (const group of ['library', 'player']) {
+    const entries = INTERACTION_CASES.filter(item => item.page === group);
+    assert.ok(entries.length > 0);
+    for (const entry of entries) {
+      assert.equal(entry.path, '/');
+      assert.equal(entry.mode, undefined);
+      assert.equal(entry.steps.length, 1);
+      assert.equal(entry.steps[0].kind, 'media');
+      assert.equal(entry.id, 'local-' + entry.steps[0].action);
+      const scene = scenarios.find(item => item.id === 'page:' + group + ':' + entry.id);
+      assert.deepEqual(scene.sources, ['sample']);
+      assert.deepEqual(
+        scene.checks.map(check => check.id),
+        [entry.id + '#interaction']
+      );
+    }
+  }
+  for (const key of ['library.delete', 'library.batch', 'player.resume', 'player.bounds'])
+    assert.deepEqual(rules.find(rule => rule.id === key).caseIds, [
+      'local-' + key.replace('.', '-')
+    ]);
 });

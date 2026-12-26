@@ -5,8 +5,27 @@
  * 边界：描述输入、目标和步骤，不含执行逻辑。
  */
 
+import type { MediaAction } from './media.js';
+
 /** 一条交互用例里的动作。 */
 export type InteractionStep =
+  | { readonly kind: 'media'; readonly action: MediaAction; readonly label: string }
+  | {
+      readonly kind: 'journey';
+      readonly label: string;
+      readonly action:
+        | 'form-custom'
+        | 'form-presets'
+        | 'queue'
+        | 'rule'
+        | 'chat'
+        | 'tools'
+        | 'tools-retry'
+        | 'agent'
+        | 'sample-retry'
+        | 'sample-reset'
+        | 'release';
+    }
   | {
       readonly kind: 'link';
       readonly selector: string;
@@ -57,6 +76,8 @@ export type InteractionStep =
 export interface InteractionCase {
   /** 稳定标识 */
   readonly id: string;
+  /** 独立页面对象 */
+  readonly page?: string;
   /** 所属模板 id */
   readonly template: string;
   /** 数据路径 */

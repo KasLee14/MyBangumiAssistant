@@ -15,6 +15,7 @@ bangumi/artifacts/
 bangumi/scripts/
 !bangumi/scripts/
 bangumi/scripts/*
+!bangumi/scripts/regression-audit.mjs
 !bangumi/scripts/nine.test.mjs
 !bangumi/scripts/copy-strategy-skills.mjs
 !bangumi/scripts/sync-mcp-doc.mjs

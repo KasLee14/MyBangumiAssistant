@@ -21,6 +21,7 @@ import {
 } from '../interaction/index.js';
 import { VISUAL_CASES, type VisualCaseDef } from '../visual/index.js';
 import { hasBaseline, readBaseline, repoRoot } from '../visual/store.js';
+import { inventory } from './inventory.js';
 import { buildScenarios } from './scenarios.js';
 
 /** 场景示例图目录 */
@@ -100,7 +101,7 @@ export function regressionCatalog(): RegressionCatalogView {
     ...INTERACTION_CASES.map(interactionView),
     ...VISUAL_CASES.filter(def => def.component !== 'SelfCheck').map(visualView)
   ];
-  return { cases, scenarios: buildScenarios(hasSceneImage) };
+  return { cases, rules: inventory(cases), scenarios: buildScenarios(hasSceneImage) };
 }
 
 /** 取用例示例图：交互取截图目录，视觉取已批准的基线图 */

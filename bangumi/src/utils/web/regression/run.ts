@@ -48,6 +48,7 @@ const CATEGORY_ORDER = ['mock', 'replay', 'visual', 'live', 'flow'] as const;
 interface CaseMapping {
   /** 场景 ID */
   scenarioId: string;
+  scene: RegressionCatalogView['scenarios'][number];
   /** 检查项 ID */
   checkIds: string[];
 }
@@ -59,7 +60,7 @@ function mappingOf(catalog: RegressionCatalogView): Map<string, CaseMapping> {
     for (const check of scene.checks) {
       const found = map.get(check.caseId);
       if (found === undefined) {
-        map.set(check.caseId, { scenarioId: scene.id, checkIds: [check.id] });
+        map.set(check.caseId, { scene, scenarioId: scene.id, checkIds: [check.id] });
       } else {
         found.checkIds.push(check.id);
       }
@@ -92,7 +93,14 @@ function interactionRow(
     ...(result.message === undefined ? {} : { message: result.message }),
     ...(mapping === undefined
       ? {}
-      : { scenarioId: mapping.scenarioId, checkIds: [...mapping.checkIds] })
+      : {
+          scene: {
+            ...mapping.scene,
+            checks: mapping.scene.checks.filter(check => check.caseId === view.id)
+          },
+          scenarioId: mapping.scenarioId,
+          checkIds: [...mapping.checkIds]
+        })
   };
 }
 
@@ -124,7 +132,14 @@ function visualRow(
     category: 'visual',
     groupId: view.groupId,
     label: def.title,
-    status: run.status === 'pass' ? 'ok' : 'fail',
+    status:
+      run.status === 'pass'
+        ? 'ok'
+        : run.assertions?.some(item => !item.ok)
+          ? 'fail'
+          : run.status === 'missing' || run.status === 'error'
+            ? 'blocked'
+            : 'fail',
     ms: run.durationMs,
     at,
     steps: (run.assertions ?? []).map((item, index) => ({
@@ -136,7 +151,14 @@ function visualRow(
     ...(message === undefined ? {} : { message }),
     ...(mapping === undefined
       ? {}
-      : { scenarioId: mapping.scenarioId, checkIds: [...mapping.checkIds] }),
+      : {
+          scene: {
+            ...mapping.scene,
+            checks: mapping.scene.checks.filter(check => check.caseId === view.id)
+          },
+          scenarioId: mapping.scenarioId,
+          checkIds: [...mapping.checkIds]
+        }),
     visual: run
   };
 }
@@ -154,7 +176,14 @@ function todoRow(view: RegressionCaseView, mapping: CaseMapping | undefined): Re
     steps: [],
     ...(mapping === undefined
       ? {}
-      : { scenarioId: mapping.scenarioId, checkIds: [...mapping.checkIds] })
+      : {
+          scene: {
+            ...mapping.scene,
+            checks: mapping.scene.checks.filter(check => check.caseId === view.id)
+          },
+          scenarioId: mapping.scenarioId,
+          checkIds: [...mapping.checkIds]
+        })
   };
 }
 
@@ -271,7 +300,7 @@ export async function runRegressionChecks(
   options: InteractionRunOptions
 ): Promise<RegressionCheckRunView> {
   const catalog = regressionCatalog();
-  const picked = checksOf(catalog, checkIds);
+  const picked = checksOf(catalog, [...new Set(checkIds)]);
   if (!picked.length) throw new Error('没有选中检查项。');
   const visualChecks = picked.filter(check => caseOf(check.caseId) !== undefined);
   const interactionChecks = picked.filter(check => caseOf(check.caseId) === undefined);
@@ -340,7 +369,7 @@ export async function runFullRegression(
       if (!views.length) continue;
       if (category === 'visual') {
         const defs = VISUAL_CASES.filter(def => def.component !== 'SelfCheck');
-        const runs = await runVisualCases(defs, {
+        await runVisualCases(defs, {
           origin: options.origin,
           timeoutMs: VISUAL_TIMEOUT_MS,
           reset: true,
@@ -349,24 +378,20 @@ export async function runFullRegression(
           onRun: run => {
             executed.count += 1;
             advance(run.caseId, executed.count);
+            const view = views.find(item => item.id === run.caseId);
+            const def = defs.find(item => item.id === run.caseId);
+            if (view !== undefined && def !== undefined)
+              rows.push(visualRow(view, def, run, Date.now(), mapping.get(view.id)));
           }
         });
-        for (const run of runs) {
-          const view = views.find(item => item.id === run.caseId);
-          const def = defs.find(item => item.id === run.caseId);
-          if (view !== undefined && def !== undefined)
-            rows.push(visualRow(view, def, run, Date.now(), mapping.get(view.id)));
-        }
       } else {
-        const results = await runInteractionCases(options, interactionDefs(category), result => {
+        await runInteractionCases(options, interactionDefs(category), result => {
           executed.count += 1;
           advance(result.id, executed.count);
-        });
-        for (const result of results) {
           const view = views.find(item => item.id === result.id);
           if (view !== undefined)
             rows.push(interactionRow(view, result, Date.now(), mapping.get(view.id)));
-        }
+        });
       }
     }
   } catch (error) {

@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { REGRESSION_INPUTS } from '@bgm/contract';
 
-import { audit } from '../../.agents/skills/regression-testing/scripts/audit.mjs';
 import {
   parseTemplateCaseKeys,
   parseTemplateSchemas
@@ -14,6 +13,7 @@ import { INTERACTION_CASES, runInteractionCases } from '../dist/src/utils/web/in
 import { auditScenarios, regressionCatalog } from '../dist/src/utils/web/regression/index.js';
 import { VISUAL_CASES } from '../dist/src/utils/web/visual/cases.js';
 import { isLoopbackOrigin, runVisualCases } from '../dist/src/utils/web/visual/index.js';
+import { audit } from './regression-audit.mjs';
 
 const profile = JSON.parse(readFileSync('regression.profile.json', 'utf8'));
 const args = process.argv.slice(2);
@@ -35,56 +35,38 @@ if (missingTemplateCases.length) {
 if (repeatedTemplateCases.length) {
   throw Error('前端模板表的用例键重复：' + repeatedTemplateCases.join('、'));
 }
-const requirements = [];
-function need(layer, id) {
-  requirements.push({ layer, id, title: id });
-}
+const { rules: requirements } = regressionCatalog();
 for (const key of templates) {
   if (!profile.templates[key]) throw Error('模板未映射 ' + key);
-  need('模板', 'visual.' + key);
-  need('交互', 'action.' + key);
+  for (const shape of templateCases[key])
+    if (!requirements.some(r => r.id === 'shape.template-' + key + '@' + shape))
+      throw Error('未登记模板输入 ' + key + '@' + shape);
 }
-for (const key of kinds) {
+for (const key of kinds)
   if (
     Object.values(profile.templates)
       .flat()
       .filter(k => k === key).length !== 1
   )
     throw Error('组件映射不完整 ' + key);
-  need('回放', 'replay.' + key);
-  need('真实', 'live.' + key);
-}
-for (const rule of profile.rules) need('规则', rule);
-for (const flow of Object.keys(profile.flows)) need('流程', flow);
+for (const id of [...profile.rules, ...Object.keys(profile.flows)])
+  if (!requirements.some(rule => rule.id === id)) throw Error('未登记规则 ' + id);
 const visual = VISUAL_CASES.filter(item => item.component !== 'SelfCheck');
-const cases = INTERACTION_CASES.map(item => {
-  const rule = item.rule ?? item.id;
-  const key =
-    profile.rules.includes(rule) || item.mode === 'flow'
-      ? rule
-      : item.mode
-        ? item.mode + '.' + item.template
-        : 'action.' + item.template;
-  return {
-    id: item.id,
-    covers: [key],
-    assertions: item.steps.filter(s => !['click', 'press'].includes(s.kind)).map(s => s.label)
-  };
-});
-for (const item of visual) {
-  const key = item.template ? 'visual.' + item.template : 'visual.' + item.id;
-  if (!item.template) need('组件视觉', key);
-  const shape = 'shape.' + item.id;
-  if (item.template) need('模板用例', shape);
+const covers = id => requirements.filter(rule => rule.caseIds.includes(id)).map(rule => rule.id);
+const cases = INTERACTION_CASES.map(item => ({
+  id: item.id,
+  covers: covers(item.id),
+  assertions: item.steps.filter(s => !['click', 'press'].includes(s.kind)).map(s => s.label)
+}));
+for (const item of visual)
   cases.push({
     id: item.id,
-    covers: item.template ? [key, shape] : [key],
+    covers: covers(item.id),
     assertions: [
       ...(item.assert ?? []).map(a => a.label),
       ...(item.shot === 'none' ? [] : ['像素'])
     ]
   });
-}
 const results = [];
 function report() {
   const rows = audit({ requirements, cases, results });
@@ -109,13 +91,21 @@ function report() {
       '缺少用例',
       missing.map(r => r.id)
     );
-    process.exitCode = 1;
+    if (missing.some(row => !Object.hasOwn(profile.pending, row.id)) || args.includes('--strict'))
+      process.exitCode = 1;
   }
   console.log(
     '尚无独立用户流程的结果种类',
     kinds.filter(k => !Object.values(profile.flows).flat().includes(k)).join(', ')
   );
   const { scenarios } = regressionCatalog();
+  const owners = new Map(
+    scenarios.flatMap(scene => scene.checks.map(check => [check.caseId, scene.id]))
+  );
+  for (const rule of requirements)
+    for (const id of rule.caseIds)
+      if (owners.get(id) !== rule.objectId + ':' + rule.scenario)
+        throw Error('场景归属不一致 ' + id + ' ' + rule.scenario + ' ' + owners.get(id));
   const mapping = auditScenarios({ scenarios, templates: Object.keys(profile.templates) });
   if (mapping.length) {
     console.error('场景映射问题', mapping);
@@ -153,12 +143,9 @@ else {
   const picks = INTERACTION_CASES.filter(
     item =>
       relevant(item) &&
-      (full ||
-        (!item.steps.some(s => s.kind === 'popup') &&
-          item.mode !== 'flow' &&
-          (item.mode !== 'live' || args.includes('--live'))))
+      (full || (item.mode !== 'flow' && (item.mode !== 'live' || args.includes('--live'))))
   );
-  const shots = visual.filter(relevant);
+  const shots = !full && args.includes('--interaction-only') ? [] : visual.filter(relevant);
   console.log(
     '选中场景',
     picks.length,
@@ -179,11 +166,18 @@ else {
     ]) {
       if (!group.length) continue;
       if (group === shots) {
-        const runs = await runVisualCases(group, { ...options, reset: true, record: false });
+        const runs = await runVisualCases(group, { ...options, reset: false, record: false });
         for (const run of runs)
           results.push({
             id: run.caseId,
-            status: run.status === 'pass' ? 'pass' : run.status === 'missing' ? 'pending' : 'fail',
+            status:
+              run.status === 'pass'
+                ? 'pass'
+                : run.assertions?.some(a => !a.ok)
+                  ? 'fail'
+                  : run.status === 'missing' || run.status === 'error'
+                    ? 'blocked'
+                    : 'fail',
             detail: run.status
           });
       } else {

@@ -26,14 +26,19 @@ function component(
           empty: '无结果',
           error: '请求失败'
         }[variant];
-  const state = variant === 'empty' || variant === 'error' ? variant : 'default';
+  const state = 'default';
   return {
     id: [mode, kind, variant].filter(Boolean).join('-'),
     template: kind,
     mode,
     label: kind + ' · ' + label,
     rule: kind + '.' + (variant ?? 'render'),
-    note: RESULT_SPECS[kind].tool + ' · ' + JSON.stringify(REGRESSION_INPUTS[kind]),
+    note:
+      variant === 'error'
+        ? '从正常结果切到调用失败，核对 502 原因并恢复原结果。'
+        : variant === 'empty'
+          ? '从正常结果切到空集合，清除成功内容，再恢复原结果。'
+          : RESULT_SPECS[kind].tool + ' · ' + JSON.stringify(REGRESSION_INPUTS[kind]),
     path: '/test?tab=lab&kind=' + kind + '&case=' + state,
     steps: [{ kind: 'component', label, ...(variant ? { variant } : {}) }]
   };
@@ -76,6 +81,180 @@ const links: readonly [string, string, string | null][] = [
 
 /** 回归清单 */
 export const INTERACTION_CASES: readonly InteractionCase[] = [
+  ...(
+    [
+      [
+        'library-browse',
+        'library',
+        '展开、收起与容量排序',
+        '核对两组文件、数量和总大小，切换排序并恢复默认顺序。'
+      ],
+      [
+        'library-search',
+        'library',
+        '按番名、文件名和集数搜索',
+        '忽略大小写与首尾空格，空匹配后清空搜索恢复两组。'
+      ],
+      [
+        'library-scan',
+        'library',
+        '扫描失败后重新扫描',
+        '首次读取失败，重扫显示有效文件和跳过目录的警告。'
+      ],
+      [
+        'library-empty',
+        'library',
+        '空目录进入下载设置',
+        '空目录显示引导，从设置入口核对下载根目录。'
+      ],
+      [
+        'library-delete',
+        'library',
+        '取消整组删除后单集删除',
+        '取消不发请求，确认时仅提交选中标识，重扫保留同组和相邻组。'
+      ],
+      [
+        'library-batch',
+        'library',
+        '整组删除与任务刷新',
+        '核对确认清单和关联任务提醒，提交全部目标标识并刷新队列与目录。'
+      ],
+      [
+        'library-denied',
+        'library',
+        '删除失败后保留文件',
+        '模拟文件被占用，显示真实错误并重扫，文件仍可操作。'
+      ],
+      ['library-limit', 'library', '超出批量删除上限', '501 个文件时禁用永久删除，取消仍可用。'],
+      [
+        'player-episodes',
+        'player',
+        '合集内切换与跨任务选集',
+        '排除未完成和其他番剧，检查文件优先顺序、上下集边界和倍速保持。'
+      ],
+      [
+        'player-resume',
+        'player',
+        '从资源页续播下载任务',
+        '在队列定位进度后关闭，从本地资源重开同文件，核对时间并从头播放。'
+      ],
+      [
+        'player-bounds',
+        'player',
+        '片头片尾与进度隔离',
+        '检查片头不足 3 秒、片尾剩余 3 秒清除进度，切集不会串用进度。'
+      ],
+      [
+        'player-keys',
+        'player',
+        '键盘控制与退出',
+        '实际播放、暂停、前后跳转 10 秒、片头限位，Esc 退出并释放视频源。'
+      ],
+      [
+        'player-subtitle',
+        'player',
+        '字幕失败后重新加载',
+        '错误字幕提示可关闭，重新加载 SRT 验证字幕内容与显示状态，切集清空。'
+      ],
+      [
+        'player-failure',
+        'player',
+        '媒体加载失败后切集',
+        '首集返回不可解码内容，显示提示并隐藏错误画面，下一集能正常解码。'
+      ],
+      [
+        'player-missing',
+        'player',
+        '任务文件丢失后重开',
+        '读取文件列表失败时禁用字幕并显示原因，关闭重开后恢复播放。'
+      ]
+    ] as const
+  ).map(([action, page, label, note]): InteractionCase => ({
+    id: 'local-' + action,
+    page,
+    template: page,
+    path: '/',
+    label,
+    note,
+    steps: [{ kind: 'media', action, label }]
+  })),
+  ...(
+    [
+      [
+        'queue',
+        'downloads',
+        '/',
+        '暂停与继续第二个任务',
+        '校验 releaseId、刷新列表并保持相邻任务仍在下载。'
+      ],
+      [
+        'rule',
+        'subscriptions',
+        '/',
+        '修改追番关键词',
+        '保存作品 502 的新关键词并重开核对，下载范围不变。'
+      ],
+      ['form-custom', 'forms', '/', '自定义填表与导出', '改题、增删、撤回、返回保留、生成分享图。'],
+      [
+        'form-presets',
+        'forms',
+        '/',
+        '固定题目和分页换片',
+        '三个预设只允许选片，确认动画漫画隔离及失败重试。'
+      ],
+      ['chat', 'chat', '/', '中止后继续对话', '隔离事件流校验两次输入与中止请求都属于同一会话。'],
+      [
+        'tools',
+        'tools',
+        '/tools',
+        '工具目录切换与权限',
+        '目录完整，选择下载管理再切回作品搜索，详情与读写权限跟随选择。'
+      ],
+      [
+        'tools-retry',
+        'tools',
+        '/tools',
+        '目录加载失败后重试',
+        '首次读取返回 503 时无残留详情，重新加载恢复本机目录。'
+      ],
+      [
+        'agent',
+        'agent',
+        '/agent',
+        '提示词与工具面板切换',
+        '切换到工具展示对应 API 和结果，切回提示词后恢复原分段。'
+      ],
+      [
+        'sample-retry',
+        'workbench',
+        '/test?tab=lab&kind=subject_search',
+        '请求失败后恢复',
+        '模拟 503 保留原预览，重试后只显示新响应的目标作品。'
+      ],
+      [
+        'sample-reset',
+        'workbench',
+        '/test?tab=lab&kind=subject_search',
+        '重置与迟到响应',
+        '重置后旧请求不得覆盖本地样本，来源和作品链接保持一致。'
+      ],
+      [
+        'release',
+        'resources',
+        '/test?tab=template&template=release-rows',
+        '资源版本展开再收起',
+        '首两条不变，展开出现不同版本，再收起恢复原顺序。'
+      ]
+    ] as const
+  ).map(([action, page, path, label, note]): InteractionCase => ({
+    id: 'local-' + action,
+    page,
+    template: page,
+    path,
+    label,
+    note,
+    steps: [{ kind: 'journey', action, label }]
+  })),
   ...links.map(([template, selector, href]): InteractionCase => ({
     template,
     id: 'link-' + template,
@@ -105,14 +284,16 @@ export const INTERACTION_CASES: readonly InteractionCase[] = [
   },
   ...Object.keys(REGRESSION_INPUTS).flatMap(key => [
     component(key as ToolResultKind, 'replay'),
-    component(key as ToolResultKind, 'live')
+    component(key as ToolResultKind, 'live'),
+    component(key as ToolResultKind, 'replay', 'error'),
+    ...(['subject_details', 'episode_details', 'person_details', 'character_details'].includes(key)
+      ? []
+      : [component(key as ToolResultKind, 'replay', 'empty')])
   ]),
   component('subject_search', 'replay', 'four'),
   component('subject_search', 'replay', 'five'),
-  component('subject_search', 'replay', 'empty'),
-  component('subject_search', 'replay', 'error'),
   component('subject_comments', 'replay', 'fallback'),
-  ...[1440, 860].map((width): InteractionCase => ({
+  ...[1440, 960].map((width): InteractionCase => ({
     id: 'comment-toggle-' + width,
     template: 'comment-cards',
     width,
@@ -183,6 +364,7 @@ export const INTERACTION_CASES: readonly InteractionCase[] = [
     label: '模板切换',
     path: '/test?tab=template&template=tiles',
     steps: [
+      { kind: 'click', selector: '[data-test-navigation]', label: '展开模板导航' },
       {
         kind: 'click',
         selector: '[data-lab-template="character-groups"]',

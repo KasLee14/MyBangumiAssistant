@@ -24,7 +24,7 @@ const CHECK_ORDER: readonly RegressionCheckView['kind'][] = ['assertion', 'visua
 const SOURCE_ORDER: readonly RegressionSource[] = ['sample', 'replay', 'live', 'flow'];
 
 /** 模块排序：模板、组件、用户流程 */
-const MODULE_ORDER: readonly RegressionModuleKind[] = ['template', 'component', 'flow'];
+const MODULE_ORDER: readonly RegressionModuleKind[] = ['template', 'component', 'page', 'flow'];
 
 /** 场景中文名覆盖：键是 `<模块类别>:<模块键>:<场景键>` */
 const SCENE_LABEL: Readonly<Record<string, string>> = {
@@ -118,8 +118,8 @@ const CHECK_COPY: Readonly<
       }
     ]
   },
-  'comment-toggle-860#interaction': {
-    title: '长评展开与收起（860px）',
+  'comment-toggle-960#interaction': {
+    title: '长评展开与收起（960px）',
     steps: [
       {
         action: '展示两条长评和一条短评',
@@ -289,6 +289,7 @@ function interactionTitle(item: InteractionCase): string {
 
 /** 回放与真实请求的断言检查项 */
 function replayCheck(item: InteractionCase): RegressionCheckView {
+  const variant = item.steps.find(step => step.kind === 'component')?.variant;
   const isLive = item.mode === 'live';
   const points = COMPONENT_POINTS[item.template as ToolResultKind] ?? [];
   return {
@@ -297,12 +298,15 @@ function replayCheck(item: InteractionCase): RegressionCheckView {
     title: copyOf(item.id, 'assertion', isLive ? '核对真实请求返回内容' : '核对样本展示结果'),
     source: isLive ? 'live' : 'replay',
     caseId: item.id,
-    steps: [
-      {
-        action: isLive ? '发起真实请求' : '加载固定样本',
-        points: [...points, ...(isLive ? ['真实返回的实体 ID 与请求一致'] : [])]
-      }
-    ]
+    steps:
+      variant === 'empty' || variant === 'error'
+        ? [{ action: labelOf(item), points: [item.note] }]
+        : [
+            {
+              action: isLive ? '发起真实请求' : '加载固定样本',
+              points: [...points, ...(isLive ? ['真实返回的实体 ID 与请求一致'] : [])]
+            }
+          ]
   };
 }
 
@@ -399,7 +403,7 @@ function addVisual(
     label: def.label,
     note: def.note,
     sources: ['sample'],
-    args: {},
+    args: { case: def.case, ...(def.payload === undefined ? {} : { payload: def.payload }) },
     ...(sceneCaseId === undefined ? {} : { sceneCaseId })
   });
   if ((def.assert ?? []).length > 0) attach(draft, visualAssertCheck(def));
@@ -413,6 +417,16 @@ function addInteraction(
   hasImage: (caseId: string) => boolean
 ): void {
   const sceneCaseId = hasImage(item.id) ? item.id : undefined;
+  if (item.page) {
+    const draft = draftOf(drafts, 'page', item.page, item.id, {
+      label: item.label,
+      note: item.note,
+      sources: ['sample'],
+      args: { path: item.path }
+    });
+    attach(draft, interactionCheck(item));
+    return;
+  }
   if (item.mode === 'flow') {
     const draft = draftOf(drafts, 'flow', item.id, item.id, {
       label: item.label,
@@ -436,7 +450,7 @@ function addInteraction(
       label,
       note: item.note,
       sources: [item.mode],
-      args: {},
+      args: { variant: variant ?? 'default' },
       ...(sceneCaseId === undefined ? {} : { sceneCaseId })
     });
     attach(draft, replayCheck(item));
@@ -560,6 +574,11 @@ export function auditScenarios({ scenarios, templates }: ScenarioAuditInput): Sc
       issues.push({ kind: 'duplicate-id', detail: '场景 ID 重复：' + scene.id });
     }
     seenScene.add(scene.id);
+    if (
+      scene.moduleKind === 'page' &&
+      !INTERACTION_CASES.some(item => item.page === scene.moduleKey)
+    )
+      issues.push({ kind: 'unknown-module', detail: '未知页面：' + scene.moduleKey });
     if (scene.moduleKind === 'component' && !components.has(scene.moduleKey)) {
       issues.push({
         kind: 'unknown-module',

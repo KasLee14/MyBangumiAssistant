@@ -1,10 +1,16 @@
 {
+  "page": "/test",
+  "adapter": "bangumi/scripts/regression.mjs",
+  "inventory": "bangumi/src/utils/web/regression/inventory.ts",
+  "pending": {},
+  "identity": "对象类别:对象键:场景键，检查项为原始用例 ID#检查类型",
   "name": "BGM Assistant",
   "start": "npm run dev -- --web --no-open",
   "check": "npm run check",
   "audit": "npm run regression:audit",
   "regression": "npm run regression -- --origin http://127.0.0.1:5173",
   "full": "npm run regression -- --full --origin http://127.0.0.1:5173",
+  "localInteractions": "npm run regression -- --interaction-only --origin http://127.0.0.1:5173",
   "generate": "node web/tools/template-case-candidates.mjs <template>",
   "notes": "完整模式访问上游并消耗模型额度，默认只执行本地交互、样本和相关视觉用例。基线由用户批准。",
   "templates": {
@@ -35,8 +41,13 @@
     "subject_search.error",
     "subject_comments.fallback",
     "comment-toggle-1440",
-    "comment-toggle-860",
+    "comment-toggle-960",
     "template-switch",
-    "tiles-link-second"
+    "tiles-link-second",
+    "forms.custom",
+    "forms.presets",
+    "player.resume",
+    "library.delete",
+    "library.batch"
   ]
 }

@@ -10,7 +10,11 @@ import { createBrowser } from '../browser.js';
 import { DOM } from '../dom.js';
 import { INTERACTION_CASES } from './cases.js';
 import { isolate, Journey } from './flow.js';
+import { formJourney } from './forms.js';
 import { record } from './history.js';
+import { homeJourney, prepareHome } from './home.js';
+import { localJourney, prepareLocal } from './local.js';
+import { mediaJourney } from './media.js';
 import { commentState, componentState } from './scenarios.js';
 import type {
   InteractionCase,
@@ -42,6 +46,14 @@ async function runStep(
       detail,
       ms: Date.now() - startedAt
     });
+    if (step.kind === 'media') return pass(await mediaJourney(page, step.action));
+    if (step.kind === 'journey') {
+      if (step.action === 'form-custom' || step.action === 'form-presets')
+        return pass(await formJourney(page, step.action));
+      if (step.action === 'queue' || step.action === 'rule' || step.action === 'chat')
+        return pass(await homeJourney(page, step.action));
+      return pass(await localJourney(page, step.action));
+    }
     if (step.kind === 'component') return pass(await componentState(page, live, step.variant));
     if (step.kind === 'turn') return pass(await journey.send(page, step));
     if (step.kind === 'comment') return pass(await commentState(page, step.expanded));
@@ -140,18 +152,40 @@ export async function runInteractionCase(
         { name: 'bgm_web_token', value: options.token, url: options.origin }
       ]);
     }
+    if (def.mode !== 'live' && def.mode !== 'flow') {
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === options.origin) return route.continue();
+        if (route.request().resourceType() === 'image')
+          return route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="112"><rect width="80" height="112" fill="#ebe8eb"/></svg>'
+          });
+        if (route.request().isNavigationRequest() && url.hostname === 'bgm.tv')
+          return route.fulfill({ body: 'ok' });
+        return route.abort();
+      });
+    }
     const page = await context.newPage();
+    if (def.page && def.path === '/')
+      await prepareHome(
+        page,
+        def.steps.some(step => step.kind === 'media')
+      );
+    if (def.id === 'local-tools-retry') await prepareLocal(page);
     page.setDefaultTimeout(options.timeoutMs);
     const journey = new Journey();
     if (def.mode === 'flow') release = await isolate(page);
     await page.goto(`${options.origin}${def.path}`, { waitUntil: 'domcontentloaded' });
     await page
       .locator(
-        def.mode === 'flow'
-          ? '#composer-input'
-          : def.mode === 'live' || def.mode === 'replay'
-            ? DOM.preview
-            : DOM.templatePreview
+        def.page
+          ? 'body'
+          : def.mode === 'flow'
+            ? '#composer-input'
+            : def.mode === 'live' || def.mode === 'replay'
+              ? DOM.preview
+              : DOM.templatePreview
       )
       .waitFor({ state: 'visible', timeout: options.timeoutMs });
 

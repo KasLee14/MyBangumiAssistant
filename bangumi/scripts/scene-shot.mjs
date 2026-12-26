@@ -27,6 +27,9 @@ const FLOW_KINDS = {
 
 /** 用例对应的本地预览页 */
 function pagePathOf(item) {
+  const variant = item.steps.find(step => step.kind === 'component')?.variant;
+  if (variant === 'empty' || variant === 'error')
+    return item.path.replace('case=default', 'case=' + variant);
   if (item.mode !== 'flow') return item.path;
   const turn = item.steps.find(step => step.kind === 'turn');
   const kind = FLOW_KINDS[turn?.goal] ?? 'subject_search';
@@ -39,7 +42,7 @@ function selectorOf(item) {
 }
 
 const pending = INTERACTION_CASES.filter(
-  item => (only === '' || item.id.startsWith(only)) && (force || !hasScene(item.id))
+  item => !item.page && (only === '' || item.id.startsWith(only)) && (force || !hasScene(item.id))
 );
 console.log('待截取', pending.length, '共', INTERACTION_CASES.length, '目标', origin);
 if (!pending.length) process.exit(0);
