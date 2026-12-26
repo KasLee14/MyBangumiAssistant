@@ -11,6 +11,7 @@ import { Provider } from 'react-redux';
 import { AppRouter } from './router';
 import { store } from './store';
 
+import '@noir/ui/style.css';
 import './styles/base/color/bgm.css';
 import './styles/base/color/app.css';
 import './styles/base/typography/typography.css';
@@ -22,7 +23,6 @@ import './styles/base/interaction/interaction.css';
 import './styles/common.css';
 import './components/hoverCard/hoverCard.css';
 import './components/branchMenu/branchMenu.css';
-import './components/segment/segment.css';
 import './page/mainPage/styles/frame.css';
 import './page/mainPage/styles/launch.css';
 import './page/mainPage/styles/meEntry.css';

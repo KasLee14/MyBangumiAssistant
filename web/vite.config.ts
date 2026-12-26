@@ -51,6 +51,8 @@ function schemaPlugin(
 }
 
 export default defineConfig({
+  /** 本地发布包更新时直接读取模块，避免沿用旧的组件导出。 */
+  optimizeDeps: { exclude: ['@noir/ui'], include: ['@noir/ui > lucide-react'] },
   plugins: [
     react(),
     schemaPlugin(
