@@ -127,6 +127,22 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.downloadPause, handleDownloadPause],
   [API_PATHS.downloadResume, handleDownloadResume],
   [API_PATHS.downloadRetry, handleDownloadRetry],
+  [API_PATHS.libraryScan, ({ sessions }) => sessions.services.scanLibrary()],
+  [
+    API_PATHS.libraryReveal,
+    ({ sessions }, body) =>
+      sessions.services.revealLibraryVideo(
+        textValue(objectValue(body, '打开所在文件夹').id, '文件标识', 64)
+      )
+  ],
+  [
+    API_PATHS.libraryDelete,
+    ({ sessions }, body) =>
+      sessions.services.deleteLibraryVideos(
+        textList(objectValue(body, '删除视频').ids, '文件标识', 64)
+      )
+  ],
+  [API_PATHS.downloadVideos, handleDownloadVideos],
   [API_PATHS.downloadReveal, handleDownloadReveal],
   [API_PATHS.downloadRemove, handleDownloadRemove],
   [API_PATHS.evalRun, handleEvalRun],
@@ -565,6 +581,11 @@ async function handleDownloadRetry(
 ): Promise<DownloadAddView> {
   const payload = objectValue(body, '重试任务');
   return await sessions.services.retryDownload(textValue(payload.releaseId, '资源 ID', 120));
+}
+
+async function handleDownloadVideos({ sessions }: ApiContext, body: unknown): Promise<unknown> {
+  const payload = objectValue(body, '本地播放');
+  return sessions.services.downloadVideos(textValue(payload.releaseId, '资源 ID', 120));
 }
 
 /** 在文件管理器里定位保存目录。 */

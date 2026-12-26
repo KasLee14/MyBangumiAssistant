@@ -7,7 +7,8 @@
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,6 +16,8 @@ import { test } from 'node:test';
 import {
   configFromRule,
   DownloadsService,
+  LocalLibrary,
+  writeRecords,
   flattenCandidates,
   infoHashOfMagnet,
   infoHashOfTorrent,
@@ -24,6 +27,9 @@ import {
   readRecords
 } from '../dist/src/utils/downloads/index.js';
 import { QbClient } from '../dist/src/utils/qbittorrent/index.js';
+
+import { localVideos } from '../dist/src/utils/downloads/videos.js';
+import { streamVideo } from '../dist/src/utils/web/video-stream.js';
 
 /** 造一个 bencode 种子 */
 function torrentFor(name) {
@@ -757,7 +763,165 @@ test('保存目录不在下载根目录内时只回路径不打开', async () =>
   }
 });
 
-test('移出已完成任务时删 qB 任务但保留文件', async () => {
+test('本地资源跨目录按番剧归组，跳过未完成、临时文件与目录链接',async()=>{
+ const box=sandbox(resourcesOf([]));
+ try{
+  const root=join(box.agentDir,'downloads');
+  const folder=join(root,'动画');
+  const other=join(root,'自定义');
+  mkdirSync(folder,{recursive:true});
+  mkdirSync(other);
+  for(const name of ['02.mp4','10.mkv','11.mp4','01.srt','正在下载.mkv.!qB'])writeFileSync(join(folder,name),'video');
+  writeFileSync(join(other,'第1集.mkv'),'video');
+  writeFileSync(join(root,'空.mp4'),'');
+  for(const name of ['[A] 作品 - 01 [1080p].mkv','[B] 作品 - 02 [1080p].mkv'])writeFileSync(join(root,name),'video');
+  symlinkSync(box.agentDir,join(root,'越界'),'junction');
+  const task={bgmId:42,title:'我的动画',savePath:folder,status:'completed',image:'https://lain.bgm.tv/cover.jpg'};
+  writeRecords(box.agentDir,[
+    {...task,releaseId:'r2',episodeNumber:2,torrentName:'02.mp4'},
+    {...task,releaseId:'r1',episodeNumber:1,torrentName:'第1集.mkv',savePath:other},
+    {...task,releaseId:'r11',episodeNumber:11,torrentName:'11.mp4',status:'paused'}
+  ]);
+  const library=new LocalLibrary(box.agentDir);
+  const {series,warning}=await library.scan();
+  assert.equal(warning,null);
+  assert.equal(series.length,2);
+  const show=series.find(item=>item.title===task.title);
+  assert.equal(show.image,task.image);
+  assert.deepEqual(show.videos.map(item=>item.label),['第 1 集','第 2 集','第 10 集']);
+  const file=show.videos[1];
+  assert.equal((await library.source(file.id)).path,join(folder,'02.mp4'));
+  const opened=[];
+  const reveal=path=>{opened.push(path);return {opened:true,message:null};};
+  assert.equal((await library.reveal(file.id,reveal)).opened,true);
+  await assert.rejects(library.reveal('../secret.mp4',reveal));
+  assert.deepEqual(opened,[folder]);
+  assert.equal(file.progressKey,'r2.'+(await box.service.videos('r2'))[0].id);
+  assert.equal(JSON.stringify(series).includes(box.agentDir),false);
+  const loose=series.find(item=>item.title==='作品');
+  assert.equal(loose.videos.length,2);
+  await assert.rejects(library.remove([file.id,loose.videos[0].id],()=>null));
+  await assert.rejects(library.source('../secret.mp4'));
+  assert.ok(existsSync(join(folder,'02.mp4')));
+ }finally{box.close();}
+});
+
+test('本地文件替换或切换下载根后禁止旧标识播放与删除',async()=>{
+ const box=sandbox(resourcesOf([]));
+ try{
+  const root=join(box.agentDir,'downloads');
+  mkdirSync(root,{recursive:true});
+  const path=join(root,'01.mp4');
+  writeFileSync(path,'first');
+  const library=new LocalLibrary(box.agentDir);
+  const first=(await library.scan()).series[0].videos[0];
+  writeFileSync(path,'new version');
+  await assert.rejects(library.source(first.id));
+  assert.equal((await library.remove([first.id],()=>null)).deleted,0);
+  const second=(await library.scan()).series[0].videos[0];
+  const next=join(box.agentDir,'next');
+  mkdirSync(next);
+  writeFileSync(join(box.agentDir,'bgm-download-settings.json'),JSON.stringify({settings:{downloadRoot:next}}));
+  await assert.rejects(library.source(second.id));
+  assert.equal((await library.remove([second.id],()=>null)).deleted,0);
+  assert.deepEqual((await library.scan()).series,[]);
+  assert.ok(existsSync(path));
+ }finally{box.close();}
+});
+
+test('本地合集逐集删除保留字幕和目录，最后一个视频删除后才移出任务',async()=>{
+ const box=sandbox(resourcesOf([]));
+ try{
+  const root=join(box.agentDir,'downloads');
+  const dir=join(root,'合集');
+  mkdirSync(dir,{recursive:true});
+  for(const name of ['1.mkv','2.mkv','3.mkv','1.ass'])writeFileSync(join(dir,name),'content');
+  writeRecords(box.agentDir,[{bgmId:1,releaseId:'batch',savePath:root,status:'completed',title:'合集',torrentName:'合集'}]);
+  const library=new LocalLibrary(box.agentDir);
+  const files=(await library.scan()).series[0].videos;
+  const removed=[];
+  const removeTask=async id=>{removed.push(id);return null;};
+  assert.equal((await library.remove([files[0].id],removeTask)).deleted,1);
+  assert.deepEqual(removed,[]);
+  assert.equal(existsSync(join(dir,'1.mkv')),false);
+  assert.ok(existsSync(join(dir,'2.mkv')));
+  assert.equal((await library.remove(files.slice(1).map(file=>file.id),removeTask)).deleted,2);
+  assert.deepEqual(removed,['batch']);
+  assert.ok(existsSync(join(dir,'1.ass')));
+  assert.deepEqual((await library.scan()).series,[]);
+ }finally{box.close();}
+});
+
+test('本地播放只接受已完成任务的文件标识，移出后立即失效', async () => {
+  const box = sandbox(resourcesOf([{slug:'a',name:'A',items:[releaseOf('video',1,'A')]}]));
+  try {
+    const {record} = await box.service.addManual(40,'video',{title:'测试番'});
+    await assert.rejects(box.service.videos('video'), /下载完成/);
+    const torrent = box.qb.torrents.find(item => item.hash === record.infoHash);
+    Object.assign(torrent,{state:'uploading',progress:1,name:'第1集.mkv'});
+    await box.service.view();
+    await assert.rejects(box.service.videos('video'),/没有找到/);
+    writeFileSync(join(record.savePath,torrent.name),'0123456789');
+    const [entry] = await box.service.videos('video');
+    assert.deepEqual(Object.keys(entry).sort(),['id','name']);
+    assert.equal(entry.name,torrent.name);
+    assert.equal((await box.service.videoSource('video',entry.id)).mime,'video/x-matroska');
+    await assert.rejects(box.service.videoSource('video','../bad.mp4'));
+    await box.service.remove('video',false);
+    await assert.rejects(box.service.videoSource('video',entry.id));
+  } finally {
+    box.close();
+  }
+});
+
+test('合集按自然顺序列视频，不读相邻任务、越界路径或链接目录',async () => {
+  const root = mkdtempSync(join(tmpdir(),'bgm-files-'));
+  try {
+    const dir = join(root,'合集');
+    mkdirSync(dir);
+    const outside = join(root,'其他任务');
+    mkdirSync(outside);
+    writeFileSync(join(outside,'秘密.mp4'),'private');
+    symlinkSync(outside,join(dir,'引用'),'junction');
+    for (const name of ['10.mkv','2.MP4','1.webm','1.txt','3.mp4.!qB']) writeFileSync(join(dir,name),'video');
+    const record = {status:'completed',torrentName:'合集',savePath:root};
+    assert.deepEqual((await localVideos(root,record)).map(f=>f.name),['1.webm','2.MP4','10.mkv']);
+    for(const name of ['.','..','../合集','引用','C:bad.mp4']) {
+      await assert.rejects(localVideos(root,{...record,torrentName:name}));
+    }
+    await assert.rejects(localVideos(dir,record));
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test('视频流支持整段、拖动、末尾、探测与越界响应',async () => {
+  const root=mkdtempSync(join(tmpdir(),'bgm-stream-'));
+  const path=join(root,'test.mp4');
+  writeFileSync(path,'0123456789');
+  const server=createServer((req,res)=>{void streamVideo(req,res,{path,mime:'video/mp4'});});
+  try {
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const url='http://127.0.0.1:'+server.address().port;
+    const head=await fetch(url,{method:'HEAD'});
+    assert.equal(head.headers.get('accept-ranges'),'bytes');
+    assert.equal(head.headers.get('content-length'),'10');
+    assert.equal(await head.text(),'');
+    assert.equal(await (await fetch(url)).text(),'0123456789');
+    for (const [range,expected,contentRange] of [['bytes=2-4','234','2-4'],['bytes=7-','789','7-9'],['bytes=-2','89','8-9'],['bytes=8-90','89','8-9']]) {
+      const response=await fetch(url,{headers:{range}});
+      assert.equal(response.status,206);
+      assert.equal(response.headers.get('content-range'),'bytes '+contentRange+'/10');
+      assert.equal(await response.text(),expected);
+    }
+    for(const range of ['bytes=10-','bytes=-0','bytes=3-2','bytes=0-2,5-7']){
+      const response=await fetch(url,{headers:{range}});
+      assert.equal(response.status,416);
+      assert.equal(response.headers.get('content-range'),'bytes */10');
+      await response.text();
+    }
+  } finally { server.close(); rmSync(root,{recursive:true,force:true}); }
+});
+
+test('移出已完成任务时删 qB 任务但保留文件' , async () => {
   const box = sandbox(
     resourcesOf([{ slug: 'a', name: 'A', items: [releaseOf('rel_done', 1, 'A')] }])
   );

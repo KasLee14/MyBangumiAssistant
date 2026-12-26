@@ -8,7 +8,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   // 用户的出口 IP / UA。收成 Bangumi 域名后 `SubjectCards` / `Gallery` 的封面照常显示，
   // 其它图床会被 `payload.ts` 的 `readImage` 丢弃并回落成「无封面」。
   'content-security-policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lain.bgm.tv https://bgm.tv https://*.bgm.tv https://bangumi.tv https://*.bangumi.tv; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lain.bgm.tv https://bgm.tv https://*.bgm.tv https://bangumi.tv https://*.bangumi.tv; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'cross-origin-opener-policy': 'same-origin'

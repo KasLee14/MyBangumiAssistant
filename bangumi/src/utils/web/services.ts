@@ -22,6 +22,9 @@ import type {
   DownloadSettingsView,
   DownloadsView,
   DownloadTaskView,
+  DownloadVideo,
+  LibraryDeleteResult,
+  LibraryView,
   ModelOptionView,
   ModelsView,
   MyCollectionsView,
@@ -45,6 +48,7 @@ import { AgeService } from '../age/index.js';
 import {
   clearIgnored,
   DownloadsService,
+  LocalLibrary,
   publicSubscription,
   type SubscriptionStore
 } from '../downloads/index.js';
@@ -98,6 +102,7 @@ export class WebServices {
   private readonly modelRuntime: ModelRuntime;
   private readonly agentDir: string;
   private readonly onSubscriptionsChanged: ((items: SubscriptionItem[]) => void) | undefined;
+  private readonly library: LocalLibrary;
   private readonly downloadsService: DownloadsService;
   private readonly ageService = new AgeService();
   private disposed = false;
@@ -111,6 +116,7 @@ export class WebServices {
       write: items => writeSubscriptions(this.agentDir, items),
       notify: () => this.notifySubscriptions()
     };
+    this.library = new LocalLibrary(this.agentDir);
     this.downloadsService = new DownloadsService({ agentDir: this.agentDir, store });
     this.downloadsService.start();
   }
@@ -247,6 +253,34 @@ export class WebServices {
   /** 重试一条失败任务。 */
   retryDownload(releaseId: string): Promise<DownloadAddView> {
     return this.downloadsService.retry(releaseId);
+  }
+
+  scanLibrary(): Promise<LibraryView> {
+    return this.library.scan();
+  }
+
+  librarySource(id: string): Promise<{ path: string; mime: string }> {
+    return this.library.source(id);
+  }
+
+  revealLibraryVideo(id: string): Promise<{ opened: boolean; message: string | null }> {
+    return this.library.reveal(id);
+  }
+
+  deleteLibraryVideos(ids: string[]): Promise<LibraryDeleteResult> {
+    return this.library.remove(
+      ids,
+      async id => (await this.downloadsService.remove(id, false)).message
+    );
+  }
+
+  /** 列出可播放的视频。 */
+  downloadVideos(releaseId: string): Promise<DownloadVideo[]> {
+    return this.downloadsService.videos(releaseId);
+  }
+
+  videoSource(releaseId: string, id: string): Promise<{ path: string; mime: string }> {
+    return this.downloadsService.videoSource(releaseId, id);
   }
 
   /** 在文件管理器里定位保存目录。 */

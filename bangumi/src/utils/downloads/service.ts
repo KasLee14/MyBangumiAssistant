@@ -18,6 +18,7 @@ import type {
   DownloadSettingsView,
   DownloadsView,
   DownloadTaskView,
+  DownloadVideo,
   ResourceListView,
   SubscriptionCheckView,
   SubscriptionDownloadConfig,
@@ -66,6 +67,7 @@ import type {
   QbGateway,
   SubscriptionStore
 } from './types.js';
+import { localVideos } from './videos.js';
 
 /** 设置文件名；只用来判断是否配置过 */
 const SETTINGS_FILE = 'bgm-download-settings.json';
@@ -499,6 +501,26 @@ export class DownloadsService {
     ignoreRelease(this.agentDir, record.bgmId, releaseId);
     this.store.notify();
     return { removed: true, removedTask, message };
+  }
+
+  /** 列出当前任务的视频，不返回路径 */
+  async videos(releaseId: string): Promise<DownloadVideo[]> {
+    const files = await localVideos(
+      readDownloadSettings(this.agentDir).downloadRoot,
+      this.requireRecord(releaseId)
+    );
+    return files.map(({ id, name }) => ({ id, name }));
+  }
+
+  /** 每次取流重新核对记录、目录和文件标识 */
+  async videoSource(releaseId: string, id: string): Promise<{ path: string; mime: string }> {
+    const files = await localVideos(
+      readDownloadSettings(this.agentDir).downloadRoot,
+      this.requireRecord(releaseId)
+    );
+    const file = files.find(item => item.id === id);
+    if (!file) throw new AppError('INVALID_INPUT', '视频已移除，请重新选择。');
+    return file;
   }
 
   /** 在文件管理器里定位一条任务的保存目录 */

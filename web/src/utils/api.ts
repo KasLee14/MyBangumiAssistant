@@ -38,6 +38,9 @@ import type {
   DownloadsView,
   DownloadTaskPayload,
   DownloadTaskView,
+  DownloadVideo,
+  LibraryDeleteResult,
+  LibraryView,
   ModelPayload,
   ModelsView,
   MyCollectionsView,
@@ -110,6 +113,42 @@ async function get<T>(path: string): Promise<T> {
 async function failure(response: Response): Promise<Error> {
   const info = (await response.json().catch(() => null)) as ApiErrorView | null;
   return new Error(info?.message ?? `请求失败（HTTP ${response.status}）。`);
+}
+
+/** 扫描当前下载根目录 */
+export function scanLibrary(signal: AbortSignal): Promise<LibraryView> {
+  return post<null, LibraryView>(API_PATHS.libraryScan, null, signal);
+}
+
+/** 打开扫描到的视频所在目录 */
+export function revealLibraryVideo(
+  id: string
+): Promise<{ opened: boolean; message: string | null }> {
+  return post(API_PATHS.libraryReveal, { id });
+}
+
+/** 删除确认过的本地视频 */
+export function deleteLibraryVideos(ids: string[]): Promise<LibraryDeleteResult> {
+  return post<{ ids: string[] }, LibraryDeleteResult>(API_PATHS.libraryDelete, { ids });
+}
+
+/** 生成资源库视频地址 */
+export function libraryUrl(id: string): string {
+  return API_PATHS.libraryStream + '?' + new URLSearchParams({ id }).toString();
+}
+
+/** 列出已完成任务中的视频 */
+export function downloadVideos(releaseId: string, signal: AbortSignal): Promise<DownloadVideo[]> {
+  return post<DownloadTaskPayload, DownloadVideo[]>(
+    API_PATHS.downloadVideos,
+    { releaseId },
+    signal
+  );
+}
+
+/** 生成同源媒体地址 */
+export function videoUrl(releaseId: string, id: string): string {
+  return API_PATHS.downloadStream + '?' + new URLSearchParams({ releaseId, id }).toString();
 }
 
 /** 提交一条输入并带上追问开关 */

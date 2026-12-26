@@ -15,6 +15,8 @@
 | `bangumi/src/utils/downloads/dedupe.ts` | 磁力与种子 Info Hash、Base32 归一、`hashSetOf` | 改种子级去重 |
 | `bangumi/src/utils/downloads/ignored.ts` | `bgm-download-ignored.json` 读写：`ignoreRelease` / `ignoredIdsOf` / `clearIgnored`；上限 500 条按加入时间淘汰 | 改已移出资源的记录或自动检查的跳过范围 |
 | `bangumi/src/utils/downloads/records.ts` | `bgm-download-records.json` 读写与按 `releaseId` 覆盖、删除；带 `image` / `resolution` / `size` / `failureStage` | 改记录格式或上限 |
+| `bangumi/src/utils/downloads/library.ts` | `LocalLibrary` 扫描当前下载目录并缓存文件标识，按任务、一级目录和散集标题归组，播放、打开所在文件夹与删除前复查真实路径、文件身份和任务状态 | 改本地资源扫描、排序与删除 |
+| `bangumi/src/utils/downloads/videos.ts` | `localVideos` 按已完成记录的任务名定位单文件或同名合集，校验下载根、真实路径和文件类型，忽略链接、空文件与相邻任务，按数字自然排序 | 改可播放格式、文件标识或目录边界 |
 | `bangumi/src/utils/downloads/reveal.ts` | 在系统文件管理器里定位保存目录；只打开已存在目录 | 改打开目录的方式 |
 | `bangumi/src/utils/downloads/scheduler.ts` | 启动检查与定时检查，关闭时清理定时器 | 改检查节奏 |
 | `bangumi/src/utils/downloads/service.ts` | `DownloadsService`：订阅新增/改规则/立即检查/手动刷新/单条检查/**未订阅的手动下载**/**资源列表**/**暂停/继续/重试/移出/定位目录**/进度同步/调度 | 改整条下载链路 |
@@ -64,6 +66,10 @@
 - **为什么**：只删记录会让 qB 任务在后台继续跑，界面以为停了；不记忽略，开启自动下载的订阅下一轮就把同一集加回来。
 - **后果**：忽略表按 500 条上限淘汰；手动重新下载不受忽略表限制。
 
+**9. 本地资源只对当前下载目录生效。**
+
+最多扫描 10 层子目录、30000 个条目，跳过链接、临时文件、空文件及已知未完成的任务。最多一次删除同组 500 个已确认的视频，逐个检查并删除，保留目录和非视频文件。移出最后一个视频对应的下载任务时向 qB 传 `deleteFiles=false`，不让下载器再次删除其他文件。
+
 ## 边界
 
-不覆盖：qB HTTP 细节（[qbittorrent](../qbittorrent/index.md)）；订阅文件读写与 HTTP 命令（[web](../web/index.md)）；前端海报墙与进度条（`web/src/page/mainPage/`）；扫描本地文件、自动启动 qB、云盘转存与系统通知。
+不覆盖：qB HTTP 细节（[qbittorrent](../qbittorrent/index.md)）；订阅文件读写与 HTTP 命令（[web](../web/index.md)）；前端海报墙与进度条（`web/src/page/mainPage/`）；自动启动 qB、云盘转存与系统通知。

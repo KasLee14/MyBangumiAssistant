@@ -26,6 +26,7 @@ import { readJsonBody, textValue } from './http-input.js';
 import { SECURITY_HEADERS, sendJson, sendPng, sendText } from './http-response.js';
 import type { WebSessionManager } from './session-manager.js';
 import { createStaticAssets } from './static-assets.js';
+import { streamVideo } from './video-stream.js';
 
 export interface WebTerminalOptions {
   sessions: WebSessionManager;
@@ -355,6 +356,26 @@ export async function startWebTerminal(options: WebTerminalOptions): Promise<Web
           code: 'WEB_UNAUTHORIZED',
           message: '访问凭据无效，请重新打开启动时打印的地址。'
         });
+        return;
+      }
+      if (
+        (req.method === 'GET' || req.method === 'HEAD') &&
+        (url.pathname === API_PATHS.downloadStream || url.pathname === API_PATHS.libraryStream)
+      ) {
+        try {
+          const id = textValue(url.searchParams.get('id'), '视频 ID', 64);
+          const source =
+            url.pathname === API_PATHS.libraryStream
+              ? await sessions.services.librarySource(id)
+              : await sessions.services.videoSource(
+                  textValue(url.searchParams.get('releaseId'), '资源 ID', 120),
+                  id
+                );
+          await streamVideo(req, res, source);
+        } catch {
+          if (!res.headersSent && !res.destroyed) sendText(res, 404, '视频不可用。');
+          else res.destroy();
+        }
         return;
       }
       if (req.method === 'GET') {

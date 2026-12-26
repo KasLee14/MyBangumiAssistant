@@ -42,6 +42,7 @@ export {
   scopeLabel
 } from './matcher.js';
 export { readRecords, removeRecord, upsertRecord, writeRecords } from './records.js';
+export { LocalLibrary } from './library.js';
 export { DownloadScheduler } from './scheduler.js';
 export { DownloadsService, type DownloadsServiceOptions } from './service.js';
 export type {

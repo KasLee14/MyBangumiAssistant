@@ -153,6 +153,56 @@ export interface DownloadRecord {
   source: DownloadSource;
 }
 
+/** 已完成任务中的本地视频 */
+export interface DownloadVideo {
+  /** 任务内文件标识 */
+  id: string;
+  /** 视频显示名 */
+  name: string;
+}
+
+/** 下载根目录中的视频，name 为相对路径 */
+export interface LibraryVideo extends DownloadVideo {
+  /** 文件字节数 */
+  size: number;
+  /** 集号或文件标题 */
+  label: string;
+  /** 对应下载任务 */
+  releaseId: string | null;
+  /** 与任务播放共用的续播键 */
+  progressKey: string;
+}
+
+/** 一部番剧的本地文件 */
+export interface LibrarySeries {
+  /** 归组键 */
+  id: string;
+  /** 番名 */
+  title: string;
+  /** 本机记录的封面 */
+  image: string | null;
+  /** 按集数排序的文件 */
+  videos: LibraryVideo[];
+}
+
+/** 当前下载目录的扫描结果 */
+export interface LibraryView {
+  /** 当前下载目录 */
+  root: string;
+  /** 按番剧归组的视频 */
+  series: LibrarySeries[];
+  /** 跳过不可访问目录等提示 */
+  warning: string | null;
+}
+
+/** 仅删除确认过的视频 */
+export interface LibraryDeleteResult {
+  /** 已删除的文件数 */
+  deleted: number;
+  /** 未能完成的操作 */
+  message: string | null;
+}
+
 /** 下载页数据：设置、记录与活跃任务数 */
 export interface DownloadsView {
   /** 下载设置 */
