@@ -76,6 +76,8 @@ export interface ReleaseRowsTemplateProps {
   onSubscribe?: (() => void) | undefined;
   /** 复制磁力回调 */
   onCopy?: ((item: ReleaseRowItem) => void) | undefined;
+  /** 本地播放回调 */
+  onLocalPlay?: ((id: string) => void) | undefined;
   /** 提交下载回调 */
   onDownload?: ((item: ReleaseRowItem) => void) | undefined;
   /** 暂停任务回调 */

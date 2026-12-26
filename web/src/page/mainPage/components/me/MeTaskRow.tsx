@@ -4,14 +4,15 @@
  * 职责：展示一个任务的进度，并提供暂停、继续、重试、定位目录与移出。
  * 边界：动作直接走操作层，行内错误只留在本行。
  */
+import { Button, Dialog, IconButton } from '@noir/ui';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { MeIcon } from '../../../../components/icons/MeIcons';
+import { usePlayback } from '../../../../components/me/PlaybackProvider';
 import { useActions } from '../../../../store';
 import type { DownloadRecord } from '../../../../types/protocol';
 import { formatPercent, recordStatusLabel } from '../../../../utils/downloadStatus';
 import { episodeLabel, sizeLabel, toneOf } from '../../../../utils/meLibrary';
-import { Modal } from '../dialog/Modal';
 
 /** 取错误文案 */
 const messageOf = (error: unknown): string =>
@@ -32,6 +33,7 @@ export function MeTaskRow({
   busy: boolean;
   removing: boolean;
 }): ReactNode {
+  const { play } = usePlayback();
   const actions = useActions();
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -118,10 +120,16 @@ export function MeTaskRow({
         {record.error === null ? null : <small className="meMeterNote">{record.error}</small>}
       </div>
       <div className="meOps">
+        {finished ? (
+          <Button className="meAction" disabled={locked} onClick={() => play(record.releaseId)}>
+            <MeIcon name="play" size={14} />
+            播放
+          </Button>
+        ) : null}
         {record.status === 'downloading' ? (
-          <button
-            type="button"
-            className="meIconBtn"
+          <IconButton
+            variant="ghost"
+            className="meActionIcon"
             title={busy ? '正在暂停' : '暂停下载'}
             aria-label={busy ? '正在暂停' : '暂停下载'}
             disabled={locked}
@@ -131,11 +139,11 @@ export function MeTaskRow({
             }}
           >
             {busy ? <MeIcon name="loader" size={16} /> : <MeIcon name="pause" size={16} />}
-          </button>
+          </IconButton>
         ) : record.status === 'paused' ? (
-          <button
-            type="button"
-            className="meIconBtn"
+          <IconButton
+            variant="ghost"
+            className="meActionIcon"
             title={busy ? '正在继续' : '继续下载'}
             aria-label={busy ? '正在继续' : '继续下载'}
             disabled={locked}
@@ -145,11 +153,10 @@ export function MeTaskRow({
             }}
           >
             {busy ? <MeIcon name="loader" size={16} /> : <MeIcon name="play" size={16} />}
-          </button>
+          </IconButton>
         ) : record.status === 'failed' ? (
-          <button
-            type="button"
-            className="meSoftBtn"
+          <Button
+            className="meAction"
             disabled={locked}
             data-spin={busy}
             onClick={() => {
@@ -163,26 +170,26 @@ export function MeTaskRow({
           >
             <MeIcon name={busy ? 'loader' : 'retry'} size={14} />
             {busy ? '重试中' : '重试'}
-          </button>
+          </Button>
         ) : record.status === 'completed' ? (
-          <button
-            type="button"
-            className="meIconBtn"
+          <IconButton
+            variant="ghost"
+            className="meActionIcon"
             title="查看保存目录"
             aria-label="查看保存目录"
             disabled={locked}
             onClick={reveal}
           >
             <MeIcon name="folder" size={16} />
-          </button>
+          </IconButton>
         ) : (
           <span className="meWaiting" aria-label="等待 qBittorrent 建立任务">
             <MeIcon name="clock" size={15} />
           </span>
         )}
-        <button
-          type="button"
-          className="meIconBtn"
+        <IconButton
+          variant="ghost"
+          className="meActionIcon"
           data-danger="true"
           title={removing ? '正在移出' : '移出下载'}
           aria-label={removing ? '正在移出' : '移出下载'}
@@ -194,11 +201,13 @@ export function MeTaskRow({
           }}
         >
           {removing ? <MeIcon name="loader" size={16} /> : <MeIcon name="trash" size={16} />}
-        </button>
+        </IconButton>
       </div>
       {error === null ? null : <p className="meTaskError">{error}</p>}
       {confirming ? (
-        <Modal
+        <Dialog
+          open
+          className="meDialog"
           title="移出下载"
           onClose={() => {
             if (!removing) setConfirming(false);
@@ -221,16 +230,16 @@ export function MeTaskRow({
             <span>同时删除本地文件</span>
           </label>
           <div className="dlgActions dlgActionsEnd">
-            <button
+            <Button
               type="button"
-              className="dlgBtn dlgBtnGhost"
+              variant="ghost"
               disabled={removing}
               onClick={() => {
                 setConfirming(false);
               }}
             >
               取消
-            </button>
+            </Button>
             <button
               type="button"
               className="meDangerBtn"
@@ -242,7 +251,7 @@ export function MeTaskRow({
               {removing ? '移出中…' : '删除'}
             </button>
           </div>
-        </Modal>
+        </Dialog>
       ) : null}
     </div>
   );

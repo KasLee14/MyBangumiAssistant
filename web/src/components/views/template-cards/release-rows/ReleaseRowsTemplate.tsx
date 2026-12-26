@@ -17,6 +17,7 @@ function RowAction({
   item,
   task,
   disabled,
+  onLocalPlay,
   onDownload,
   onPause,
   onResume,
@@ -25,6 +26,7 @@ function RowAction({
   item: ReleaseRowItem;
   task: ReleaseTaskView | undefined;
   disabled: boolean;
+  onLocalPlay?: ((id: string) => void) | undefined;
   onDownload?: ((item: ReleaseRowItem) => void) | undefined;
   onPause?: ((id: string) => void) | undefined;
   onResume?: ((id: string) => void) | undefined;
@@ -42,6 +44,19 @@ function RowAction({
       >
         <MeIcon name="download" size={15} />
         下载
+      </button>
+    );
+  }
+  if (task.state === 'completed' && onLocalPlay) {
+    return (
+      <button
+        type="button"
+        className="vRelAction"
+        disabled={disabled}
+        onClick={() => onLocalPlay(item.id)}
+      >
+        <MeIcon name="play" size={15} />
+        播放
       </button>
     );
   }
@@ -107,6 +122,7 @@ function ReleaseRow({
   showEpisode,
   disabled,
   onCopy,
+  onLocalPlay,
   onDownload,
   onPause,
   onResume,
@@ -118,6 +134,7 @@ function ReleaseRow({
   showEpisode: boolean;
   disabled: boolean;
   onCopy?: ((item: ReleaseRowItem) => void) | undefined;
+  onLocalPlay?: ((id: string) => void) | undefined;
   onDownload?: ((item: ReleaseRowItem) => void) | undefined;
   onPause?: ((id: string) => void) | undefined;
   onResume?: ((id: string) => void) | undefined;
@@ -162,6 +179,7 @@ function ReleaseRow({
         item={item}
         task={task}
         disabled={disabled}
+        onLocalPlay={onLocalPlay}
         onDownload={onDownload}
         onPause={onPause}
         onResume={onResume}
@@ -187,6 +205,7 @@ export function ReleaseRowsTemplate({
   onPlay,
   onSubscribe,
   onCopy,
+  onLocalPlay,
   onDownload,
   onPause,
   onResume,
@@ -251,6 +270,7 @@ export function ReleaseRowsTemplate({
                 showEpisode={showEpisodeEach}
                 disabled={busyIds?.has(item.id) === true}
                 onCopy={onCopy}
+                onLocalPlay={onLocalPlay}
                 onDownload={onDownload}
                 onPause={onPause}
                 onResume={onResume}

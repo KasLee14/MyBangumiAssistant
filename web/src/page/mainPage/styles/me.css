@@ -110,17 +110,17 @@
 }
 
 /* 旋转中的图标 */
-.meIconBtn[data-spin='true'] svg {
+.meActionIcon[data-spin='true'] svg {
   animation: meSpin 0.9s linear infinite;
 }
 
 /* 旋转中的文字按钮图标 */
-.meSoftBtn[data-spin='true'] svg {
+.meAction[data-spin='true'] svg {
   animation: meSpin 0.9s linear infinite;
 }
 
 /* 危险图标按钮悬停 */
-.meIconBtn[data-danger='true']:hover:not(:disabled) {
+.meActionIcon[data-danger='true']:hover:not(:disabled) {
   background: var(--bgm-danger-soft);
   color: var(--me-warn);
 }
@@ -140,35 +140,10 @@
 }
 
 /* 下载器状态胶囊 */
-.meChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+.meChip.nr-btn {
   height: 32px;
   padding: 0 11px;
-  border: 1px solid var(--app-hairline-strong);
-  border-radius: var(--bgm-r-pill);
-  background: var(--bgm-surface);
-  color: var(--bgm-text);
   font-size: 12.5px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    border-color 170ms var(--app-ease-out),
-    color 170ms var(--app-ease-out),
-    background 170ms var(--app-ease-out);
-}
-
-/* 状态胶囊悬停 */
-.meChip:hover {
-  border-color: color-mix(in srgb, var(--bgm-primary) 34%, transparent);
-  background: var(--app-primary-veil);
-  color: var(--me-rose);
-}
-
-/* 状态胶囊里的图标 */
-.meChip svg {
-  color: var(--me-dim);
 }
 
 /* 连接状态圆点 */
@@ -242,7 +217,7 @@
 }
 
 /* 分类标签组 */
-.meTabs {
+.meTabs .nr-nav-track {
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -250,7 +225,7 @@
 }
 
 /* 单个分类标签 */
-.meTab {
+.meTabs .meTab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -283,79 +258,11 @@
   color: var(--me-rose);
 }
 
-/* 滑动下划线 */
-.meInk {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: var(--me-ink-width, 0px);
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  color: var(--me-rose);
-  transform: translateX(var(--me-ink-left, 0px));
-  transition:
-    transform 240ms var(--app-ease-out),
-    width 240ms var(--app-ease-out);
-}
-
 /* 搜索框 */
-.meFind {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
+.meFind.nr-search {
+  width: min(230px, 100%);
+  min-width: 0;
   margin-bottom: 9px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--bgm-surface-alt);
-  color: var(--me-dim);
-  transition:
-    background 180ms var(--app-ease-out),
-    border-color 180ms var(--app-ease-out);
-}
-
-/* 搜索框聚焦 */
-.meFind:focus-within {
-  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
-  background: var(--bgm-surface);
-}
-
-/* 搜索输入 */
-.meFind input {
-  width: 128px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--bgm-text);
-  font: 400 12.5px/1 var(--bgm-font);
-  outline: none;
-}
-
-/* 隐藏浏览器自带的清空按钮 */
-.meFind input::-webkit-search-cancel-button {
-  display: none;
-}
-
-/* 清空搜索按钮 */
-.meFindClear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--me-dim);
-  cursor: pointer;
-}
-
-/* 清空搜索悬停 */
-.meFindClear:hover {
-  color: var(--me-rose);
 }
 
 /* 切分类时内容轻微淡入 */
@@ -694,10 +601,10 @@ button.meState {
   justify-content: center;
   height: 32px;
   padding: 0 13px;
-  border: 1px solid color-mix(in srgb, var(--me-warn) 46%, transparent);
+  border: 1px solid color-mix(in srgb, var(--me-warn, var(--bgm-danger)) 46%, transparent);
   border-radius: 9px;
   background: var(--bgm-surface);
-  color: var(--me-warn);
+  color: var(--me-warn, var(--bgm-danger));
   font: 500 13px/1 var(--bgm-font);
   cursor: pointer;
   transition:
@@ -812,19 +719,9 @@ button.meState {
 }
 
 /* 骨架封面 */
-.meSkeletonPoster {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 13px;
-  background: linear-gradient(
-    100deg,
-    var(--bgm-surface-alt) 20%,
-    color-mix(in srgb, var(--bgm-primary) 7%, var(--bgm-surface-alt)) 40%,
-    var(--bgm-surface-alt) 60%
-  );
-  background-size: 220% 100%;
-  animation: meShimmer 1.4s ease-in-out infinite;
+.meSkeletonPoster.nr-skeleton {
+  height: auto;
+  aspect-ratio: 3/4;
 }
 
 /* 骨架文字行 */
@@ -836,7 +733,7 @@ button.meState {
 }
 
 /* 短骨架行 */
-.meSkeletonLine[data-short='true'] {
+.meShortLine {
   width: 52%;
 }
 
@@ -859,6 +756,7 @@ button.meState {
 /* 下载筛选与添加按钮 */
 .meQueueHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -867,6 +765,7 @@ button.meState {
 /* 筛选标签组 */
 .meFilters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
@@ -874,6 +773,7 @@ button.meState {
 /* 单个筛选项 */
 .meFilters button {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 5px;
   height: 30px;
@@ -897,7 +797,7 @@ button.meState {
 }
 
 /* 当前筛选 */
-.meFilters button[data-on='true'] {
+.meFilters button[aria-selected='true'] {
   background: var(--app-primary-veil);
   color: var(--me-rose);
 }
@@ -1070,29 +970,17 @@ button.meState {
 }
 
 /* 描边小按钮 */
-.meSoftBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.meAction.nr-btn {
   height: 30px;
   padding: 0 10px;
-  border: 1px solid var(--app-hairline-strong);
-  border-radius: 9px;
-  background: var(--bgm-surface);
-  color: var(--bgm-text);
-  font: 400 12.5px/1 var(--bgm-font);
-  cursor: pointer;
-  transition:
-    color 170ms var(--app-ease-out),
-    background 170ms var(--app-ease-out),
-    border-color 170ms var(--app-ease-out);
+  font-size: 12.5px;
 }
 
-/* 描边小按钮悬停 */
-.meSoftBtn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--bgm-primary) 30%, transparent);
-  background: var(--app-primary-veil);
-  color: var(--me-rose);
+/* 下载及本地资源行的图标按钮 */
+.meActionIcon.nr-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
 }
 
 /* 等待中的占位 */
@@ -1113,72 +1001,17 @@ button.meState {
   font-size: 12px;
 }
 
-/* 抽屉根 */
-.meSheet {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  justify-content: flex-end;
+/* 资源详情抽屉 */
+.meDrawer.nr-drawer {
+  width: min(495px, 100vw);
 }
-
-/* 抽屉遮罩 */
-.meSheetBackdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(38, 28, 32, 0.22);
-  opacity: 0;
-  transition: opacity 240ms var(--app-ease-out);
-}
-
-/* 抽屉打开时的遮罩 */
-.meSheet[data-shown='true'] .meSheetBackdrop {
-  opacity: 1;
-}
-
-/* 抽屉面板 */
-.meSheetPanel {
-  position: relative;
+/* 抽屉正文滚动区域 */
+.meDrawer.nr-drawer > div {
   display: flex;
   flex-direction: column;
-  width: min(495px, 100vw);
-  height: 100dvh;
-  border-radius: 18px 0 0 18px;
-  background: var(--bgm-surface);
-  box-shadow: var(--app-shadow-panel);
-  opacity: 0;
-  transform: translateX(24px);
-  transition:
-    transform 280ms var(--app-ease-out),
-    opacity 240ms var(--app-ease-out);
+  padding: 0;
+  min-height: 0;
 }
-
-/* 抽屉面板入场 */
-.meSheet[data-shown='true'] .meSheetPanel {
-  opacity: 1;
-  transform: none;
-}
-
-/* 抽屉顶栏 */
-.meSheetTop {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 13px 18px;
-  border-bottom: 1px solid var(--me-line);
-}
-
-/* 抽屉标题 */
-.meSheetTitle {
-  margin: 0 auto 0 2px;
-  overflow: hidden;
-  color: var(--bgm-text-strong);
-  font: 600 16px/1.4 var(--bgm-font);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* 抽屉正文 */
 .meSheetBody {
   flex: 1;
@@ -1608,21 +1441,9 @@ button.meState {
 }
 
 /* 下拉框 */
-.meSelect {
-  height: 30px;
+.meChoice.nr-select {
   max-width: 148px;
-  padding: 0 8px;
-  border: 1px solid var(--app-hairline-strong);
-  border-radius: 8px;
-  background: var(--bgm-surface);
-  color: var(--bgm-text);
-  font: 400 12px/1 var(--bgm-font);
-}
-
-/* 详情下拉框 */
-.meDetail .meSelect {
   min-width: 0;
-  max-width: 148px;
 }
 
 /* 集数导航 */
@@ -1722,8 +1543,7 @@ button.meState {
 }
 
 /* 输入聚焦 */
-.meInput:focus-visible,
-.meSelect:focus-visible {
+.meInput:focus-visible {
   border-color: color-mix(in srgb, var(--bgm-primary) 46%, transparent);
   outline: none;
   box-shadow: 0 0 0 3px var(--app-primary-veil);
@@ -1810,31 +1630,6 @@ button.meState {
   font-size: 11.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-/* 复制磁力按钮 */
-.meDetail .meCopy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--me-grey);
-  cursor: pointer;
-  transition:
-    color 170ms var(--app-ease-out),
-    background 170ms var(--app-ease-out);
-}
-
-/* 复制按钮悬停 */
-.meDetail .meCopy:hover {
-  background: var(--app-primary-veil);
-  color: var(--me-rose);
 }
 
 /* 资源动作按钮 */
@@ -1975,40 +1770,6 @@ button.meState {
   font-size: 12px;
 }
 
-/* 模式分段选择器 */
-.meSegment {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 11px;
-  background: var(--bgm-surface-alt);
-}
-
-/* 分段选项 */
-.meSegment button {
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--me-grey);
-  font: 400 13px/1 var(--bgm-font);
-  cursor: pointer;
-  transition:
-    background 180ms var(--app-ease-out),
-    color 180ms var(--app-ease-out),
-    box-shadow 180ms var(--app-ease-out);
-}
-
-/* 选中的分段 */
-.meSegment button[data-on='true'] {
-  background: var(--bgm-surface);
-  box-shadow: var(--app-shadow-chip);
-  color: var(--me-rose);
-  font-weight: 600;
-}
-
 /* 自动下载设置折叠区 */
 .meAuto {
   display: grid;
@@ -2101,7 +1862,7 @@ button.meState {
 }
 
 /* 折叠区标题 */
-.meDetails summary {
+.meDetails > button {
   color: var(--bgm-text-muted);
   font-size: 12px;
   cursor: pointer;
@@ -2310,21 +2071,8 @@ button.meState {
   }
 }
 
-/* 窄容器：两列与换行分类栏 */
-@container me (max-width: 600px) {
-  /* 窄容器内容列 */
-  .meWrap {
-    width: calc(100% - 32px);
-    padding-top: 24px;
-  }
-
-  /* 窄容器海报墙两列 */
-  .meGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 14px;
-    row-gap: 22px;
-  }
-
+/* 五个分类换行 */
+@container me (max-width: 690px) {
   /* 分类栏换行 */
   .meBar {
     flex-wrap: wrap;
@@ -2334,77 +2082,24 @@ button.meState {
   }
 
   /* 分类标签铺满一行 */
-  .meTabs {
+  .meBar > [role='tablist'],
+  .meTabs .nr-nav-track {
     width: 100%;
     justify-content: space-between;
     gap: 4px;
     border-bottom: 1px solid var(--me-line);
   }
 
-  /* 窄屏分类字号 */
-  .meTab {
+  /* 紧凑布局分类字号 */
+  .meTabs .meTab {
     height: 42px;
     font-size: 13px;
   }
 
   /* 搜索框独占一行 */
-  .meFind {
+  .meFind.nr-search {
     width: 100%;
     margin-bottom: 0;
-  }
-
-  /* 搜索输入自适应 */
-  .meFind input {
-    width: auto;
-    flex: 1;
-  }
-
-  /* 窄屏标题字号 */
-  .meTitle {
-    font-size: 21px;
-  }
-
-  /* 隐藏胶囊文字 */
-  .meChipText {
-    display: none;
-  }
-
-  /* 压缩胶囊内边距 */
-  .meChip {
-    padding: 0 9px;
-  }
-
-  /* 任务改两行，避免动作被挤成两行 */
-  .meTask {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 10px;
-    padding: 14px 0;
-  }
-
-  /* 进度独占第二行 */
-  .meMeter {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    padding-left: 54px;
-  }
-
-  /* 操作区固定在首行右侧 */
-  .meOps {
-    grid-row: 1;
-    grid-column: 2;
-    justify-self: end;
-    align-self: center;
-  }
-
-  /* 筛选标签压缩 */
-  .meFilters button {
-    padding: 0 9px;
-    font-size: 12.5px;
-  }
-
-  /* 添加下载按钮压缩 */
-  .meQueueHead .mePrimary {
-    padding: 0 11px;
   }
 }
 
@@ -2422,82 +2117,8 @@ button.meState {
   }
 }
 
-@media (max-width: 480px) {
-  /* 全屏抽屉 */
-  .meSheetPanel {
-    width: 100vw;
-    border-radius: 0;
-  }
-
-  /* 抽屉内边距 */
-  .meSheetBody {
-    padding: 16px 16px 24px;
-  }
-
-  /* 顶栏内边距 */
-  .meSheetTop {
-    padding: 12px 14px;
-  }
-
-  /* 表单底栏对齐正文 */
-  .meFormFoot {
-    bottom: -24px;
-    margin: 18px -16px -24px;
-    padding: 12px 16px;
-  }
-}
-
-@media (max-width: 470px) {
-  /* 资源行压缩 */
-  .meDetail .meRelease {
-    gap: 3px;
-  }
-
-  /* 集数导航间距压缩 */
-  .meDetail .mePicker {
-    gap: 3px;
-  }
-
-  /* 集数按钮保持十格 */
-  .meDetail .mePicker button {
-    flex-basis: calc((100% - 27px) / 10);
-  }
-
-  /* 资源动作最小宽度 */
-  .meDetail .meAction {
-    min-width: 56px;
-    padding: 0 5px;
-  }
-}
-
-@media (max-width: 455px) {
-  /* 窄屏详情信息区 */
-  .meDetail .meIdent {
-    grid-template-columns: 78px minmax(0, 1fr);
-    gap: 11px;
-    padding: 2px 0;
-  }
-
-  /* 窄屏年份与条目行 */
-  .meDetail .meIdentMeta {
-    gap: 6px;
-    font-size: 11px;
-  }
-
-  /* 窄屏详情标题 */
-  .meDetail .meIdentText h3 {
-    font-size: 14px;
-  }
-
-  /* 窄屏动作间距 */
-  .meDetail .meIdentActions {
-    gap: 4px;
-  }
-
-  /* 窄屏动作等分 */
-  .meDetail .meIdentActions > button {
-    flex: 1 1 0;
-    padding: 0 3px;
-    font-size: 11px;
-  }
+/* 主页弹窗内容间距 */
+.meDialog > div {
+  display: grid;
+  gap: 16px;
 }

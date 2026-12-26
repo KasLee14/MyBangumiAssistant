@@ -16,6 +16,7 @@ import { formatPercent, recordStatusLabel } from '../../../../../utils/downloadS
 import { sizeLabel, subtitleLabel } from '../../../../../utils/meLibrary';
 import { relativeTimeLabel } from '../../../../../utils/relativeTime';
 import { MeAgePanel } from '../../../../me/MeAgePanel';
+import { usePlayback } from '../../../../me/PlaybackProvider';
 import { releaseLanguageText } from '../../../format';
 import { ReleaseRowsTemplate } from '../ReleaseRowsTemplate';
 import type { ReleaseRowItem, ReleaseTaskView } from '../types';
@@ -124,6 +125,7 @@ function isCurrent(data: ToolResultOf<'releases'>): data is ReleasesResult & { k
 
 /** 当前格式的资源卡 */
 function CurrentReleases({ data }: { data: ReleasesResult }): ReactNode {
+  const { play } = usePlayback();
   const actions = useActions();
   const subscriptions = useAppSelector(state => state.me.subscriptions);
   const downloads = useAppSelector(state => state.me.downloads);
@@ -320,6 +322,7 @@ function CurrentReleases({ data }: { data: ReleasesResult }): ReactNode {
         }}
         onSubscribe={subscribe}
         onCopy={copy}
+        onLocalPlay={play}
         onDownload={download}
         onPause={pause}
         onResume={resume}

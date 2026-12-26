@@ -126,6 +126,23 @@ describe('AniBT 资源卡', () => {
     });
   });
 
+  it('已完成任务提供本地播放，暂停任务保留继续下载', () => {
+    const props = propsOf([releaseOf('r1'), releaseOf('r2')]);
+    const html = renderToStaticMarkup(
+      <ReleaseRowsTemplate
+        {...props}
+        onLocalPlay={() => undefined}
+        tasks={{
+          r1: { state: 'completed', progress: 1, label: '已完成', error: null },
+          r2: { state: 'paused', progress: 0.5, label: '已暂停', error: null }
+        }}
+      />
+    );
+    expect(html).toContain('>播放</button>');
+    expect(html).toContain('继续</button>');
+    expect(html).toContain('已完成');
+  });
+
   it('模板默认收起后只显示两个版本，底部显示 AniBT 版本总数', () => {
     const props = propsOf([
       releaseOf('r1'),
@@ -164,10 +181,17 @@ describe('AniBT 资源卡', () => {
     expect(multiHtml).not.toContain('vRelToggle');
   });
 
+  it('提供磁力时为每条资源显示复制入口', () => {
+    const props = propsOf([releaseOf('r1'), releaseOf('r2')]);
+    const html = renderToStaticMarkup(<ReleaseRowsTemplate {...props} />);
+    expect(html.match(/class="vRelIcon"/gu)).toHaveLength(2);
+    expect(html.match(/aria-label="复制磁力链接：/gu)).toHaveLength(2);
+  });
+
   it('无磁力时只隐藏复制按钮，下载按钮保留', () => {
     const props = propsOf([releaseOf('r1', { magnet: null }), releaseOf('r2', { magnet: null })]);
     const html = renderToStaticMarkup(<ReleaseRowsTemplate {...props} />);
-    expect(html).not.toContain('vRelIcon');
+    expect(html).not.toContain('复制磁力链接');
     expect(html.match(/class="vRelAction"/gu)).toHaveLength(2);
   });
 

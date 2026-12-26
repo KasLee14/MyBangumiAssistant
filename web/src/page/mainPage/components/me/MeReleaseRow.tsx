@@ -4,9 +4,11 @@
  * 职责：展示一集的一个版本，并提供复制、下载与任务状态。
  * 边界：动作由上层给，本组件不取 store。
  */
+import { Button, CopyButton } from '@noir/ui';
 import type { ReactNode } from 'react';
 
 import { MeIcon } from '../../../../components/icons/MeIcons';
+import { usePlayback } from '../../../../components/me/PlaybackProvider';
 import type { DownloadRecord, SubscriptionRelease } from '../../../../types/protocol';
 import { formatPercent, recordStatusLabel } from '../../../../utils/downloadStatus';
 import { episodeLabel, sizeLabel, subtitleLabel, toneOf } from '../../../../utils/meLibrary';
@@ -24,7 +26,7 @@ export function MeReleaseRow({
   record,
   busy,
   error,
-  onCopy,
+  onCopyResult,
   onDownload,
   onOpenTask,
   onRetry
@@ -34,11 +36,12 @@ export function MeReleaseRow({
   record: DownloadRecord | null;
   busy: boolean;
   error: string | undefined;
-  onCopy(): void;
+  onCopyResult(success: boolean): void;
   onDownload(): void;
   onOpenTask(): void;
   onRetry(): void;
 }): ReactNode {
+  const { play } = usePlayback();
   const meta = [subtitleLabel(release.subtitle), sizeLabel(release.size)]
     .filter(item => item !== '' && item !== '不限字幕')
     .join(' · ');
@@ -56,18 +59,15 @@ export function MeReleaseRow({
           <small>{meta === '' ? episodeLabel(release.episodeNumber, release.episode) : meta}</small>
         </div>
         {release.magnet === null ? null : (
-          <button
-            type="button"
-            className="meCopy"
-            title="复制磁力链接"
-            aria-label={`复制磁力链接：${release.title}`}
-            onClick={onCopy}
-          >
-            <MeIcon name="link" size={15} />
-          </button>
+          <CopyButton
+            iconOnly
+            text={release.magnet}
+            label={`复制磁力链接：${release.title}`}
+            onResult={onCopyResult}
+          />
         )}
         {record === null ? (
-          <button
+          <Button
             type="button"
             className="meAction"
             disabled={busy}
@@ -82,9 +82,19 @@ export function MeReleaseRow({
                 下载
               </>
             )}
-          </button>
+          </Button>
+        ) : record.status === 'completed' ? (
+          <Button
+            type="button"
+            className="meAction"
+            disabled={busy}
+            onClick={() => play(record.releaseId)}
+          >
+            <MeIcon name="play" size={14} />
+            播放
+          </Button>
         ) : record.status === 'failed' ? (
-          <button
+          <Button
             type="button"
             className="meAction"
             data-tone="failed"
@@ -94,9 +104,9 @@ export function MeReleaseRow({
           >
             <MeIcon name="retry" size={14} />
             重试
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
             className="meAction"
             data-tone={toneOf(record.status)}
@@ -104,7 +114,7 @@ export function MeReleaseRow({
             onClick={onOpenTask}
           >
             {taskText(record)}
-          </button>
+          </Button>
         )}
       </div>
       {error === undefined ? null : <p className="meReleaseError">{error}</p>}

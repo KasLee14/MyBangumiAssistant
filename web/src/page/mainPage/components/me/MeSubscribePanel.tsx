@@ -4,7 +4,8 @@
  * 职责：编辑订阅模式、下载规则，并展示规则命中的资源预览。
  * 边界：读写走操作层；只保留表单与预览这类局部状态。
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Button, Disclosure, Input, SegmentedControl, Select } from '@noir/ui';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { MeIcon } from '../../../../components/icons/MeIcons';
 import { useActions, useAppSelector } from '../../../../store';
@@ -92,6 +93,7 @@ export function MeSubscribePanel({
 }): ReactNode {
   const actions = useActions();
   const busy = useAppSelector(state => state.me.busy[`rule:${tile.bgmId}`] === true);
+  const fieldId = useId();
   const [auto, setAuto] = useState(tile.subscription?.download?.enabled === true);
   const [form, setForm] = useState<RuleForm>(() => formOf(tile));
   const [options, setOptions] = useState<SubscriptionOptionsView | null>(null);
@@ -250,7 +252,7 @@ export function MeSubscribePanel({
         <div className="meConfirm">
           <p>停止追踪《{title}》的新资源？已有下载任务和本地文件都会保留。</p>
           <div className="meConfirmActions">
-            <button
+            <Button
               type="button"
               className="mePlain"
               onClick={() => {
@@ -258,7 +260,7 @@ export function MeSubscribePanel({
               }}
             >
               保留订阅
-            </button>
+            </Button>
             <button
               type="button"
               className="meDangerBtn"
@@ -273,32 +275,18 @@ export function MeSubscribePanel({
         </div>
       ) : (
         <>
-          <div className="meSegment" role="radiogroup" aria-label="订阅方式">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!auto}
-              data-on={!auto}
-              onClick={() => {
-                setAuto(false);
-                setError(null);
-              }}
-            >
-              仅订阅资源
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={auto}
-              data-on={auto}
-              onClick={() => {
-                setAuto(true);
-                setError(null);
-              }}
-            >
-              自动下载
-            </button>
-          </div>
+          <SegmentedControl
+            label="订阅方式"
+            items={[
+              { value: 'manual', label: '仅订阅资源' },
+              { value: 'auto', label: '自动下载' }
+            ]}
+            value={auto ? 'auto' : 'manual'}
+            onValueChange={next => {
+              setAuto(next === 'auto');
+              setError(null);
+            }}
+          />
 
           {!auto ? (
             <p className="meNote">
@@ -311,68 +299,77 @@ export function MeSubscribePanel({
                 <p className="meInlineError" data-tone="warn">
                   <MeIcon name="alert" size={14} />
                   qBittorrent 还没有配置，自动下载暂时不会执行。
-                  <button type="button" className="meLinkBtn" onClick={onOpenSettings}>
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    className="meLinkBtn"
+                    onClick={onOpenSettings}
+                  >
                     去配置
-                  </button>
+                  </Button>
                 </p>
               ) : null}
               <div className="mePair">
-                <label className="meField">
+                <label className="meField" htmlFor={fieldId + '-1'}>
                   字幕组
-                  <select
-                    className="meSelect"
+                  <Select
+                    id={fieldId + '-1'}
+                    className="meChoice"
+                    aria-label="字幕组"
                     value={form.group}
                     onChange={event => {
                       patch({ group: event.target.value });
                     }}
-                  >
-                    <option value="">不限字幕组</option>
-                    {(options?.groups ?? []).map(item => (
-                      <option value={item.name} key={item.slug}>
-                        {item.name}（{item.count}）
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: '不限字幕组' },
+                      ...(options?.groups ?? []).map(item => ({
+                        value: item.name,
+                        label: item.name + '（' + item.count + '）'
+                      }))
+                    ]}
+                  />
                 </label>
-                <label className="meField">
+                <label className="meField" htmlFor={fieldId + '-2'}>
                   分辨率
-                  <select
-                    className="meSelect"
+                  <Select
+                    id={fieldId + '-2'}
+                    className="meChoice"
+                    aria-label="分辨率"
                     value={form.resolution}
                     onChange={event => {
                       patch({ resolution: event.target.value });
                     }}
-                  >
-                    <option value="">不限分辨率</option>
-                    {(options?.resolutions ?? []).map(item => (
-                      <option value={item} key={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: '不限分辨率' },
+                      ...(options?.resolutions ?? []).map(item => ({ value: item, label: item }))
+                    ]}
+                  />
                 </label>
               </div>
               <div className="mePair">
-                <label className="meField">
+                <label className="meField" htmlFor={fieldId + '-3'}>
                   字幕类型
-                  <select
-                    className="meSelect"
+                  <Select
+                    id={fieldId + '-3'}
+                    className="meChoice"
+                    aria-label="字幕"
                     value={form.subtitle}
                     onChange={event => {
                       patch({ subtitle: event.target.value });
                     }}
-                  >
-                    <option value="">不限字幕</option>
-                    {(options?.subtitles ?? []).map(item => (
-                      <option value={item} key={item}>
-                        {subtitleLabel(item)}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: '不限字幕' },
+                      ...(options?.subtitles ?? []).map(item => ({
+                        value: item,
+                        label: subtitleLabel(item)
+                      }))
+                    ]}
+                  />
                 </label>
-                <label className="meField">
+                <label className="meField" htmlFor={fieldId + '-4'}>
                   保存目录
-                  <input
+                  <Input
+                    id={fieldId + '-4'}
                     className="meInput"
                     value={form.savePath}
                     spellCheck={false}
@@ -405,9 +402,10 @@ export function MeSubscribePanel({
                   </label>
                 ))}
                 {form.scope !== 'from' ? null : (
-                  <label className="meStartField">
+                  <label className="meStartField" htmlFor={fieldId + '-5'}>
                     起始集数
-                    <input
+                    <Input
+                      id={fieldId + '-5'}
                       className="meInput"
                       type="number"
                       min={1}
@@ -422,12 +420,16 @@ export function MeSubscribePanel({
                   </label>
                 )}
               </div>
-              <details className="meDetails" open={form.include !== '' || form.exclude !== ''}>
-                <summary>关键词筛选</summary>
+              <Disclosure
+                className="meDetails"
+                label="关键词筛选"
+                defaultOpen={form.include !== '' || form.exclude !== ''}
+              >
                 <div className="mePair">
-                  <label className="meField">
+                  <label className="meField" htmlFor={fieldId + '-6'}>
                     包含关键词
-                    <input
+                    <Input
+                      id={fieldId + '-6'}
                       className="meInput"
                       value={form.include}
                       spellCheck={false}
@@ -437,9 +439,10 @@ export function MeSubscribePanel({
                       }}
                     />
                   </label>
-                  <label className="meField">
+                  <label className="meField" htmlFor={fieldId + '-7'}>
                     排除关键词
-                    <input
+                    <Input
+                      id={fieldId + '-7'}
                       className="meInput"
                       value={form.exclude}
                       spellCheck={false}
@@ -450,7 +453,7 @@ export function MeSubscribePanel({
                     />
                   </label>
                 </div>
-              </details>
+              </Disclosure>
               <div className="mePreview" aria-live="polite">
                 <div className="mePreviewHead">
                   <b>匹配预览</b>
@@ -526,12 +529,14 @@ export function MeSubscribePanel({
         )}
         <div className="meFormButtons">
           {confirming ? null : (
-            <button type="button" className="mePlain" onClick={onClose}>
+            <Button type="button" className="mePlain" onClick={onClose}>
               返回
-            </button>
+            </Button>
           )}
           {confirming ? null : (
-            <button
+            <Button
+              variant="primary"
+              loading={busy}
               type="button"
               className="mePrimary"
               disabled={busy}
@@ -548,7 +553,7 @@ export function MeSubscribePanel({
                   : auto
                     ? '保存并检查'
                     : '保存'}
-            </button>
+            </Button>
           )}
         </div>
       </div>

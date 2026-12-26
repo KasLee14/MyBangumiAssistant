@@ -4,6 +4,7 @@
  * 职责：标题、最近同步、刷新、下载器状态与账号入口。
  * 边界：只读 props，不取 store。
  */
+import { Button, IconButton } from '@noir/ui';
 import { useState, type ReactNode } from 'react';
 
 import { MeIcon } from '../../../../components/icons/MeIcons';
@@ -49,9 +50,9 @@ export function MeHeader({
       <h1 className="meTitle">我的 Bangumi</h1>
       <div className="meTools">
         <span className="meStamp">{stamp}</span>
-        <button
-          type="button"
-          className="meIconBtn"
+        <IconButton
+          variant="ghost"
+          className="meActionIcon"
           data-spin={syncing}
           disabled={syncing}
           title="同步收藏与订阅"
@@ -59,19 +60,19 @@ export function MeHeader({
           onClick={onSync}
         >
           <MeIcon name="sync" size={17} />
-        </button>
+        </IconButton>
         <span className="meDivider" aria-hidden="true" />
-        <button
-          type="button"
+        <Button
           className="meChip"
           data-state={chip}
+          aria-label={chipText}
           title={CHIP_TITLE[chip]}
           onClick={onOpenSettings}
         >
           <i className="meChipDot" aria-hidden="true" />
           <span className="meChipText">{chipText}</span>
           <MeIcon name="tune" size={15} />
-        </button>
+        </Button>
         <button
           type="button"
           className="meAvatar"

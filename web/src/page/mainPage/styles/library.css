@@ -1,0 +1,179 @@
+/* 资源统计与目录操作 */
+.libToolbar,
+.libHeading,
+.libEpisodes li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 扫描工具栏 */
+.libToolbar {
+  margin-bottom: 22px;
+}
+
+/* 文件计数 */
+.libSummary {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+/* 操作原语 */
+.libPath,
+.libToggle,
+.libFile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* 下载路径入口 */
+.libPath {
+  max-width: 100%;
+  margin-top: 5px;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--me-grey);
+}
+
+/* 截断过长的片名与路径 */
+.libPath span,
+.libTitle strong,
+.libFile b,
+.libFile span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 番剧分组 */
+.libSeries {
+  margin-bottom: 14px;
+  border: 1px solid var(--me-line);
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--bgm-surface);
+}
+
+/* 番剧操作 */
+.libHeading {
+  padding: 14px 16px;
+  gap: 8px;
+}
+
+/* 展开入口 */
+.libToggle {
+  flex: 1;
+  gap: 14px;
+  padding-right: 10px;
+}
+
+/* 导航图标 */
+.libPage svg {
+  flex: none;
+}
+
+/* 展开指示 */
+.libToggle > svg {
+  color: var(--me-grey);
+  transition: transform 150ms var(--app-ease-out);
+}
+
+/* 当前展开状态 */
+.libToggle[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+
+/* 竖版缩略图 */
+.libCover {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 58px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--app-primary-veil);
+  color: var(--me-rose);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+/* 海报填充 */
+.libCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 标题与文件汇总 */
+.libTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+
+/* 次要信息 */
+.libTitle small,
+.libFile span,
+.libFile small {
+  color: var(--me-grey);
+  font-size: 12px;
+}
+
+/* 分集列表 */
+.libEpisodes {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+  background: color-mix(in srgb, var(--bgm-surface-alt) 46%, var(--bgm-surface));
+}
+
+/* 视频行 */
+.libEpisodes li {
+  border-top: 1px solid var(--me-line);
+}
+
+/* 分集播放区 */
+.libFile {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 24px minmax(78px, 16%) minmax(0, 1fr) auto;
+  padding: 13px 3px;
+}
+
+/* 分集标题 */
+.libFile b {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* 播放与目录悬停 */
+.libFile > svg,
+.libPath:hover,
+.libFile:hover b,
+.libToggle:hover strong {
+  color: var(--me-rose);
+}
+
+/* 确认弹窗内的删除范围 */
+.libConfirm {
+  max-height: 30vh;
+  overflow: auto;
+  padding: 12px 14px 12px 30px;
+  background: var(--bgm-surface-alt);
+  border-radius: 10px;
+  font: 400 13px/1.7 var(--bgm-font);
+  overflow-wrap: anywhere;
+  color: var(--bgm-text);
+}

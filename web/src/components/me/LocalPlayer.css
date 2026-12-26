@@ -1,0 +1,162 @@
+/* 本地播放窗口 */
+.localPlayer {
+  color-scheme: dark;
+  width: min(1080px, 94vw, calc((100dvh - 154px) * 16 / 9));
+  max-width: 96vw;
+  max-height: 96dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+  background: #19191e;
+  color: #fcfcff;
+  font: 400 13px/1.5 var(--bgm-font);
+  box-shadow: 0 22px 88px #0008;
+}
+
+/* 弱化窗口外内容 */
+.localPlayer::backdrop {
+  background: #0b0b12bf;
+  backdrop-filter: blur(7px);
+}
+
+/* 播放栏布局 */
+.localPlayer :is(header, footer) {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 10px;
+}
+
+/* 播放标记 */
+.localPlayer header > svg {
+  flex: none;
+  color: var(--bgm-primary);
+}
+
+/* 番剧名与文件名 */
+.localPlayer :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 标题 */
+.localPlayer strong {
+  flex: 1;
+  font-size: 16px;
+}
+
+/* 快捷键与视频来源 */
+.localPlayer :is(span, small) {
+  color: #c2c2cc;
+}
+
+/* 文件选择 */
+.localPlayer footer > :is(span, .nr-select:first-of-type:not(:last-child)) {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 快捷键说明 */
+.localPlayer small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 播放栏操作 */
+.localPlayer :is(button:not(.nr-select button), .nr-select > button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff0f;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* 深色背景上的选项触发器 */
+.localPlayer .nr-select > button {
+  color: #fcfcff;
+}
+
+/* 集数选择 */
+.localPlayer header .nr-select {
+  max-width: 44%;
+}
+
+/* 可选操作 */
+.localPlayer :is(button:not(.nr-select button), .nr-select > button):hover:not(:disabled) {
+  background: #ffffff24;
+}
+
+/* 不可用操作 */
+.localPlayer button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+
+/* 视频画幅 */
+.localScreen {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 16/9;
+  background: #000;
+}
+
+/* 画面自适应 */
+.localScreen video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  outline-offset: -2px;
+}
+
+/* 续播操作 */
+.localScreen button.localResume {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: #17171cd9;
+}
+
+/* 状态与错误信息 */
+.localScreen p {
+  max-width: 34em;
+  padding: 16px;
+  color: #dedee6;
+  text-align: center;
+}
+
+@media (max-height: 540px) {
+  /* 收起快捷键说明 */
+  .localPlayer small {
+    display: none;
+  }
+
+  /* 为小窗口保留可用宽度 */
+  .localPlayer {
+    width: 94vw;
+  }
+
+  /* 紧凑播放栏 */
+  .localPlayer :is(header, footer) {
+    padding: 8px;
+    gap: 4px;
+  }
+
+  /* 限定画面高度 */
+  .localScreen {
+    max-height: calc(96dvh - 100px);
+    width: 100%;
+  }
+}

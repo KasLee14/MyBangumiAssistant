@@ -4,6 +4,7 @@
  * 职责：装配海报墙、下载队列与右侧抽屉，维护分类与搜索。
  * 边界：只读 store；请求与写入都走操作层。
  */
+import { Dialog, Skeleton } from '@noir/ui';
 import {
   useCallback,
   useEffect,
@@ -15,6 +16,7 @@ import {
 } from 'react';
 
 import { MeIcon } from '../../../../components/icons/MeIcons';
+import { usePlayback } from '../../../../components/me/PlaybackProvider';
 import { useActions, useAppSelector } from '../../../../store';
 import type {
   MyCollectionItem,
@@ -23,18 +25,12 @@ import type {
 } from '../../../../types/protocol';
 import { createAgeOpener } from '../../../../utils/age/ageOpener';
 import { createAgeController, type AgeController } from '../../../../utils/age/ageResolve';
-import {
-  isLiveRecord,
-  libraryTiles,
-  subscriptionTiles,
-  titleOf,
-  type MeTile
-} from '../../../../utils/meLibrary';
+import { libraryTiles, subscriptionTiles, titleOf, type MeTile } from '../../../../utils/meLibrary';
 import { relativeTimeLabel } from '../../../../utils/relativeTime';
-import { Modal } from '../dialog/Modal';
 import { ProfileForm } from '../dialog/ProfileForm';
 import { MeChoosePanel } from './MeChoosePanel';
 import { MeHeader, type MeChipState } from './MeHeader';
+import { MeLibrary } from './MeLibrary';
 import { MePosterCard } from './MePosterCard';
 import { MeQueue, type MeQueueFilter } from './MeQueue';
 import { MeResourcePanel } from './MeResourcePanel';
@@ -47,9 +43,6 @@ import '../../styles/me.css';
 /** 抽屉里的一屏 */
 type MeScreen =
   { kind: 'detail'; bgmId: number } | { kind: 'rule'; bgmId: number } | { kind: 'choose' };
-
-/** 下载进度轮询间隔 */
-const POLL_MS = 4000;
 
 /** 取错误文案 */
 const messageOf = (error: unknown): string =>
@@ -89,10 +82,12 @@ export function MeView(): ReactNode {
   const downloadsError = useAppSelector(state => state.me.downloadsError);
   const busy = useAppSelector(state => state.me.busy);
 
+  const [libraryCount, setLibraryCount] = useState<number | null>(null);
   const [tab, setTab] = useState<MeTab>('doing');
   const [query, setQuery] = useState('');
   const [queueFilter, setQueueFilter] = useState<MeQueueFilter>('all');
   const [screens, setScreens] = useState<MeScreen[]>([]);
+  const { playing } = usePlayback();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const settingsOpen = useAppSelector(state => state.ui.settingsOpen);
@@ -151,9 +146,19 @@ export function MeView(): ReactNode {
     return index;
   }, [doingTiles, subscribedTiles, wishTiles]);
   const allTiles = useMemo(() => [...tileIndex.values()], [tileIndex]);
-  const liveCount = records.filter(record => record.status !== 'completed').length;
+  const queueQuery = tab === 'queue' ? query.trim().toLowerCase() : '';
+  const queueRecords = queueQuery
+    ? records.filter(record => record.title.toLowerCase().includes(queueQuery))
+    : records;
   const settings = downloads?.settings ?? null;
   const configured = settings?.configured === true;
+  const libraryRevision = JSON.stringify([
+    settings?.downloadRoot,
+    records.filter(item => item.status === 'completed').map(item => item.releaseId)
+  ]);
+  useEffect(() => {
+    setLibraryCount(null);
+  }, [libraryRevision]);
   const now = Date.now();
   const syncedAt = Math.max(view?.fetchedAt ?? 0, subscriptionsAt ?? 0);
   const syncing = loading || subsLoading || busy.sync === true;
@@ -221,17 +226,6 @@ export function MeView(): ReactNode {
   useEffect(() => {
     if (settingsOpen) ageController.invalidate();
   }, [settingsOpen, ageController]);
-
-  /** 有未结束的任务时按固定间隔刷新进度 */
-  useEffect(() => {
-    if (!records.some(record => isLiveRecord(record))) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void actions.loadDownloads(true);
-    }, POLL_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [actions, records]);
 
   /** 打开详情 */
   const openDetail = (bgmId: number): void => {
@@ -333,20 +327,6 @@ export function MeView(): ReactNode {
       });
   };
 
-  /** 复制磁力链接 */
-  const copy = (release: SubscriptionRelease): void => {
-    const magnet = release.magnet;
-    if (magnet === null) return;
-    void navigator.clipboard.writeText(magnet).then(
-      () => {
-        actions.notice('磁力链接已复制。');
-      },
-      () => {
-        actions.notice('复制失败，请手动选择链接。');
-      }
-    );
-  };
-
   /** 检查更新：订阅走宿主检查，未订阅重读资源 */
   const check = (tile: MeTile): void => {
     if (tile.subscription === null) {
@@ -382,13 +362,14 @@ export function MeView(): ReactNode {
     doing: view?.doing.total ?? view?.doing.items.length ?? 0,
     wish: view?.wish.total ?? view?.wish.items.length ?? 0,
     subs: subscriptions?.length ?? 0,
-    queue: liveCount
+    queue: queueRecords.length
   };
   const tabs: MeTabItem[] = [
     { id: 'doing', label: '在看', count: counts.doing },
     { id: 'wish', label: '想看', count: counts.wish },
     { id: 'subs', label: '订阅', count: counts.subs },
-    { id: 'queue', label: '下载', count: counts.queue }
+    { id: 'queue', label: '下载', count: counts.queue },
+    { id: 'library', label: '本地资源', count: libraryCount }
   ];
   const lensTiles = tab === 'doing' ? doingTiles : tab === 'wish' ? wishTiles : [];
   const visibleTiles =
@@ -419,9 +400,9 @@ export function MeView(): ReactNode {
         <div className="meGrid" aria-busy="true" aria-label="正在加载收藏">
           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(index => (
             <div className="meSkeletonTile" key={index}>
-              <span className="meSkeletonPoster" />
-              <span className="meSkeletonLine" />
-              <span className="meSkeletonLine" data-short="true" />
+              <Skeleton shape="block" className="meSkeletonPoster" />
+              <Skeleton className="meSkeletonLine" />
+              <Skeleton className="meSkeletonLine meShortLine" />
             </div>
           ))}
         </div>
@@ -586,7 +567,9 @@ export function MeView(): ReactNode {
         onRetry={release => {
           retry(release);
         }}
-        onCopy={copy}
+        onCopyResult={success =>
+          actions.notice(success ? '磁力链接已复制。' : '复制失败，请手动选择链接。')
+        }
         onOpenTask={() => {
           closeSheet();
           showQueue();
@@ -602,8 +585,8 @@ export function MeView(): ReactNode {
         void actions.loadDownloads();
       })}
       <MeQueue
-        records={records}
-        query={query.trim().toLowerCase()}
+        records={queueRecords}
+        query={queueQuery}
         filter={queueFilter}
         onFilter={setQueueFilter}
         configured={configured}
@@ -646,10 +629,20 @@ export function MeView(): ReactNode {
             }}
             query={query}
             onQuery={setQuery}
-            searchPlaceholder={tab === 'queue' ? '搜索任务' : '搜索番剧'}
+            searchPlaceholder={
+              tab === 'queue' ? '搜索任务' : tab === 'library' ? '搜索番名或文件' : '搜索番剧'
+            }
           />
           <div className="meStage" key={`${tab}:${tab === 'queue' ? queueFilter : ''}`}>
-            {tab === 'queue' ? (
+            {tab === 'library' ? (
+              <MeLibrary
+                revision={libraryRevision}
+                query={query}
+                root={settings?.downloadRoot}
+                onCount={setLibraryCount}
+                onSettings={openDownloadSettings}
+              />
+            ) : tab === 'queue' ? (
               renderQueue()
             ) : (
               <>
@@ -667,7 +660,7 @@ export function MeView(): ReactNode {
         </div>
       </div>
       <MeSheet
-        suspended={settingsOpen}
+        suspended={settingsOpen || playing}
         open={sheetOpen}
         title={sheetTitle}
         depth={screens.length}
@@ -681,7 +674,9 @@ export function MeView(): ReactNode {
         {renderScreen()}
       </MeSheet>
       {accountOpen ? (
-        <Modal
+        <Dialog
+          open
+          className="meDialog"
           title="我的 Bangumi 账号"
           onClose={() => {
             setAccountOpen(false);
@@ -692,7 +687,7 @@ export function MeView(): ReactNode {
               setAccountOpen(false);
             }}
           />
-        </Modal>
+        </Dialog>
       ) : null}
     </section>
   );

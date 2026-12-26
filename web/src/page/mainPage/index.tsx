@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react';
 
+import { PlaybackProvider } from '../../components/me/PlaybackProvider';
 import { useCatalogSync, usePacing, useStreamSubscription } from '../../store';
 import { Shell } from './components/shell/Shell';
 
@@ -15,5 +16,9 @@ export function MainPage(): ReactNode {
   usePacing();
   useCatalogSync();
 
-  return <Shell />;
+  return (
+    <PlaybackProvider>
+      <Shell />
+    </PlaybackProvider>
+  );
 }

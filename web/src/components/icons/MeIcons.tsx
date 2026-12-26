@@ -20,6 +20,8 @@ export type MeIconName =
   | 'left'
   | 'close'
   | 'tune'
+  | 'sortName'
+  | 'sortSize'
   | 'sync'
   | 'search'
   | 'folder'
@@ -44,6 +46,8 @@ const PATHS: Record<MeIconName, string> = {
   left: 'M20 12H4m7-7-7 7 7 7',
   close: 'M6 6l12 12M18 6 6 18',
   tune: 'M4 7h6m4 0h6M4 17h10m4 0h2M10 4v6m8 4v6',
+  sortName: 'M6 20V4m-4 4 4-4 4 4m2 2 3-7 3 7m-5-2h4m-5 6h6l-6 7h6',
+  sortSize: 'M6 4v16m-4-4 4 4 4-4m2-11h10m-10 5h7m-7 5h4',
   sync: 'M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-14-3m-2 7a8 8 0 0 0 14 3',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
   folder: 'M3 6q0-2 2-2h5l2 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2Z',

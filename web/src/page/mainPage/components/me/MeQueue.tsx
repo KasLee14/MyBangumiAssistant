@@ -4,6 +4,7 @@
  * 职责：按状态筛选任务、显示计数并承载添加下载入口。
  * 边界：只读 props；行内动作由任务行自己发起。
  */
+import { Button, EmptyState, Tabs } from '@noir/ui';
 import type { ReactNode } from 'react';
 
 import { MeIcon } from '../../../../components/icons/MeIcons';
@@ -54,67 +55,62 @@ export function MeQueue({
   onOpenSettings(): void;
   onReconnect(): void;
 }): ReactNode {
-  const matching = records.filter(record => record.title.toLowerCase().includes(query));
-  const rows = matching.filter(record => matches(record, filter));
+  const rows = records.filter(record => matches(record, filter));
   return (
     <div className="meQueuePanel">
       <div className="meQueueHead">
-        <div className="meFilters" role="tablist" aria-label="下载状态筛选">
-          {FILTERS.map(item => (
-            <button
-              type="button"
-              role="tab"
-              key={item.id}
-              aria-selected={item.id === filter}
-              data-on={item.id === filter}
-              onClick={() => {
-                onFilter(item.id);
-              }}
-            >
-              {item.label}
-              <small>{matching.filter(record => matches(record, item.id)).length}</small>
-            </button>
-          ))}
-        </div>
-        <button type="button" className="mePrimary" onClick={onAdd}>
+        <Tabs
+          label="下载状态筛选"
+          className="meFilters"
+          items={FILTERS.map(item => ({
+            value: item.id,
+            label: item.label,
+            count: records.filter(record => matches(record, item.id)).length
+          }))}
+          value={filter}
+          onValueChange={v => onFilter(v as MeQueueFilter)}
+        />
+        <Button variant="primary" onClick={onAdd}>
           <MeIcon name="plus" size={15} />
           添加下载
-        </button>
+        </Button>
       </div>
       {configured ? null : (
         <p className="meInlineError" data-tone="warn">
           <MeIcon name="alert" size={14} />
           还没有配置 qBittorrent，下载任务暂时只会记录在本机。
-          <button type="button" className="meLinkBtn" onClick={onOpenSettings}>
+          <Button variant="ghost" type="button" className="meLinkBtn" onClick={onOpenSettings}>
             去配置
-          </button>
+          </Button>
         </p>
       )}
       {configured && !connected ? (
         <p className="meInlineError">
           <MeIcon name="alert" size={14} />
           暂时无法访问 qBittorrent，进度可能不是最新的。
-          <button type="button" className="meLinkBtn" onClick={onReconnect}>
+          <Button variant="ghost" type="button" className="meLinkBtn" onClick={onReconnect}>
             重试
-          </button>
-          <button type="button" className="meLinkBtn" onClick={onOpenSettings}>
+          </Button>
+          <Button variant="ghost" type="button" className="meLinkBtn" onClick={onOpenSettings}>
             检查设置
-          </button>
+          </Button>
         </p>
       ) : null}
       {rows.length === 0 ? (
-        <div className="meEmpty">
-          <p>
-            {query !== ''
+        <EmptyState
+          className="meEmpty"
+          title={
+            query !== ''
               ? '没有找到匹配的下载任务。'
               : records.length === 0
                 ? '还没有下载任务。'
-                : '此分类暂无任务。'}
-          </p>
-          <button type="button" className="mePlain" onClick={onAdd}>
+                : '此分类暂无任务。'
+          }
+        >
+          <Button type="button" className="mePlain" onClick={onAdd}>
             从收藏里挑一部
-          </button>
-        </div>
+          </Button>
+        </EmptyState>
       ) : (
         <div className="meQueue">
           {rows.map(record => (

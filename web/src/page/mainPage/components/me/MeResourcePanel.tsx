@@ -4,6 +4,7 @@
  * 职责：展示番剧信息、订阅摘要、资源筛选与同集版本比选。
  * 边界：数据与动作都由容器给，只留筛选、选集与排序这类局部状态。
  */
+import { Button, EmptyState, Select, Skeleton } from '@noir/ui';
 import {
   useEffect,
   useMemo,
@@ -82,7 +83,7 @@ export function MeResourcePanel({
   onAgeRematch,
   onAgeCancel,
   onDownload,
-  onCopy,
+  onCopyResult,
   onOpenTask,
   onRetry,
   onOpenSettings
@@ -107,7 +108,7 @@ export function MeResourcePanel({
   onAgeRematch(): void;
   onAgeCancel(): void;
   onDownload(release: SubscriptionRelease): void;
-  onCopy(release: SubscriptionRelease): void;
+  onCopyResult(success: boolean): void;
   onOpenTask(): void;
   onRetry(release: SubscriptionRelease): void;
   onOpenSettings(): void;
@@ -317,15 +318,16 @@ export function MeResourcePanel({
           </div>
           <h3>{title}</h3>
           <div className="meIdentActions">
-            <button
+            <Button
+              variant={subscription === null ? 'primary' : 'default'}
               type="button"
               className={subscription === null ? 'mePrimary' : 'mePlain'}
               onClick={onSubscribe}
             >
               <MeIcon name={subscription === null ? 'plus' : 'tune'} size={15} />
               {subscription === null ? '添加订阅' : '订阅设置'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               className="mePlain"
               disabled={checking}
@@ -334,7 +336,7 @@ export function MeResourcePanel({
             >
               <MeIcon name="sync" size={15} />
               {checking ? '检查中…' : '检查更新'}
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -369,43 +371,37 @@ export function MeResourcePanel({
           </small>
         </h4>
         {filtered ? (
-          <button type="button" className="meClearFilter" onClick={clearFilters}>
+          <Button type="button" className="meClearFilter" onClick={clearFilters}>
             清除筛选
-          </button>
+          </Button>
         ) : null}
         {options === null || options.groups.length === 0 ? null : (
           <div className="meSectionTools">
-            <select
-              className="meSelect"
+            <Select
+              className="meChoice"
               value={group}
               aria-label="按字幕组筛选"
               onChange={event => {
                 setGroup(event.target.value);
               }}
-            >
-              <option value="">全部字幕组</option>
-              {options.groups.map(item => (
-                <option value={item.name} key={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: '全部字幕组' },
+                ...options.groups.map(item => ({ value: item.name, label: item.name }))
+              ]}
+            />
             {options.resolutions.length === 0 ? null : (
-              <select
-                className="meSelect"
+              <Select
+                className="meChoice"
                 value={resolution}
                 aria-label="按分辨率筛选"
                 onChange={event => {
                   setResolution(event.target.value);
                 }}
-              >
-                <option value="">全部清晰度</option>
-                {options.resolutions.map(item => (
-                  <option value={item} key={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: '全部清晰度' },
+                  ...options.resolutions.map(item => ({ value: item, label: item }))
+                ]}
+              />
             )}
           </div>
         )}
@@ -413,7 +409,7 @@ export function MeResourcePanel({
       {loading ? (
         <div className="meResSkeleton" aria-hidden="true">
           {[0, 1, 2, 3].map(index => (
-            <span className="meResSkeletonRow" key={index} />
+            <Skeleton className="meResSkeletonRow" key={index} />
           ))}
         </div>
       ) : error !== null ? (
@@ -422,22 +418,21 @@ export function MeResourcePanel({
             <MeIcon name="alert" size={14} />
             {error}
           </p>
-          <button type="button" className="mePlain" onClick={onReload}>
+          <Button type="button" className="mePlain" onClick={onReload}>
             <MeIcon name="retry" size={14} />
             重试
-          </button>
+          </Button>
         </div>
       ) : options === null || options.state === 'not_found' ? (
         <p className="meEmptyNote">AniBT 尚未收录这部番剧，订阅后会持续尝试。</p>
       ) : options.state === 'no_resources' ? (
         <p className="meEmptyNote">AniBT 已收录，暂时还没有可用发布。</p>
       ) : activeGroup === null ? (
-        <div className="meInlineBlock">
-          <p className="meEmptyNote">当前筛选下没有资源。</p>
-          <button type="button" className="mePlain" onClick={clearFilters}>
+        <EmptyState title="当前筛选下没有资源。">
+          <Button type="button" className="mePlain" onClick={clearFilters}>
             清除筛选
-          </button>
-        </div>
+          </Button>
+        </EmptyState>
       ) : (
         <>
           <div
@@ -489,9 +484,7 @@ export function MeResourcePanel({
                     busyKeys.has(`task:${release.releaseId}`)
                   }
                   error={releaseErrors[release.releaseId]}
-                  onCopy={() => {
-                    onCopy(release);
-                  }}
+                  onCopyResult={onCopyResult}
                   onDownload={() => {
                     onDownload(release);
                   }}
@@ -515,9 +508,9 @@ export function MeResourcePanel({
             <p className="meInlineError" data-tone="warn">
               <MeIcon name="alert" size={14} />
               qBittorrent 还没有配置，暂时无法提交下载。
-              <button type="button" className="meLinkBtn" onClick={onOpenSettings}>
+              <Button variant="ghost" type="button" className="meLinkBtn" onClick={onOpenSettings}>
                 去配置
-              </button>
+              </Button>
             </p>
           )}
         </>

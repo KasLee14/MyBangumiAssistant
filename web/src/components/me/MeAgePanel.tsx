@@ -4,6 +4,7 @@
  * 职责：展示匹配中、候选、空结果、失败与已解析状态及纠错入口。
  * 边界：只接收状态与回调，不查询宿主也不自行外跳。
  */
+import { Button, SearchInput } from '@noir/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { AgeCandidate } from '../../types/protocol';
@@ -70,9 +71,9 @@ export function MeAgePanel({
         <div className="meAgeStatus">
           <MeIcon name="loader" size={14} />
           <span>匹配中…</span>
-          <button type="button" className="meLinkBtn" onClick={onCancel}>
+          <Button variant="ghost" type="button" className="meLinkBtn" onClick={onCancel}>
             取消
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -97,9 +98,9 @@ export function MeAgePanel({
               {play ? '打开播放页' : '打开详情页'}
             </a>
           ) : null}
-          <button type="button" className="meLinkBtn" onClick={onRematch}>
+          <Button variant="ghost" type="button" className="meLinkBtn" onClick={onRematch}>
             重新匹配
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -141,19 +142,17 @@ export function MeAgePanel({
               if (keyword !== '') onSearch(keyword);
             }}
           >
-            <input
-              className="meInput meAgeInput"
+            <SearchInput
+              className="meAgeInput"
               value={input}
               placeholder="搜索 AGE 番剧"
               aria-label="AGE 搜索关键词"
-              onChange={event => {
-                setInput(event.target.value);
-              }}
+              onValueChange={setInput}
             />
-            <button type="submit" className="mePlain" disabled={keyword === ''}>
+            <Button type="submit" className="mePlain" disabled={keyword === ''}>
               <MeIcon name="search" size={14} />
               搜索
-            </button>
+            </Button>
           </form>
           {state.phase === 'candidates' ? (
             <div className="meAgeList">
@@ -176,10 +175,10 @@ export function MeAgePanel({
           ) : null}
           <div className="meAgeActions">
             {state.phase === 'error' ? (
-              <button type="button" className="mePlain" onClick={onRetry}>
+              <Button type="button" className="mePlain" onClick={onRetry}>
                 <MeIcon name="retry" size={14} />
                 重试
-              </button>
+              </Button>
             ) : null}
             {keyword === '' ? null : (
               <a
