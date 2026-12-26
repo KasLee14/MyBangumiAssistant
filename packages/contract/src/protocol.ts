@@ -853,3 +853,25 @@ export interface ResumeSessionPayload {
   sessionId: string;
   path?: string;
 }
+/** 填表使用的公开作品类别，旧请求默认动画。 */
+export type WorkMedium = 'anime' | 'manga';
+export interface WorkSearch {
+  keyword: string;
+  page: number;
+  medium?: WorkMedium;
+}
+/** 只传选片显示和导出所需的公开字段。 */
+export interface NineWork {
+  id: number;
+  name: string;
+  original: string;
+  date: string;
+  image: string;
+}
+
+export interface NinePage {
+  items: NineWork[];
+  total: number | null;
+  hasMore: boolean;
+  pageSize: number;
+}

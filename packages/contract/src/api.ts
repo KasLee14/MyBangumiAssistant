@@ -21,6 +21,8 @@ export const API_PATHS = {
   providers: '/api/providers',
   profile: '/api/profile',
   collections: '/api/collections',
+  nineSearch: '/api/nine/search',
+  nineCover: '/api/nine/cover',
   subscriptions: '/api/subscriptions',
   subscriptionAdd: '/api/subscriptions/add',
   subscriptionRemove: '/api/subscriptions/remove',

@@ -7,13 +7,15 @@
 import {
   API_PATHS,
   type InteractionRecordView,
+  type NinePage,
   type RegressionCatalogView,
   type RegressionCheckRunView,
   type RegressionProgressView,
   type RegressionReportListView,
   type RegressionReportView,
   type RegressionResultsView,
-  type RegressionResultView
+  type RegressionResultView,
+  type WorkSearch
 } from '@bgm/contract';
 
 import type { StreamHandlers, VisualRunPayload } from '../types/api';
@@ -113,6 +115,16 @@ async function get<T>(path: string): Promise<T> {
 async function failure(response: Response): Promise<Error> {
   const info = (await response.json().catch(() => null)) as ApiErrorView | null;
   return new Error(info?.message ?? `请求失败（HTTP ${response.status}）。`);
+}
+
+/** 按类别和页码搜索公开作品 */
+export function searchWorks(request: WorkSearch, signal: AbortSignal): Promise<NinePage> {
+  return post<WorkSearch, NinePage>(API_PATHS.nineSearch, request, signal);
+}
+
+/** 获取可绘制的同源封面 */
+export function readWorkCover(image: string, signal: AbortSignal): Promise<string> {
+  return post<{ image: string }, string>(API_PATHS.nineCover, { image }, signal);
 }
 
 /** 扫描当前下载根目录 */

@@ -41,6 +41,7 @@ import {
   runInteractionCases,
   toInteractionRun
 } from './interaction/index.js';
+import { readWorkCover, searchWorks } from './nine.js';
 import {
   listReports,
   readReport,
@@ -97,6 +98,21 @@ export interface SessionApiContext extends ApiContext {
  * `/api/eval/run` 回一条评估结果。统一用 `unknown`，由调用方原样回给浏览器。
  */
 export type ApiHandler = (context: ApiContext, body: unknown) => Promise<unknown>;
+/** 客户端中断时取消选片和图片读取。 */
+function cancellable(
+  handler: (body: unknown, signal: AbortSignal) => Promise<unknown>
+): ApiHandler {
+  return async ({ req }, body) => {
+    const controller = new AbortController();
+    const abort = (): void => controller.abort();
+    req.socket.once('close', abort);
+    try {
+      return await handler(body, controller.signal);
+    } finally {
+      req.socket.off('close', abort);
+    }
+  };
+}
 export type SessionApiHandler = (context: SessionApiContext, body: unknown) => Promise<unknown>;
 
 /**
@@ -120,6 +136,8 @@ export const GLOBAL_API_ROUTES: ReadonlyMap<string, ApiHandler> = new Map<string
   [API_PATHS.subscriptionPreview, handleSubscriptionPreview],
   [API_PATHS.subscriptionResources, handleSubscriptionResources],
   [API_PATHS.ageResolve, handleAgeResolve],
+  [API_PATHS.nineSearch, cancellable(searchWorks)],
+  [API_PATHS.nineCover, cancellable(readWorkCover)],
   [API_PATHS.downloadStatus, handleDownloadStatus],
   [API_PATHS.downloadSettings, handleDownloadSettings],
   [API_PATHS.downloadTest, handleDownloadTest],
