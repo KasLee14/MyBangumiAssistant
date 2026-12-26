@@ -11,6 +11,8 @@ import type { AppAction } from './index';
 export interface MeState {
   /** 是否显示主页 */
   open: boolean;
+  /** 当前显示工具页 */
+  tools: boolean;
   /** 是否正在拉取收藏 */
   loading: boolean;
   /** 最近一次拉取结果 */
@@ -38,6 +40,7 @@ export interface MeState {
 /** 初始状态 */
 export const INITIAL_ME_STATE: MeState = {
   open: false,
+  tools: false,
   loading: false,
   view: null,
   error: null,
@@ -54,6 +57,7 @@ export const INITIAL_ME_STATE: MeState = {
 /** 我的 Bangumi action */
 export type MeAction =
   | { type: 'me/opened' }
+  | { type: 'me/tools' }
   | { type: 'me/closed' }
   | { type: 'me/loading' }
   | { type: 'me/loaded'; view: MyCollectionsView }
@@ -70,9 +74,11 @@ export type MeAction =
 export function meReducer(state: MeState = INITIAL_ME_STATE, action: AppAction): MeState {
   switch (action.type) {
     case 'me/opened':
-      return state.open ? state : { ...state, open: true };
+      return state.open && !state.tools ? state : { ...state, open: true, tools: false };
+    case 'me/tools':
+      return { ...state, open: true, tools: true };
     case 'me/closed':
-      return state.open ? { ...state, open: false } : state;
+      return state.open ? { ...state, open: false, tools: false } : state;
     case 'me/loading':
       return { ...state, loading: true, error: null };
     case 'me/loaded':

@@ -30,6 +30,8 @@ import { CollapseBubbles } from './CollapseBubbles';
 import { LaunchFrame } from './LaunchFrame';
 import { Sidebar } from './Sidebar';
 
+import '../../styles/nine.css';
+
 /** 打开个人主页时加载海报墙、下载与订阅 */
 const MeView = onDemand(
   async () => (await import('../me/MeView')).MeView,
@@ -37,6 +39,9 @@ const MeView = onDemand(
     正在打开我的 Bangumi…
   </div>
 );
+
+/** 独立工具入口 */
+const NineTools = onDemand(async () => (await import('../nine/NineTools')).NineTools);
 
 /** 主界面外壳 */
 export function Shell(): ReactNode {
@@ -57,6 +62,7 @@ export function Shell(): ReactNode {
   const collapsed = useAppSelector(state => state.ui.collapsed);
   const switching = useAppSelector(state => state.ui.switching);
   const heroPhase = useAppSelector(selectHeroPhase);
+  const tools = useAppSelector(state => state.me.tools);
   const ready = useAppSelector(state => state.stream.ready);
   const meOpen = useAppSelector(state => state.me.open);
   const sendFailure = useAppSelector(selectSendFailure);
@@ -169,7 +175,9 @@ export function Shell(): ReactNode {
       <LaunchFrame collapsed={collapsed}>
         <Sidebar />
         <main className="appConversation">
-          {meOpen ? (
+          {tools ? (
+            <NineTools />
+          ) : meOpen ? (
             <MeView />
           ) : (
             <Stage
@@ -192,6 +200,7 @@ export function Shell(): ReactNode {
               onRetry={sendFromChip}
               onEdit={editQuestion}
               recovery={recovery}
+
               composer={
                 <ComposerSeat
                   prompts={

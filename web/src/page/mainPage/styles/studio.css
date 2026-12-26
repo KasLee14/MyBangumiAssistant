@@ -1,0 +1,323 @@
+/* 工具画板的主题色与点阵底纹 */
+.meView.workStudio {
+  --tool-ink: color-mix(in srgb, var(--bgm-primary) 64%, #18203a);
+  --tool-line: color-mix(in srgb, var(--bgm-primary) 18%, #e9eaf0);
+  --noir-primary: var(--bgm-primary);
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--bgm-primary) 13%, transparent) 0.8px,
+        transparent 1px
+      )
+      0 0 / 18px 18px,
+    radial-gradient(
+      ellipse at 12% 22%,
+      color-mix(in srgb, var(--bgm-primary) 10%, white),
+      transparent 66%
+    ),
+    #f8f9fc;
+}
+/* 编辑页留出返回区 */
+.workStudio .nineTools {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-block: 24px 40px;
+}
+/* 返回工具列表 */
+.workStudio .nineTools > .mePlain {
+  align-self: flex-start;
+  padding: 6px 12px;
+  color: var(--tool-ink);
+  border: 1px solid var(--tool-line);
+  background: #ffffffce;
+  border-radius: 999px;
+  gap: 7px;
+}
+/* 内容随可用高度居中 */
+.workStudio .workForm {
+  margin: auto 0;
+  padding: 18px 0;
+}
+/* 左栏说明与右侧作品纸张 */
+.workStudio .nineTools .workForm .workCard {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(244px, 286px) minmax(0, 406px);
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-areas: '. sheet' 'intro sheet' 'actions sheet' '. sheet';
+  align-items: center;
+  justify-content: center;
+  column-gap: clamp(36px, 7cqw, 96px);
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  background: none;
+}
+/* 长表格的操作区在首屏可见 */
+.workStudio .nineTools .workForm .workCard:where([data-tool='custom']:has(.formTile:nth-child(7))) {
+  grid-template-rows: 0 auto auto 1fr;
+}
+/* 工具简介 */
+.workIntro {
+  grid-area: intro;
+  min-width: 0;
+}
+/* 编辑页复用入口的成品缩略图 */
+.workArt {
+  width: 112px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px #23212a14;
+}
+/* 题目左对齐 */
+.workStudio .workIntro .workHeading header {
+  margin: 0;
+  justify-content: flex-start;
+  text-align: left;
+}
+/* 长标题可换行 */
+.workStudio .workIntro .workHeading header > :is(strong, .nr-inline-trigger, .nr-inline-edit) {
+  width: auto;
+  max-width: 100%;
+  padding-left: 0;
+  justify-content: flex-start;
+}
+/* 标题字号 */
+.workStudio .workForm .workCard .workIntro header strong {
+  font-size: clamp(22px, 2.8cqw, 28px);
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+}
+/* 媒介切换容器 */
+.workStudio .workForm .workCard .booktabs {
+  margin: 22px 0 0;
+  background: color-mix(in srgb, var(--bgm-primary) 12%, white);
+  padding: 4px;
+  border-radius: 11px;
+}
+/* 媒介切换按钮 */
+.workStudio .booktabs button {
+  font-size: 13px;
+  padding: 6px 22px;
+}
+/* 当前媒介 */
+.workStudio .workForm .booktabs button[aria-checked='true'] {
+  color: var(--tool-ink);
+}
+/* 选片进度区 */
+.workProgress {
+  margin-top: 26px;
+  font-size: 13px;
+  font-weight: 500;
+}
+/* 数量与标签 */
+.workProgress div {
+  display: flex;
+  justify-content: space-between;
+}
+/* 当前选择数量 */
+.workProgress b {
+  color: var(--tool-ink);
+  font-variant-numeric: tabular-nums;
+}
+/* 进度条 */
+.workProgress progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  margin-top: 9px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--tool-line);
+}
+/* 空进度 */
+.workProgress progress::-webkit-progress-bar {
+  background: var(--tool-line);
+}
+/* 已填进度 */
+.workProgress progress::-webkit-progress-value {
+  background: var(--bgm-primary);
+  border-radius: 6px;
+}
+/* 画板内的成品标题 */
+.workStudio .sheetTitle {
+  display: block;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  margin: 0 0 10px;
+}
+/* 紧凑三列画板 */
+.workStudio :is(.nineGrid, .workGrid) {
+  gap: 6px 4px;
+}
+/* 自定义末行居中 */
+.workStudio .formTile {
+  flex-basis: calc((100% - 8px) / 3);
+}
+/* 图下居中题目 */
+.workStudio .itemCaption {
+  order: 1;
+  min-height: 24px;
+  margin: 0;
+  font-size: 12px;
+  color: #161718;
+}
+/* 作品封面作为片名的定位容器 */
+.workStudio .workForm .coverPick {
+  position: relative;
+  border-radius: 5px;
+  box-shadow: 0 1px 4px #171f2b35;
+}
+/* 按导出比例铺满圆角封面 */
+.workStudio .coverPick :is(img, span) {
+  aspect-ratio: 348/507;
+  object-fit: cover;
+  border-radius: inherit;
+}
+/* 左下角的片名胶囊 */
+.workStudio .coverPick small {
+  position: absolute;
+  bottom: 3%;
+  left: 4%;
+  width: fit-content;
+  max-width: 92%;
+  padding: 2px 5px;
+  color: #111315;
+  background: white;
+  border-radius: 999px;
+  font: 550 10px/1.3 var(--bgm-font);
+  box-shadow: 0 1px 4px #0003;
+  pointer-events: none;
+}
+/* 作品画板 */
+.workStudio .workSheet {
+  grid-area: sheet;
+  min-width: 0;
+  background: white;
+  padding: 12px 10px;
+  border: 1px solid #1d315411;
+  border-radius: 22px;
+  box-shadow:
+    0 18px 52px -14px #29375b26,
+    0 3px 8px #29375b06;
+}
+/* 一行作品时保留画板上下边距 */
+.workStudio .workSheet:has(.addRow) {
+  padding-block: 28px;
+}
+/* 空格使用工具主题的淡色底 */
+.workStudio .workSheet .coverPick > span {
+  background: color-mix(in srgb, var(--bgm-primary) 6%, #fafbfc);
+  color: color-mix(in srgb, var(--bgm-primary) 42%, #a4abba);
+  border-radius: 9px;
+}
+/* 悬停时标记选片位置 */
+.workStudio .workSheet .coverPick:hover > span {
+  color: var(--tool-ink);
+  background: color-mix(in srgb, var(--bgm-primary) 12%, white);
+}
+/* 画板操作区 */
+.workActions {
+  grid-area: actions;
+  min-width: 0;
+}
+/* 操作与导出分行 */
+.workStudio .workActions footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+}
+/* 次要操作 */
+.workStudio .workForm .workActions footer button:not(.ninePrimary) {
+  font-weight: 500;
+  padding: 6px 0;
+}
+/* 导出按钮 */
+.workStudio .workForm .workCard .workActions footer .ninePrimary {
+  flex: 1 0 100%;
+  text-align: center;
+  background: var(--tool-ink);
+  border-radius: 12px;
+  font: 600 14px/22px var(--bgm-font);
+  padding: 12px;
+  box-sizing: border-box;
+  color: white;
+}
+/* 导出按钮悬停 */
+.workStudio .workForm .workActions .ninePrimary:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+/* 未满足生成条件 */
+.workStudio .workForm .workCard .workActions footer button.ninePrimary:disabled {
+  background: color-mix(in srgb, var(--bgm-primary) 15%, white);
+  color: color-mix(in srgb, var(--tool-ink) 60%, #a7afbf);
+}
+/* 收起侧栏时将返回键与左上角快捷键并排 */
+.appFrame[data-sidebar='collapsed'] .workStudio .nineTools {
+  padding-top: 16px;
+}
+/* 返回键避开侧栏与新对话入口 */
+.appFrame[data-sidebar='collapsed'] .workStudio .nineTools > .mePlain {
+  margin-left: 104px;
+}
+/* 紧凑布局工具编辑页 */
+@container (max-width:690px) {
+  /* 紧凑布局将说明和操作移到画板上下 */
+  .workStudio .nineTools .workForm .workCard {
+    grid-template-columns: minmax(0, 406px);
+    grid-template-rows: auto auto auto;
+    grid-template-areas: 'intro' 'sheet' 'actions';
+  }
+  /* 压缩题头间距 */
+  .workStudio .workIntro {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  /* 紧凑布局缩小成品预览 */
+  .workStudio .workArt {
+    width: 54px;
+    margin: 0;
+    border-radius: 6px;
+  }
+  /* 紧凑布局切换 */
+  .workStudio .workForm .workCard .booktabs {
+    margin: 0;
+  }
+  /* 紧凑布局切换按钮 */
+  .workStudio .booktabs button {
+    padding: 4px 10px;
+  }
+  /* 紧凑布局进度区 */
+  .workStudio .workProgress {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  /* 紧凑布局将媒介切换与进度并列 */
+  .workStudio .plainGrid .workIntro {
+    grid-template-columns: 54px 40px minmax(0, 1fr);
+  }
+  /* 紧凑布局标题占据缩略图右侧 */
+  .workStudio .plainGrid .workHeading {
+    grid-column: 2/-1;
+  }
+  /* 紧凑布局媒介切换 */
+  .workStudio .plainGrid .booktabs {
+    grid-column: 1/3;
+  }
+  /* 紧凑布局九宫格进度 */
+  .workStudio .plainGrid .workProgress {
+    grid-column: 3;
+  }
+}

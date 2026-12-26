@@ -9,7 +9,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 
 import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
-import { useActions, useAppSelector } from '../../../../store';
+import { useActions, useAppDispatch, useAppSelector } from '../../../../store';
 import type { SessionOptionView } from '../../../../types/protocol';
 import { relativeTimeLabel, sessionDayGroup } from '../../../../utils/relativeTime';
 import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
@@ -41,6 +41,8 @@ export function Sidebar(): ReactNode {
   const pinned = useAppSelector(state => state.ui.pinned);
   const archived = useAppSelector(state => state.ui.archived);
   const meOpen = useAppSelector(state => state.me.open);
+  const toolOpen = useAppSelector(state => state.me.tools);
+  const dispatch = useAppDispatch();
 
   const currentId = meOpen ? null : (pendingSessionId ?? sessionId);
 
@@ -223,14 +225,26 @@ export function Sidebar(): ReactNode {
         <button
           type="button"
           className="appSidebarMe"
-          data-current={meOpen}
-          aria-current={meOpen ? 'page' : undefined}
+          data-current={meOpen && !toolOpen}
+          aria-current={meOpen && !toolOpen ? 'page' : undefined}
           onClick={actions.openMe}
         >
           <span className="appSidebarMeIcon">
             <MeIcon />
           </span>
           <span className="appSidebarMeLabel">我的 Bangumi</span>
+        </button>
+        <button
+          type="button"
+          className="appSidebarMe"
+          data-current={toolOpen}
+          aria-current={toolOpen ? 'page' : undefined}
+          onClick={() => dispatch({ type: 'me/tools' })}
+        >
+          <span className="appSidebarMeIcon">
+            <NineIcon />
+          </span>
+          <span className="appSidebarMeLabel">工具</span>
         </button>
       </nav>
 
@@ -311,5 +325,23 @@ export function Sidebar(): ReactNode {
         )}
       </HoverCard>
     </NoirSidebar>
+  );
+}
+
+/** 九宫格图标 */
+export function NineIcon(): ReactNode {
+  return (
+    <svg viewBox="0 0 18 18" width="17" height="17" fill="currentColor" aria-hidden="true">
+      {Array.from({ length: 9 }, (_, i) => (
+        <rect
+          key={i}
+          x={1 + 6 * (i % 3)}
+          y={1 + 6 * Math.floor(i / 3)}
+          width="4"
+          height="4"
+          rx="1"
+        />
+      ))}
+    </svg>
   );
 }

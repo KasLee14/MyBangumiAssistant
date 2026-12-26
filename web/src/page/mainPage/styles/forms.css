@@ -1,0 +1,298 @@
+/* 表格尺寸与状态 */
+.workForm .workCard {
+  width: min(100%, 410px);
+}
+/* 九宫格尺寸 */
+.workForm .workCard.plainGrid {
+  width: min(100%, 372px);
+}
+/* 题目与计数对齐 */
+.workForm .workCard header {
+  position: relative;
+  justify-content: center;
+  margin-bottom: 18px;
+  min-height: 36px;
+  text-align: center;
+}
+/* 题目与计数对齐 */
+.workForm .workCard header span {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  font-weight: 400;
+}
+/* 题目与计数对齐 */
+.workForm .workCard header > strong,
+.workForm .workCard header > .nr-inline-trigger {
+  max-width: calc(100% - 100px);
+}
+/* 题目与计数对齐 */
+.workForm .workCard header strong {
+  overflow-wrap: anywhere;
+  font-size: 17px;
+}
+/* 题目与计数对齐 */
+.nineTools .workForm .workCard header strong {
+  font-size: 21px;
+}
+/* 题目与计数对齐 */
+.workForm .workCard header svg,
+.nineTools .workForm .workCard header svg {
+  display: block;
+  color: inherit;
+}
+/* 表格尺寸与状态 */
+.workForm .workCard button:hover:not(:disabled) {
+  color: var(--bgm-primary-text);
+}
+/* 表格尺寸与状态 */
+.workForm .workCard button:disabled {
+  color: #bdb5ba;
+  cursor: default;
+}
+/* 动画漫画切换 */
+.workForm .workCard .booktabs {
+  display: flex;
+  align-items: center;
+  background: #f6f4f5;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+  width: fit-content;
+  margin: 0 auto 15px;
+}
+/* 动画漫画切换 */
+.workForm .booktabs button {
+  font: 500 12px/1.6 var(--bgm-font);
+  padding: 5px 11px;
+  color: #777074;
+  border-radius: 7px;
+}
+/* 动画漫画切换 */
+.workForm .booktabs button[aria-checked='true'] {
+  color: var(--bgm-primary-text);
+}
+/* 作品排列 */
+.workGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 10px;
+}
+/* 单项布局 */
+.formTile {
+  flex: 0 0 calc((100% - 20px) / 3);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* 小标题布局 */
+.itemCaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  min-height: 32px;
+  margin-bottom: 4px;
+}
+/* 小标题布局 */
+.itemCaption strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* 题目编辑入口 */
+.workForm .workCard .nr-inline-trigger {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 4px 0;
+  line-height: 1.4;
+}
+/* 题目与计数对齐 */
+.workForm .nr-inline-trigger svg,
+.workForm .workCard header .nr-inline-trigger svg {
+  flex: none;
+  color: #9d9398;
+}
+/* 题目与计数对齐 */
+.workForm .nr-inline-trigger:hover svg,
+.workForm .workCard header .nr-inline-trigger:hover svg {
+  color: var(--bgm-primary-text);
+}
+/* 题目编辑入口 */
+.workForm .itemCaption .nr-inline-trigger svg {
+  width: 13px;
+  height: 13px;
+}
+/* 题目编辑框 */
+.workForm .nr-inline-edit {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 1px;
+  background: white;
+  border: 1px solid var(--bgm-primary);
+  padding: 2px;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+/* 题目与计数对齐 */
+.workForm header .nr-inline-edit {
+  width: min(340px, calc(100% - 98px));
+  font-size: inherit;
+}
+/* 题目编辑框 */
+.workForm .nr-inline-edit input {
+  min-width: 0;
+  width: 0;
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  font-weight: 600;
+  padding: 2px;
+}
+/* 题目编辑框 */
+.workForm .nr-inline-edit button {
+  flex: none;
+  width: 23px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--bgm-primary-text);
+  border-radius: 4px;
+}
+
+/* 题目编辑框 */
+.workForm .nr-inline-edit button:hover {
+  background: #fdf0f2;
+}
+/* 新增项入口 */
+.workForm .workCard .addRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  font-size: 13px;
+  height: 39px;
+  color: #74686f;
+  background: white;
+  border: 1px dashed #e3d8dc;
+  border-radius: 8px;
+  margin-top: 16px;
+}
+/* 新增项入口 */
+.workForm .workCard .addRow:hover {
+  background: #fff8f9;
+  border-color: var(--bgm-primary);
+}
+/* 底部操作区 */
+.workForm .workCard footer {
+  gap: 11px;
+  margin-top: 18px;
+}
+/* 底部操作区 */
+.workForm .workCard footer .ninePrimary,
+.workForm .workCard footer button.ninePrimary:not(:disabled):hover {
+  color: white;
+}
+/* 底部操作区 */
+.workForm .workCard footer button.ninePrimary:disabled {
+  color: #9f989b;
+}
+/* 图片预览 */
+.workCard .nineResult img {
+  max-height: 55dvh;
+  object-fit: contain;
+}
+/* 对话卡片适配 */
+.appStageScroll:has(.workForm) .workForm {
+  padding-bottom: 42px;
+}
+/* 对话卡片适配 */
+.appStageScroll .workForm .workCard {
+  padding: 14px;
+}
+/* 对话卡片适配 */
+.appStageScroll:has(.workForm) ~ .appStageLatest,
+.appStage:has(.workForm) .appStageLatest {
+  right: 12px;
+  left: auto;
+  transform: none;
+}
+/* 紧凑容器自适应 */
+@container (max-width:410px) {
+  /* 题目与计数对齐 */
+  .workForm .workCard header strong,
+  .nineTools .workForm .workCard header strong {
+    font-size: 17px;
+  }
+  /* 小标题布局 */
+  .workForm .itemCaption {
+    font-size: 12px;
+  }
+  /* 底部操作区 */
+  .workForm .workCard footer {
+    gap: 8px;
+    font-size: 12px;
+  }
+  /* 底部操作区 */
+  .workForm .workCard footer .ninePrimary {
+    padding: 6px 8px;
+  }
+  /* 对话卡片适配 */
+  .appStageScroll .workForm .workCard {
+    padding: 12px;
+  }
+  /* 题目编辑框 */
+  .workForm .itemCaption .nr-inline-edit {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  /* 题目编辑框 */
+  .workForm .itemCaption .nr-inline-edit input {
+    flex-basis: 100%;
+  }
+  /* 题目编辑框 */
+  .workForm .itemCaption:has(.nr-inline-edit) {
+    position: relative;
+  }
+  /* 题目编辑框 */
+  .workForm .itemCaption .nr-inline-edit {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+  }
+  /* 题目编辑框 */
+  .workForm .itemCaption .nr-inline-edit button {
+    width: 34px;
+    height: 26px;
+  }
+}
+
+/* 题目与计数对齐 */
+.workForm .workCard header > .nr-inline-trigger {
+  padding-left: 21px;
+  box-sizing: border-box;
+}
+/* 题目编辑入口 */
+.workForm .itemCaption .nr-inline-trigger {
+  padding-left: 18px;
+  box-sizing: border-box;
+}
+/* 紧凑容器自适应 */
+@container (max-width:410px) {
+  /* 题目编辑入口 */
+  .workForm .itemCaption .nr-inline-trigger {
+    padding-left: 0;
+    gap: 3px;
+  }
+}

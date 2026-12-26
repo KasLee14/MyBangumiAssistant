@@ -1,0 +1,314 @@
+/* 工具按钮基础样式 */
+.nineThread button {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+/* 操作行对齐 */
+.workCard header,
+.workCard footer,
+.workCard label,
+.pickBody header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+/* 作品表内容区 */
+.nineThread {
+  width: 100%;
+  color: var(--app-ink);
+  font: 14px/1.6 var(--bgm-font);
+  padding-bottom: 16px;
+  container-type: inline-size;
+}
+/* 作品卡片 */
+.workCard {
+  width: min(100%, clamp(338px, calc((100dvh - 465px) * 0.75 + 36px), 434px));
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 17px;
+  border: 1px solid var(--app-hairline);
+  background: var(--bgm-surface);
+  box-shadow: 0 3px 10px #35202006;
+}
+
+/* 卡片标题 */
+.workCard header {
+  margin-bottom: 13px;
+  font-size: 15px;
+}
+/* 九格图标 */
+.workCard header svg {
+  color: var(--bgm-primary-text);
+}
+/* 已选数量 */
+.workCard header span {
+  font-size: 12px;
+  margin-left: auto;
+  color: var(--app-weak);
+}
+/* 卡片底部操作行 */
+.workCard footer {
+  margin-top: 14px;
+  gap: 14px;
+  font-size: 13px;
+}
+/* 片名显示开关 */
+.workCard label {
+  gap: 5px;
+  margin-right: auto;
+  cursor: pointer;
+}
+/* 操作悬停 */
+.workCard footer button:hover,
+.nineThread .unset {
+  color: var(--bgm-primary-text);
+}
+/* 不可用操作 */
+.workCard footer button:disabled {
+  color: var(--bgm-text-weak);
+  cursor: default;
+}
+/* 生成与保存 */
+.workCard .ninePrimary,
+.workCard button.ninePrimary:hover {
+  background: var(--bgm-primary);
+  padding: 7px 13px;
+  border-radius: 9px;
+  color: white;
+  text-decoration: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+/* 未选满时弱化 */
+.workCard button.ninePrimary:disabled {
+  background: #f5f1f2;
+  color: #a19699;
+}
+/* 三行三列封面 */
+.nineGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px 10px;
+}
+/* 选片与片名分行 */
+.workForm .coverPick {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+/* 作品原图完整居中 */
+.coverPick img,
+.coverPick > span {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7/10;
+  object-fit: contain;
+}
+/* 空位与封面同高 */
+.coverPick > span {
+  display: grid;
+  place-items: center;
+  font: 300 23px var(--bgm-font);
+  color: #aba3a5;
+  background: #f5f5f7;
+  border-radius: 6px;
+}
+/* 选片位置反馈 */
+.coverPick:hover :is(img, span) {
+  outline: 1px solid #e99ea7;
+  outline-offset: -1px;
+}
+/* 空位悬停 */
+.coverPick:hover > span {
+  background: #fdf3f4;
+  color: var(--bgm-primary-text);
+}
+/* 长片名在封面下方完整换行 */
+.coverPick small {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1px 2px;
+  background: white;
+  color: black;
+  text-align: center;
+  font: 500 11px/1.5 var(--bgm-font);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* 选择器布局 */
+.pickBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+}
+
+/* 选择器标题 */
+.pickBody header {
+  justify-content: space-between;
+  margin: 0;
+}
+/* 关闭按钮 */
+.pickBody header button {
+  width: 30px;
+  font-size: 21px;
+}
+/* 选片结果网格 */
+.filmList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+  align-content: start;
+}
+
+/* 候选作品 */
+.filmOption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+/* 候选封面 */
+.filmOption img {
+  aspect-ratio: 3/4;
+  width: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 6px;
+}
+/* 选中标记 */
+.filmOption[aria-pressed='true'] img,
+.filmOption:hover img {
+  outline: 2px solid var(--bgm-primary);
+  outline-offset: -2px;
+}
+/* 互换提示 */
+.filmOption b {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: var(--bgm-primary);
+  color: white;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+/* 候选名称 */
+.filmOption span {
+  max-width: 100%;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  align-self: center;
+}
+/* 模态窗口 */
+.nineThread dialog {
+  margin: auto;
+  border: 0;
+  border-radius: 15px;
+  padding: 0;
+  color: inherit;
+  background: var(--bgm-surface);
+  overflow: hidden;
+}
+/* 模态遮罩 */
+.nineThread dialog::backdrop {
+  background: #24171a50;
+}
+/* 弹窗宽度 */
+.pickModal {
+  width: min(540px, 92vw);
+}
+/* 弹窗内边距 */
+.pickModal .pickBody {
+  padding: 20px;
+  max-height: 80dvh;
+}
+/* 预览与大图 */
+.nineResult img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 预览指针 */
+.nineResult {
+  cursor: zoom-in;
+}
+/* 操作反馈 */
+.nineFeedback {
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+  color: var(--bgm-primary-text);
+  font-size: 12px;
+}
+
+/* 可用键盘定位格子 */
+.nineGrid button:focus-visible {
+  outline: 2px solid var(--bgm-primary);
+  outline-offset: -2px;
+}
+/* 片名与年份上下排列 */
+.filmOption small {
+  color: var(--bgm-text-muted);
+  align-self: center;
+}
+/* 缺少封面时不允许选取 */
+.filmOption:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* 无封面占位 */
+.noNineImage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3/4;
+  width: 100%;
+  background: var(--bgm-surface-alt);
+}
+/* 翻页区始终在可滚动结果之外 */
+.pickBody nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+/* 搜索和重试按钮 */
+.pickBody nav button,
+.pickBody p button,
+.nineFeedback button {
+  color: var(--bgm-primary-text);
+  padding: 5px 8px;
+}
+/* 页码边界 */
+.pickBody nav button:disabled {
+  color: var(--bgm-text-weak);
+  cursor: default;
+}
+/* 输入提示与空结果 */
+.pickBody p {
+  margin: 8px 0 16px;
+  color: var(--bgm-text-muted);
+  overflow-wrap: anywhere;
+}
+/* 预览图占满卡片 */
+.workCard button.nineResult {
+  display: block;
+  width: 100%;
+}
