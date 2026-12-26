@@ -22,7 +22,7 @@
 | `typography/typography.css` | Montserrat 三条 `@font-face`、字体栈 `--bgm-font` / `--bgm-mono`、字号阶梯 `--app-font-*`（含 markdown 四档）、`--app-line-base`、`--app-tracking-*` | `web/src/styles/base/typography/typography.css` | 改字体栈、`@font-face` 或字号阶梯 |
 | `typography/fonts/` | Montserrat 三个 `woff2`（light / regular / medium）与 OFL 许可文本 | `web/src/styles/base/typography/fonts/` | 换字体文件 |
 | `motion/motion.css` | `--app-dur-*` / `--app-ease-*` / `--app-shift-*` / `--app-stagger`，与 `web/src/constants/motion.ts` 一一对应 | `web/src/styles/base/motion/motion.css` | 改时长、缓动、入场位移、错峰间隔（必须与 `web/src/constants/motion.ts` 同步） |
-| `space/space.css` | 4px 网格间距八档 `--app-space-*`、侧栏宽 `--app-sidebar-full` / `--app-sidebar-content` | `web/src/styles/base/space/space.css` | 改间距刻度或侧栏宽度 |
+| `space/space.css` | 4px 网格间距八档 `--app-space-*`、侧栏宽 `--app-sidebar-full` | `web/src/styles/base/space/space.css` | 改间距刻度或侧栏宽度 |
 | `elevation/elevation.css` | 玻璃三枚 `--app-glass-*`（浮起层的唯一来源）与阴影七档 `--app-shadow-*`（edge / raised / chip / card / panel / lift / lift-hover；edge 是侧栏边缘投影，主界面与 agent 页共用，后两档是展示卡的静止与悬停） | `web/src/styles/base/elevation/elevation.css` | 改阴影或玻璃浮起层材质 |
 | `shape/shape.css` | 圆角 `--bgm-r-*` 与五档语义 `--app-radius-*`（元素越小圆角越小，`card` 专供展示卡）、`--dsw-corner-shape` 的超椭圆曲率 | `web/src/styles/base/shape/shape.css` | 改圆角半径或超椭圆曲率 |
 | `interaction/interaction.css` | 焦点环（`:focus-visible` 与指针模态下的抑制）与滚动条皮肤（`--app-scrollbar-*`） | `web/src/styles/base/interaction/interaction.css` | 改焦点环或滚动条皮肤 |
@@ -91,7 +91,7 @@
 - **规则**：共享链由 `web/src/main.tsx` 决定，其他三页的专用皮肤由各自 index.tsx 按需引入，不跨页依赖：
 
   ```
-  base 七族令牌 → common.css → hoverCard.css → branchMenu.css → segment.css → 主界面（frame / launch / meEntry / composer / cards / modal）→ prompts.css → fusion.css → fusion-dialog.css → views.css → 按路由选择 tools.css、agent.css 或（lab.css → test.css → regression.css）
+  @noir/ui/style.css → base 七族令牌 → common.css → hoverCard.css → branchMenu.css → 主界面（frame / launch / meEntry / composer / cards / modal）→ prompts.css → fusion.css → fusion-dialog.css → views.css → 按路由选择 tools.css、agent.css 或（lab.css → test.css → regression.css）
   ```
 
 - **为什么**：令牌层只写变量（顺序不影响取值），形态层则依赖先后覆盖；`views.css` 必须在页面皮肤之前（页面皮肤可以覆写视图形态，实验室就是用 `.lab*` 包住真实视图）；主界面精修层必须在 `meEntry.css` 之后才能覆盖侧栏与弹窗，又必须排在 `views.css` 之前，避免抢走工具结果视图的形态。
@@ -125,3 +125,5 @@
 | `web/src/styles/content.css` | 11 种内容块退场后删除；工具结果改由 `web/src/styles/views.css`（`v*` 前缀）渲染 |
 
 对话过程折叠时由 .processRow 裁剪溢出，避免隐藏步骤撑大滚动范围。作品网格不足四项时外框贴合卡片，档案相框按原始比例限宽限高。收藏短评由内层截断两行，外层负责内边距。
+
+侧栏边缘投影与整体滑出由 noir-UI 的 Sidebar 提供，应用只同步栅格列宽与过渡节奏。

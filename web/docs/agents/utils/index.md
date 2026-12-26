@@ -14,6 +14,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
+| `subtitles.ts` | `webCaptions` 读取 WebVTT、转换 SRT 时间轴和 ASS 纯文本对白 | `web/src/utils/subtitles.ts` | 改外挂字幕转换或 `subtitles.test.ts` |
 | `relativeTime.ts` | `relativeTimeLabel` 与 `sessionDayGroup`：会话与资源卡共用的相对时间文案、日历日分档 | `web/src/utils/relativeTime.ts` | 改时间分档或文案 |
 | `meLibrary.ts` | 我的页投影：`titleOf` / `sizeLabel` / `subtitleLabel` / `episodeLabel` / `coverUrl` / `libraryTiles` / `filterReleases` / `groupByEpisode` / `pickEpisodeKey` / `sortReleasesBySize` / `matchesSubscription` / `subscriptionSummary`；正文资源卡复用其中的大小、集数与字幕文案，详情选集与体积排序复用选区保持与稳定排序投影 | `web/src/utils/meLibrary.ts` | 改海报状态行、封面尺寸、资源归组、选区回落、体积排序或订阅摘要 |
 | `downloadStatus.ts` | 下载状态投影：`downloadStatusLabel` / `recordStatusLabel` / `formatPercent` / `ruleSummary` / `latestRecordFor` | `web/src/utils/downloadStatus.ts` | 改任务状态文案或进度 |
@@ -25,7 +26,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线）；下载与订阅规则：`fetchDownloads`、`checkDownloadStatus`、`saveDownloadSettings`、`testDownloadConnection`、`addDownload`、`pauseDownload` / `resumeDownload` / `retryDownload` / `revealDownload` / `removeDownload`、`updateSubscriptionDownload`、`checkSubscription`、`fetchSubscriptionOptions`、`fetchResources`、`previewSubscription`、AGE 解析 `resolveAge` | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、下载设置、下载任务控制与订阅规则、AGE 解析）；改事件流（SSE）订阅 |
+| `api.ts` | 宿主命令接口：`clientId` / `selectedSessionId` 两个请求头、`post` 帮助函数、`createSession` / `resumeSession`、`fetchModels` / `fetchProviders` / `fetchProfile` / `fetchMyCollections`、`saveProfile`、`fetchSessions` / `fetchCommands`、`refreshCatalog`、`addCustomProvider` / `removeCustomProvider`、`providerDetail`、`fetchTools`、`fetchPrompts`、`openStream`（`EventSource`，自动重连并报告连接中、在线、重连中或离线）；下载与订阅规则：`fetchDownloads`、`checkDownloadStatus`、`saveDownloadSettings`、`testDownloadConnection`、`addDownload`、`pauseDownload` / `resumeDownload` / `retryDownload` / `revealDownload` / `removeDownload`、`updateSubscriptionDownload`、`checkSubscription`、`fetchSubscriptionOptions`、`fetchResources`、`previewSubscription`、AGE 解析 `resolveAge` | `web/src/utils/api.ts` | 加 / 改宿主命令接口（提交、取消、确认、模型、思考、凭据、本人账号、本人收藏、目录、工具目录、提示词目录、下载设置、下载任务控制、视频清单、本地资源扫描与删除、同源播放地址、订阅规则、AGE 解析）；改事件流（SSE）订阅 |
 
 ### 命令候选
 
@@ -102,3 +103,7 @@
 - **规则**：组件与 reducer 都不碰 `localStorage`；读写集中在 `idListStorage.ts`（置顶与归档的薄包装 `pinnedStorage.ts` / `archiveStorage.ts`）、`suggestPref.ts` / `sessionCache.ts` / `meCache.ts`，落盘由 `web/src/store/create.ts` 的订阅触发。
 - **为什么**：`localStorage` 在隐私模式下会直接抛异常，容错逻辑只写一遍。
 - **后果**：分散读写会让首屏在隐私模式下崩溃，或让 reducer 变成有副作用的函数。
+
+## 作品填表请求
+
+`api.ts` 中的 `searchWorks` 和 `readWorkCover` 分别通过同源宿主接口按作品名、类别及页码获取分页搜索结果与绘图用的封面数据。两者都支持传入 `AbortSignal`。

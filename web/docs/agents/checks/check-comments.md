@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-检查链第 3 步。注释规范本身写在 `web/AGENTS.md`「必须做的事」第 2 条，写法细则在 [code-style/comments](../code-style/comments.md)；本篇说的是**检查器怎么判**：扫哪些文件、认什么形状、哪些情况放行、报错怎么改。
+写法细则在 [code-style/comments](../code-style/comments.md)；本篇说的是**检查器怎么判**：扫哪些文件、认什么形状、哪些情况放行、报错怎么改。
 
 判定靠 TypeScript 编译器 API 解析**每个文件单独一张语法树**（`createSourceFile`，不建 Program），所以跨文件引用看不见——它只关心注释的形状与位置。
 

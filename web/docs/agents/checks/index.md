@@ -4,9 +4,9 @@
 
 `web/` 的检查链：在 `web/` 下执行 `npm run check`，按固定顺序跑六步，任一步失败就停，后面不再执行。本目录一篇文档对应一步，写清「查什么、覆盖到哪、失败长什么样、怎么修」。
 
-三端是同一个 npm workspaces monorepo：仓库根的 `npm run check:web` 等价于在 `web/` 下跑 `npm run check`；仓库根 `npm run check` 是「宿主 typecheck + 宿主下载用例 + web 六步 + 其余三包 lint + 根 format:check」。
+根目录 `npm run check:web` 先构建契约，再执行 web 的六步检查。根 `npm run check` 在宿主类型检查前构建一次契约，随后构建宿主、运行离线测试、执行 web 六步，再补其余三包 lint 和根格式检查。
 
-**评估不在门禁里**：`npm run check:eval`（宿主侧 18 条回放契约用例）只手动跑。
+**评估不在门禁里**：`npm run check:eval`（宿主侧 回放契约用例）只手动跑。
 
 规范本身不在这里：注释怎么写看 [code-style/comments](../code-style/comments.md)，脚本目录约定看 [tools](../tools/index.md)。CI 与 pre-commit 的落位见下面「触发方式」。
 
@@ -25,7 +25,7 @@
 
 | 步 | 命令 | 执行体 | 覆盖范围 | 失败含义 |
 |---|---|---|---|---|
-| 1 | `npm run lint` | `packages/eslint-config` + 各包 `eslint.config.*` | `web/src`、`bangumi/src`、`packages/contract/src`、`desktop` | 语法、类型感知、hooks、a11y 或内联样式口径被违反 |
+| 1 | `npm run lint` | `packages/eslint-config` + 各包 `eslint.config.*` | `web/src`（根 lint 另含其余三包） | 语法、类型感知、hooks、a11y 或内联样式口径被违反 |
 | 2 | `npm run typecheck` | `tsc --noEmit` | `web/src/**/*.ts`、`web/src/**/*.tsx` | 类型不成立 |
 | 3 | `npm run test` | Vitest | `web/src/**/*.test.ts` | 业务投影与期望参数不一致 |
 | 4 | `npm run check:comments` | `web/tools/check-comments.mjs` | `web/src` 的 `.ts` / `.tsx` / `.css` | 注释位置、数量或长度不合规 |
@@ -34,14 +34,14 @@
 
 顺序不是随意的：前五步都能秒级失败，把构建放在最后，避免为一个错别字等一次打包。
 
-**不在链上的一步**：`npm run check:eval` 用宿主产物跑 18 条回放用例，覆盖 8 个工具的结果结构与错误码。它要宿主先构建、也不属于 `web/` 的六步，因此不进 `npm run check`；行为回归要人主动跑。
+**不在链上的一步**：`npm run check:eval` 用宿主产物跑 回放用例，覆盖工具的结果结构与错误码。它要宿主先构建、也不属于 `web/` 的六步，因此不进 `npm run check`；行为回归要人主动跑。
 
 ## 触发方式
 
-- **手动**：`npm run check`（在 `web/` 下）或仓库根 `npm run check:web` / `npm run check`。`web/AGENTS.md` 要求改完 `web/src/**` 或 `web/tools/**` 后必跑，全绿才算改完。根 `npm run check` 先跑 `npm run check:host` 与 `npm run test:host`（宿主下载域 34 条假 qB 用例），再跑本链，最后补其余三包的 lint 与根 `format:check`。
+- **手动**：按 [web/AGENTS.md](../../../AGENTS.md#验证) 选择局部验证或完整检查。根目录使用 `npm run check:web` 或 `npm run check`。
 - **单步**：`npm run lint` / `typecheck` / `test` / `check:comments` / `format:check` / `build`，改哪一层跑哪一步。
 - **绕开 npm**：`node tools/check-comments.mjs [子路径]`、`npx prettier --check src`（在 web/ 下）可直接跑。
-- **CI**：`.github/workflows/quality.yml` 在 pull_request 与 push main 时跑 `npm ci` 与 `npm run check`（含宿主下载用例、四包 lint、web 六步与根 format:check）。
+- **CI**：`.github/workflows/quality.yml` 在 pull_request 与 push main 时跑 `npm ci` 与 `npm run check`（含宿主离线用例、四包 lint、web 六步与根 format:check）。
 - **pre-commit**：`lefthook.yml` 跑 `npm run format:check`，只检查不修改文件；写盘由开发者显式跑 `npm run format`，lint 与类型检查留给 CI。
 
 ## 边界

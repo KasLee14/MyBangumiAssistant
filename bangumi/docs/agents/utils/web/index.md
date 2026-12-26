@@ -2,7 +2,7 @@
 
 ## 功能介绍
 
-宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。49 个文件（根目录 19 个、`eval/` 子目录 9 个、`visual/` 子目录 6 个、`interaction/` 子目录 8 个、`regression/` 子目录 7 个），分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
+宿主侧的浏览器服务：**回环 HTTP + SSE**，把同一套会话状态下发给浏览器。各目录分工是死的——`server.ts` 只留连接、鉴权与帧下发；命令表、请求体解析、响应头、静态托管各自成文件。
 
 浏览器只做两件事：提交命令（`POST /api/...`）与展示宿主下发的文本（`GET /api/events`）。**会话归属、工具执行、模型请求都在宿主**。本应用只读公开资料：不读取 Bangumi 账户私有数据，`/api/credentials` 收的是**模型提供方的 API Key**，与 Bangumi 账户无关；`/api/profile` 存的是用户自己填的公开 username，只用于第一人称查公开收藏，同样不碰登录与私有数据。
 
@@ -25,6 +25,7 @@
 | `bangumi/src/utils/web/index.ts` | **目录唯一出口**：`startWebTerminal`、`WebSessionManager`、`installToolCatalog`、`readProfile` 与订阅读写；外部不按内部文件路径引 | 宿主装配、本地订阅工具 |
 | `packages/contract/src/protocol.ts` | **跨端类型唯一来源**：`TranscriptItemView`（九种 `kind`）、`MessageBlock`、`ServerEvent`、全部命令载荷与 `ToolCatalogView` | 改协议 |
 | `packages/contract/src/message-blocks.ts` | 载荷 → 内容块：`blocksFromContent` / `blocksFromMessage` / `reasoningTextFrom` / `toolCallsFrom` | 改块投影 |
+| `bangumi/src/utils/web/video-stream.ts` | `/api/downloads/stream` 根据任务和文件标识取流，`/api/library/stream` 根据当前扫描标识取流，两者都经回环鉴权，GET / HEAD 支持单段 Range，断开即释放句柄 | 改本地播放、拖动或视频响应头 |
 | `bangumi/src/utils/web/server.ts` | 连接、鉴权、帧下发与只读 GET（`/api/state`、`/api/models`、`/api/providers`、`/api/profile`、`/api/collections`、`/api/subscriptions`、`/api/downloads`、`/api/sessions`、`/api/commands`、`/api/tools`、`/api/prompts`、`/api/events`）；`startWebTerminal` / `takeFreshItems` / `takeLiveDelta` | 改 SSE、鉴权与只读目录接口 |
 | `bangumi/src/utils/web/session.ts` | **一个会话的视图状态机**：Pi 事件 → 条目；浏览器命令 → Pi 会话 API（提交、取消、换模型、思考强度、模型密钥、提供方详情、目录刷新、自定义提供方、删除自定义提供方、本人账号的读与存）。`ToolResultView.data` 承载工具结构化载荷，宿主不解释；`text` 仍是降级通道。`blank`（两侧都没有内容）是草稿会话的唯一口径，`summary()` 把它随会话列表下发。目录读取按数据来源拆成四个视图：`modelsView`（内存）、`providersView`（内存 + 一次 models.json）、`sessionsView`（扫会话目录）、`commandsView`（扩展命令与技能）——打开设置只走前两个，不再被会话扫描拖慢；`profileView` / `setProfile` / `clearProfile` 直接读写隔离目录里的账号文件，`collectionsView` 读公开动画收藏。`agent_settled` 后触发一次追问推荐，`openTurn()` 清掉旧轮次的推荐。评估脚本也在这里：`runEvalCase` 逐轮提交，每轮把步骤与指标记进 `evalProgress`，`evalProgressView()` 供弹窗轮询 | 改条目、历史重建、命令行为、追问推荐触发、评估进度、本人账号 |
 | `bangumi/src/utils/web/session-manager.ts` | 多会话登记与切换：`{ runtime, web }`，同一会话复用同一运行时；新会话复用首个运行时的 `modelRuntime`；`new` 请求先复用已有草稿会话，没有才建；`models` / `providers` / `sessionList` / `commands` 四个只读视图与 `refreshCatalog`、`addCustomProvider`、`providerDetail`、`removeCustomProvider`、`collectionsView` 都转发到当前会话的 Pi 运行时；`WebServices` 持有下载服务与自动检查调度，关闭时一并清理 | 改开会话、切会话、只读目录、刷新模型目录、自定义提供方、本人收藏、下载服务生命周期 |
@@ -32,7 +33,8 @@
 | `bangumi/src/utils/web/profile.ts` | 本人账号文件 `bangumi-profile.json`（与 models.json 同目录）：`normalizeUsername` 校验字母/数字/下划线、`readProfile` 缺失或损坏按未配置处理、`writeProfile` 传 `null` 表示清除 | 改账号文件格式或校验规则 |
 | `bangumi/src/utils/web/collections.ts` | **本人动画收藏读取**：`readMyCollections(agentDir)` 读本机账号的公开动画在看（`type=3`）与想看（`type=1`），按 50 条一页翻到 300 条上限并投影成 `MyCollectionsView`；同时读一次 `/v0/users/{username}` 取昵称与头像，资料失败时这两个字段为 null 且不影响收藏；未配置账号时返回空列表；每次新建 `BangumiClient` 并在 `finally` 关闭 | 改主页数据来源、条数上限或字段投影 |
 | `bangumi/src/utils/web/subscriptions.ts` | **本地订阅**：读写 `<agentDir>/bgm-subscriptions.json`（`version` + `items`，上限 500），`addSubscription` 先按 bgmId 拉一次 AniBT 存快照再落盘，`refreshSubscriptions` 按上次检查时间从旧到新串行刷新前 N 条、失败保留旧快照并记 `failed`，`removeSubscription` 只删本机记录（`services.ts` 顺带清掉这条订阅的移出记录）；`download` 规则与 `lastError` 随订阅落盘，旧文件缺字段按仅订阅处理；展示快照只留最近 3 条，完整候选由 downloads 域使用 | 改订阅文件格式、刷新策略、状态合并、旧数据兼容 |
-| `bangumi/src/utils/web/api-routes.ts` | **命令表**：`GLOBAL_API_ROUTES` 31 个（`/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/subscriptions/add` / `/api/subscriptions/remove` / `/api/subscriptions/refresh` / `/api/subscriptions/update` / `/api/subscriptions/check` / `/api/subscriptions/options` / `/api/subscriptions/preview` / `/api/subscriptions/resources` / `/api/age/resolve` / `/api/downloads/status` / `/api/downloads/settings` / `/api/downloads/test` / `/api/downloads/add` / `/api/downloads/pause` / `/api/downloads/resume` / `/api/downloads/retry` / `/api/downloads/reveal` / `/api/downloads/remove` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve` / `/api/interaction/run` / `/api/regression/run` / `/api/regression/full` / `/api/regression/sample` / `/api/regression/session`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`），`GET_API_ROUTES` 覆盖只读目录、订阅列表、下载视图、回归目录、检查项最近结果与批次报告；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
+| `bangumi/src/utils/web/nine.ts` | 作品填表的公开搜索与封面读取。`/api/nine/search` 通过 Bangumi v0 按关键词分页搜索，每页最多 12 条。medium 默认 anime；manga 以书籍类型和漫画标签请求，返回时只保留漫画平台。页码依据上游结果，过滤后可能少于 12 条。`/api/nine/cover` 仅接受指定域名和路径的封面，限制响应大小并返回绘图用的 data URL。两条路由均为全局 POST，无需创建模型会话。 |
+| `bangumi/src/utils/web/api-routes.ts` | **命令表**：`GLOBAL_API_ROUTES`（`/api/nine/search` / `/api/nine/cover` / `/api/session/new` / `/api/session/resume` / `/api/catalog/refresh` / `/api/catalog/custom-provider` / `/api/catalog/custom-provider/remove` / `/api/subscriptions/add` / `/api/subscriptions/remove` / `/api/subscriptions/refresh` / `/api/subscriptions/update` / `/api/subscriptions/check` / `/api/subscriptions/options` / `/api/subscriptions/preview` / `/api/subscriptions/resources` / `/api/age/resolve` / `/api/downloads/status` / `/api/downloads/settings` / `/api/downloads/test` / `/api/downloads/add` / `/api/downloads/pause` / `/api/downloads/resume` / `/api/downloads/retry` / `/api/library/scan` / `/api/library/delete` / `/api/downloads/videos` / `/api/downloads/reveal` / `/api/downloads/remove` / `/api/eval/run` / `/api/visual/run` / `/api/visual/approve` / `/api/interaction/run` / `/api/regression/run` / `/api/regression/full` / `/api/regression/sample` / `/api/regression/session`），`SESSION_API_ROUTES` 8 个（`submit` / `cancel` / `model` / `thinking` / `credentials` / `credentials/clear` / `credentials/detail` / `profile`），`GET_API_ROUTES` 覆盖只读目录、订阅列表、下载视图、回归目录、检查项最近结果与批次报告；键取自 `@bgm/contract` 的 `API_PATHS`，与浏览器共用一份 | 加命令、改字段上限 |
 | `bangumi/src/utils/web/http-input.ts` | `readJsonBody`（64 KiB 上限，超限 `req.destroy()`）、`objectValue` / `textValue` / `textList` / `booleanValue` | 改请求体解析与字段校验 |
 | `bangumi/src/utils/web/http-response.ts` | `sendJson` / `sendText` / `SECURITY_HEADERS` | 改安全头 |
 | `bangumi/src/utils/web/static-assets.ts` | 静态托管：MIME 白名单、路径双重校验、SPA 兜底只对无扩展名路径 | 改前端产物托管 |
@@ -309,7 +311,9 @@
 
 0 分、0 名次、空串中文名等投影透传由 `web/src/components/views/template-cards/**/cards/*.test.ts` 断言（清单见 `web/docs/agents/checks/test.md`）；模板视觉层另以逐项断言检查字段组合、链接与形态，不是只靠截图。
 
-未覆盖，显式留白：hover 与键盘焦点、窄屏（640 / 900 断点）、深色主题、加载中与流式、封面加载失败态、无障碍角色与可访问名。
+长评展开与收起的交互用例覆盖 1440px 和桌面窗口最小宽度 960px。
+
+未覆盖，显式留白：hover 与键盘焦点、深色主题、加载中与流式、封面加载失败态、无障碍角色与可访问名。
 
 ## 边界
 
@@ -321,15 +325,28 @@
 
 ## 场景回归
 
+- `regression/inventory.ts` 独立维护模板输入矩阵、结果边界、页面操作和会话要求。场景键与实际清单按用例 ID 交叉核验。移除执行器仍保留要求。CLI 通过仓库内的 `bangumi/scripts/regression-audit.mjs` 核对规则、断言与当批结果，默认报告待联调项，传入 `--strict` 将其也视为审计失败。
+- 本地媒体回归复用 `interaction/home.ts` 的接口隔离。`interaction/media-fixture.ts` 用内存目录和 `bangumi/fixtures/playback.webm`（32 秒、64 × 48、2 fps 的无声 VP9 纯色样本）响应请求。浏览器实际解码，测试无需安装 FFmpeg。错误保持到界面显示提示后再解除，避免开发模式重复挂载提前消耗错误。
+- `interaction/library.ts` 校验排序、搜索、空目录、重扫、删除范围与 500 个文件的批量上限。`interaction/media.ts` 校验跨入口续播、选集和快捷键、字幕与错误恢复。删除仅修改单条用例的内存列表，宿主文件行为另由 `bangumi/scripts/downloads.test.mjs` 在临时目录验证。
+- `interaction/home.ts` 在浏览器拦截主界面全部 API 并模拟状态帧，验证下载暂停与继续、追番规则保存和对话中止后发送。`interaction/local.ts` 读取本机工具与提示词目录，隔离样本重试与重置，检查资源展开收起。页面流程不生成示例图。18 类结果验证失败恢复，14 类集合额外验证空结果恢复。
+
 - `packages/contract/src/regression.ts` 固定 18 种公开查询输入与四层视图（原始用例、场景、检查项、恢复结果）。`session.ts` 按 RESULT_SPECS 查找注入工具，解析参数、执行并检查结果种类。只接收结果种类，拒绝未知值。`interaction/scenarios.ts` 通过浏览器验证载荷到 DOM 的实体对应及业务规则。回放使用前端结果样本，错误与临界值由显式变体构造。
-- `interaction/cases.ts` 登记模板及工作台交互、组件回放、真实请求与用户流程；`interaction/flow.ts` 从正式输入框发起消息，按轮检查请求、返回身份、可见结果和跨轮关系。`session-manager.ts` 创建独立内存会话，结束后释放，不复用正常草稿。`interaction/history.ts` 保存最近 100 条至 `runtime/interaction/history.json`。
-- `regression/scenarios.ts` 是场景映射的唯一登记处：视觉用例按 `@` 后的用例键成场景；交互用例按模板用例键归入同一场景（长评两个宽度归 `overflow`，链接用例归 `default`）；样本回放与真实请求按变体拆开；`template-switch` 归到 `workbench`；用户流程各自成场景。场景 ID 是 `<模块类别>:<模块键>:<场景键>`，检查项 ID 是 `<原始用例 ID>#<类别>`。当前目录（2026-12）：62 条交互与流程 + 119 条视觉 = 181 条原始用例，聚成 161 个场景、283 个检查项；数量按实际登记算，不写死。
-- `GET /api/regression/cases` 返回原始用例与场景两份视图；`GET /api/regression/results` 恢复每个检查项的最近结果（交互看历史，视觉扫 `runtime/visual/*/meta.json`，一次遍历不按用例逐个扫；视觉最新以运行目录名为准，旧产物缺少 `at` 不再压住新结果）。`POST /api/regression/run` 接受 `checkIds` 或 `caseIds`：按检查项执行时同一原始用例一次计划只跑一次（视觉断言与视觉检查共享一次截图），返回 `results` 与本次分发的 `cases`；单条不写批次报告。`POST /api/regression/full` 按固定顺序跑完全部原始用例，结束时写一份批次快照（`runtime/interaction/reports/<批次 id>.json`，保留最近 20 份），中途失败也把已完成部分与未跑项一起落盘。`GET /api/regression/reports` 列清单或按 `id` 取详情，`GET /api/regression/progress` 给全量进度。批次报告按原始用例统计，页面看板按场景统计，两个分母不混。
+- `interaction/cases.ts` 登记模板及工作台交互、组件回放、真实请求与用户流程；`interaction/flow.ts` 从正式输入框发起消息，按轮检查请求、返回身份、可见结果和跨轮关系。`session-manager.ts` 创建独立内存会话，结束后释放，不复用正常草稿。`interaction/history.ts` 保存最近 100 条和每条用例的最新结果至 `runtime/interaction/history.json`。
+- `regression/scenarios.ts` 是场景映射的唯一登记处：视觉用例按 `@` 后的用例键成场景；交互用例按模板用例键归入同一场景（长评两个宽度归 `overflow`，链接用例归 `default`）；样本回放与真实请求按变体拆开；`template-switch` 归到 `workbench`；用户流程各自成场景。场景 ID 是 `<模块类别>:<模块键>:<场景键>`，检查项 ID 是 `<原始用例 ID>#<类别>`。页面操作按 page 和场景键聚合。实时数量以目录审计为准。
+- `GET /api/regression/cases` 返回原始用例、场景和独立规则；`GET /api/regression/results` 恢复每个检查项的最近结果（交互看历史，视觉扫 `runtime/visual/*/meta.json`，一次遍历不按用例逐个扫；视觉最新以运行目录名为准，旧产物缺少 `at` 不再压住新结果）。`POST /api/regression/run` 接受 `checkIds` 或 `caseIds`：按检查项执行时同一原始用例一次计划只跑一次（视觉断言与视觉检查共享一次截图），返回 `results` 与本次分发的 `cases`；单条不写批次报告。`POST /api/regression/full` 按固定顺序跑完全部原始用例，结束时写一份批次快照（`runtime/interaction/reports/<批次 id>.json`，保留最近 20 份），中途失败也把已完成部分与未跑项一起落盘。`GET /api/regression/reports` 列清单或按 `id` 取详情，`GET /api/regression/progress` 给全量进度。批次报告按原始用例统计，页面看板按场景统计，两个分母不混。
 - 场景示例图放在 `web/visual/scenes/<用例 id>.png`，由 `npm run scene:shots -- --origin <本机地址>` 生成：模板交互截 `[data-template-preview]`，组件与流程截 `[data-lab-preview]`，已存在跳过、`--force` 重截；视觉用例直接复用已批准基线，不另存。`GET /api/regression/scene?case=<用例 id>` 取图；只有示例图或已批准基线存在时场景才挂 `sceneCaseId`，视觉用例尚未批准基线时不冒充有图。示例图只作场景示意，执行截图仍由视觉产物保管。
-- 新增用例的维护步骤：① 判断所属模块（模板 / 业务组件 / 用户流程）；② 判断是否已有相同场景（同一模板用例键或同一组件变体）；③ 在 `interaction/cases.ts` 或 `visual/cases.ts` 登记原始用例与输入；④ 场景映射按模块键与场景键自动归组，跨模块或改场景键时在 `scenarios.ts` 的别名表显式登记；⑤ 在 `scenarios.ts` 的文案覆盖表写用户可读的检查项标题、业务步骤与观察点（没有覆盖时用用例标题与断言文案，不生成空泛描述）；⑥ 跑 `npm run regression:audit` 与 `npm run test:regression`；⑦ 需要视觉基线时交由用户人工批准（`npm run visual:approve`），不自动批准。
-- 仓库根执行 `npm run regression:audit` 检查映射（含场景映射审计：未映射、未知模块、失效引用、重复映射），`npm run test:regression` 验证规则、反例、结果映射、像素比对与报告存取。启动开发服务后运行 `npm run regression -- --origin http://127.0.0.1:5173`，按 Git 变更选择回放、交互及视觉，未知范围扩大验证。`--live` 增加对应真实查询，`--full` 包含全部业务场景、视觉和付费模型流程。CLI 报告在 `runtime/interaction/report.json`，审计在 `audit.json`；页面全量报告在 `runtime/interaction/reports`。缺基线保持待批准，不自动写基线。全量报告只证明已登记范围。
-- 通用 Skill 在 `.agents/skills/regression-testing`，项目适配位于 `regression.profile.json` 和 `bangumi/scripts/regression.mjs`。新业务需独立更新需求、模板消费关系和流程清单，并复核审计列出的未关联结果种类。
+- 新增用例的维护步骤：① 判断所属模块（模板 / 业务组件 / 页面与交互 / 用户流程）；② 判断是否已有相同场景（同一模板用例键或同一组件变体）；③ 在 `interaction/cases.ts` 或 `visual/cases.ts` 登记原始用例与输入；④ 场景映射按模块键与场景键自动归组，跨模块或改场景键时在 `scenarios.ts` 的别名表显式登记；⑤ 在 `scenarios.ts` 的文案覆盖表写用户可读的检查项标题、业务步骤与观察点（没有覆盖时用用例标题与断言文案，不生成空泛描述）；⑥ 跑 `npm run regression:audit` 与 `npm run test:regression`；⑦ 需要视觉基线时交由用户人工批准（`npm run visual:approve`），不自动批准。
+- 仓库根执行 `npm run regression:audit` 检查映射（含场景映射审计：未映射、未知模块、失效引用、重复映射），`npm run test:regression` 验证规则、反例、结果映射、像素比对与报告存取。启动开发服务后运行 `npm run regression -- --origin http://127.0.0.1:5173`，按 Git 变更选择回放、交互及视觉，未知范围扩大验证。`--interaction-only` 跳过视觉批次。本地交互用固定图像代替外部图床，拦截外部回链，只检查导航目标。视觉回归独立验证真实图片和像素。`--live` 增加对应真实查询，`--full` 包含全部业务场景、视觉和付费模型流程。CLI 报告在 `runtime/interaction/report.json`，审计在 `audit.json`；页面全量报告在 `runtime/interaction/reports`。缺基线保持待批准，不自动写基线。全量报告只证明已登记范围。
+- 用户级 Skill `noir-project-regression-init` 统一负责回归平台建设、验收、场景推导、用例生成、覆盖审计和回归执行。项目适配位于 `regression.profile.json` 和 `bangumi/scripts/regression.mjs`。新业务需独立更新需求、模板消费关系和流程清单，并复核审计列出的未关联结果种类。
 
 `pricing.ts` 按每条官方 DeepSeek Flash 或 V4 Pro 消息的北京时间估算人民币，按工作日时段计算，未扣法定假日和优惠。session.ts 同时聚合实时回合、回放与会话用量。费率未知或混用其他模型时保留 Pi 美元估算，不含独立标题和追问生成。
 
 思考强度切换仅持久化并发布状态，不再向会话追加成功通知。
+
+## 作品填表测试
+
+- 根命令 `npm run test:host` 包含 `bangumi/scripts/nine.test.mjs`，覆盖动画与漫画隔离、输入边界、封面限制、分页终止，不请求真实站点。
+- `interaction/forms.ts` 复用隔离主页与固定搜索样本，分别检查自定义表结构、选片、PNG 尺寸、等比封面底边、留白与封面下方题目的像素，固定预设、翻页和失败恢复。规则 `forms.custom`、`forms.presets` 在回归清单登记。
+- 先启动开发服务，再用 `npm run check:interaction -- --origin http://127.0.0.1:5173 local-form-custom local-form-presets` 运行两条。端口以实际启动输出为准。
+
+交互回归通过 combobox 和 option 选择边界状态、集数、文件与倍速。原生 select 仅用于断言播放器的选项值。九宫格按 radio 切换媒介，行内编辑输入框位于 .nr-inline-edit，样本重置按“重置参数”查找。

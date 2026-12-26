@@ -2,7 +2,9 @@
 
 这份文档只回答一件事：**这个项目怎么启动**。功能说明、模型配置与只读范围见 [README.md](README.md)。
 
-仓库是 npm workspaces 组成的 monorepo：`bangumi/`（宿主）、`web/`（前端）、`desktop/`（Electron 壳）三端，加上 `packages/contract/`（两端共用的跨端契约与 content 生成物），共用根 `package.json` 的依赖、锁文件与命令入口。**所有命令都在仓库根执行**，不需要先进子目录。
+仓库是 npm workspaces 组成的 monorepo：`bangumi/`（宿主）、`web/`（前端）、`desktop/`（Electron 壳）三端，加上 `packages/contract/`（两端共用的跨端契约与 content 生成物），全部共用根 `package.json` 的依赖、锁文件与命令入口。**所有命令都在仓库根执行**，不需要先进子目录。
+
+测试工作台由同级独立仓库 `../noir-test-workbench/` 维护。`web/package.json` 引用本仓库根目录下的 `noir-test-workbench-0.1.0.tgz` 与 `noir-test-workbench-schema-0.1.0.tgz`，日常安装、开发、构建均无需拉取工作台源码。业务接入见 [工作台配置](web/src/page/test/components/config.tsx)。升级时在工作台仓库更新子包版本，执行 `npm run check` 和 `npm run pack:libs`，将新归档复制到本仓库根目录，更新 `web/package.json` 的文件名，按安装流程刷新锁文件并运行 `npm run check:web`。归档、依赖声明和锁文件一起提交。
 
 ## 最短路径
 
@@ -47,13 +49,19 @@ npm run dev:app
 | `npm run lint:extra` | 补跑 bangumi / contract / desktop 的 lint（`npm run lint` 已含，单独排障用） | — | — |
 | `npm run format` / `format:check` | Prettier 写盘 / 只检查（根目录全量） | — | — |
 | `npm run check:host` | 构建契约 + 宿主 `tsc --noEmit` | 否 | — |
-| `npm run test:host` | 构建宿主后跑下载域、AGE 与 Agent 业务工具 Node 用例（假 qB/假服务，不访问真实网络） | 否 | — |
+| `npm run test:host` | 构建宿主后跑下载域、AGE、作品填表与 Agent 业务工具 Node 用例（假 qB/假服务，不访问真实网络） | 否 | — |
 | `npm run check:web` | 构建契约 + 前端六步检查链（lint → typecheck → test → comments → format → build） | 否 | — |
-| `npm run check:eval` | 手动：构建宿主后跑 18 条带回放的契约用例（不访问真实上游、不耗模型额度） | 否 | — |
+| `npm run check:eval` | 手动：构建宿主后跑 带回放的契约用例（不访问真实上游、不耗模型额度） | 否 | — |
 | `npm run check:visual` | 构建宿主后跑视觉回归（与基线比对） | 是（视觉基线） | — |
 | `npm run check:interaction` | 构建宿主后跑交互用例（手动，不进 `npm run check`） | 否 | — |
 | `npm run visual:approve` | 构建宿主后重跑视觉回归并重建基线 | 是（视觉基线） | — |
-| `npm run check` | 宿主 typecheck + 宿主下载用例 + 前端六步检查链 + 其余三包 lint + 根 `format:check` | — | — |
+| `npm run check` | check:host 构建一次契约并检查宿主类型，随后构建宿主、运行离线测试、前端六步、其余三包 lint 和根格式检查 | 否 | — |
+| `npm run test:host:built` | 复用最新宿主产物运行离线测试，单独测试优先用 test:host | 是 | — |
+| `npm run test:regression` | 构建宿主并运行回归执行器的 Node 测试 | 否 | — |
+| `npm run regression:audit` | 构建宿主并审计回归覆盖 | 否 | — |
+| `npm run regression` | 按变更执行行为回归，需可用的目标服务 | 见下文 | — |
+
+局部改动按子包约定选择检查，完整质量检查不含行为回归。按 [regression.profile.json](regression.profile.json) 的 start 启动服务，使用 regression 或 localInteractions 中带 origin 的命令。full 会访问上游并消耗模型额度，仅在授权内执行。视觉基线须用户明确批准后更新。
 
 **依赖只有一份**：根 `package-lock.json` 是唯一锁文件，`node_modules` 由根统一安装与提升。不要在各子目录单独 `npm install`，那会生成第二份锁文件并让版本各自漂移。
 
@@ -77,7 +85,13 @@ npm run dev:app
 | `npm run dev` | 只起 Vite（需另起宿主） | 宿主可选 | 是 |
 | `npm run build` | 只构建前端 -> `web/dist` | 否 | — |
 | `npm run preview` | 静态托管 `web/dist`，无 `/api` 代理 | `web/dist` | 否 |
-| `npm run check` | 前端六步检查链 | — | — |
+| `npm run check` | check:host 构建一次契约并检查宿主类型，随后构建宿主、运行离线测试、前端六步、其余三包 lint 和根格式检查 | 否 | — |
+| `npm run test:host:built` | 复用最新宿主产物运行离线测试，单独测试优先用 test:host | 是 | — |
+| `npm run test:regression` | 构建宿主并运行回归执行器的 Node 测试 | 否 | — |
+| `npm run regression:audit` | 构建宿主并审计回归覆盖 | 否 | — |
+| `npm run regression` | 按变更执行行为回归，需可用的目标服务 | 见下文 | — |
+
+局部改动按子包约定选择检查，完整质量检查不含行为回归。按 [regression.profile.json](regression.profile.json) 的 start 启动服务，使用 regression 或 localInteractions 中带 origin 的命令。full 会访问上游并消耗模型额度，仅在授权内执行。视觉基线须用户明确批准后更新。
 
 另有两个 `bin` 别名（`my-bangumi-assistant` / `bangumi-agent`），`npm link` 或全局安装后等价于 `node dist/src/main.js`。
 

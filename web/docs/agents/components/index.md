@@ -4,13 +4,18 @@
 
 `web/src/components/` 是**跨页面共享**的组件层：助手正文、会话与过程区、工具结果视图与动效封装。判据是「被两个及以上页面消费」——只被一个页面消费的组件在 `web/src/page/<页面>/components/`，不在这里。
 
-本层分十块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面、资源卡与 agent 页共用）、`web/src/components/segment/`（橡皮分段，agent 页与 test 页共用）、`web/src/components/me/`（AGE 区域，我的页与正文资源卡共用）。
+本层分十块：`web/src/components/content/`（正文文本与渲染兜底）、`web/src/components/conversation/`（会话、轮次、过程区）、`web/src/components/views/`（工具结果视图）、`web/src/components/poster/`（封面渲染，工具结果视图与我的页共用）、`web/src/components/motion/`（动效封装）、`web/src/components/branchMenu/`（树形导航）、`web/src/components/hoverCard/`（悬停浮窗，轮次导航使用）、`web/src/components/icons/`（共享图标，主界面、资源卡与 agent 页共用）、`web/src/components/segment/`（配置分段，供 agent 页使用）、`web/src/components/me/`（AGE 区域和本地播放，我的页与正文资源卡共用）。
 
 `web/src/components/onDemand.tsx` 为首屏外组件合并加载请求，只缓存模块。打开时加载，成功立即挂载，失败显示重试。会话区用 useView 等待 Turn 就绪后再启用跟随，避免历史消息从顶部滚入。
 
 ## 索引
 
 按功能模块分组。只被一个页面消费的组件不在这里，见该页的 `components.md`。
+
+### me/ 本地播放
+
+- `web/src/components/me/PlaybackProvider.tsx` 由主界面挂载一次，在下载任务未结束且页面可见时每 4 秒刷新进度。资源卡、下载队列和资源详情共用同一个播放入口。
+- `web/src/components/me/LocalPlayer.tsx` 与 `LocalPlayer.css` 接收下载任务或资源库文件列表，两处共用续播键，管理模态窗口、同番选集、合集文件选择、快捷键、字幕与倍速。按资源和文件标识在本机保存进度，关闭或切集释放媒体流与字幕 URL。解码交给浏览器，字幕文件在本机转换成 WebVTT。 播放画面的快捷键在捕获阶段处理，空格同时拦截松键，避免 Chromium 原生控件再次切换播放或追加跳转。
 
 ### content/ —— 正文与兜底
 
@@ -47,7 +52,7 @@
 | `ToolResultView.tsx` | 容器：失败显示「工具中文名 + 调用失败：原因」、空结果给场景化提示、未登记的种类回落 `<pre class="toolText">` 并告警一次、其余交给视图并套错误边界；成功路径的 `.viewBlock` 挂 `.appCard`，正文、过程区、实验室、agent 页四个入口共用同一张展示卡 | `web/src/components/views/ToolResultView.tsx` | 改工具结果的四类状态与回落 |
 | `format/index.ts` | 文本化：评分、计数（原样数字，不折「万」）、日期、相对时间、职业/性别/状态/章节类型与总数口径（只转文本，缺失一律 `null`） | `web/src/components/views/format/index.ts` | 改评分/时间/枚举的展示口径 |
 | `parts/Card.tsx` | 卡片骨架与卡片网格：`Card` 统一 `vCard` 结构（封面叠层、名称、副行、事实插槽、补充行），`CardGrid` 出四列 `.vGrid`；作品卡片模板用 | `web/src/components/views/parts/Card.tsx` | 改卡片结构、封面叠层或卡片共用面 |
-| `parts/Tile.tsx` | 头像砖与砖网格：`Tile` 统一竖版 2:3 封面（`cover` 顶部对齐）、名称与副行，`TileGrid` 出六列 `.vTileGrid`（窄屏四列）；头像砖模板用 | `web/src/components/views/parts/Tile.tsx` | 改头像砖结构、列数或封面裁切 |
+| `parts/Tile.tsx` | 头像砖与砖网格：`Tile` 统一竖版 2:3 封面（`cover` 顶部对齐）、名称与副行，`TileGrid` 出六列 `.vTileGrid`；头像砖模板用 | `web/src/components/views/parts/Tile.tsx` | 改头像砖结构、列数或封面裁切 |
 | `parts/Badges.tsx` | 类型标签（完整文案，按作品类型配色）、类型文本、排名标签 `Rank N`、评分数字与评分条、五星评分 | `web/src/components/views/parts/Badges.tsx` | 改角标、评分、排名或五星的形态 |
 | `parts/TextLink.tsx` | 资料值里的裸地址切成文本与外链片段，`资料` 与 `简介` 共用 | `web/src/components/views/parts/TextLink.tsx` | 改资料里地址的识别与渲染 |
 | `parts/KvRows.tsx` | 资料行：把资料键与原始值渲染成键值表，裸地址成链；详情面板与档案共用 | `web/src/components/views/parts/KvRows.tsx` | 改资料值的渲染 |
@@ -67,7 +72,7 @@
 | 章节格（`episode-grid/`） | `Episodes` | 章节列表 | 按类型分组，组头带「N 集」，方格内是编号加标题 |
 | 放送表（`airing/`） | `Calendar` | 每日放送 | 七列周历每列取前三，单日聚焦时整日铺开；封面取 `c` 档、评分做右下角胶囊、标题中文优先 |
 | 收藏行（`collection-rows/`） | `UserCollections` | 公开收藏 | 一行一部：封面 + 标题与中文名 + 五星/状态/相对时间 + 短评引语 |
-| 资源卡（`release-rows/`） | `Releases` | AniBT 资源 | 通栏白卡：头部番名/集数与在线播放、订阅；每行字幕组 + 分辨率/语言标签 + 格式/大小/相对时间，右侧复制磁力与下载/任务按钮；默认收起到两个版本，底部「AniBT · N 个版本」与展开其他版本；旧来源载荷只提示重查 |
+| 资源卡（`release-rows/`） | `Releases` | AniBT 资源 | 通栏白卡：头部番名/集数与在线播放、订阅；每行字幕组 + 分辨率/语言标签 + 格式/大小/相对时间，右侧复制磁力与下载/任务按钮，已完成可直接本地播放；默认收起到两个版本，底部「AniBT · N 个版本」与展开其他版本；旧来源载荷只提示重查 |
 | 评论卡（`comment-cards/`） | `SubjectComments` | 作品评论 | 头像行 + 状态/五星/评分 + 三行折叠正文，截断时提示原文字数 |
 | 详情面板（`subject-detail/`） | `SubjectDetail` | 作品详情 | 主栏头部（评分 + 五星 + 人数·Rank）+ 简介 + 评分分布；侧栏资料与收藏构成 |
 | 档案（`dossier/`） | `PersonDetail` · `CharacterDetail` | 人物详情 · 角色详情 | 左相框 + 右栏：标题旁收藏数、事实行、资料行、简介 |
@@ -101,7 +106,7 @@
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `Poster.tsx` | 封面：默认原生懒加载，eager 用于海报墙首批图片；八种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`/`portrait`，详情 `cover`，立绘 `figure`，档案相框 `frame`），`align="top"` 时裁切对齐顶部；加载中转圈、无图出「无图片」、失败出「加载失败」 | `web/src/components/poster/Poster.tsx` | 改封面形状、裁切对齐或加载/兜底状态 |
+| `Poster.tsx` | 封面：默认原生懒加载，eager 用于海报墙首批图片；八种形状（列表 `thumb`/`rectSm`/`rectMd`/`charRect`/`portrait`，详情 `cover`，立绘 `figure`，档案相框 `frame`），`align="top"` 时裁切对齐顶部；加载中转圈、通过库 Image 管理加载与回退，无图出「无图片」、失败出「加载失败」 | `web/src/components/poster/Poster.tsx` | 改封面形状、裁切对齐或加载/兜底状态 |
 | `index.ts` | 入口：`Poster`、`PosterProps`、`PosterShape` | `web/src/components/poster/index.ts` | 跨页面引用封面 |
 
 ### conversation/ —— 会话、轮次与过程区
@@ -113,8 +118,8 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.ts` | 会话展示入口：交付 `Stage`、`UserBubble` 与 `RecoveryRow`；外部只从这里进 | `web/src/components/conversation/index.ts` | 加 / 改会话公共面 |
-| `Stage.tsx` | 会话容器：首轮输入框或示例获得焦点、按下时预取 Turn，已有轮次直接按需加载，等待时显示会话骨架。滚动跟随（`useConversationFollow` 的阻尼 rAF，不再每帧 `scrollTo`）、轮次高亮与导航（按单列 DOM 顶边二分定位 30% 高度处的分界，再取分界前最大轮次号）；用户上滚即暂停跟随并浮出「回到最新」；`loading` 只在首帧未到且没有内容时出骨架，`switching` 只延迟淡入一层遮罩、不清空已有正文；内容流按 `sessionId` 作 key，新会话轻微淡入；首屏只挂最近 8 轮，更早的由顶部按钮按需补；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」；`recovery` 槽位承载发送失败与会话打开失败的收尾行；`onRetry` / `onEdit` 透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动跟随、切换过渡、轮次高亮与导航、首屏窗口大小或失败槽位 |
-| `useConversationFollow.ts` | 跟随滚动：`ResizeObserver` 观察内容与容器，rAF 里用阻尼弹簧逼近底部；`wheel` 向上、键盘翻页、拖滚动条与触摸拖动都判定为用户接管并暂停；回到底部、点「回到最新」或新增用户消息时恢复；写滚动位置后记下实际值，用来区分程序滚动与用户滚动；减少动效时直接贴底 | `web/src/components/conversation/useConversationFollow.ts` | 改贴底手感、暂停/恢复跟随的判定或滚动性能 |
+| `Stage.tsx` | 首轮输入框或示例获得焦点、按下时预取 Turn，已有轮次直接按需加载，等待时显示会话骨架。滚动跟随（`useConversationFollow` 的阻尼 rAF，不再每帧 `scrollTo`）、轮次高亮与导航（按单列 DOM 顶边二分定位 30% 高度处的分界，再取分界前最大轮次号）；用户上滚即暂停跟随并浮出「回到最新」；`loading` 只在首帧未到且没有内容时出骨架，`switching` 只延迟淡入一层遮罩、不清空已有正文；内容流按 `sessionId` 作 key，新会话轻微淡入；首屏只挂最近 8 轮，更早的由顶部按钮按需补；轮次导航点悬停时由 `HoverCard` 在其左侧弹出「第 N 轮 + 该轮用户消息」；`recovery` 槽位承载发送失败与会话打开失败的收尾行；`onRetry` / `onEdit` 透传给轮次 | `web/src/components/conversation/Stage.tsx` | 改会话滚动跟随、切换过渡、轮次高亮与导航、首屏窗口大小或失败槽位 |
+| `useConversationFollow.ts` | 跟随滚动：`ResizeObserver` 观察内容与容器，rAF 里用阻尼弹簧逼近底部；`wheel` 向上、键盘翻页、拖滚动条都判定为用户接管并暂停；回到底部、点「回到最新」或新增用户消息时恢复；写滚动位置后记下实际值，用来区分程序滚动与用户滚动；减少动效时直接贴底 | `web/src/components/conversation/useConversationFollow.ts` | 改贴底手感、暂停/恢复跟随的判定或滚动性能 |
 
 #### 轮次与流式
 
@@ -127,10 +132,10 @@
 | `RunStatus.tsx` | 运行状态行：`梗......用时 N 秒`，每秒刷新；梗由 `runBanner` 按起始时刻取，上方分隔线由调用方决定 | `web/src/components/conversation/RunStatus.tsx` | 改运行中的状态行文案、计时节奏或分隔线 |
 | `MessageParts.tsx` | 原子行：`UserBubble` / `NoticeRow` / `ErrorRow` / `SessionBanner`，全部 props 驱动 + `memo`；`UserBubble` 带本次发送序号时调用 `sendFlight`：先取出匹配的起点，从输入框或追问胶囊的位置起飞；正式气泡挂载后由同一序号接管目标，气泡自身在飞行期隐藏，结束后还原 | `web/src/components/conversation/MessageParts.tsx` | 改用户气泡（含发送位移）、提示行、错误行、会话头 |
 | `sendFlight.ts` | 发送飞行：用挂在 `body` 的固定视觉副本（`.sendGhost`）从起点直线飞向正式气泡，逐帧按目标真实矩形重新计算位置，290ms、`smoothstep`、0.94→1 与 0.84→1，背景从白过渡到气泡底色；按发送序号绑定目标，正式气泡接管时只换目标不重播；单帧时间片上限 48ms，避免长帧把动画一次推完；结束移除副本并还原正式气泡 | `web/src/components/conversation/sendFlight.ts` | 改发送位移的时长、轨迹、交接或清理 |
-| `TurnActions.tsx` | 轮尾操作行：复制（1 秒后换勾）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击时先记下按钮位置、再把整组高度与透明度收到 0 并立即发送，本地 `picked` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
+| `TurnActions.tsx` | 轮尾操作行：复制（原有双页图标，成功后仅显示一秒绿色对勾，保留无障碍状态名）、本轮用量、结束时刻，图标左对齐；`suggestions` 非空时在下方多一行追问胶囊，点击时先记下按钮位置、再把整组高度与透明度收到 0 并立即发送，本地 `picked` 防连点 | `web/src/components/conversation/TurnActions.tsx` | 改轮尾「复制回答」、用量入口、时刻或追问胶囊 |
 | `RecoveryRow.tsx` | 收尾提示行：一句中性说明 + 可选的重试按钮；`tone="error"` 时左侧出低饱和红色圆环感叹号，无红底大框；按钮带 14px 刷新图标，禁用时只降透明度 | `web/src/components/conversation/RecoveryRow.tsx` | 改错误 / 停止 / 部分结果 / 空结果的收尾行形态 |
 | `TurnUsage.tsx` | 本轮用量：胶囊（数据库图标 + `用量 57.8k tok`）与明细浮层（缓存命中 / 未缓存输入 / 缓存读取 / 缓存写入 / 输出，模型请求 / 工具调用 / 主对话预估费用，官方 DeepSeek 优先显示人民币） | `web/src/components/conversation/TurnUsage.tsx` | 改用量胶囊或浮层的字段与排版 |
-| `ActionIcons.tsx` | 轮尾与用量图标：复制、完成、用量三枚描边图标 | `web/src/components/conversation/ActionIcons.tsx` | 改轮尾图标形状或尺寸 |
+| `ActionIcons.tsx` | 复制、完成与用量描边图标 | `web/src/components/conversation/ActionIcons.tsx` | 改用量图标形状或尺寸 |
 
 #### 过程区
 
@@ -147,7 +152,7 @@
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
 | `index.ts` | 入口：`BlockReveal`、`useFreshGlyph` | `web/src/components/motion/index.ts` | 跨目录引用动效 |
-| `BlockReveal.tsx` | 内容块进入滚动视口时淡入上移，只播一次 | `web/src/components/motion/BlockReveal.tsx` | 改内容块入场（现用于 `MessageBlocks`，流式期不挂） |
+| `BlockReveal.tsx` | 将滚动根与阈值传入 `useScrollReveal`，入场只播放一次 | `web/src/components/motion/BlockReveal.tsx` | 改内容块入场（现用于 `MessageBlocks`，流式期不挂） |
 | `useFreshGlyph.ts` | 末字高亮：每次正文增长后找最后一个文本节点的最后一个字素，登记成 `::highlight(freshGlyph)`；减少动效或浏览器不支持时跳过，流式结束即删除 | `web/src/components/motion/useFreshGlyph.ts` | 改刚出现的字的颜色过渡或兼容降级 |
 | `StatNumber.tsx` | 统计主数字逐位滚动到目标值；卡片退场后暂无消费方，保留为通用动效件 | `web/src/components/motion/StatNumber.tsx` | 改主数字滚动 |
 | `CalloutAura.tsx` | 提示卡背后的两条反向流光，纯装饰；同上暂无消费方 | `web/src/components/motion/CalloutAura.tsx` | 改提示卡外观 |
@@ -172,16 +177,15 @@
 |---|---|---|---|
 | `PanelIcon.tsx` | 折叠/展开侧栏图标：分栏或三横线，只画形状；主界面折叠钮、收起态气泡与 agent 页折叠钮共用 | `web/src/components/icons/PanelIcon.tsx` | 改折叠图标形状 |
 
-### segment/ —— 橡皮分段
+### segment/ —— 配置分段
 
-`web/src/components/segment/` 是**橡皮分段**：胶囊底 + 白色滑块，切换时滑块先横向拉长跨过两槽、再收缩到目标。agent 页的「提示词 / 工具」与 test 页的「模板 / 组件 / 回归」共用，都放在侧栏顶部。
+`web/src/components/segment/` 是**配置分段**：选中背景由 `@noir/ui/motion` 的 `SelectionIndicator` 跟随当前项。agent 页用它在侧栏顶部切换「提示词 / 工具」。测试页的三项图文导航由页内 `TestViews` 提供。
 
 `size="sm"` 是侧栏尺寸（高 26、圆角全圆、按钮更窄），三个两字视图能在 248 宽的侧栏里排成一行；默认档留给将来更宽的场合。分段值由调用方传入，组件只负责播放过渡；滑块尺寸全部由 DOM 实测（`offsetLeft` / `offsetWidth`），不做百分比换算。
 
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | `Segment`：切换时先拉长再收缩；初始化与尺寸变化时直接落位，卸载时清理定时器 | `web/src/components/segment/index.tsx` | 改分段交互或动画节奏 |
-| `segment.css` | 胶囊底、分段按钮与滑块材质 | `web/src/components/segment/segment.css` | 改分段外观 |
+| `index.tsx` | `Segment`：将配置视图适配到 `SegmentedControl`，触摸背景只由指示器绘制 | `web/src/components/segment/index.tsx` | 改分段交互或动画节奏 |
 
 ### hoverCard/ —— 悬停浮窗
 
@@ -189,12 +193,10 @@
 
 浮窗只承载文本，**不接收鼠标事件**（`pointer-events: none`）：它从锚点边缘外扩，不挡轮次导航与输入区，也不用处理「指针移入浮窗」的续命逻辑。层级 55 低于会话菜单（56）、弹窗（60）之间，弹窗打开时不会浮在其上。
 
-**触摸不弹卡**：`useHoverCard` 绑的是 `onPointerEnter`，`pointerType === 'touch'` 直接返回；触屏上点行不会留下粘住不消失的信息卡。
-
 | 文件 | 含义 | 路径 | 场景 |
 |---|---|---|---|
-| `index.tsx` | 悬停浮窗：`useHoverCard()` 持有锚点与载荷（`bind(value)` 展开到锚点上，离开 80ms 后关闭，快速划过相邻锚点不闪；触摸指针直接跳过），`HoverCard` 用 portal 挂到 body、fixed 定位、按视口四边留白夹紧，`placement` 决定从锚点右侧还是左侧展开；**宽高一律交给 CSS，不做测量**，同一内容每次悬停结果必须一致 | `web/src/components/hoverCard/index.tsx` | 改悬停触发、定位、边界收敛或关闭时机 |
-| `hoverCard.css` | 浮窗材质（叠 `.appGlass`）与三种文本行：`appHoverCardTitle` 单行省略、`appHoverCardMeta` 次要行、`appHoverCardText` 最多四行截断；**宽度上限写在标题与正文两个文字盒上（各 `min(300px, 100vw - 24px)`），容器 `width: max-content` 随内容撑开**——正文可用宽 300 是 12px 字宽的整数倍，最长行贴边，浮窗总宽约 326 | `web/src/components/hoverCard/hoverCard.css` | 改浮窗外观、宽度上限或文本截断 |
+| `index.tsx` | `useHoverCard` 维护外部锚点与延迟关闭，库 HoverCard 定位 | `web/src/components/hoverCard/index.tsx` | 修改提示内容、抑制条件与延迟 |
+| `hoverCard.css` | 浮窗内三种文本行：`appHoverCardTitle` 单行省略、`appHoverCardMeta` 次要行、`appHoverCardText` 最多四行截断；**宽度上限写在标题与正文两个文字盒上（各 `min(300px, 100vw - 24px)`），容器 `width: max-content` 随内容撑开**——正文可用宽 300 是 12px 字宽的整数倍，最长行贴边，浮窗总宽约 326 | `web/src/components/hoverCard/hoverCard.css` | 改浮窗外观、宽度上限或文本截断 |
 
 ## 规则
 
