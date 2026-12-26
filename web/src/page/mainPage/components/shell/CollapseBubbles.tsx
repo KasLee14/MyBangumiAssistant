@@ -4,7 +4,7 @@
  * 职责：侧栏收起后提供展开与新会话两个入口。
  * 边界：不参与布局栅格，绝对定位在框架上。
  */
-import type { ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
 import { useActions, useAppSelector } from '../../../../store';

@@ -4,7 +4,8 @@
  * 职责：渲染品牌、新会话、分组列表、归档与底部入口行。
  * 边界：不做分档判定，分档在 relativeTime。
  */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { IconButton, Sidebar as NoirSidebar } from '@noir/ui';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { HoverCard, useHoverCard } from '../../../../components/hoverCard';
 import { PanelIcon } from '../../../../components/icons/PanelIcon';
@@ -15,12 +16,8 @@ import { SESSION_GROUP_ORDER } from '../../constants/sessionGroups';
 import { orderSessions } from '../../utils/orderSessions';
 import { BrandIcon, BrandName } from './Brand';
 import { ArchiveIcon, EditIcon, GearIcon, MeIcon } from './icons';
-import { SessionMenu } from './SessionMenu';
 import { SessionRow } from './SessionRow';
 import { useSelectionFlight, useSortFlip, type SelectionOrigin } from './useSidebarMotion';
-
-/** 更多菜单的开合目标 */
-type OpenMenu = { session: SessionOptionView; anchor: HTMLElement } | null;
 
 /** 事件流连接状态文案 */
 const CONNECTION_LABEL = {
@@ -30,8 +27,6 @@ const CONNECTION_LABEL = {
   offline: '连接中断'
 };
 
-/** 菜单退场时长 */
-const MENU_EXIT_MS = 130;
 /** 排序高亮保留时长 */
 const MOVING_MS = 480;
 
@@ -50,84 +45,38 @@ export function Sidebar(): ReactNode {
   const currentId = meOpen ? null : (pendingSessionId ?? sessionId);
 
   const hint = useHoverCard<SessionOptionView>();
-  const [open, setOpen] = useState<OpenMenu>(null);
-  const [menuClosing, setMenuClosing] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [movingId, setMovingId] = useState<string | null>(null);
   const sidebar = useRef<HTMLElement>(null);
   const origin = useRef<SelectionOrigin | null>(null);
-  const exitTimer = useRef(0);
   const moveTimer = useRef(0);
   const now = Date.now();
-
-  const closeMenu = useCallback((): void => {
-    setMenuClosing(true);
-    if (exitTimer.current) window.clearTimeout(exitTimer.current);
-    exitTimer.current = window.setTimeout(() => {
-      setOpen(null);
-      setMenuClosing(false);
-    }, MENU_EXIT_MS);
-  }, []);
-
-  /** 打开菜单：取消上一段退场，避免旧计时器关掉新菜单 */
-  const showMenu = (session: SessionOptionView, anchor: HTMLElement): void => {
-    if (open?.anchor === anchor && !menuClosing) {
-      closeMenu();
-      return;
-    }
-    if (exitTimer.current) {
-      window.clearTimeout(exitTimer.current);
-      exitTimer.current = 0;
-    }
-    setMenuClosing(false);
-    setOpen({ session, anchor });
-  };
-
-  useEffect(() => {
-    if (open === null || menuClosing) return;
-    const list = open.anchor.closest('.appSidebarScroll, .archiveList');
-    const onScroll = (): void => {
-      if (list === null) return;
-      const area = list.getBoundingClientRect();
-      const rect = open.anchor.getBoundingClientRect();
-      if (!open.anchor.isConnected || rect.bottom <= area.top || rect.top >= area.bottom)
-        setOpen(null);
-    };
-    list?.addEventListener('scroll', onScroll);
-    const onPointerDown = (event: PointerEvent): void => {
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest('[data-menu-surface], [data-menu-trigger]') !== null
-      )
-        return;
-      closeMenu();
-    };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      open.anchor.focus();
-      closeMenu();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      list?.removeEventListener('scroll', onScroll);
-      document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown, true);
-    };
-  }, [open, menuClosing, closeMenu]);
 
   useEffect(() => {
     if (collapsed) {
       setOpen(null);
-      setMenuClosing(false);
     }
   }, [collapsed]);
 
+  useEffect(() => {
+    if (open === null) return;
+    const trigger = sidebar.current?.querySelector(
+      '.appNavItem[data-menu-open="true"] .appNavAction'
+    );
+    if (!trigger) {
+      setOpen(null);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => !entry.isIntersecting)) setOpen(null);
+    });
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [open, sessions]);
+
   useEffect(
     () => () => {
-      if (exitTimer.current) window.clearTimeout(exitTimer.current);
       if (moveTimer.current) window.clearTimeout(moveTimer.current);
     },
     []
@@ -210,8 +159,31 @@ export function Sidebar(): ReactNode {
     }, MOVING_MS);
   };
 
+  /** 渲染普通与归档会话行 */
+  const renderSession = (session: SessionOptionView): ReactNode => (
+    <SessionRow
+      key={session.id}
+      session={session}
+      current={session.id === currentId}
+      meta={metaOf(session)}
+      hint={hint.bind(session)}
+      menuOpen={open === session.id}
+      onResume={() => {
+        resume(session);
+      }}
+      pinned={pinned.includes(session.id)}
+      archived={archived.includes(session.id)}
+      onMenuChange={visible => setOpen(visible ? session.id : null)}
+      onAction={key => {
+        markMoving(session.id);
+        if (key === 'pin') actions.togglePinned(session.id);
+        else actions.toggleArchived(session.id);
+      }}
+    />
+  );
+
   return (
-    <aside className="appSidebar" inert={collapsed} ref={sidebar}>
+    <NoirSidebar label="会话导航" className="appSidebar" collapsed={collapsed} ref={sidebar}>
       <div className="appSidebarTop">
         <div className="appSidebarBrand">
           <BrandIcon />
@@ -222,7 +194,7 @@ export function Sidebar(): ReactNode {
             </span>
           </span>
         </div>
-        <button
+        <IconButton
           type="button"
           className="appIconButton"
           onClick={actions.toggleSidebar}
@@ -230,7 +202,7 @@ export function Sidebar(): ReactNode {
           aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
         >
           <PanelIcon variant="sidebar" />
-        </button>
+        </IconButton>
       </div>
 
       <button
@@ -274,22 +246,7 @@ export function Sidebar(): ReactNode {
               <div className="appSidebarGroup" data-group={group.label}>
                 {group.label}
               </div>
-              {group.items.map(session => (
-                <SessionRow
-                  key={session.id}
-                  session={session}
-                  current={session.id === currentId}
-                  meta={metaOf(session)}
-                  hint={hint.bind(session)}
-                  menuOpen={open?.session.id === session.id}
-                  onResume={() => {
-                    resume(session);
-                  }}
-                  onMenuOpen={anchor => {
-                    showMenu(session, anchor);
-                  }}
-                />
-              ))}
+              {group.items.map(renderSession)}
             </Fragment>
           ))
         )}
@@ -318,29 +275,14 @@ export function Sidebar(): ReactNode {
             {archivedRows.length === 0 ? (
               <span className="archiveEmpty">还没有归档的会话</span>
             ) : (
-              archivedRows.map(session => (
-                <SessionRow
-                  key={session.id}
-                  session={session}
-                  current={session.id === currentId}
-                  meta={metaOf(session)}
-                  hint={hint.bind(session)}
-                  menuOpen={open?.session.id === session.id}
-                  onResume={() => {
-                    resume(session);
-                  }}
-                  onMenuOpen={anchor => {
-                    showMenu(session, anchor);
-                  }}
-                />
-              ))
+              archivedRows.map(renderSession)
             )}
           </div>
         </div>
       </div>
 
       <div className="appSidebarFooter">
-        <button
+        <IconButton
           type="button"
           className="appIconButton"
           title="设置"
@@ -352,28 +294,9 @@ export function Sidebar(): ReactNode {
           }}
         >
           <GearIcon />
-        </button>
+        </IconButton>
       </div>
 
-      {open === null ? null : (
-        <SessionMenu
-          key={open.session.id}
-          anchor={open.anchor}
-          pinned={pinned.includes(open.session.id)}
-          archived={archived.includes(open.session.id)}
-          closing={menuClosing}
-          onTogglePinned={() => {
-            markMoving(open.session.id);
-            setOpen(null);
-            actions.togglePinned(open.session.id);
-          }}
-          onToggleArchived={() => {
-            markMoving(open.session.id);
-            setOpen(null);
-            actions.toggleArchived(open.session.id);
-          }}
-        />
-      )}
       <HoverCard
         anchor={hint.anchor}
         open={!collapsed && open === null && movingId === null && hint.payload !== null}
@@ -387,6 +310,6 @@ export function Sidebar(): ReactNode {
           </>
         )}
       </HoverCard>
-    </aside>
+    </NoirSidebar>
   );
 }

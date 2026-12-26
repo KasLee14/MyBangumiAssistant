@@ -16,13 +16,7 @@ export type {
   SettingsPane,
   SwitchFailureView
 } from './create';
-export {
-  useActions,
-  useAppDispatch,
-  useAppSelector,
-  useCatalogSync,
-  useResponsiveCollapse
-} from './hooks';
+export { useActions, useAppDispatch, useAppSelector, useCatalogSync } from './hooks';
 export * from './selectors';
 export * from './actions';
 export { usePacing } from './pacing';

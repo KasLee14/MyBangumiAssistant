@@ -7,7 +7,6 @@
 import { useEffect, useMemo } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 
-import { collapsedSet } from './actions';
 import type { AppAction } from './actions';
 import type { AppDispatch } from './create';
 import { createActions, type Actions } from './operations';
@@ -57,16 +56,4 @@ export function useCatalogSync(): void {
       /* 命令候选缺失不阻塞输入 */
     });
   }, [actions, sessionId]);
-}
-
-/** 按窗口宽度收放侧栏 */
-export function useResponsiveCollapse(): void {
-  const dispatch = useAppDispatch();
-  useEffect(() => {
-    const onResize = (): void => {
-      dispatch(collapsedSet(window.innerWidth <= 1024));
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [dispatch]);
 }

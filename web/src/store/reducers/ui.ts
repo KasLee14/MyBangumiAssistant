@@ -118,7 +118,6 @@ export type UiAction =
   | { type: 'ui/switchFailure'; failure: SwitchFailureView | null }
   | { type: 'ui/settingsOpened'; pane: SettingsPane | null }
   | { type: 'ui/settingsClosed' }
-  | { type: 'ui/collapsedSet'; collapsed: boolean }
   | { type: 'ui/collapsedToggled' }
   | { type: 'ui/sidebarRestored'; before: NoticeActionView['before'] }
   | { type: 'ui/pinnedToggled'; sessionId: string }
@@ -159,10 +158,6 @@ export function uiReducer(state: UiState = INITIAL_UI_STATE, action: AppAction):
       };
     case 'ui/settingsClosed':
       return { ...state, settingsOpen: false, settingsPane: null };
-    case 'ui/collapsedSet':
-      return state.collapsed === action.collapsed
-        ? state
-        : { ...state, collapsed: action.collapsed };
     case 'ui/collapsedToggled':
       return { ...state, collapsed: !state.collapsed };
     case 'ui/sidebarRestored':

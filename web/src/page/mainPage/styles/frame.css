@@ -932,13 +932,6 @@ body {
   font-family: var(--bgm-mono);
 }
 
-@media (max-width: 1024px) {
-  /* 窄屏：侧栏收窄 */
-  .appFrame {
-    --app-sidebar-width: 0px;
-  }
-}
-
 /* 应用框架：栅格与侧栏宽度 */
 .appFrame {
   animation: app-frame-in var(--app-dur-slow) var(--app-ease-out) both;
@@ -960,8 +953,11 @@ body {
 }
 
 /* 侧栏占栅格 side 区 */
-.appFrame > .appSidebar {
+.appFrame > .nr-sidebar {
   grid-area: side;
+  width: var(--app-sidebar-full);
+  transition-duration: var(--app-dur-drawer);
+  transition-timing-function: var(--app-ease-drawer);
 }
 /* 对话区占栅格 main 区 */
 .appFrame > .appConversation {
@@ -975,36 +971,6 @@ body {
   to {
     opacity: 1;
   }
-}
-
-/* 侧栏 */
-.appSidebar {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: var(--app-space-8);
-  overflow: hidden;
-  background: var(--bgm-surface);
-  box-shadow: var(--app-shadow-edge);
-}
-
-/* 侧栏子项锁宽 */
-.appFrame .appSidebar > * {
-  width: var(--app-sidebar-content);
-  transition: transform var(--app-dur-base) var(--app-ease-out);
-}
-
-/* 收起时侧栏不外溢 */
-.appFrame[data-sidebar='collapsed'] .appSidebar {
-  padding: 0;
-  box-shadow: none;
-}
-
-/* 收起时子项仍按展开宽排 */
-.appFrame[data-sidebar='collapsed'] .appSidebar > * {
-  transform: translateX(calc(-1 * var(--app-sidebar-full)));
 }
 
 /* 主界面品牌与折叠入口 */
@@ -1232,16 +1198,14 @@ body {
   opacity: 0;
 }
 
-@media (hover: hover) {
-  /* 悬停时显示更多按钮 */
-  .appNavItem:hover .appNavAction {
-    opacity: 1;
-  }
+/* 悬停时显示更多按钮 */
+.appNavItem:hover .appNavAction {
+  opacity: 1;
+}
 
-  /* 悬停时隐藏行尾时间 */
-  .appNavItem:hover .appNavMeta {
-    opacity: 0;
-  }
+/* 悬停时隐藏行尾时间 */
+.appNavItem:hover .appNavMeta {
+  opacity: 0;
 }
 
 /* 更多按钮悬停 */
@@ -1254,29 +1218,6 @@ body {
 .appNavAction:focus-visible {
   outline: none;
   box-shadow: var(--bgm-focus);
-}
-
-/* 会话菜单浮窗 */
-.appSessionMenu {
-  position: fixed;
-  z-index: 56;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-width: 152px;
-  padding: var(--app-space-4);
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-panel);
-  background: var(--app-surface);
-  box-shadow: var(--app-shadow-panel);
-  animation: appSessionMenuIn var(--app-dur-fast) var(--app-ease-out) both;
-}
-
-/* 会话菜单分隔线 */
-.appSessionMenuSep {
-  height: 1px;
-  margin: var(--app-space-4) var(--app-space-6);
-  background: var(--app-hairline);
 }
 
 /* 已归档区 */
@@ -1343,12 +1284,10 @@ body {
   transform: rotate(-135deg);
 }
 
-@media (hover: hover) {
-  /* 已归档开关悬停 */
-  .appSidebarArchivedToggle:hover {
-    background: var(--bgm-surface-alt);
-    color: var(--bgm-text);
-  }
+/* 已归档开关悬停 */
+.appSidebarArchivedToggle:hover {
+  background: var(--bgm-surface-alt);
+  color: var(--bgm-text);
 }
 
 /* 底部入口行 */
@@ -1358,53 +1297,6 @@ body {
   gap: var(--app-space-8);
   padding: var(--app-space-10) 2px 2px;
   border-top: 1px solid var(--app-hairline);
-}
-
-@keyframes appSessionMenuIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* 菜单项图标 */
-.appMenuIcon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  color: var(--bgm-text-weak);
-}
-
-/* 菜单行 */
-.appMenuRow {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-8);
-  width: 100%;
-  padding: var(--app-space-8) var(--app-space-12);
-  border: 0;
-  border-radius: var(--app-radius-control);
-  background: none;
-  color: var(--bgm-text);
-  font: var(--app-font-sub);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-/* 菜单行悬停 */
-.appMenuRow:hover {
-  background: var(--bgm-surface-alt);
-}
-
-/* 菜单行当前态 */
-.appMenuRow[data-current='true'] {
-  background: var(--bgm-primary-soft);
-  color: var(--bgm-primary-text);
 }
 
 /* 收起态气泡容器 */
@@ -1585,19 +1477,6 @@ body {
 .appChip[data-state='off'] .appChipDot {
   background: var(--bgm-danger);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bgm-danger) 16%, transparent);
-}
-
-/* 提示条 */
-.appToast {
-  position: fixed;
-  right: var(--app-space-24);
-  bottom: var(--app-space-24);
-  z-index: 40;
-  max-width: min(420px, calc(100vw - 40px));
-  padding: var(--app-space-12) var(--app-space-16);
-  --glass-radius: var(--app-radius-float);
-  color: var(--bgm-text);
-  font: var(--app-font-sub);
 }
 
 /* 会话容器 */
@@ -1925,27 +1804,6 @@ body {
 .appRailButton:focus-visible {
   outline: none;
   box-shadow: var(--bgm-focus);
-}
-
-@media (max-width: 720px) {
-  /* 窄屏：内容流内距 */
-  .appStageFlow {
-    padding: 16px 14px var(--app-space-6);
-  }
-}
-
-@media (max-width: 720px) {
-  /* 窄屏：内容列内距 */
-  .appStageColumn {
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 720px) {
-  /* 窄屏：导轨贴边 */
-  .appRail {
-    display: none;
-  }
 }
 
 /* 首屏时的输入座位 */

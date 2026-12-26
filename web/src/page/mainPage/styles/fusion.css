@@ -1,38 +1,12 @@
-/* 侧栏：固定整栏宽度，收起时只做整体位移 */
+/* 主界面侧栏为会话动效预留层级和内距 */
 .appFrame > .appSidebar {
-  box-sizing: border-box;
-  width: var(--app-sidebar-full);
-  min-width: var(--app-sidebar-full);
   z-index: 5;
   padding: 12px;
-  background: var(--bgm-surface);
-  box-shadow: var(--app-shadow-edge);
-  transform: translateX(0);
-  transition:
-    transform var(--app-dur-drawer) var(--app-ease-drawer),
-    box-shadow var(--app-dur-drawer) ease;
 }
 
-/* 侧栏：整栏向左滑出，内容保持原位 */
-.appFrame[data-sidebar='collapsed'] .appSidebar {
-  padding: 12px;
-  box-shadow: none;
-  transform: translateX(-100%);
-  pointer-events: none;
-}
-
-/* 侧栏子项：锁住展开时的宽度，动画期间不重排 */
+/* 会话列表以外的内容保持原高 */
 .appFrame .appSidebar > * {
-  width: calc(var(--app-sidebar-full) - 24px);
-  transform: none;
-  transition: none;
   flex-shrink: 0;
-}
-
-/* 侧栏子项在收起态也保持展开宽度 */
-.appFrame[data-sidebar='collapsed'] .appSidebar > * {
-  width: calc(var(--app-sidebar-full) - 24px);
-  transform: none;
 }
 
 /* 框架：侧栏收起展开的列宽过渡 */
@@ -193,13 +167,11 @@
     background var(--app-dur-icon) ease;
 }
 
-@media (hover: hover) {
-  /* 会话行悬停：极浅粉底 */
-  .appSidebar .appNavRow:hover {
-    background: #38212808;
-    border-color: transparent;
-    color: #514c53;
-  }
+/* 会话行悬停：极浅粉底 */
+.appSidebar .appNavRow:hover {
+  background: #38212808;
+  border-color: transparent;
+  color: #514c53;
 }
 
 /* 当前会话：浅粉底与主题色文字 */
@@ -270,32 +242,16 @@
   transition: none;
 }
 
-@media (hover: hover) {
-  /* 鼠标悬停：时间让位给更多按钮 */
-  .appSidebar .appNavItem:not([data-sorting]):hover {
-    --meta-alpha: 0;
-    --menu-alpha: 1;
-    --menu-hit: auto;
-  }
-
-  /* 悬停时时间瞬时隐藏，避免与按钮交错 */
-  .appSidebar .appNavItem:not([data-sorting]):hover .appNavMeta {
-    transition: none;
-  }
+/* 鼠标悬停：时间让位给更多按钮 */
+.appSidebar .appNavItem:not([data-sorting]):hover {
+  --meta-alpha: 0;
+  --menu-alpha: 1;
+  --menu-hit: auto;
 }
 
-@media (hover: none) {
-  /* 触摸设备：行尾常驻按钮 */
-  .appSidebar .appNavItem .appNavAction {
-    pointer-events: auto;
-    opacity: 1;
-  }
-
-  /* 触摸设备：行尾只显示操作入口 */
-  .appSidebar .appNavItem .appNavMeta {
-    opacity: 0;
-    transition: none;
-  }
+/* 悬停时时间瞬时隐藏，避免与按钮交错 */
+.appSidebar .appNavItem:not([data-sorting]):hover .appNavMeta {
+  transition: none;
 }
 
 /* 更多按钮悬停：主题色实心 */
@@ -546,43 +502,6 @@
   color: var(--bgm-primary-text);
 }
 
-/* 深色会话菜单：轻描边与柔和投影 */
-.appSessionMenu {
-  padding: 5px;
-  border: 1px solid #eee5e7;
-  border-radius: 14px;
-  box-shadow: var(--app-menu-shadow);
-  animation: menuIn 180ms var(--app-ease-natural) both;
-}
-
-/* 会话菜单退场：向下淡出 */
-.appSessionMenu[data-leaving='true'] {
-  animation: menuOut 130ms ease-in both;
-  pointer-events: none;
-}
-
-/* 菜单行：34 高、9 圆角 */
-.appMenuRow {
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: 9px;
-  font-size: 13px;
-  transition:
-    background var(--app-dur-hover) ease,
-    color var(--app-dur-hover) ease;
-}
-
-/* 菜单行按下：轻微收缩 */
-.appMenuRow:active {
-  transform: scale(0.982);
-}
-
-/* 菜单项图标：24 视框按 15 显示 */
-.appMenuIcon svg {
-  width: 15px;
-  height: 15px;
-}
-
 /* 图标按钮通用：悬停与按下反馈 */
 .appIconButton {
   position: relative;
@@ -636,52 +555,10 @@
   top: calc(100% + 8px);
 }
 
-/* 独立平移，避免入场动画覆盖居中位置 */
-.appToast {
-  inset: 50% auto auto 50%;
-  translate: -50% -50%;
-  width: max-content;
-  z-index: 120;
-  max-width: min(420px, calc(100vw - 40px));
-  padding: 10px 12px 10px 15px;
-  border: 1px solid #eee6e8;
-  border-radius: 13px;
-  background: #fff;
-  box-shadow:
-    0 5px 24px #4824350b,
-    0 1px 4px #48243508;
-  color: #514c53;
-  font: 400 13px/18px var(--bgm-font);
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-
 /* toast 文案：可换行 */
 .appToastText {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-/* toast 动作：撤销入口 */
-.appToastAction {
-  flex: none;
-  padding: 4px 7px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: #ad3e51;
-  font: 400 12px/16px var(--bgm-font);
-  cursor: pointer;
-  transition:
-    background var(--app-dur-hover) ease,
-    color var(--app-dur-hover) ease;
-}
-
-/* toast 动作悬停：浅粉底 */
-.appToastAction:hover {
-  background: #fff2f3;
-  color: #a1394c;
 }
 
 /* 对话区：白底 */
@@ -1119,27 +996,14 @@
   transform: scale(1.13);
 }
 
-/* 已复制：图标回弹并显示文字 */
+/* 复制成功时显示绿色对勾 */
 .turnFootIcon[aria-label='已复制'] {
-  position: relative;
   color: #368564;
 }
 
 /* 已复制：图标回弹 */
 .turnFootIcon[aria-label='已复制'] svg {
   animation: settle 350ms var(--app-ease-gentle);
-}
-
-/* 已复制：文案浮在图标上方 */
-.turnFootIcon[aria-label='已复制']::after {
-  content: '已复制';
-  position: absolute;
-  bottom: calc(100% + 2px);
-  left: 50%;
-  color: #38745c;
-  font-size: 11px;
-  white-space: nowrap;
-  transform: translateX(-50%);
 }
 
 /* 追问区：白色轻阴影胶囊的间距 */
@@ -1406,7 +1270,7 @@
 }
 
 /* 输入卡玻璃层：轻描边与柔和双层阴影 */
-.appGlow {
+.appComposerFrame {
   border: 1px solid var(--app-hairline);
   border-radius: 20px;
   box-shadow: var(--app-flat-shadow);
@@ -1414,7 +1278,6 @@
 }
 
 /* 输入卡：19 圆角与内描边 */
-.appGlow .pointerGlowInner,
 .appComposerCard {
   border-radius: 19px;
 }
@@ -1871,28 +1734,6 @@
   }
 }
 
-@keyframes menuIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes menuOut {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-3px) scale(0.98);
-  }
-}
-
 @keyframes settle {
   0% {
     transform: scale(0.9);
@@ -1940,4 +1781,15 @@
   80% {
     transform: translateX(1px);
   }
+}
+
+/* 让菜单触发器适配侧栏行高 */
+.appNavAction .nr-anchor > button {
+  min-height: 22px;
+  height: 22px;
+  width: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }

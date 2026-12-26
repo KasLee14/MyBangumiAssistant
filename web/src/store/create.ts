@@ -22,11 +22,6 @@ import { INITIAL_CATALOG_STATE } from './reducers/catalog';
 import { INITIAL_ME_STATE } from './reducers/me';
 import { INITIAL_UI_STATE } from './reducers/ui';
 
-/** 首屏按窗口宽度定侧栏形态 */
-function initialCollapsed(): boolean {
-  return typeof window === 'undefined' ? false : window.innerWidth <= 1024;
-}
-
 /** 全局状态容器 */
 export const store = createStore(rootReducer, {
   ...INITIAL_ROOT_STATE,
@@ -36,7 +31,6 @@ export const store = createStore(rootReducer, {
   },
   ui: {
     ...INITIAL_UI_STATE,
-    collapsed: initialCollapsed(),
     pinned: loadPinned(),
     archived: loadArchived(),
     suggestEnabled: loadSuggestPref()

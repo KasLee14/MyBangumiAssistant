@@ -148,11 +148,6 @@ export const settingsOpened = (pane: SettingsPane | null): UiAction => ({
 });
 /** 关闭设置弹窗 */
 export const settingsClosed = (): UiAction => ({ type: 'ui/settingsClosed' });
-/** 设置侧栏收起 */
-export const collapsedSet = (collapsed: boolean): UiAction => ({
-  type: 'ui/collapsedSet',
-  collapsed
-});
 /** 切换侧栏收起 */
 export const collapsedToggled = (): UiAction => ({
   type: 'ui/collapsedToggled'
